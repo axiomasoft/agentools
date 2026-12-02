@@ -24,14 +24,14 @@ $migrator = new Migrator($pdo, 'agentools');
 $applied = $migrator->migrate();
 ```
 
-`Migrator::migrate` applies the SQL shipped in `packages/agentools-postgres/migrations` in one call. That call is the schema install. An identical reapply returns an empty list. It throws `MigrationException` when:
+`Migrator::migrate` applies `packages/agentools-postgres/schema/v1.sql` in one call. That call is the schema install. An identical reapply returns an empty list. It throws `MigrationException` when:
 
 - the PDO driver is not `pgsql`
 - the schema name is not a single lowercase identifier, or it is `public`, `information_schema`, or a `pg_` name
 - the call joins a transaction you already opened
 - the schema does not exist yet
-- the SQL files are missing or a file name is not `NNNN_name.sql`
-- the recorded history is not a contiguous prefix of those files, or a checksum differs
+- `schema/v1.sql` is missing or empty
+- the recorded history contains a version other than `v1`, or the `v1` checksum differs
 
 A checksum mismatch is a stop. It is not a migration ladder and it is not a repair script. Restore the database you took before the install, or install into a new schema.
 
@@ -47,7 +47,7 @@ The SDK store tables are part of the same install when you use the platform sche
 
 Those fixture files are not inside the Composer or pub archives. Apply them from the repository checkout when you are not using `Migrator`.
 
-`php/reference/migrations/` is the SQLite schema of the reference slice. It is not the production schema.
+`php/reference/schema/v1.sql` is the SQLite schema of the reference slice. It is not the production schema.
 
 ## Qualify the schema
 

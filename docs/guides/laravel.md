@@ -5,7 +5,7 @@ description: Explicit Laravel 12 registration. No discovery, no routes, no publi
 
 # Laravel
 
-`agentools/platform-laravel` composes the platform behind Laravel 12. It requires PHP 8.4 or 8.5 in these docs (Composer allows `>=8.3`), `agentools/platform-core`, `agentools/platform-postgres`, `agentools/platform-model-adapter`, and `agentools/sdk`.
+`agentools/platform-laravel` composes the platform behind Laravel 12. It requires PHP 8.4 or 8.5 in these docs (Composer allows `>=8.4`), `agentools/platform-core`, `agentools/platform-postgres`, `agentools/platform-model-adapter`, and `agentools/sdk`.
 
 The provider does not auto-discover. `composer.json` has no `extra.laravel.providers`. It registers no routes. Installing the package does not authenticate anyone.
 

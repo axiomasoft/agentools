@@ -97,6 +97,6 @@ $result->outcome->value; // COMPLETED
 | Laravel | 12, only if you install `agentools/platform-laravel` |
 | Node.js | 26, only to run the MCP conformance runner in `conformance/mcp` |
 
-Package constraints in Composer are `php: >=8.3`. The Dart SDK constraint is `^3.11.0`. Test and ship on the versions in the table.
+Package constraints in Composer are `php: >=8.4`. The Dart SDK constraint is `^3.11.0`. Test and ship on the versions in the table.
 
 Next: [Installation](installation.md).

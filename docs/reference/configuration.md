@@ -61,7 +61,7 @@ Batch size is capped at 64 events by `EventStoreSupport`. That cap is code, not 
 | `Connection` schema | Same grammar as the migrator |
 | `FileEncryptedPayloadStore` | Only with `ext-sodium` and your key provider |
 
-`Migrator::migrate` takes an optional directory. The default is the `migrations` directory next to `src`. Pointing it somewhere else is still one install of whatever SQL is there. It does not become an upgrade tool.
+`Migrator::migrate` takes an optional directory. The default is the `schema` directory next to `src`, and the installed file is `v1.sql`. Pointing the directory somewhere else still installs that directory's `v1.sql` once. It does not become an upgrade tool.
 
 ## Model adapter
 

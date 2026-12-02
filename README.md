@@ -56,10 +56,7 @@ A copyable host is [examples/toolkit](examples/toolkit/README.md). It owns one t
 php examples/toolkit/run.php
 ```
 
-For the private platform, start with the [platform quickstart](docs/platform/quickstart.md):
-it links a runnable headless read, direct Action submission and the managed Laravel
-entrypoint. The [downstream contract handoff](docs/platform/downstream-handoff.md)
-records owner prerequisites and the limits of local evidence.
+Start with [docs/getting-started](docs/getting-started/introduction.md) and [examples/toolkit](examples/toolkit/README.md).
 
 ## Operations
 

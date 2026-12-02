@@ -34,7 +34,7 @@ repositories in dependencies are not inherited. The current source packages use
 the consumer root with `dev-main`, including transitive private dependencies, so
 Composer permits their development stability. Pin reviewed private revisions and
 commit the consumer's lock file.
-Laravel composition requires PHP >=8.3, Laravel 12, PDO PostgreSQL and curl; the
+Laravel composition requires PHP >=8.4, Laravel 12, PDO PostgreSQL and curl; the
 core package itself requires only PHP. Install with `composer install --no-dev`
 from the consumer root. Filament, scheduler and testing packages
 are optional and must be explicitly installed when used. A successful installation

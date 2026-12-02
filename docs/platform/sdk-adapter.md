@@ -2,7 +2,7 @@
 
 Private `agentools/platform-model-adapter` owns `AgenToolsPlatform\ModelAdapter\`.
 The selected driver is `Anthropic\Transport`, implementing the existing core
-`ModelTransport`. PHP >=8.3, native ext-curl/ext-json, and this package's exact
+`ModelTransport`. PHP >=8.4, native ext-curl/ext-json, and this package's exact
 Composer lock form its target stack. There is no Laravel or AI SDK dependency;
 SDK package/version remain null. The selected JSON Schema validator is
 `opis/json-schema` 2.6.0 at source commit 8458763e0dd0b6baa310e04f1829fc73da4e8c8a, recorded in this package's

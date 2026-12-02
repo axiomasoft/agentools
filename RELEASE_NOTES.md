@@ -6,7 +6,7 @@ a public GitHub Release or registry publication.
 ## Candidate identity
 
 Subjects are normalized tar+gzip archives with digests recorded in
-`plans/2026.09.19-№1-AGENTOOLS-HARDENING/artifacts/P9-private-rc.json`:
+`verification/artifacts/P9-private-rc.json`:
 
 | Subject | Package |
 |:--|:--|
@@ -19,14 +19,14 @@ that matches the reproducibility receipt.
 
 ## Spec and conformance
 
-- Normative candidate: `spec/revisions/2026-09`
+- Normative spec: `spec/v1`
 - Cross-language semantic profile and JCS oracle reports under `conformance/reports/`
 - Official MCP scenario compatibility: summarized separately; not a certification claim
 
 ## Upgrade path
 
 See package-specific `UPGRADING.md` files and [docs/migrations.md](docs/migrations.md).
-Forward rollout requires backup; down-migration is not guaranteed.
+Forward rollout requires backup; there is no down-migration.
 
 ## Publication
 
