@@ -29,6 +29,63 @@ function run(string $label, array $cmd, string $cwd): int
     return $code === 0 ? EXIT_OK : EXIT_FAIL;
 }
 
+/**
+ * Runs independent commands at the same time (at most $limit at once) and prints
+ * each command's output whole, in the order given, so logs stay readable.
+ * Output goes to temporary files: a pipe nobody drains would block a chatty child.
+ *
+ * @param list<array{0:string,1:list<string>}> $jobs [label, command]
+ * @return bool true when every command exited with 0
+ */
+function runParallel(array $jobs, string $cwd, int $limit = 4): bool
+{
+    $running = [];
+    $results = [];
+    $next = 0;
+    while ($next < count($jobs) || $running !== []) {
+        while ($next < count($jobs) && count($running) < $limit) {
+            [$label, $cmd] = $jobs[$next];
+            $log = tempnam(sys_get_temp_dir(), 'p6-gate-');
+            $proc = $log === false ? false : proc_open(
+                $cmd,
+                [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']],
+                $pipes,
+                $cwd,
+            );
+            if ($log === false || !is_resource($proc)) {
+                fwrite(STDERR, "p6-gate: FAIL: {$label}: cannot start\n");
+                return false;
+            }
+            fclose($pipes[0]);
+            $running[$next] = [$proc, $log];
+            $next++;
+        }
+        foreach ($running as $index => [$proc, $log]) {
+            $status = proc_get_status($proc);
+            if ($status['running']) {
+                continue;
+            }
+            $code = $status['exitcode'];
+            proc_close($proc);
+            $results[$index] = [$code, (string) file_get_contents($log)];
+            unlink($log);
+            unset($running[$index]);
+        }
+        usleep(20_000);
+    }
+    ksort($results);
+    $ok = true;
+    foreach ($results as $index => [$code, $output]) {
+        [$label, $cmd] = $jobs[$index];
+        fwrite(STDOUT, "p6-gate: → {$label}: " . implode(' ', array_map('escapeshellarg', $cmd)) . "\n" . $output);
+        if ($code !== 0) {
+            fwrite(STDERR, "p6-gate: FAIL: {$label} (exit {$code})\n");
+            $ok = false;
+        }
+    }
+    return $ok;
+}
+
 /** @return array<string,mixed>|null */
 function requireConformanceReport(string $label, string $path, string $revision): ?array
 {
@@ -84,27 +141,29 @@ $checks = [
     ['mcp official receipts', [$root . '/conformance/mcp/bin/run']],
 ];
 
-foreach ($checks as [$label, $cmd]) {
-    if (run($label, $cmd, $root) !== EXIT_OK) {
-        exit(EXIT_FAIL);
-    }
-}
-
+// The checks and the three candidate runs write to different files and do not
+// read each other's output, so they run together. The candidate reports are
+// validated afterwards, one by one.
 $candidateRuns = [
     ['reference v1', 'out/ci/reference-v1.json', 'php conformance/adapters/reference/adapter.php'],
     ['PHP SDK v1', 'out/ci/php-v1.json', 'php php/conformance/adapter.php'],
     ['Dart SDK v1', 'out/ci/dart-v1.json', 'dart run dart/agentools/conformance/adapter.dart'],
 ];
-$candidateDigests = [];
-$referenceIds = null;
+$jobs = $checks;
 foreach ($candidateRuns as [$label, $relativeReport, $adapter]) {
-    if (run($label, [
+    $jobs[] = [$label, [
         'php', 'conformance/bin/run', '--adapter', $adapter,
         '--vectors', 'fixtures/v1', '--spec-rev', 'v1',
         '--report', $relativeReport,
-    ], $root) !== EXIT_OK) {
-        exit(EXIT_FAIL);
-    }
+    ]];
+}
+if (!runParallel($jobs, $root)) {
+    exit(EXIT_FAIL);
+}
+
+$candidateDigests = [];
+$referenceIds = null;
+foreach ($candidateRuns as [$label, $relativeReport]) {
     $reportPath = $root . '/' . $relativeReport;
     $report = requireConformanceReport($label, $reportPath, 'v1');
     if ($report === null) {
