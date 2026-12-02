@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:agentools/agentools.dart';
 import 'package:agentools_mcp_dart/agentools_mcp_dart.dart';
+import 'package:mcp_dart/mcp_dart.dart' show ErrorCode, McpError;
 import 'package:test/test.dart';
 
 import 'support/mock_mcp_server.dart';
@@ -109,6 +110,42 @@ void main() {
       final discover = await transport.discoverTools();
 
       expect(discover.protocolVersion, '2026-07-28');
+    });
+
+    test('a slow tools/call fails after the request timeout', () async {
+      await transport.close();
+      await server.close(force: true);
+      server = await startMockMcpServer(
+        discoverFixturePath: 'test/fixtures/discover-result.json',
+        callToolFixturePath: 'test/fixtures/call-tool-result.json',
+        callToolDelay: const Duration(seconds: 5),
+      );
+      transport = McpDartTransport(
+        requestTimeout: const Duration(milliseconds: 200),
+      );
+      await transport.connect(Uri.parse('http://localhost:${server.port}/mcp'));
+      final watch = Stopwatch()..start();
+
+      await expectLater(
+        transport.invokeTool(
+          const McpToolInvocation(toolName: 'agentools.smoke', arguments: {}),
+        ),
+        throwsA(
+          isA<McpError>().having(
+            (error) => error.code,
+            'code',
+            ErrorCode.requestTimeout.value,
+          ),
+        ),
+      );
+      expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+    });
+
+    test('rejects a non-positive request timeout', () {
+      expect(
+        () => McpDartTransport(requestTimeout: Duration.zero),
+        throwsArgumentError,
+      );
     });
 
     test('treats an omitted tools/call result type as complete', () async {

@@ -5,9 +5,26 @@ import 'mcp_dart_mapping.dart';
 
 /// `McpTransport` backed by `McpClient` with modern-only negotiation.
 final class McpDartTransport implements McpTransport {
-  McpDartTransport({McpClient? client}) : _client = client ?? _createClient();
+  /// [requestTimeout] bounds each tools/call and task read; when omitted the
+  /// mcp_dart default (60 seconds) applies. A timed-out call fails with an
+  /// [McpError] whose code is [ErrorCode.requestTimeout] and its HTTP request
+  /// is cancelled.
+  McpDartTransport({McpClient? client, Duration? requestTimeout})
+    : _client = client ?? _createClient(),
+      _requestOptions = requestTimeout == null
+          ? null
+          : RequestOptions(timeout: requestTimeout) {
+    if (requestTimeout != null && requestTimeout <= Duration.zero) {
+      throw ArgumentError.value(
+        requestTimeout,
+        'requestTimeout',
+        'must be positive',
+      );
+    }
+  }
 
   McpClient _client;
+  final RequestOptions? _requestOptions;
 
   static McpClient _createClient() {
     return McpClient(
@@ -91,6 +108,7 @@ final class McpDartTransport implements McpTransport {
     final task = await _client.request<Task>(
       JsonRpcGetTaskRequest(id: -1, getParams: GetTaskRequest(taskId: taskId)),
       Task.fromJson,
+      _requestOptions,
     );
     return mapTask(task);
   }
@@ -106,6 +124,7 @@ final class McpDartTransport implements McpTransport {
     final result = await _client.request<BaseResultData>(
       JsonRpcCallToolRequest(id: -1, params: params.toJson()),
       _parseToolCallResult,
+      _requestOptions,
     );
     return mapToolCallResult(result);
   }
