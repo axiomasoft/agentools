@@ -102,6 +102,9 @@ python3 tools/ci_matrix.py emit
 python3 tools/release_candidate.py run
 python3 tools/sbom_gate.py run
 python3 tools/private_rc_gate.py run
+python3 tools/hardening_evidence.py
+python3 tools/release_acceptance.py capture
+python3 tools/release_acceptance.py validate --require-private-ready
 ```
 
 ## Definition of done
@@ -126,6 +129,12 @@ Executable hardening contracts and reports live in `verification/`; the original
 plans may use JSON without changing gate inputs. See `verification/README.md` and
 its extraction provenance. Run the same owner commands above to refresh current
 receipts. Historical findings are not fresh execution evidence.
+Run `tools/hardening_evidence.py` from a committed checkout with verification
+dependencies and an isolated PostgreSQL test database. It records the P1
+cross-contract checks and named passing PHP and Dart suites for P2–P5 in
+`verification/findings/P1-P5-execution.json`. P10 validates that receipt,
+the current private RC and the evidence for each resource limit. Use
+`validate --require-private-ready` for the acceptance decision.
 
 `bash scripts/ci-bootstrap.sh` installs all PHP, Dart and MCP verification dependencies.
 Extended/private RC CI jobs create a disposable PostgreSQL cluster with

@@ -422,27 +422,7 @@ final class TokenEnvelope {
     if (json[i] == '"') {
       return _readJsonString(json, i, n).$2;
     }
-    if (json[i] == '{') {
-      var depth = 0;
-      while (i < n) {
-        if (json[i] == '{') {
-          depth++;
-          i++;
-        } else if (json[i] == '}') {
-          depth--;
-          i++;
-          if (depth == 0) {
-            return i;
-          }
-        } else if (json[i] == '"') {
-          i = _readJsonString(json, i, n).$2;
-        } else {
-          i++;
-        }
-      }
-      throw ConfirmationFailure.tokenInvalid();
-    }
-    if (json[i] == '[') {
+    if (json[i] == '{' || json[i] == '[') {
       throw ConfirmationFailure.tokenInvalid();
     }
     while (i < n &&

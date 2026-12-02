@@ -342,22 +342,7 @@ final readonly class TokenEnvelope
             self::readJsonString($json, $i, $n);
             return;
         }
-        if ($c === '{') {
-            $depth = 0;
-            do {
-                if ($json[$i] === '{') {
-                    $depth++;
-                } elseif ($json[$i] === '}') {
-                    $depth--;
-                } elseif ($json[$i] === '"') {
-                    self::readJsonString($json, $i, $n);
-                    continue;
-                }
-                $i++;
-            } while ($i < $n && $depth > 0);
-            return;
-        }
-        if ($c === '[') {
+        if ($c === '{' || $c === '[') {
             throw ConfirmationFailure::tokenInvalid();
         }
         while ($i < $n && !in_array($json[$i], [',', '}', ']'], true) && !ctype_space($json[$i])) {

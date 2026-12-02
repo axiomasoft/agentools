@@ -250,6 +250,34 @@ function eval_scenario_steps(int $count): array
     }
 }
 
+function benchmark_events(int $events): array
+{
+    $actor = new Actor('system', 'resource-gate');
+    $pending = [];
+    for ($index = 1; $index <= $events; $index++) {
+        $pending[] = new UncommittedEvent(
+            eventId: sprintf('benchid-%08d', $index),
+            kind: $index === 1 ? 'action_created' : 'benchmark_tick',
+            eventVersion: 1,
+            specRevision: 'v1',
+            actor: $actor,
+            timestamp: '2026-09-22T00:00:00+00:00',
+            payload: $index === 1 ? [] : ['index' => $index],
+        );
+    }
+    return $pending;
+}
+
+function eval_event_batch(int $count): array
+{
+    try {
+        $result = (new InMemoryEventStore())->append('tenant', 'benchmark-action', 0, benchmark_events($count));
+        return ['ok' => true, 'class' => 'accept', 'count' => $result->lastSeq];
+    } catch (EventStoreFailure $failure) {
+        return ['ok' => false, 'class' => 'reject.limit', 'code' => $failure->error->code];
+    }
+}
+
 function eval_event_fold(int $events, bool $injectInternal = false): array
 {
     try {
@@ -261,19 +289,7 @@ function eval_event_fold(int $events, bool $injectInternal = false): array
         }
 
         $store = new InMemoryEventStore();
-        $actor = new Actor('system', 'resource-gate');
-        $pending = [];
-        for ($index = 1; $index <= $events; $index++) {
-            $pending[] = new UncommittedEvent(
-                eventId: sprintf('benchid-%08d', $index),
-                kind: $index === 1 ? 'action_created' : 'benchmark_tick',
-                eventVersion: 1,
-                specRevision: 'v1',
-                actor: $actor,
-                timestamp: '2026-09-22T00:00:00+00:00',
-                payload: $index === 1 ? [] : ['index' => $index],
-            );
-        }
+        $pending = benchmark_events($events);
 
         $appendStarted = hrtime(true);
         $expected = 0;
@@ -362,6 +378,7 @@ function dispatch(array $request): array
         'token_parse' => eval_token((string) ($request['token'] ?? '')),
         'jcs' => eval_jcs((string) ($request['json'] ?? '')),
         'descriptor' => eval_descriptor(),
+        'event_batch' => eval_event_batch((int) ($request['count'] ?? 0)),
         'event_page' => eval_event_page((int) ($request['limit'] ?? EventStoreSupport::DEFAULT_PAGE)),
         'lease' => eval_lease((int) ($request['seconds'] ?? LeaseDuration::DEFAULT_SECONDS)),
         'scenario_steps' => eval_scenario_steps((int) ($request['count'] ?? 1)),

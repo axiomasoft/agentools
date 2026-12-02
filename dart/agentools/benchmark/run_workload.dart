@@ -269,6 +269,36 @@ Map<String, Object?> evalScenarioSteps(int count) {
   }
 }
 
+List<UncommittedEvent> benchmarkEvents(int events) {
+  final actor = Actor(type: 'system', id: 'resource-gate');
+  return [
+    for (var index = 1; index <= events; index++)
+      UncommittedEvent(
+        eventId: 'benchid-${index.toString().padLeft(8, '0')}',
+        kind: index == 1 ? 'action_created' : 'benchmark_tick',
+        eventVersion: 1,
+        specRevision: 'v1',
+        actor: actor,
+        timestamp: '2026-09-22T00:00:00+00:00',
+        payload: index == 1 ? {} : {'index': index},
+      ),
+  ];
+}
+
+Map<String, Object?> evalEventBatch(int count) {
+  try {
+    final result = InMemoryEventStore().append(
+      'tenant',
+      'benchmark-action',
+      0,
+      benchmarkEvents(count),
+    );
+    return {'ok': true, 'class': 'accept', 'count': result.lastSeq};
+  } on EventStoreFailure catch (failure) {
+    return {'ok': false, 'class': 'reject.limit', 'code': failure.error.code};
+  }
+}
+
 Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
   try {
     if (injectInternal) {
@@ -279,19 +309,7 @@ Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
     }
 
     final store = InMemoryEventStore();
-    final actor = Actor(type: 'system', id: 'resource-gate');
-    final pending = [
-      for (var index = 1; index <= events; index++)
-        UncommittedEvent(
-          eventId: 'benchid-${index.toString().padLeft(8, '0')}',
-          kind: index == 1 ? 'action_created' : 'benchmark_tick',
-          eventVersion: 1,
-          specRevision: 'v1',
-          actor: actor,
-          timestamp: '2026-09-22T00:00:00+00:00',
-          payload: index == 1 ? {} : {'index': index},
-        ),
-    ];
+    final pending = benchmarkEvents(events);
 
     final appendWatch = Stopwatch()..start();
     var expected = 0;
@@ -387,6 +405,8 @@ Map<String, Object?> dispatch(Map<String, dynamic> request) {
       return evalJcs(request['json'] as String? ?? '');
     case 'descriptor':
       return evalDescriptor();
+    case 'event_batch':
+      return evalEventBatch(request['count'] as int? ?? 0);
     case 'event_page':
       return evalEventPage(
         request['limit'] as int? ?? InMemoryEventStore.defaultPage,

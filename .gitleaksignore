@@ -4,3 +4,19 @@
 87dbb5500eaf48c13ef9160e4ee11afdf2942371:tools/ci_matrix.py:aws-access-token:664
 87dbb5500eaf48c13ef9160e4ee11afdf2942371:tools/ci_matrix.py:aws-access-token:665
 87dbb5500eaf48c13ef9160e4ee11afdf2942371:tools/ci_matrix.py:aws-access-token:666
+
+# Reviewed historical SHA-256 integrity records, cache fixture mode and suite registry check.
+9174e67a25d34f9dc48746268cc854744de764f4:packages/agentools-testing/src/Evaluation/harness.py:generic-api-key:312
+f14a448bbc8c7c7ff865703f3bdfa67bec61ad73:docs/platform/integrations/handoff.json:generic-api-key:17
+aa5160ed89d8b18bab5397292e33e799f53f3ce1:fixtures/platform/v1/cache/key.json:generic-api-key:7
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:68
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:69
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:70
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:84
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:219
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:220
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:221
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:222
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:223
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:224
+29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:225

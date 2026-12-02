@@ -15,6 +15,10 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+from tools import hardening_evidence
+
 PLAN = REPO / "verification"
 CONTRACT = PLAN / "root/contracts/release-acceptance-v1.md"
 SCHEMA = PLAN / "root/contracts/release-acceptance-v1.schema.json"
@@ -67,21 +71,10 @@ PHASE_EVIDENCE: dict[str, str] = {
     "owner": "LICENSE",
 }
 
-# Contracts define the claims. Their owning execution reports establish closure.
-CLOSURE_REPORTS = {
-    PHASE_EVIDENCE["P1"]: "verification/findings/P1-contract-coverage.md",
-    PHASE_EVIDENCE["P2"]: "verification/findings/P2-confirmation-parity.md",
-    PHASE_EVIDENCE["P3"]: "verification/findings/P3-replay-parity.md",
-    PHASE_EVIDENCE["P4"]: "verification/findings/P4-fencing-parity.md",
-    PHASE_EVIDENCE["P5"]: "verification/findings/P5-event-parity.md",
-    FINDING_EVIDENCE: "verification/findings/P1-contract-coverage.md",
-}
-
 G_ID_RE = re.compile(r"^\| (G-[A-Z]+-\d{3}) \|", re.MULTILINE)
 NG_ID_RE = re.compile(r"^\| (NG-[A-Z]+-\d{3}) \|", re.MULTILINE)
 RL_ID_RE = re.compile(r"^\| (RL-\d{3}) \|", re.MULTILINE)
-TM_ID_RE = re.compile(r"TM-\d{3}")
-F_ID_RE = re.compile(r"^\| (F\d{2}) \|", re.MULTILINE)
+THREAT_FINDING_RE = re.compile(r"^\| (TM-\d{3}) \| (F\d{2}) [^|]+\|", re.MULTILINE)
 OWNER_CELL_RE = re.compile(
     r"^\| (G-[A-Z]+-\d{3}) \|.*\| (P\d+(?:/P\d+)?|phase design) \|", re.MULTILINE
 )
@@ -138,12 +131,10 @@ def parse_owner_map(text: str) -> dict[str, str]:
     owners: dict[str, str] = {}
     for match in OWNER_CELL_RE.finditer(text):
         owners[match.group(1)] = match.group(2)
-    for match in NG_ID_RE.finditer(text):
-        gid = match.group(1)
-        line = match.group(0)
-        parts = [p.strip() for p in line.split("|")]
-        if len(parts) >= 5:
-            owners[gid] = parts[4]
+    for line in text.splitlines():
+        if line.startswith("| NG-"):
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            owners[cells[0]] = cells[3]
     return owners
 
 
@@ -164,13 +155,6 @@ def row(
 ) -> dict[str, Any]:
     if state not in CLOSED_STATES:
         raise AcceptanceError(f"invalid closed_state: {state}")
-    if state == "verified" and (report := CLOSURE_REPORTS.get(rel_path)):
-        if (REPO / report).is_file():
-            rel_path = report
-        else:
-            state = "baseline_pending"
-            private_blocking = public_blocking = True
-            note = f"Execution evidence required: {report}"
     ev = evidence_ref(rel_path)
     if note:
         ev["note"] = note
@@ -195,6 +179,26 @@ def phase_carrier(owner: str) -> str:
     return PHASE_EVIDENCE["P1"]
 
 
+def current_private_rc(p9: dict[str, Any]) -> bool:
+    if (p9.get("source_commit") != git_head_sha() or p9.get("verdict") != "green" or p9.get("errors") != []
+            or {s.get("subject_id") for s in p9.get("subjects", [])} != {"php-sdk", "dart-core", "dart-mcp-companion"}):
+        return False
+    children = p9.get("children", {})
+    if not {"ci_map", "reproducibility", "supply_chain", "p8_gate"}.issubset(children):
+        return False
+    for child in children.values():
+        path = REPO / child["path"]
+        if not path.is_file() or sha256_file(path) != child.get("digest"):
+            return False
+    aggregate = json.loads(P8_GATE.read_text())
+    for name in ("schedule", "resource", "conformance", "package", "property", "mutation"):
+        child = aggregate.get("namespaces", {}).get(name, {})
+        path = REPO / child.get("path", "")
+        if not path.is_file() or sha256_file(path) != child.get("digest"):
+            return False
+    return True
+
+
 def build_rows() -> list[dict[str, Any]]:
     g_text = GUARANTEES.read_text(encoding="utf-8")
     r_text = RESOURCE.read_text(encoding="utf-8")
@@ -204,6 +208,7 @@ def build_rows() -> list[dict[str, Any]]:
     owners = parse_owner_map(g_text)
     rl_owners = parse_rl_owners(r_text)
 
+    phases = hardening_evidence.current_phases()
     rows: list[dict[str, Any]] = []
 
     for gid in sorted(set(G_ID_RE.findall(g_text))):
@@ -238,59 +243,40 @@ def build_rows() -> list[dict[str, Any]]:
             )
         )
 
+    resource = json.loads(P8_RESOURCE.read_text())
+    limits = {r["id"]: r for r in resource["limits"]}
+    storage_path = "verification/artifacts/P8-storage-chaos.json"
+    storage = json.loads((REPO / storage_path).read_text())
     for rl in sorted(set(RL_ID_RE.findall(r_text))):
-        owner = rl_owners.get(rl, "P8")
-        if "missing" in r_text and f"| {rl} |" in r_text:
-            line = next(l for l in r_text.splitlines() if l.startswith(f"| {rl} |"))
-            if "| missing | missing |" in line.replace(" ", ""):
-                state = "baseline_pending"
-            else:
-                state = "verified"
-        else:
-            state = "verified"
-        carrier = (
-            PHASE_EVIDENCE["P8"]
-            if owner.startswith("P8")
-            else phase_carrier(owner.split("/")[0])
-        )
-        rows.append(
-            row(
-                rl,
-                "resource_limit",
-                owner,
-                state,
-                carrier,
-                private_blocking=state not in PRIVATE_OK,
-                public_blocking=False,
-            )
-        )
+        owner = rl_owners[rl]
+        limit = limits.get(rl, {})
+        measured = (resource.get("verdict") == "green" and limit.get("status") == "implemented"
+                    and all(limit.get(key) == "green" for key in ("php_gate", "dart_gate", "verdict")))
+        state = "verified" if measured else "baseline_pending"
+        carrier = str(P8_RESOURCE.relative_to(REPO))
+        note = None if measured else limit.get("reason", "Missing passing PHP and Dart resource measurements")
+        # These are behavioral requirements. Their owner suites exercise the accepted
+        # and rejected paths with both SDKs, including durable storage where applicable.
+        if rl in {"RL-024", "RL-025"} and owner in phases:
+            state, carrier = "verified", hardening_evidence.REPORT
+            note = {
+                "RL-024": "DurableReplayGateTest and PostgreSQL restart and cleanup tests",
+                "RL-025": "Keyset loads, page abutment and hard page size on the supported EventStore",
+            }[rl]
+        if rl in {"RL-020", "RL-021"}:
+            outcomes = ({"appended": 1, "version_conflict": 49} if rl == "RL-020"
+                        else {"new": 1, "in_flight": 49})
+            if storage.get("verdict") == "green" and storage.get("durable_contention", {}).get(rl) == {
+                "waiting": 50, "outcomes": outcomes
+            }:
+                state, carrier, note = "verified", storage_path, "50 simultaneous database callers"
+        rows.append(row(rl, "resource_limit", owner, state, carrier, state != "verified",
+                        state != "verified", note=note))
 
-    for tm in sorted(set(TM_ID_RE.findall(t_text))):
-        rows.append(
-            row(
-                tm,
-                "threat",
-                "P1",
-                "verified",
-                "verification/root/contracts/threat-model-v1.md",
-                private_blocking=False,
-                public_blocking=False,
-            )
-        )
-
-    for fid in sorted(set(F_ID_RE.findall(t_text))):
-        rows.append(
-            row(
-                fid,
-                "finding",
-                "P1",
-                "verified",
-                FINDING_EVIDENCE,
-                private_blocking=False,
-                public_blocking=fid == "F12",
-            )
-        )
-
+    for tm, fid in THREAT_FINDING_RE.findall(t_text):
+        for identifier, kind in ((tm, "threat"), (fid, "finding")):
+            rows.append(row(identifier, kind, "P1", "verified", FINDING_EVIDENCE, False,
+                            fid == "F12", note="Contract coverage and downstream ownership"))
     for mid in sorted(migration_ids):
         rows.append(
             row(
@@ -331,20 +317,16 @@ def build_rows() -> list[dict[str, Any]]:
         ("mcp_official", "SEM-MCP-OFFICIAL"),
     ):
         block = p6["namespaces"][ns_key]
-        rel = next(iter(block.values()))
-        if isinstance(rel, str) and rel.endswith(".json"):
-            rows.append(
-                row(
-                    label,
-                    "semantic_namespace",
-                    "P6",
-                    "verified",
-                    rel,
-                    private_blocking=False,
-                    public_blocking=ns_key == "mcp_official",
-                    note="Official MCP scenario compatibility is separate from Agentools semantics",
-                )
-            )
+        names = ("reference_", "php_", "dart_") if ns_key == "agentools" else ("",)
+        current = all(
+            isinstance(path := block.get(prefix + "report"), str)
+            and (REPO / path).is_file()
+            and sha256_file(REPO / path) == block.get(prefix + "digest_sha256")
+            for prefix in names
+        )
+        rows.append(row(label, "semantic_namespace", "P6", "verified" if current else "stale",
+                        PHASE_EVIDENCE["P6"], not current, not current or ns_key == "mcp_official",
+                        note="All namespace report digests match" if current else "Missing or stale namespace report"))
 
     surface = json.loads(PACKAGE_SURFACE.read_text(encoding="utf-8"))
     for pkg_key in ("php", "dart_core", "dart_mcp"):
@@ -434,6 +416,28 @@ def build_rows() -> list[dict[str, Any]]:
         )
     )
 
+    for item in rows:
+        kind, owner = item["class"], item["upstream_owner"]
+        if item["closed_state"] != "verified":
+            continue
+        required = set()
+        if kind in {"threat", "finding", "non_guarantee"}:
+            required.add("P1")
+        if kind in {"guarantee", "non_guarantee", "resource_limit"} and owner in hardening_evidence.CHECKS:
+            required.add(owner)
+        if required - phases:
+            item.update(closed_state="baseline_pending", private_blocking=True, public_blocking=True)
+            item["evidence"]["note"] = "Execution evidence required for " + ", ".join(sorted(required - phases))
+        elif required and kind != "resource_limit":
+            item["evidence"] = evidence_ref(hardening_evidence.REPORT)
+            item["evidence"]["note"] = ("Cross-contract coverage" if kind in {"threat", "finding", "non_guarantee"}
+                                        else f"{owner} contract and SDK execution")
+    if not current_private_rc(p9):
+        for item in rows:
+            if item["upstream_owner"] == "P9" and item["closed_state"] == "verified":
+                item.update(closed_state="stale", private_blocking=True, public_blocking=True)
+                item["evidence"]["note"] = "A successful private RC for the current commit is required"
+
     return sorted(rows, key=lambda r: r["id"])
 
 
@@ -474,6 +478,13 @@ def validate_matrix(doc: dict[str, Any], *, recompute_digests: bool = True) -> l
         errors.append("schema_version mismatch")
     if doc.get("verdicts", {}).get("public_authorized") is not False:
         errors.append("public_authorized must be false")
+    body = dict(doc)
+    if body.pop("manifest_sha256", None) != sha256_bytes(canonical_json(body).encode()):
+        errors.append("manifest_sha256 mismatch")
+    if doc.get("source_commit") != git_head_sha():
+        errors.append("source_commit stale")
+    if doc.get("verdicts") != compute_verdicts(doc.get("rows", [])):
+        errors.append("verdicts differ from row blockers")
     if recompute_digests:
         if sha256_file(CONTRACT) != doc.get("contract_digest"):
             errors.append("contract_digest stale")
@@ -489,6 +500,8 @@ def validate_matrix(doc: dict[str, Any], *, recompute_digests: bool = True) -> l
         errors.append(f"missing rows: {missing[:5]}")
     if extra:
         errors.append(f"extra rows: {extra[:5]}")
+    if doc.get("coverage") != {"missing": [], "extra": [], "stale": []}:
+        errors.append("matrix coverage is incomplete")
     seen: set[str] = set()
     for r in doc.get("rows", []):
         rid = str(r.get("id"))
@@ -497,6 +510,9 @@ def validate_matrix(doc: dict[str, Any], *, recompute_digests: bool = True) -> l
         seen.add(rid)
         ev = r.get("evidence", {})
         path = REPO / str(ev.get("path", ""))
+        if rid not in expected_rows or ev.get("path") != expected_rows[rid]["evidence"]["path"]:
+            errors.append(f"unexpected evidence reference: {rid}")
+            continue
         if not path.is_file():
             errors.append(f"missing evidence path: {ev.get('path')}")
             continue
@@ -553,11 +569,13 @@ def cmd_capture(_: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_validate(_: argparse.Namespace) -> int:
+def cmd_validate(args: argparse.Namespace) -> int:
     if not ARTIFACT.is_file():
         raise SystemExit(f"missing artifact: {ARTIFACT}")
     doc = json.loads(ARTIFACT.read_text(encoding="utf-8"))
     errors = validate_matrix(doc)
+    if args.require_private_ready and doc.get("verdicts", {}).get("private_ready") != "green":
+        errors.append("private readiness blocked: " + ", ".join(r["id"] for r in doc["rows"] if r["private_blocking"]))
     print(canonical_json({"errors": errors, "verdicts": doc.get("verdicts")}))
     return 0 if not errors else 1
 
@@ -578,18 +596,39 @@ class ReleaseAcceptanceTests(unittest.TestCase):
         rows = build_rows()
         av019 = next(r for r in rows if r["id"] == "AV-019")
         self.assertEqual("P9", av019["upstream_owner"])
-        self.assertEqual("verified", av019["closed_state"])
-        self.assertFalse(av019["private_blocking"])
+        p9 = json.loads(P9_RC.read_text())
+        current = current_private_rc(p9)
+        self.assertEqual("verified" if current else "stale", av019["closed_state"])
+        self.assertEqual(not current, av019["private_blocking"])
 
     def test_closed_guarantees_use_their_owning_phase_evidence(self) -> None:
         rows = {r["id"]: r for r in build_rows()}
         observation = rows["G-OBS-001"]
-        report = CLOSURE_REPORTS[PHASE_EVIDENCE["P5"]]
-        present = (REPO / report).is_file()
+        present = "P5" in hardening_evidence.current_phases()
         self.assertEqual("verified" if present else "baseline_pending", observation["closed_state"])
-        self.assertEqual(report if present else PHASE_EVIDENCE["P5"], observation["evidence"]["path"])
+        expected_path = hardening_evidence.REPORT if present else PHASE_EVIDENCE["P5"]
+        self.assertEqual(expected_path, observation["evidence"]["path"])
         self.assertEqual(not present, observation["private_blocking"])
         self.assertTrue(rows["G-REL-001"]["public_blocking"])
+
+    def test_finding_coverage_and_real_owners(self) -> None:
+        rows = {r["id"]: r for r in build_rows()}
+        self.assertEqual({f"F{i:02d}" for i in range(1, 15)},
+                         {r["id"] for r in rows.values() if r["class"] == "finding"})
+        self.assertEqual("P4", rows["NG-EXT-001"]["upstream_owner"])
+
+    def test_unsigned_or_incomplete_execution_evidence_is_rejected(self) -> None:
+        self.assertFalse(hardening_evidence.checked_phases({"status": "green"}, git_head_sha()))
+        doc = {"schema": "hardening-execution/v1", "source_commit": git_head_sha(),
+               "phases": {"P4": {"validators": list(hardening_evidence.CHECKS["P4"])}}}
+        doc["sha256"] = hardening_evidence.checksum(doc)
+        self.assertFalse(hardening_evidence.checked_phases(doc, git_head_sha()))
+        self.assertFalse(hardening_evidence.checked_phases(doc, "0" * 40))
+
+    def test_verdict_cannot_override_resource_blockers(self) -> None:
+        doc = build_matrix()
+        doc["verdicts"]["private_ready"] = "red" if doc["verdicts"]["private_ready"] == "green" else "green"
+        self.assertIn("verdicts differ from row blockers", validate_matrix(doc))
 
     def test_stale_digest_detected(self) -> None:
         doc = build_matrix()
@@ -626,7 +665,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("capture", help="build P10-acceptance-matrix.json")
-    sub.add_parser("validate", help="validate committed matrix")
+    validate = sub.add_parser("validate", help="validate captured matrix")
+    validate.add_argument("--require-private-ready", action="store_true")
     sub.add_parser("test", help="run unit tests")
     args = parser.parse_args(argv)
     if args.command == "capture":

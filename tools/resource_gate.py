@@ -215,9 +215,9 @@ def b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
-def issue_token() -> str:
-    mac = hmac.new(TOKEN_SECRET, TOKEN_CANONICAL.encode(), hashlib.sha256).digest()
-    return "at1." + b64url(TOKEN_CANONICAL.encode()) + "." + b64url(mac)
+def issue_token(payload: str = TOKEN_CANONICAL) -> str:
+    mac = hmac.new(TOKEN_SECRET, payload.encode(), hashlib.sha256).digest()
+    return "at1." + b64url(payload.encode()) + "." + b64url(mac)
 
 
 def portable_case(ok: bool, cls: str) -> dict[str, Any]:
@@ -471,6 +471,16 @@ def collect_portable(php_env: dict[str, str] | None = None, php_cwd: Path | None
             env=env,
             cwd=cwd,
         )
+        rows[f"{sdk}.RL-009"] = probe_bound(
+            sdk, {"op": "token_parse", "token": token}, {"op": "token_parse", "token": token},
+            {"op": "token_parse", "token": issue_token(TOKEN_CANONICAL.replace('"fp"', '{"nested":"fp"}'))},
+            env=env, cwd=cwd,
+        )
+        rows[f"{sdk}.RL-014"] = probe_bound(
+            sdk, *({"op": "event_batch", "count": n} for n in (63, 64, 65)), env=env, cwd=cwd,
+        )
+        if rows[f"{sdk}.RL-014"]["over"].get("code") != "agentools.validation.event_batch_limit":
+            rows[f"{sdk}.RL-014"]["verdict"] = "red"
         rows[f"{sdk}.RL-012"] = probe_bound(
             sdk,
             {"op": "event_page", "limit": 1},
@@ -600,6 +610,7 @@ def rl_status(portable: dict[str, Any]) -> list[dict[str, Any]]:
         ("RL-006", "items", constants_php["baggage.max_items"], constants_dart["baggage.max_items"], "P8"),
         ("RL-007", "bytes", constants_php["baggage.max_bytes"], constants_dart["baggage.max_bytes"], "P8"),
         ("RL-008", "bytes", constants_php["token.max_raw_bytes"], constants_dart["token.max_raw_bytes"], "P3"),
+        ("RL-009", "claim object levels", 1, 1, "P3"),
         ("RL-012", "events", constants_php["event.default_page"], constants_dart["event.default_page"], "P5"),
         ("RL-013", "events", constants_php["event.max_page"], constants_dart["event.max_page"], "P5"),
         ("RL-014", "events", constants_php["event.max_batch"], constants_dart["event.max_batch"], "P5"),
@@ -615,10 +626,6 @@ def rl_status(portable: dict[str, Any]) -> list[dict[str, Any]]:
         probe_key = rl_id
         php_probe = probes.get(f"php.{probe_key}", {})
         dart_probe = probes.get(f"dart.{probe_key}", {})
-        # RL-014 is batch constant; reuse page over-bound as related measured gate.
-        if rl_id == "RL-014":
-            php_probe = probes["php.RL-012"]
-            dart_probe = probes["dart.RL-012"]
         if rl_id in {"RL-017", "RL-018", "RL-019"}:
             php_probe = {"verdict": "green", "note": "constant measured; boundary tests remain P3"}
             dart_probe = php_probe
@@ -632,11 +639,9 @@ def rl_status(portable: dict[str, Any]) -> list[dict[str, Any]]:
             "owner": owner,
             "php_gate": php_probe.get("verdict"),
             "dart_gate": dart_probe.get("verdict"),
-            "verdict": "green" if verdicts <= {"green", None} and "red" not in verdicts else "red",
+            "verdict": "green" if verdicts == {"green"} else "red",
         })
     pending = [
-        ("RL-009", "levels", constants_php["canonicalizer.json_decode_depth"], None, "P3",
-         "PHP canonicalizer depth 512 and token claim depth 2 are measured; Dart jsonDecode has no depth cap"),
         ("RL-010", "bytes", None, None, "P2/P6", "tool argument payload size is unpublished"),
         ("RL-011", "bytes", None, None, "P5", "single event serialized size is unpublished"),
         ("RL-020", "callers", None, None, "P5/P8.4", "concurrent append proof is the schedule receipt, not a portable byte cap"),

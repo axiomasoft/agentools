@@ -660,6 +660,34 @@ class CiMatrixTests(unittest.TestCase):
                 untracked.unlink()
                 self.assertEqual(run_gitleaks_worktree(), 0)
 
+    def test_history_exception_does_not_cover_a_later_commit(self) -> None:
+        scanner = install_cli_tool("gitleaks/gitleaks")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = ["git", "-c", "user.name=Scanner Test", "-c", "user.email=scanner@example.invalid",
+                   "-c", "commit.gpgsign=false"]
+            subprocess.run([*git, "init", "--quiet"], cwd=root, check=True)
+            shutil.copyfile(REPO / ".gitleaks.toml", root / ".gitleaks.toml")
+            sample = root / "probe.env"
+            canary = "AWS_ACCESS_KEY_ID=AKIA" + "QWERTYUIOPASDFGH\n"
+
+            def commit(content: str) -> None:
+                sample.write_text(content, encoding="utf-8")
+                subprocess.run([*git, "add", "probe.env"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-qm", "scanner probe"], cwd=root, check=True)
+
+            commit(canary)
+            old = subprocess.check_output([*git, "rev-parse", "HEAD"], cwd=root, text=True).strip()
+            ignore = root / ".gitleaksignore"
+            ignore.write_text(f"{old}:probe.env:aws-access-token:1\n", encoding="utf-8")
+            with mock.patch.object(sys.modules[__name__], "REPO", root), mock.patch.object(
+                sys.modules[__name__], "install_cli_tool", return_value=scanner,
+            ):
+                self.assertEqual(0, run_gitleaks_detect())
+                commit("clean\n")
+                commit(canary)
+                self.assertEqual(1, run_gitleaks_detect())
+
     def test_osv_roster_is_exact(self) -> None:
         self.assertEqual(
             {path.relative_to(REPO).as_posix() for path in LOCKFILES.values()},

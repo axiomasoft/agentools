@@ -84,6 +84,10 @@ jobs:
           python3 tools/sbom_gate.py run
       - name: Aggregate verification receipt
         run: python3 tools/private_rc_gate.py run
+      - name: Capture current hardening and private acceptance evidence
+        run: |
+          python3 tools/hardening_evidence.py
+          python3 tools/release_acceptance.py capture
       - name: Upload RC evidence bundle (transport only)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -92,5 +96,9 @@ jobs:
             verification/artifacts/P9-private-rc.json
             verification/artifacts/P9-reproducibility.json
             verification/artifacts/P9-supply-chain-evidence.json
+            verification/findings/P1-P5-execution.json
+            verification/artifacts/P10-acceptance-matrix.json
           retention-days: 7
           if-no-files-found: error
+      - name: Require private readiness
+        run: python3 tools/release_acceptance.py validate --require-private-ready

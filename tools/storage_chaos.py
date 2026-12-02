@@ -293,15 +293,19 @@ def spawn_worker(sdk: str, actor: str, hello: dict[str, Any]) -> WorkerProc:
         bufsize=1,
     )
     worker = WorkerProc(proc, actor)
-    ready = worker.recv(10)
-    if ready.get("type") != "ready":
-        raise RuntimeError(f"{actor} did not become ready: {ready}")
-    worker.pid = int(ready.get("pid") or proc.pid)
-    worker.send(hello)
-    ack = worker.recv(10)
-    if ack.get("status") != "ok":
-        raise RuntimeError(f"{actor} hello failed: {ack}")
-    worker.backend_pid = int(ack["backend_pid"])
+    try:
+        ready = worker.recv(10)
+        if ready.get("type") != "ready":
+            raise RuntimeError(f"{actor} did not become ready: {ready}")
+        worker.pid = int(ready.get("pid") or proc.pid)
+        worker.send(hello)
+        ack = worker.recv(10)
+        if ack.get("status") != "ok":
+            raise RuntimeError(f"{actor} hello failed: {ack}")
+        worker.backend_pid = int(ack["backend_pid"])
+    except BaseException:
+        worker.kill()
+        raise
     return worker
 
 
@@ -690,6 +694,59 @@ def run_sdk(
     return results
 
 
+def durable_contention(info: dict[str, str], schema: str, schedules: list[dict]) -> dict:
+    """Hold a table lock until all 50 independent PDO clients are waiting on it."""
+    count = 50
+    workers = []
+    results = {}
+    reset_tables(info, schema)
+    try:
+        for i in range(count):
+            actor = f"caller-{i}"
+            workers.append(spawn_worker("php", actor, {
+                "type": "hello", "schema": schema, "mutant": "", "dsn": php_dsn(info),
+                "user": info["user"], "password": info["password"], "application_name": actor,
+                "lock_ms": 30000, "statement_ms": 35000, "idle_in_tx_ms": 35000,
+            }))
+        pids = ",".join(str(int(w.backend_pid)) for w in workers)
+        for limit, schedule_id, table, op, winner, loser in (
+            ("RL-020", "evt-ver", "agentools_event_streams", "append", "appended", "version_conflict"),
+            ("RL-021", "idc-first", "agentools_idempotency_leases", "acquire", "new", "in_flight"),
+        ):
+            schedule = next(s for s in schedules if s["id"] == schedule_id)
+            with subprocess.Popen(
+                ["psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-h", info["host"], "-p", info["port"],
+                 "-U", info["user"], "-d", info["dbname"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                text=True, env={**os.environ, "PGPASSWORD": info["password"]},
+            ) as barrier:
+                try:
+                    barrier.stdin.write(f'BEGIN; LOCK TABLE "{schema}".{table} IN ACCESS EXCLUSIVE MODE; SELECT 1;\n')
+                    barrier.stdin.flush()
+                    if barrier.stdout.readline().strip() != "1":
+                        raise RuntimeError("failed to acquire contention barrier")
+                    for i, worker in enumerate(workers):
+                        worker.send(command_for(schedule, {"id": str(i), "op": op, "event_id": f"ev-{i:032x}"}))
+                    deadline = time.monotonic() + 20
+                    while time.monotonic() < deadline:
+                        waiting = psql_exec(info, f"SELECT count(*) FROM pg_stat_activity WHERE pid IN ({pids}) "
+                                                  "AND state = 'active' AND wait_event_type = 'Lock'")
+                        if int(waiting) == count:
+                            break
+                    else:
+                        raise TimeoutError(f"{limit}: observed {waiting} of {count} concurrent clients")
+                finally:
+                    barrier.communicate("ROLLBACK;\n", timeout=10)
+            outcomes = [w.recv(35).get("outcome") for w in workers]
+            if outcomes.count(winner) != 1 or outcomes.count(loser) != count - 1:
+                raise RuntimeError(f"{limit}: unexpected outcomes {outcomes}")
+            verify_invariants(info, schema, schedule)
+            results[limit] = {"waiting": count, "outcomes": {winner: 1, loser: count - 1}}
+        return results
+    finally:
+        for worker in workers:
+            worker.kill()
+
+
 def compare_sdks(php_rows: list[dict[str, Any]], dart_rows: list[dict[str, Any]]) -> None:
     php_map = {row["id"]: row for row in php_rows}
     dart_map = {row["id"]: row for row in dart_rows}
@@ -780,6 +837,7 @@ def cmd_run(offline: bool = False) -> int:
             run_mutant(info, payload, "non-atomic", {"evt-roll"}),
         ]
         receipt = emit_receipt(payload, php_rows, dart_rows, mutants, info)
+        receipt["durable_contention"] = durable_contention(info, schema, payload["schedules"])
         RECEIPT.write_text(canonical_json(receipt), encoding="utf-8")
         print(canonical_json({"status": "green", "receipt": str(RECEIPT.relative_to(REPO))}), end="")
         return 0

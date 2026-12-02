@@ -10,23 +10,30 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "verification/root/contracts/threat-model-v1.md"
 
-REQUIRED_FINDINGS = tuple(f"F{n:02d}" for n in range(1, 13))
 OWNER_PHASES = {"P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"}
 
 
 def main() -> int:
     text = CONTRACT.read_text(encoding="utf-8")
     ids = re.findall(r"^\| TM-(\d{3}) \|", text, flags=re.MULTILINE)
-    if len(ids) != len(set(ids)):
-        print("duplicate TM-### ids", file=sys.stderr)
+    mappings = re.findall(r"^\| (TM-\d{3}) \| (F\d{2}) [^|]+\|", text, re.MULTILINE)
+    expected = {(f"TM-{i:03d}", f"F{i:02d}") for i in range(1, 15)}
+    if len(ids) != len(expected) or set(mappings) != expected:
+        print("incomplete or duplicate threat/finding mapping", file=sys.stderr)
         return 1
-    if "mitigated" in text.lower() and "| mitigated |" in text.lower():
+    guarantees = (CONTRACT.parent / "hardening-guarantees-v1.md").read_text()
+    inventory = (CONTRACT.parent / "migration-inventory-v1.md").read_text()
+    claims = [line for line in guarantees.splitlines() if line.startswith(("| G-", "| NG-"))]
+    for threat_id, finding_id in mappings:
+        if not any(threat_id in claim for claim in claims):
+            print(f"no guarantee or explicit non-guarantee for {threat_id}", file=sys.stderr)
+            return 1
+        if finding_id != "F14" and f"{finding_id} / {threat_id}" not in inventory:
+            print(f"missing migration for {finding_id}", file=sys.stderr)
+            return 1
+    if "| mitigated |" in text.lower():
         print("forbidden mitigated rows without evidence", file=sys.stderr)
         return 1
-    for finding in REQUIRED_FINDINGS:
-        if finding not in text:
-            print(f"missing finding mapping: {finding}", file=sys.stderr)
-            return 1
     for phase in OWNER_PHASES:
         if phase not in text:
             print(f"missing owner phase reference: {phase}", file=sys.stderr)
