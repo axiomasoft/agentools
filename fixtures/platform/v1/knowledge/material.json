@@ -5,8 +5,8 @@
         "id": "material:algebra",
         "version": "v1",
         "ownerRef": "library:algebra",
-        "accessPolicyRef": "policy:school",
-        "licenseRef": "license:school",
+        "accessPolicyRef": "policy:reference",
+        "licenseRef": "license:reference",
         "bytesRef": "files:algebra:v1",
         "sourceHash": "a1a50065fdf2c893554b2881421cb659f8f2e2b6c9a5744cd2f3581d43a7283c",
         "audiences": [

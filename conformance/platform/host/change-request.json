@@ -12,7 +12,7 @@
   ],
   "required_owner_proofs": [
     "ACL/consent/emergency rechecked inside owner transaction",
-    "EducationSession/task/official fact ownership remains with the host; the host implements this",
+    "task and official report fact ownership remains with the host; the host implements report read, amend and reauthorization",
     "history source, delivery sink and transcript ingress remain host ports",
     "tenant-scoped native operation key + differing hash conflict",
     "expected report revision CAS",

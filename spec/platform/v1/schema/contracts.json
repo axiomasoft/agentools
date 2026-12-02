@@ -1496,16 +1496,6 @@
             }
           ]
         },
-        "education_session_ref": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ref"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "realtime_session_ref": {
           "anyOf": [
             {

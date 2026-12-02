@@ -18,7 +18,7 @@ H::run([
         $boundary = new Boundary($host, $host, $host->hasher);
         $envelope = $boundary->open(new Input('ticket-request'));
         H::check($envelope->input->context->purpose === 'support.read');
-        H::check($envelope->state->educationSession === null && $envelope->state->realtimeSession === null);
+        H::check($envelope->state->realtimeSession === null);
         H::check($envelope->slices[0]->modelView === 'Ticket T-1 is open.');
         $boundary->assertCurrent($envelope);
         $host->emergency = true;

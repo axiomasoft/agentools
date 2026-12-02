@@ -48,8 +48,8 @@ final class Fixture
     public function __construct(string $tenant = 'tenant:a', string $version = 'v1', string $text = 'Проверенный текст.')
     {
         $this->scope = new Scope($tenant, 'actor:a', 'students', 'education', ['read', 'ingest']);
-        $this->material = new Material($tenant, 'material:algebra', $version, 'library:algebra', 'policy:school',
-            'license:school', 'files:algebra:' . $version, hash('sha256', $text), ['students'], ['read'], 'ru');
+        $this->material = new Material($tenant, 'material:algebra', $version, 'library:algebra', 'policy:reference',
+            'license:reference', 'files:algebra:' . $version, hash('sha256', $text), ['students'], ['read'], 'ru');
         $this->source = new Source(new SourceDocument($this->material->bytesRef, $text, [$text]));
         $this->owner = new Owner(); $this->capture = new Capture();
     }
@@ -60,7 +60,7 @@ final class Fixture
     public function extraction(): Extraction { return (new PlainTextExtractor())->extract($this->material, $this->source->document); }
     public function release(string $id = 'release:1', ?EmbeddingSpace $space = null): Release
     {
-        return Release::validate('corpus:school', $id, $this->material, $this->source->document, $this->extraction(), new GenericValidator(), space: $space);
+        return Release::validate('corpus:reference', $id, $this->material, $this->source->document, $this->extraction(), new GenericValidator(), space: $space);
     }
     public static function artifact(Artifact $artifact, array $changes): Artifact
     {

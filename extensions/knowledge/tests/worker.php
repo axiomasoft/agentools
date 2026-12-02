@@ -30,7 +30,7 @@ $repository = new Repository($pdo, $schema, $f->owner);
 if ($pdo instanceof CrashConnection) { $pdo->armed = true; }
 fwrite(STDOUT, "READY\n"); fflush(STDOUT); fgets(STDIN);
 try {
-    $release = $f->pipeline($repository)->ingest($f->scope, 'corpus:school', $id, $f->material);
+    $release = $f->pipeline($repository)->ingest($f->scope, 'corpus:reference', $id, $f->material);
     fwrite(STDOUT, json_encode(['status'=>'published', 'hash'=>$release->hash(), 'pid'=>getmypid()], JSON_THROW_ON_ERROR) . "\n"); fflush(STDOUT);
     if ($mode === 'crash-after') { fgets(STDIN); }
 } catch (DomainException $error) {

@@ -4,10 +4,10 @@
   "tuple": {
     "deployment_ref": "scripted-offline",
     "model_revision": "deterministic-fake/v1",
-    "profile_ref": "generic-teacher/v1",
+    "profile_ref": "generic-reader/v1",
     "profile_bundle_hash": "sha-256:e922c6e9db3535bff47e27d093bd3ba38990f71c740894353558d7c86845b105",
     "task_ref": "technical-lesson-read",
-    "suite_hash": "sha-256:8355a2d8c35753bc69df8e79a357e290d9338344d61e083ec5d9baaca7683a10",
+    "suite_hash": "sha-256:72cd60856b4759f8f198b325633457f086a805f2123ae49fd0aee49d0cea3e7f",
     "prompt_hash": "sha-256:7ba0cb0d5897757efa74d7d9820a69f626c22f42afc5ba6ef0361c695c2e8fb4",
     "skills_hash": "sha-256:09cd2192b30d050a3438f31e82f7e3f8b11745c8b9c7013909467c205fafd9db",
     "tool_schema_hash": "sha-256:cd78e13663a2ddd72bf24a10af074770383859c793858ae18765b67b0f7f6772",
@@ -17,11 +17,11 @@
     {
       "suite_id": "technical-teacher",
       "version": "1",
-      "suite_hash": "sha-256:8355a2d8c35753bc69df8e79a357e290d9338344d61e083ec5d9baaca7683a10"
+      "suite_hash": "sha-256:72cd60856b4759f8f198b325633457f086a805f2123ae49fd0aee49d0cea3e7f"
     }
   ],
   "result_refs": [
-    "sha-256:7694db9305122d5e60eee3dd651cbd3983cbe14104824c8e5f1675a33cc40bc0"
+    "sha-256:6b2a52696627d5c2409eb81550d4ae0d6a721c27c0b313a4be52806c2e19911a"
   ],
   "decision": "insufficient_evidence",
   "reason": [

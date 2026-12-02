@@ -5,7 +5,7 @@
         "components": {
             "deployment_ref": "ru-primary",
             "model_revision": "synthetic-revision-1",
-            "profile_ref": "generic-teacher",
+            "profile_ref": "generic-reader",
             "profile_bundle_ref": "bundle",
             "profile_bundle_hash": "sha-256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "task_ref": "teacher-text",
@@ -43,7 +43,7 @@
     "evidence": {
         "id": "result-domain",
         "source_hash": "sha-256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-        "tuple_hash": "sha-256:1096dc18d6b809ac26ecb115f228c70c76e954450848a8a4740580f98fab16d6",
+        "tuple_hash": "sha-256:9becc4e6bb190a231d4944eaad73a469834dbbc4eca07e36ed01c889817bbb0d",
         "kind": "contract-scripted",
         "required_cases": [
             "A",

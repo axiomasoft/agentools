@@ -31,7 +31,7 @@ final class DurableTest extends TestCase
     private function rowCount(string $table = 'knowledge_releases'): int
     { return (int)$this->database->pdo->query('SELECT count(*) FROM "' . $this->schema . '".' . $table)->fetchColumn(); }
     private function publish(string $id = 'release:1')
-    { return $this->f->pipeline($this->repository)->ingest($this->f->scope, 'corpus:school', $id, $this->f->material); }
+    { return $this->f->pipeline($this->repository)->ingest($this->f->scope, 'corpus:reference', $id, $this->f->material); }
     private function denied(\Closure $call): void
     { try { $call(); self::fail('Expected restriction'); } catch (\DomainException) { self::assertTrue(true); } }
 
@@ -39,13 +39,13 @@ final class DurableTest extends TestCase
     {
         $release = $this->publish(); self::assertSame($release->hash(), $this->publish()->hash());
         $restarted = new Repository((new IsolatedDatabase())->pdo, $this->schema, $this->f->owner);
-        self::assertSame($release->hash(), $restarted->get($this->f->scope, 'corpus:school', 'release:1')->hash());
+        self::assertSame($release->hash(), $restarted->get($this->f->scope, 'corpus:reference', 'release:1')->hash());
         $this->denied(fn() => $this->repository->publish($this->f->scope,
             \AgenToolsPlatform\Knowledge\Release::restore($release->json(), $release->hash())));
         $other = new Fixture(version: 'v2');
-        $this->denied(fn() => $other->pipeline($this->repository)->ingest($other->scope, 'corpus:school', 'release:1', $other->material));
+        $this->denied(fn() => $other->pipeline($this->repository)->ingest($other->scope, 'corpus:reference', 'release:1', $other->material));
         $changed = new Fixture(text: 'Different bytes under same source version');
-        $this->denied(fn() => $changed->pipeline($this->repository)->ingest($changed->scope, 'corpus:school', 'release:2', $changed->material));
+        $this->denied(fn() => $changed->pipeline($this->repository)->ingest($changed->scope, 'corpus:reference', 'release:2', $changed->material));
         self::assertSame(1, $this->rowCount());
     }
 
@@ -59,12 +59,12 @@ final class DurableTest extends TestCase
         self::assertFalse($this->repository->dependencyUsable($this->f->scope,
             (new Fixture(text: 'Forged descriptor'))->release(), 'cache', 'cache:1'));
         $next = new Fixture(version: 'v2', text: 'Corrected text');
-        $new = $next->pipeline($this->repository)->ingest($next->scope, 'corpus:school', 'release:2', $next->material, previous: $this->f->material);
-        self::assertSame($new->hash(), $this->repository->get($next->scope, 'corpus:school', 'release:2')->hash());
+        $new = $next->pipeline($this->repository)->ingest($next->scope, 'corpus:reference', 'release:2', $next->material, previous: $this->f->material);
+        self::assertSame($new->hash(), $this->repository->get($next->scope, 'corpus:reference', 'release:2')->hash());
         foreach (['bundle', 'snapshot', 'cache'] as $kind) {
             self::assertFalse($this->repository->dependencyUsable($this->f->scope, $release, $kind, $kind . ':1'));
         }
-        $this->denied(fn() => $this->repository->get($this->f->scope, 'corpus:school', 'release:1'));
+        $this->denied(fn() => $this->repository->get($this->f->scope, 'corpus:reference', 'release:1'));
         $this->denied(fn() => $this->repository->link($this->f->scope, $release, 'cache', 'late:cache'));
         $this->denied(fn() => $this->publish());
         $row = $this->database->pdo->query('SELECT payload,content_hash FROM knowledge_releases WHERE release_id=\'release:1\'')->fetch(\PDO::FETCH_ASSOC);
@@ -75,9 +75,9 @@ final class DurableTest extends TestCase
     public function testFailedCorrectionRollsBack(): void
     {
         $old = $this->publish(); $next = new Fixture(version: 'v2');
-        $this->denied(fn() => $next->pipeline($this->repository)->ingest($next->scope, 'corpus:school', 'release:1', $next->material, previous: $this->f->material));
+        $this->denied(fn() => $next->pipeline($this->repository)->ingest($next->scope, 'corpus:reference', 'release:1', $next->material, previous: $this->f->material));
         self::assertSame(0, $this->rowCount('knowledge_invalidations'));
-        self::assertSame($old->hash(), $this->repository->get($this->f->scope, 'corpus:school', 'release:1')->hash());
+        self::assertSame($old->hash(), $this->repository->get($this->f->scope, 'corpus:reference', 'release:1')->hash());
         self::assertSame(1, $this->rowCount());
     }
 
@@ -85,21 +85,21 @@ final class DurableTest extends TestCase
     {
         $release = $this->publish();
         $other = new Fixture('tenant:b');
-        self::assertNull($this->repository->get($other->scope, 'corpus:school', 'release:1'));
+        self::assertNull($this->repository->get($other->scope, 'corpus:reference', 'release:1'));
         $this->denied(fn() => $this->repository->publish($other->scope, $release));
         $this->denied(fn() => $this->repository->invalidate($other->scope, $release->material, 'revoke'));
         foreach ([new Scope('tenant:a', 'actor:a', 'staff', 'education', ['read']),
             new Scope('tenant:a', 'actor:a', 'students', 'education', [])] as $scope) {
-            $this->denied(fn() => $this->repository->get($scope, 'corpus:school', 'release:1'));
+            $this->denied(fn() => $this->repository->get($scope, 'corpus:reference', 'release:1'));
         }
         foreach ([Decision::Denied, Decision::Unknown] as $decision) {
             $this->f->owner->decision = $decision;
-            $this->denied(fn() => $this->repository->get($this->f->scope, 'corpus:school', 'release:1'));
+            $this->denied(fn() => $this->repository->get($this->f->scope, 'corpus:reference', 'release:1'));
         }
         $this->f->owner->decision = Decision::Allowed;
         $this->repository->invalidate($this->f->scope, $release->material, 'owner-revoked');
         $this->repository->invalidate($this->f->scope, $release->material, 'owner-revoked');
-        $this->denied(fn() => $this->repository->get($this->f->scope, 'corpus:school', 'release:1'));
+        $this->denied(fn() => $this->repository->get($this->f->scope, 'corpus:reference', 'release:1'));
         self::assertSame(1, $this->rowCount('knowledge_invalidations'));
     }
 
@@ -107,7 +107,7 @@ final class DurableTest extends TestCase
     {
         $this->publish(); $this->repository->install();
         foreach (["UPDATE knowledge_releases SET payload='{}'", 'DELETE FROM knowledge_releases',
-            "INSERT INTO knowledge_dependencies VALUES ('tenant:b','corpus:school','release:1','cache','cache:bad')"] as $sql) {
+            "INSERT INTO knowledge_dependencies VALUES ('tenant:b','corpus:reference','release:1','cache','cache:bad')"] as $sql) {
             try { $this->database->pdo->exec($sql); self::fail('SQL invariant bypassed'); }
             catch (\PDOException $error) { self::assertContains($error->getCode(), ['23514', '23503']); }
         }

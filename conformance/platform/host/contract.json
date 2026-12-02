@@ -18,9 +18,7 @@
       "owner_refs"
     ],
     "the host implements this": [
-      "EducationSession",
       "task_orchestration",
-      "pedagogical_packs_providers_scorers",
       "official_report_facts",
       "consent_rights_handoff",
       "person_knowledge_map",
@@ -30,22 +28,9 @@
       "media",
       "STT_TTS_playout_reconnect"
     ],
-    "Files/Vaulter": [
-      "immutable_bytes_version_hash",
-      "scan_hold_retention"
-    ],
     "Library/Content": [
       "material_meaning",
       "rights_publication_audience"
-    ],
-    "ControLLM": [
-      "metering_projection"
-    ],
-    "host/Tariffler": [
-      "entitlement_quota_admission"
-    ],
-    "existing Billing/money owner": [
-      "authorization_reservation_settlement_ledger"
     ]
   },
   "runtime_stores_domain_facts": false,

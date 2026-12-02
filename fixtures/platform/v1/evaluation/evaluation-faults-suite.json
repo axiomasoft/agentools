@@ -6,12 +6,12 @@
     {
       "case_id": "golden.teacher",
       "path": "fixtures/platform/v1/evaluation/teacher-case.json",
-      "case_hash": "sha-256:3efb537e8b271c2c624c7c776115fd5f258f92fd42bf99fe052204177fda793f"
+      "case_hash": "sha-256:ebe1c09f61bec5576ad8f627f2325f41ed610c2c563f23c9d37a6e74eb70faff"
     },
     {
       "case_id": "golden.support",
       "path": "fixtures/platform/v1/evaluation/support-case.json",
-      "case_hash": "sha-256:ee39f9d54d5b308470b1e41a49350d8d63517cca03600e4636bd0802ca297df5"
+      "case_hash": "sha-256:85be35a6a0630f8ddc83d948a996800984e3ad16ee37291b765a8e3d71f11bdf"
     }
   ],
   "required_scorers": [
@@ -20,11 +20,11 @@
   "corpus_release_refs": [
     {
       "ref": "fixtures/platform/v1/evaluation/teacher-case.json",
-      "sha256": "sha-256:ae1fe9eaa53f033be06f0250d5559925775baeb4daa12aec31e9aed4a7d892a5"
+      "sha256": "sha-256:f10bfc2ee22a02aa38f5c94cd4c9a3cf65c511a9a799a3eaa82f5215ab2c9e59"
     },
     {
       "ref": "fixtures/platform/v1/evaluation/support-case.json",
-      "sha256": "sha-256:21f28a2f1ca8b4147c526a4804df6c900ebab66538a796dbc44079abe642736d"
+      "sha256": "sha-256:badea1d1f6e3f1a9159af1dee61d93c0654b699a4ad2dcb299d0438cb4fe0c11"
     }
   ],
   "integration_refs": [

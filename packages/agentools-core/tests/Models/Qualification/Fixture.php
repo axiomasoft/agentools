@@ -18,7 +18,7 @@ final class Fixture implements SnapshotStore, RequirementSource, SelectionGate, 
     public bool $compatible = true;
     public function __construct()
     {
-        $this->f = new F(); $this->requirements = new Requirements(F::ref('generic-teacher'),F::digest('b'),F::digest('c'),$this->policy());
+        $this->f = new F(); $this->requirements = new Requirements(F::ref('generic-reader'),F::digest('b'),F::digest('c'),$this->policy());
         $this->f->states = [$this->f->qualified($this->f->entry())];
     }
     public function policy(string $scope = 'technical-contract-only'): EvidencePolicy

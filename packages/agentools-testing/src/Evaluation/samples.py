@@ -15,7 +15,7 @@ def write(name, value):
     return h.file_hash(path)
 
 
-def run_for(suite_hash, profile='generic-teacher/v1', task='technical-lesson-read'):
+def run_for(suite_hash, profile='generic-reader/v1', task='technical-lesson-read'):
     run = {'schema_version': 'evaluation/v1', 'run_id': 'synthetic-evaluation-1',
            'deployment_ref': 'scripted-offline', 'model_revision': 'deterministic-fake/v1',
            'profile_ref': profile, 'task_ref': task, 'suite_hash': suite_hash,
@@ -40,7 +40,7 @@ def rebuild():
     spec.loader.exec_module(gate)
     refs = []
     for host, profile, task, stimulus in (
-            ('teacher', 'generic-teacher/v1', 'technical-lesson-read',
+            ('teacher', 'generic-reader/v1', 'technical-lesson-read',
              {'trusted_text': 'Read the permitted synthetic lesson context.',
               'lesson_ref': 'synthetic-lesson-1', 'material_ref': 'synthetic-material-1',
               'permitted_tool': 'material.read', 'model_transport': 'deterministic-fake/v1',

@@ -23,7 +23,7 @@ H::run([
             && $id->subjectRef?->value === 'subject-1' && $id->consentRef?->value === 'consent-1'
             && $id->authorizationRef->value === 'authorization-1' && $e->input->context->purpose === 'official-report');
         H::check($s['context']['revision'] === 1 && $s['context']['snapshot_ref']['id'] === 'snapshot-1'
-            && $s['education_session_ref']['id'] === 'owner-session-1' && $s['realtime_session_ref'] === null
+            && !array_key_exists('education_session_ref', $s) && $s['realtime_session_ref'] === null
             && $s['traceparent'] === null && $s['locale'] === 'en' && $s['capability'] === ['report.read', 'report.amend']
             && $s['policy_versions'] === ['host' => 'policy-1'] && isset($s['retention_policy_ref'], $s['residency_policy_ref']));
         H::check($e->input->payload->utteranceRef === null && $e->input->payload->conversationRef?->value === 'conversation-1'

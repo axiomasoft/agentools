@@ -6,54 +6,6 @@
         "-B",
         "conformance/platform/host-e2e/pg.py",
         "--filter",
-        "testSchoolJourneyAndDuplicate"
-      ],
-      "exit": 0,
-      "started_at": "2026-11-03T07:48:07.662839+00:00",
-      "finished_at": "2026-11-03T07:48:07.979037+00:00",
-      "stdout_sha256": "60f75badf7cacb69a99b6f757e7aa879fb35d06324c1aca3f5d04087064c87c6",
-      "stderr_sha256": "7fadc59424171d525fe17fab134b5bd84e305c7d02573ac62e79f76abf93f3b7",
-      "stdout": "testSchoolJourneyAndDuplicate.stdout.log",
-      "stderr": "testSchoolJourneyAndDuplicate.stderr.log"
-    },
-    {
-      "cmd": [
-        "python3",
-        "-B",
-        "conformance/platform/host-e2e/pg.py",
-        "--filter",
-        "testSchoolRevocation"
-      ],
-      "exit": 0,
-      "started_at": "2026-11-03T07:48:07.979233+00:00",
-      "finished_at": "2026-11-03T07:48:08.383093+00:00",
-      "stdout_sha256": "a4710526a6e4c12c71a32dd868f42a1198b83240be50f79a8d7f6783e356708f",
-      "stderr_sha256": "98a32fcdeea1916adfb6208b21d81a5cd9654b084f35c19cc4aa375f94d7e034",
-      "stdout": "testSchoolRevocation.stdout.log",
-      "stderr": "testSchoolRevocation.stderr.log"
-    },
-    {
-      "cmd": [
-        "python3",
-        "-B",
-        "conformance/platform/host-e2e/pg.py",
-        "--filter",
-        "testSchoolRevocationBeforeModelIo"
-      ],
-      "exit": 0,
-      "started_at": "2026-11-03T07:48:08.383243+00:00",
-      "finished_at": "2026-11-03T07:48:08.602536+00:00",
-      "stdout_sha256": "d9dbe14b6d3904df61f214bab3bc6e2a9c99a217f6d2b341f386ee044a5e185d",
-      "stderr_sha256": "d1c62da09d57694fffa917a149219036687a3a145710531f31e9bf6713ee2b77",
-      "stdout": "testSchoolRevocationBeforeModelIo.stdout.log",
-      "stderr": "testSchoolRevocationBeforeModelIo.stderr.log"
-    },
-    {
-      "cmd": [
-        "python3",
-        "-B",
-        "conformance/platform/host-e2e/pg.py",
-        "--filter",
         "testSupportJourneyAndHashConflict"
       ],
       "exit": 0,
