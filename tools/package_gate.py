@@ -611,7 +611,7 @@ def render_migration_residuals() -> str:
         "**Status:** snippets compile in isolated consumers; registry publication deferred.\n\n"
         "| Topic | Owner | Notes |\n"
         "|:--|:--|:--|\n"
-        "| PHP TestKit FQN moves | P7.2 | Documented in `php/UPGRADING.md`; dev consumer proves contour |\n"
+        "| PHP TestKit FQN moves | P7.2 | Dev consumer snippet proves the TestKit namespace |\n"
         "| Dart testkit library split | P7.3 | `agentools_testkit.dart`; snippet compiles via `dart analyze` |\n"
         "| MCP path dependency | P9/P10 | Paired private artifact only; label `public-release-blocked` |\n"
         "| Dart conformance tree | P7.4 | Excluded via `.pubignore` (parity with PHP `archive.exclude`) |\n"

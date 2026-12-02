@@ -38,7 +38,7 @@ A production `composer install --no-dev --classmap-authoritative` consumer canno
 
 - Importing testkit/reference types from production code
 - Treating every PSR-4-reachable `src` class as SemVer-stable
-- Packagist publication (private/proprietary until G-RELEASE)
+- Installation from Packagist (the package is not published)
 
 
 ### October 2026 corrections

@@ -1,8 +1,16 @@
-# agentools (Dart core)
+# agentools (Dart)
 
-Dart implementation of the AgenTools spec **v1**.
+Dart implementation of AgenTools protocol revision **v1**.
 
-## Usage
+```dart
+import 'package:agentools/agentools.dart';
+```
+
+Import only `package:agentools/agentools.dart`, never `lib/src`. Test doubles
+are in `package:agentools/agentools_testkit.dart` and must not be used in
+production code.
+
+## Develop
 
 ```bash
 dart pub get
@@ -10,13 +18,10 @@ dart analyze --fatal-infos
 dart test
 ```
 
-Import `package:agentools/agentools.dart` for supported APIs. Test doubles live in
-`package:agentools/agentools_testkit.dart` and must not ship in production defaults.
+Some parity tests call the PHP SDK as an oracle, so run
+`composer install --working-dir=php` first.
 
 ## Documentation
 
 - [API.md](API.md)
-- [UPGRADING.md](UPGRADING.md)
-
-Private distribution (`publish_to: none`). Pair with PHP SDK via conformance fixtures,
-not via shared runtime coupling.
+- [Dart SDK guide](../../docs/user/guides/dart-sdk.md)

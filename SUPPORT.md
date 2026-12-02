@@ -1,38 +1,29 @@
-# Support policy
+# Support
 
-Support is defined as a **tuple** (artifact version, spec revision, platform range,
-evidence date)—not an open-ended compatibility promise.
-
-## Current distribution
-
-| Dimension | Declared |
-|:--|:--|
-| Legal | Proprietary (`LICENSE`) |
-| PHP package | `agentools/sdk`, PHP `>=8.4` (CI lanes 8.4 and 8.5) |
-| Dart packages | `agentools`, `agentools_mcp_dart`, SDK `^3.11.0`, CI lane `3.13.7`, `publish_to: none` |
-| Spec | `v1` only; no upgrade path |
-| Publication | Private RC only; no Packagist/pub.dev URL |
-
-There is **no** public support SLA. Enterprise response expectations are negotiated
-outside this repository.
+There is no public support SLA. Response expectations for commercial users
+are agreed outside this repository.
 
 ## What is supported
 
-- Installing private RC subjects documented in [docs/installation.md](docs/installation.md)
-- APIs marked `stable` in `api/package-surface-v1.json` with production consumer proof
-- PostgreSQL-backed adapters when `ext-pdo_pgsql` / injected SQL executors are configured
-- The v1 schema install (see [docs/migrations.md](docs/migrations.md)); there is no upgrade or downgrade
+| | |
+| --- | --- |
+| License | Proprietary ([LICENSE](LICENSE)); packages are distributed privately from this repository, not through Packagist or pub.dev |
+| PHP | `agentools/sdk` and the platform packages on PHP 8.4 and 8.5 |
+| Dart | `agentools` and `agentools_mcp_dart` on Dart 3.13.7 |
+| Protocol | revision `v1` only |
+| Database | PostgreSQL 18 for the durable stores and `agentools/platform-postgres`; the v1 schema is installed once, see [schema install](docs/user/schema.md) |
+| API | symbols in the `stable` tier of `api/package-surface-v1.json` |
 
 ## What is not supported
 
-- Importing `AgenTools\TestKit\`, `AgenTools\Reference\`, or Dart testkit from production code
-- Process-local in-memory stores as production defaults
-- Claiming `release-supported` CI lanes without a named green carrier
-- Universal down-migration of production databases
-- pub.dev or Packagist publication until `[OWNER-GATE:G-RELEASE]`
+- Using `AgenTools\TestKit\`, `AgenTools\Reference\`, `agentools/platform-testing`
+  or the Dart testkit library in production code.
+- In-memory stores as production defaults.
+- Schema upgrades or downgrades: there is only the v1 schema.
 
-## Lifecycle
+## Stability
 
-Pre-1.0 (`0.0.1`) candidate surface may change with documented migration notes in
-package `UPGRADING.md` files. Breaking stable entries after P7 closure requires
-SemVer major planning and changelog entries.
+Versions are not stabilised yet. Symbols in the `advanced`, `internal`,
+`testkit` and `reference` tiers may change between commits; `stable` entries
+change only together with `api/package-surface-v1.json` and the conformance
+fixtures.

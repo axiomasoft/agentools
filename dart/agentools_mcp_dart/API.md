@@ -10,12 +10,11 @@ of the Dart core package.
 The companion imports only supported `package:agentools/agentools.dart`
 libraries. It must not import `package:agentools/src/...`.
 
-Core `agentools` has no `mcp_dart` or Flutter dependency. The companion path
-dependency is a **private-paired** distribution constraint until owner publication
-approval.
+Core `agentools` has no `mcp_dart` or Flutter dependency. The companion's path
+dependency means core and companion must come from the same checkout.
 
 ## Not supported
 
 - Importing core `lib/src`
 - Treating this package as required for PHP or pure-Dart core consumers
-- pub.dev publication (private/proprietary until G-RELEASE)
+- Installation from pub.dev (the package is not published)

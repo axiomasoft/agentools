@@ -26,12 +26,14 @@
 - Treat observability projections (epochs, stale executor markers) as hygiene signals (`G-OBS-001`), not substitutes for security gates.
 - Alert on idempotency lease takeover rates and event collision refusals.
 
-## MCP companion
+## MCP transport
 
-- Deploy MCP companion only alongside a matching `dart-core` subject digest.
-- Path dependency topology is private; hosted replacement requires separate owner approval.
+- Deploy `agentools_mcp_dart` only together with the `agentools` core from the
+  same commit; it depends on core by path.
 
-## Hosted attestation
+## Supply-chain provenance
 
-GitHub artifact attestation is **not** executed on the current plan tier. Local
-provenance statements are verified in `P9-supply-chain-evidence.json` only.
+GitHub artifact attestation is not available for this repository. SBOM and
+provenance statements are produced locally by `tools/sbom_gate.py` during the
+release-candidate pipeline (see
+[release evidence](../developer/release-evidence.md)).

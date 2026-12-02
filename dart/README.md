@@ -1,19 +1,15 @@
 # Dart packages
 
 | Package | Path | Role |
-|:--|:--|:--|
-| `agentools` | `agentools/` | Core SDK (`agentools.dart`, optional testkit library) |
-| `agentools_mcp_dart` | `agentools_mcp_dart/` | MCP transport companion (private-paired) |
+| --- | --- | --- |
+| `agentools` | `agentools/` | Dart SDK for protocol revision v1, plus the `agentools_testkit.dart` test library |
+| `agentools_mcp_dart` | `agentools_mcp_dart/` | MCP transport for the SDK; depends on `agentools` by path |
 
-Both packages declare SDK `^3.11.0` and `publish_to: none`. Spec revision
-**v1** applies to semantics exercised by conformance.
-
-## Quick start
+Both packages use `publish_to: none` and are tested on Dart 3.13.7.
 
 ```bash
-cd agentools && dart pub get && dart test
-cd ../agentools_mcp_dart && dart pub get && dart test
+cd agentools && dart pub get && dart analyze --fatal-infos && dart test
+cd ../agentools_mcp_dart && dart pub get && dart analyze --fatal-infos && dart test
 ```
 
-See [agentools/README.md](agentools/README.md) and
-[agentools_mcp_dart/README.md](agentools_mcp_dart/README.md) for API boundaries.
+Usage: [Dart SDK guide](../docs/user/guides/dart-sdk.md).

@@ -39,7 +39,7 @@ imports it. Production constructors must not default to in-memory stores.
 - Importing `package:agentools/src/...`
 - Importing testkit types from `package:agentools/agentools.dart`
 - Treating every `lib/src` type as SemVer-stable
-- pub.dev publication (private/proprietary until G-RELEASE)
+- Installation from pub.dev (the package is not published)
 
 
 ### October 2026 corrections

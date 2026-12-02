@@ -1,8 +1,15 @@
-# Verification inputs and evidence
+# Verification contracts and receipts
 
-This directory owns executable verification contracts independently of planning tools.
-`root/contracts/` contains the versioned gate contracts; `provenance.json` records their extraction from the migrated plan documents. That extraction was byte-checked against the recorded SHA-256. `decisions/` carries the relevant decision in its migrated JSON format.
+- `root/contracts/` holds the versioned contracts the release-evidence gates
+  enforce (confirmation security, token replay, idempotency lease, event
+  store, supply chain, compatibility, resource envelopes and others).
+- `artifacts/` holds the machine-readable receipts those gates write. A
+  receipt describes the commit and host it was produced on; regenerate it
+  before relying on a verdict.
+- `findings/` is a gitignored local output directory.
+- `provenance.json` records the byte digests of the contracts when they were
+  extracted into this directory; `decisions/` holds the one recorded decision
+  a gate still reads.
 
-`findings/` is a local gitignored directory for reports produced by owner commands. It is not committed source and is not current execution evidence until regenerated. `artifacts/` contains corresponding machine-readable receipts; regenerate them with the commands in DEVELOPMENT.md before relying on a current verdict. Copied receipts are never relabelled as fresh execution.
-
-The original plans and their JSON migration remain independent historical/project records. Gate changes belong here and in their owning tools, not in those plans.
+How the gates run is described in
+[docs/developer/release-evidence.md](../docs/developer/release-evidence.md).
