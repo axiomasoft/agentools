@@ -32,21 +32,32 @@ applicability; it does not claim upstream MCP certification.
 | `dart/agentools_mcp_dart/` | MCP companion (private-paired; path dependency on core) |
 | `tools/` | Spec linters, CI gates, release acceptance helpers |
 
+## Documentation
+
+| | |
+|:--|:--|
+| Getting started | [Introduction](docs/getting-started/introduction.md) · [Installation](docs/getting-started/installation.md) · [Quick start](docs/getting-started/quick-start.md) |
+| Concepts | [Tools and scenarios](docs/concepts/tools-and-scenarios.md) · [Actions and idempotency](docs/concepts/actions-and-idempotency.md) · [Confirmation](docs/concepts/confirmation.md) · [Events](docs/concepts/events.md) · [Glossary](docs/concepts/glossary.md) |
+| Guides | [Use cases](docs/guides/use-cases.md) · [PHP SDK](docs/guides/php-sdk.md) · [Dart SDK](docs/guides/dart-sdk.md) · [Laravel](docs/guides/laravel.md) · [PostgreSQL](docs/guides/postgres.md) · [Model adapter](docs/guides/model-adapter.md) · [Testing](docs/guides/testing.md) |
+| Reference | [Packages](docs/reference/packages.md) · [Configuration](docs/reference/configuration.md) · [Errors](docs/reference/errors.md) |
+
+The host owns authentication, authorization, and transactions. History, delivery, schedules, and admin UI are extension points in the host package. This repository does not contain a chat, course, or media product.
+
 ## Installation (private)
 
-See [docs/installation.md](docs/installation.md) for Composer path/repo install and
-Dart path dependencies. Production deployments require durable PostgreSQL adapters
-for token replay, idempotency fencing, and event storage where those guarantees apply;
-in-memory stores are testkit-only.
+See [Installation](docs/getting-started/installation.md) for a path or VCS install.
+[docs/installation.md](docs/installation.md) remains the shorter private-install note.
+Production deployments require durable PostgreSQL adapters for token replay, idempotency fencing, and event storage where those guarantees apply.
+In-memory stores are testkit-only.
 
 For the private platform, start with the [platform quickstart](docs/platform/quickstart.md):
 it links a runnable headless read, direct Action submission and the managed Laravel
 entrypoint. The [downstream contract handoff](docs/platform/downstream-handoff.md)
 records owner prerequisites and the limits of local evidence.
 
-## Operations and migrations
+## Operations
 
-- [docs/migrations.md](docs/migrations.md) — SQL artifacts, forward-safe rollout, recovery boundaries
+- [PostgreSQL](docs/guides/postgres.md) — one schema install for the postgres adapter
 - [docs/operations.md](docs/operations.md) — backup, token/key rotation, revocation runbooks
 
 ## Security and support
