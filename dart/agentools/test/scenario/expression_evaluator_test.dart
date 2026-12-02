@@ -40,6 +40,17 @@ void main() {
   });
 
   // SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation.
+  // Expression schema §3: numbers compare by value, never across types.
+  test('compares numbers by value and other types strictly', () {
+    final evaluator = ExpressionEvaluator();
+    final context = {'whole': 1, 'fraction': 0.9, 'text': '1'};
+
+    expect(evaluator.evaluate(r'$ctx.whole == 1.0', context), isTrue);
+    expect(evaluator.evaluate(r'$ctx.fraction == 0.90', context), isTrue);
+    expect(evaluator.evaluate(r'$ctx.text == 1', context), isFalse);
+    expect(evaluator.evaluate(r'$ctx.whole != "1"', context), isTrue);
+  });
+
   test('rejects host code syntax', () {
     expect(
       () => ExpressionEvaluator().evaluate(r'$ctx.today == exec("id")', {
