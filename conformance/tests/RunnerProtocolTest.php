@@ -28,6 +28,37 @@ final class RunnerProtocolTest extends TestCase
         (new Runner())->run($this->options('result-owned.php', ['FORBIDDEN_FIELD' => $field]));
     }
 
+    public function testHungAdapterIsTerminatedAndReportedAsFailure(): void
+    {
+        $pidFile = tempnam(sys_get_temp_dir(), 'hang-pid-');
+        self::assertIsString($pidFile);
+        try {
+            $options = $this->options('hang.php', ['HANG_PID_FILE' => $pidFile]);
+            $options['timeout'] = 0.5;
+            $started = microtime(true);
+            $report = (new Runner())->run($options);
+            $elapsed = microtime(true) - $started;
+
+            self::assertLessThan(10.0, $elapsed, 'runner waited for the hung adapter');
+            self::assertSame(1, $report['summary']['fail']);
+            self::assertStringContainsString('тайм-аут', $report['vectors'][0]['mismatches'][0]['detail'] ?? json_encode($report['vectors'][0], JSON_UNESCAPED_UNICODE));
+            $pid = (int) file_get_contents($pidFile);
+            self::assertGreaterThan(0, $pid);
+            self::assertFalse(posix_getpgid($pid), 'adapter process is still alive');
+        } finally {
+            putenv('HANG_PID_FILE');
+            unlink($pidFile);
+        }
+    }
+
+    public function testAdapterThatExitsAfterItsLastReplyStillDeliversTheReply(): void
+    {
+        $report = (new Runner())->run($this->options('reply-and-exit.php'));
+
+        self::assertSame('fixture/exit', $report['adapter']['sdk']);
+        self::assertSame(1, $report['summary']['fail']);
+    }
+
     public static function forbiddenResultFields(): array
     {
         return [['tool_calls'], ['observations']];

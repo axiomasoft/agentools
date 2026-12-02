@@ -14,6 +14,7 @@ final class AdapterProcess
     private array $pipes = [];
     private string $stderr = '';
     private string $stdout = '';
+    private bool $stopped = false;
 
     /** @param list<string> $command */
     public function __construct(array $command)
@@ -40,18 +41,8 @@ final class AdapterProcess
     {
         $deadline = microtime(true) + $timeout;
         while (microtime(true) < $deadline) {
-            if (($newline = strpos($this->stdout, "\n")) !== false) {
-                $line = substr($this->stdout, 0, $newline);
-                $this->stdout = substr($this->stdout, $newline + 1);
-                try {
-                    $decoded = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
-                } catch (\JsonException $e) {
-                    throw new ProtocolViolation('stdout адаптера содержит невалидный JSON: ' . $e->getMessage());
-                }
-                if (!is_array($decoded)) {
-                    throw new ProtocolViolation('stdout адаптера содержит не объект JSON');
-                }
-                return $decoded;
+            if (str_contains($this->stdout, "\n")) {
+                return $this->popMessage();
             }
             $remaining = max(0, $deadline - microtime(true));
             $seconds = (int) $remaining;
@@ -73,25 +64,76 @@ final class AdapterProcess
             }
             $status = proc_get_status($this->process);
             if (!$status['running']) {
+                // The adapter may have written its last reply and exited between
+                // two reads: take what is left in the pipes before declaring failure.
+                $this->stdout .= (string) stream_get_contents($this->pipes[1]);
+                $this->stderr .= (string) stream_get_contents($this->pipes[2]);
+                if (str_contains($this->stdout, "\n")) {
+                    return $this->popMessage();
+                }
                 throw new SutFailure('адаптер завершился до ответа' . $this->stderrSuffix());
             }
         }
         throw new SutFailure('тайм-аут ответа адаптера' . $this->stderrSuffix());
     }
 
-    public function stop(): void
+    /** @return array<string,mixed> */
+    private function popMessage(): array
     {
-        if (is_resource($this->pipes[0])) {
+        $newline = (int) strpos($this->stdout, "\n");
+        $line = substr($this->stdout, 0, $newline);
+        $this->stdout = substr($this->stdout, $newline + 1);
+        try {
+            $decoded = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new ProtocolViolation('stdout адаптера содержит невалидный JSON: ' . $e->getMessage());
+        }
+        if (!is_array($decoded)) {
+            throw new ProtocolViolation('stdout адаптера содержит не объект JSON');
+        }
+        return $decoded;
+    }
+
+    /**
+     * Closes stdin, gives the adapter a moment to exit, then terminates it.
+     * Safe to call repeatedly; a hung adapter can no longer block the runner.
+     */
+    public function stop(float $grace = 2.0): void
+    {
+        if ($this->stopped) {
+            return;
+        }
+        $this->stopped = true;
+        if (isset($this->pipes[0]) && is_resource($this->pipes[0])) {
             fclose($this->pipes[0]);
+        }
+        if (is_resource($this->process)) {
+            $this->terminateAfter($grace);
         }
         foreach ([1, 2] as $fd) {
             if (isset($this->pipes[$fd]) && is_resource($this->pipes[$fd])) {
-                $this->stderr .= stream_get_contents($this->pipes[$fd]);
+                $this->stderr .= $fd === 2 ? (string) stream_get_contents($this->pipes[$fd]) : '';
                 fclose($this->pipes[$fd]);
             }
         }
         if (is_resource($this->process)) {
             proc_close($this->process);
+        }
+    }
+
+    private function terminateAfter(float $grace): void
+    {
+        $deadline = microtime(true) + $grace;
+        while (proc_get_status($this->process)['running']) {
+            if (microtime(true) >= $deadline) {
+                proc_terminate($this->process);
+                usleep(200_000);
+                if (proc_get_status($this->process)['running']) {
+                    proc_terminate($this->process, 9);
+                }
+                return;
+            }
+            usleep(10_000);
         }
     }
 
