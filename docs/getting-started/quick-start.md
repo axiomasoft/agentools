@@ -40,7 +40,7 @@ final class SlotTools implements ToolPort
 
 ## 2. Run a scenario
 
-The step list is linear. At most 64 steps. `spec_rev` must be `2026-09` for this checkout's runner. Reuse the same `IdempotencyKey` when the same run must present the same step keys. A new key is a new intent.
+The step list is linear. At most 64 steps. `spec_rev` must be `v1`. Reuse the same `IdempotencyKey` when the same run must present the same step keys. A new key is a new intent.
 
 ```php
 use AgenTools\Idempotency\IdempotencyKey;
@@ -49,7 +49,7 @@ use AgenTools\Scenario\ScenarioRunner;
 
 $scenario = [
     'scenario_id' => 'pay',
-    'spec_rev' => '2026-09',
+    'spec_rev' => 'v1',
     'steps' => [
         [
             'id' => 'one',

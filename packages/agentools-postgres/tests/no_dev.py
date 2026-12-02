@@ -26,7 +26,7 @@ def main():
         shutil.copytree(sdk / 'src', sdk_target / 'src')
         for name in ("composer.json", "composer.lock"):
             shutil.copy2(PACKAGE / name, target / name)
-        for name in ("src", "migrations"):
+        for name in ("src", "schema"):
             shutil.copytree(PACKAGE / name, target / name)
         install = subprocess.run(["composer", "install", "--no-dev", "--no-scripts", "--no-interaction", "--working-dir", str(target)],
                                  capture_output=True, text=True, timeout=60)
@@ -43,7 +43,7 @@ def main():
                 !class_exists('AgenTools\\Persistence\\PdoPostgresEventStore') ||
                 !class_exists('AgenToolsPlatform\\Postgres\\Payloads\\PayloadRepository') ||
                 !class_exists('AgenToolsPlatform\\Postgres\\Payloads\\JobBoundary') ||
-                count(glob('migrations/*.sql')) !== 12) { exit(1); }
+                count(glob('schema/*.sql')) !== 1 || !is_file('schema/v1.sql')) { exit(1); }
             echo json_encode(['case'=>'packaging.postgres-no-dev','status'=>'passed']);"""
         result = subprocess.run(["php", "-r", code], cwd=target, text=True, capture_output=True, timeout=10)
         sys.stdout.write(result.stdout)

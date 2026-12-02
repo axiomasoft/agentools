@@ -81,7 +81,7 @@ final readonly class SubmissionLifecycle implements ActionLifecycle
             $eventId = substr($this->environment->hasher->hash($tenant, 'action-created-event', $id->value)->value, 8);
             $now = $db->row('SELECT to_char(clock_timestamp() AT TIME ZONE \'UTC\',\'YYYY-MM-DD"T"HH24:MI:SS.US"Z"\') AS ts')
                 ?? throw new IntegrityConflict('Missing database time');
-            $event = new UncommittedEvent($eventId, 'action_created', 1, '2026-09',
+            $event = new UncommittedEvent($eventId, 'action_created', 1, 'v1',
                 new Actor('user', $context->identity->actorRef->value), Connection::text($now, 'ts'), []);
             $db->journal()->appendInTransaction($tenant->value, $id->value, 0, [$event]);
             $projection = $this->projection($id);
@@ -167,7 +167,7 @@ final readonly class SubmissionLifecycle implements ActionLifecycle
 
     private function projection(ActionId $id): Projection
     {
-        $reducer = new ActionReducer('2026-09', new JournalHashChain(new Canonicalizer()));
+        $reducer = new ActionReducer('v1', new JournalHashChain(new Canonicalizer()));
         $state = new FoldedAction();
         do {
             $page = $this->environment->db->journal()->load($id->tenant->value, $id->value, $state->seq, 1000);

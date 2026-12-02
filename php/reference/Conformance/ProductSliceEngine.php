@@ -10,7 +10,7 @@ use AgenTools\Reference\Support\JsonGuard;
 use AgenTools\Reference\Tools\DayReportStore;
 use RuntimeException;
 
-/** Harness engine for fixtures/product-slice behavior vectors. */
+/** Harness engine for fixtures/scenarios/day-report behavior vectors. */
 final class ProductSliceEngine
 {
     private string $clockIso = '2000-01-01T00:00:00Z';

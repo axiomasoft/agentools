@@ -184,26 +184,19 @@ final class RecoveryTest extends TestCase
 
     public function testCompatibleRollbackReader(): void
     {
-        $directory=sys_get_temp_dir().'/write-migrations-'.bin2hex(random_bytes(8)); mkdir($directory);
-        try {
-            foreach (glob(dirname(__DIR__,3).'/packages/agentools-postgres/migrations/*.sql')?:[] as $file) {
-                if (basename($file)<'0011_') { copy($file,$directory.'/'.basename($file)); }
-            }
-            $j=$this->journey($directory); self::assertSame('completed',$j->drive()); $j->deliver();
-            $id=$j->proposal()->actionId; $before=(new Projection((new Journal($j->environment))->read($id)))->digest();
-            $events=$j->db->journal()->load($j->tenant->value,$id->value)->events;
-            $oldReader=new ActionReducer('2026-09',new JournalHashChain(new Canonicalizer()));
-            self::assertSame('completed',$oldReader->fold($events)->status?->value);
-            self::assertSame(['0011_operator_operations.sql','0012_derived_payloads.sql'],(new Migrator($j->database->pdo,$j->schema))->migrate());
-            self::assertSame([],(new Migrator($j->database->pdo,$j->schema))->migrate());
-            self::assertSame('completed',$oldReader->fold($j->db->journal()->load($j->tenant->value,$id->value)->events)->status?->value);
-            $j->db->execute('DELETE FROM '.$j->db->table('action_current').' WHERE tenant_id=:tenant AND id=:id',['tenant'=>$j->tenant->value,'id'=>$id->value]);
-            $rebuilt=(new ActionRepository($j->environment))->rebuild($j->context,$id,$before);
-            self::assertSame($before,$rebuilt->digest()); self::assertSame(count($events),$rebuilt->state->seq);
-            self::assertSame(1,$j->count('example_owner_writes')); self::assertSame(1,$j->count('write_messages'));
-            Report::record('rollback',['tier'=>'local-host-e2e','upgrade'=>['0011_operator_operations.sql','0012_derived_payloads.sql'],'reader_revision'=>'2026-09',
-                'projection_digest'=>$before,'event_count'=>count($events),'owner_writes'=>1,'route'=>'old dated reader on additive schema + verified projection rebuild; no destructive down migration']);
-        } finally { foreach (glob($directory.'/*.sql')?:[] as $file) { unlink($file); } rmdir($directory); }
+        $j=$this->journey(); self::assertSame('completed',$j->drive()); $j->deliver();
+        $id=$j->proposal()->actionId; $before=(new Projection((new Journal($j->environment))->read($id)))->digest();
+        $events=$j->db->journal()->load($j->tenant->value,$id->value)->events;
+        $reader=new ActionReducer('v1',new JournalHashChain(new Canonicalizer()));
+        self::assertSame('completed',$reader->fold($events)->status?->value);
+        self::assertSame([],(new Migrator($j->database->pdo,$j->schema))->migrate());
+        self::assertSame('completed',$reader->fold($j->db->journal()->load($j->tenant->value,$id->value)->events)->status?->value);
+        $j->db->execute('DELETE FROM '.$j->db->table('action_current').' WHERE tenant_id=:tenant AND id=:id',['tenant'=>$j->tenant->value,'id'=>$id->value]);
+        $rebuilt=(new ActionRepository($j->environment))->rebuild($j->context,$id,$before);
+        self::assertSame($before,$rebuilt->digest()); self::assertSame(count($events),$rebuilt->state->seq);
+        self::assertSame(1,$j->count('example_owner_writes')); self::assertSame(1,$j->count('write_messages'));
+        Report::record('rollback',['tier'=>'local-host-e2e','reader_revision'=>'v1',
+            'projection_digest'=>$before,'event_count'=>count($events),'owner_writes'=>1,'route'=>'v1 reader on the single schema; identical reapply is a no-op']);
     }
 
     public function testPrivacyAndResultBinding(): void

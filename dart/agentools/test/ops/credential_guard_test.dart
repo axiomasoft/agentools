@@ -288,7 +288,7 @@ void main() {
   });
 
   // Unit replay of credential vectors, independent of the answer catalog.
-  for (final revision in ['2026-08', '2026-09']) {
+  for (final revision in ['v1']) {
     for (final number in [
       '001',
       '002',

@@ -137,7 +137,7 @@
       "adapter_framework": null,
       "package_namespace": "vendor-neutral model-adapter owning directory; private package/FQN chosen by P1.4",
       "dependency_evidence": "@plan/artifacts/implementation/P1.2/sdk-source-manifest.json",
-      "compatibility": "preserve agentools/sdk, AgenTools namespace, LlmPort::respond, ScenarioRunner, closed 2026-09 wire"
+      "compatibility": "preserve agentools/sdk, AgenTools namespace, LlmPort::respond, ScenarioRunner, closed v1 wire"
     },
     "P4.2": {
       "driver": "direct Anthropic Messages",

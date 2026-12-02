@@ -156,7 +156,7 @@ void main() {
   });
 
   test('matches PHP golden args_fingerprint on shared inputs', () {
-    final vectorDir = Directory('../../fixtures/2026-08/golden/idempotency');
+    final vectorDir = Directory('../../fixtures/v1/golden/idempotency');
     final inputs =
         vectorDir
             .listSync()

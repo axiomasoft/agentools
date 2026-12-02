@@ -193,8 +193,8 @@
     "offline": "Scripted external provider/owner ports; required isolated PG is still real. Offline never grants permission for paid calls."
   },
   "compatibility_boundary": {
-    "wire_revision": "2026-09",
-    "frozen_predecessor": "2026-08",
+    "wire_revision": "v1",
+    "frozen_predecessor": "v1",
     "additive_platform_v1": true,
     "sdk_package_namespace_rename": false,
     "action_status_expansion": false,

@@ -65,7 +65,7 @@ A proved `stable` removal needs a compatibility shim/deprecation window or a new
 owner-gate. Candidate accidental names may move to testkit/reference/internal when P1
 compatibility permits it and the roster records `legacy_fqns` / `legacy_libraries`.
 
-P7 changes packaging/ownership only. P2–P6 semantics and `spec/revisions/2026-08`
+P7 changes packaging/ownership only. P2–P6 semantics and `spec/v1`
 remain frozen. Public registry, hosted dependency and G-RELEASE stay P9/P10/D4/D5.
 
 ## 6. Gate

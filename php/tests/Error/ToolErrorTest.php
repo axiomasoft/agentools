@@ -20,9 +20,9 @@ final class ToolErrorTest extends TestCase
     /** IDE-25, IDE-29; optional context is preserved on structured tool errors. */
     public function testStructuredToolErrorKeepsOptionalData(): void
     {
-        $error = new ToolError('billing.validation.period_closed', ErrorCategory::VALIDATION, false, 'Period is closed', context: ['period' => '2026-08']);
+        $error = new ToolError('billing.validation.period_closed', ErrorCategory::VALIDATION, false, 'Period is closed', context: ['period' => 'v1']);
 
-        self::assertSame(['period' => '2026-08'], $error->context);
+        self::assertSame(['period' => 'v1'], $error->context);
     }
 
     /** IDE-22, IDE-26; product error codes outside agentools are accepted on equal footing. */

@@ -30,7 +30,7 @@ while (($line = fgets(STDIN)) !== false) {
             case 'start':
                 $protocol = $message['harness_protocol_version'] ?? null;
                 $revision = $message['spec_rev'] ?? null;
-                if ($protocol !== '1.1' || !in_array($revision, ['2026-08', '2026-09'], true)) {
+                if ($protocol !== '1.1' || !in_array($revision, ['v1'], true)) {
                     throw new RuntimeException('unsupported harness protocol or revision');
                 }
                 $engine->bindSpecRevision($revision);

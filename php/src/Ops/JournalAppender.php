@@ -26,7 +26,7 @@ final class JournalAppender
         private readonly Actor $actor,
         private readonly Clock $clock,
         private readonly int $epoch = 1,
-        private readonly string $specRevision = '2026-09',
+        private readonly string $specRevision = 'v1',
         private readonly ?ActionReducer $reducer = null,
         private readonly ?AuditSink $auditSink = null,
         private readonly AuditRedaction $redaction = new AuditRedaction(),

@@ -50,7 +50,7 @@ final class PersistenceContractsTest extends TestCase
     public function testSessionStorePersistsProjections(): void
     {
         $store = new InMemorySessionStore();
-        $projection = new SessionStateProjection('action-1', ActionStatus::Running, 2, '2026-08', 1, '2026-08-03T09:14:22.118Z');
+        $projection = new SessionStateProjection('action-1', ActionStatus::Running, 2, 'v1', 1, '2026-08-03T09:14:22.118Z');
 
         $store->save($projection);
 
@@ -69,12 +69,12 @@ final class PersistenceContractsTest extends TestCase
     /** ALC-3, ALC-33; snapshot plus tail replay matches a full fold. */
     public function testSnapshotProjectionMatchesFoldedState(): void
     {
-        $reducer = new ActionReducer('2026-08');
+        $reducer = new ActionReducer('v1');
         $events = [
             $this->event(1, 0, 'action_created'),
             $this->event(2, 1, 'action_started'),
         ];
-        $projection = SessionStateProjection::fromFoldedAction($reducer->fold($events), '2026-08', '2026-08-03T09:14:22.118Z');
+        $projection = SessionStateProjection::fromFoldedAction($reducer->fold($events), 'v1', '2026-08-03T09:14:22.118Z');
 
         self::assertSame(ActionStatus::Running, $projection->status);
         self::assertSame(2, $projection->seq);
@@ -92,7 +92,7 @@ final class PersistenceContractsTest extends TestCase
             new Actor('system', 'worker-1'),
             $kind,
             1,
-            '2026-08',
+            'v1',
             $payload,
             $epoch,
         );

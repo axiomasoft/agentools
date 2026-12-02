@@ -234,7 +234,7 @@ final readonly class ActionRepository implements TransactionBoundary
     private function fold(ActionId $action): Projection
     {
         $db = $this->environment->db;
-        $reducer = new ActionReducer('2026-09', new JournalHashChain(new Canonicalizer()));
+        $reducer = new ActionReducer('v1', new JournalHashChain(new Canonicalizer()));
         $state = new FoldedAction();
         $rules = new EventStoreSupport();
         do {

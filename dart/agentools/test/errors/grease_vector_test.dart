@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
-/// GREASE vectors from fixtures/2026-08/vectors/l1/grease-*.json — unit replay.
+/// GREASE vectors from fixtures/v1/vectors/l1/grease-*.json — unit replay.
 void main() {
   // grease-001, IDE-38, IDE-39, IDE-43, OVR-19, TLP-13; unknown side_effect keeps gate.
   test('grease-001 unknown side effect requires confirmation', () {
@@ -75,7 +75,7 @@ ActionProfile _profileFromVector(String vectorId) {
 }
 
 Map<String, dynamic> _vector(String vectorId) {
-  final path = '../../fixtures/2026-08/vectors/l1/$vectorId.json';
+  final path = '../../fixtures/v1/vectors/l1/$vectorId.json';
   final decoded = jsonDecode(File(path).readAsStringSync());
   return Map<String, dynamic>.from(decoded as Map);
 }

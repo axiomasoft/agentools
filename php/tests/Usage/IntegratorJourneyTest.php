@@ -204,7 +204,7 @@ final class IntegratorJourneyTest extends TestCase
     {
         return [
             'scenario_id' => 'publish_item',
-            'spec_rev' => '2026-09',
+            'spec_rev' => 'v1',
             'steps' => [[
                 'id' => 'publish',
                 'tool' => 'catalog_item_publish',

@@ -68,7 +68,7 @@ try {
 
     $root = dirname(__DIR__, 2);
     $registryPath = $raw['sdks'] ?? $root . '/conformance/sdks.json';
-    $revisionDir = $raw['revision-dir'] ?? $root . '/spec/revisions/2026-08';
+    $revisionDir = $raw['revision-dir'] ?? $root . '/spec/v1';
     if (!is_dir($revisionDir)) {
         throw new RuntimeException("каталог ревизии корпуса не найден: {$revisionDir}");
     }
@@ -80,7 +80,7 @@ try {
         $errors[] = "тег {$tag} не выражает ревизию корпуса {$revision}";
     } elseif (!annotatedTagExists($root, $tag)) {
         $lockPath = $revisionDir . '/revision.lock.json';
-        if ($revision === '2026-09' && is_file($lockPath)) {
+        if ($revision === 'v1' && is_file($lockPath)) {
             $status = 0;
             $output = [];
             exec('python3 ' . escapeshellarg($root . '/tools/revision_lock.py') . ' --check 2>&1', $output, $status);

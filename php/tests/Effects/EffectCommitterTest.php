@@ -65,7 +65,7 @@ final class EffectCommitterTest extends TestCase
     public function testItRejectsAZombieExecutorEpoch(): void
     {
         $this->expectException(StaleExecutorEpoch::class);
-        (new ActionReducer('2026-08'))->fold([
+        (new ActionReducer('v1'))->fold([
             $this->event(1, 0, 'action_created'),
             $this->event(2, 1, 'epoch_started', [], 1),
             $this->event(3, 2, 'action_started'),
@@ -90,6 +90,6 @@ final class EffectCommitterTest extends TestCase
     /** @param array<string, mixed> $payload */
     private function event(int $seq, int $previous, string $kind, array $payload = [], ?int $epoch = null): ActionEvent
     {
-        return new ActionEvent("event-{$seq}", 'action-1', $seq, $previous, '2026-08-03T09:14:22.118Z', new Actor('system', 'worker-1'), $kind, 1, '2026-08', $payload, $epoch);
+        return new ActionEvent("event-{$seq}", 'action-1', $seq, $previous, '2026-08-03T09:14:22.118Z', new Actor('system', 'worker-1'), $kind, 1, 'v1', $payload, $epoch);
     }
 }

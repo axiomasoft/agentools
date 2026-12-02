@@ -12,9 +12,9 @@ decision. There is no public registry installation URL in this distribution.
 
 | Artifact | Revision / pin |
 |:--|:--|
-| Agentools spec (candidate) | `2026-09` under `spec/revisions/2026-09/` |
-| Frozen predecessor | `2026-08` (regression only; not the current development target) |
-| MCP vendor pin | `2026-07-28` (distinct from Agentools spec revision) |
+| Agentools spec | `v1` under `spec/v1/` |
+| Protocol fixtures | `fixtures/v1/` |
+| MCP vendor pin | `2026-07-28` (distinct from the Agentools spec revision) |
 
 Cross-language semantics, JCS oracle results, and **official MCP scenario
 compatibility** are separate evidence classes. Documentation describes
@@ -24,7 +24,7 @@ applicability; it does not claim upstream MCP certification.
 
 | Path | Role |
 |:--|:--|
-| `spec/` | Dated revisions, JSON Schema, glossary |
+| `spec/` | Protocol revision `v1`, JSON Schema, glossary |
 | `fixtures/` | Language-neutral vectors and golden files |
 | `conformance/` | Runner and adapters exercising fixtures |
 | `php/` | PHP SDK (`agentools/sdk`, `AgenTools\`) |
@@ -64,6 +64,7 @@ records owner prerequisites and the limits of local evidence.
 ## Operations
 
 - [PostgreSQL](docs/guides/postgres.md) — one schema install for the postgres adapter
+- [docs/migrations.md](docs/migrations.md) — one v1 schema install; no upgrade or downgrade
 - [docs/operations.md](docs/operations.md) — backup, token/key rotation, revocation runbooks
 
 ## Security and support

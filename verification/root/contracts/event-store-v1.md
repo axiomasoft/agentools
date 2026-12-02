@@ -18,7 +18,7 @@ them. Dual uncommitted+caller-seq production append is forbidden.
 one operation appends one or more events atomically; numeric expected version plus
 identical EventIds can be idempotent. `ExpectedVersion.Any` does **not** guarantee
 idempotence and is not an Agentools API. Agentools strengthens EventId-only match with a
-content hash (F05). Frozen `spec/revisions/2026-08/**` stays byte-identical. Exactly-once
+content hash (F05). Frozen `spec/v1/**` stays byte-identical. Exactly-once
 consumer delivery is a non-guarantee.
 
 Stream identity is `(tenant_id, action_id)`. Empty stream `expected_prev_seq = 0`; first
@@ -49,7 +49,7 @@ append(stream=(tenant_id, action_id), expected_prev_seq, UncommittedEvent[1..64]
 
 `outcome` is `appended` or `idempotent_replay`. There is no `ExpectedVersion.Any`, empty
 batch, or single-event `append(ActionEvent)` on the production port. Test helpers may wrap
-a one-event batch so frozen `2026-08` vectors still observe seq/kind without new spec bytes.
+a one-event batch so frozen `v1` vectors still observe seq/kind without new spec bytes.
 
 ### Classify-before-INSERT (normative)
 
@@ -168,7 +168,7 @@ Payloads, tokens, and PII are never written to default logs.
 ## Stable external refusals
 
 Existing `agentools.conflict.version_conflict` remains ALC-21. P5 freezes additional
-spellings; P6 later registers them in the shared error catalog. Frozen `2026-08` error
+spellings; P6 later registers them in the shared error catalog. Frozen `v1` error
 tables stay byte-identical until then.
 
 | Condition | Code | Category | Retryable |

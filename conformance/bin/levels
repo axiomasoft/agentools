@@ -67,8 +67,8 @@ try {
 /** @param array<string,mixed> $report */
 function renderReport(array $report): string
 {
-    if (($report['spec_rev'] ?? null) !== '2026-08' || !is_array($report['vectors'] ?? null)) {
-        throw new RuntimeException('ожидается conformance-отчёт ревизии 2026-08 со списком vectors');
+    if (($report['spec_rev'] ?? null) !== 'v1' || !is_array($report['vectors'] ?? null)) {
+        throw new RuntimeException('ожидается conformance-отчёт ревизии v1 со списком vectors');
     }
     $buckets = array_fill_keys(LEVELS, null);
     foreach (LEVELS as $level) {
@@ -97,7 +97,7 @@ function renderReport(array $report): string
         '# Отчёт conformance по уровням — эталонный адаптер',
         '',
         '> Производный артефакт: результат прогона `conformance/bin/run`, ручная правка запрещена. '
-        . 'Это не `fixtures/2026-08/coverage.md`: тот файл отражает связь «правило ↔ вектор», '
+        . 'Это не `fixtures/v1/coverage.md`: тот файл отражает связь «правило ↔ вектор», '
         . 'а этот — статусы фактического прогона векторов.',
         '',
         '| Уровень | Векторов | pass | fail | warn | not-testable | baseline-expected |',

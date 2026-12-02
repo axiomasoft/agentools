@@ -82,7 +82,7 @@ final class SqliteJournalExercise
             ),
             kind: isset($event['kind']) && is_string($event['kind']) ? $event['kind'] : 'unknown',
             eventVersion: isset($event['event_version']) && is_int($event['event_version']) ? $event['event_version'] : 1,
-            specRevision: isset($event['spec_rev']) && is_string($event['spec_rev']) ? $event['spec_rev'] : '2026-08',
+            specRevision: isset($event['spec_rev']) && is_string($event['spec_rev']) ? $event['spec_rev'] : 'v1',
             payload: $this->payload($event),
             epoch: isset($event['epoch']) && is_int($event['epoch']) ? $event['epoch'] : null,
             previousHash: isset($event['prev_hash']) && is_string($event['prev_hash']) ? $event['prev_hash'] : null,

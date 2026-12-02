@@ -21,11 +21,10 @@ Tests use the real database clock and fractional timestamptz values; the unresol
 Testing ManualClock truncation finding is outside this package.
 
 `Migrator(PDO, schema)->migrate()` requires an explicitly provisioned application
-schema. It serializes migrations with a transaction advisory lock, verifies the
-contiguous checksum history, and atomically commits DDL plus migration records.
-It refuses caller transactions, unknown history and changed applied files. There
-is no destructive down command: rollback rehearsal means a failed DDL transaction
-is undone and the previous reader still works after an additive upgrade.
+schema. It installs `schema/v1.sql` once under a transaction advisory lock.
+An identical reapply is a no-op. A changed file or any other marker is refused.
+It refuses caller transactions. A failed install rolls the DDL and the marker
+back; there is no upgrade and no downgrade.
 
 The first slice stores immutable code configuration/registry refs on instances
 and bundle pins on sessions. It defers profile publication, scheduler, knowledge

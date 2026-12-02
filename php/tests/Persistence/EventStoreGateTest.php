@@ -61,13 +61,13 @@ final class EventStoreGateTest extends TestCase
                 $journal->events()[0]->eventId,
                 $journal->events()[0]->kind,
                 1,
-                '2026-08',
+                'v1',
                 new Actor('user', 'u-1'),
                 '2026-09-20T10:00:00+00:00',
                 [],
             ),
         );
-        $snapshot = new ActionSnapshot($journal->state(), '2026-08', $hash);
+        $snapshot = new ActionSnapshot($journal->state(), 'v1', $hash);
         $mutated = substr($hash, 0, -1) . ($hash[-1] === 'a' ? 'b' : 'a');
         $restored = ActionSnapshot::restoreOrDiscard($snapshot, $mutated, $journal, []);
         self::assertSame($journal->state()->seq, $restored->seq);
@@ -100,7 +100,7 @@ final class EventStoreGateTest extends TestCase
                 bin2hex(random_bytes(16)),
                 'action_started',
                 1,
-                '2026-08',
+                'v1',
                 new Actor('user', 'u-1'),
                 '2026-09-20T10:00:01+00:00',
                 [],

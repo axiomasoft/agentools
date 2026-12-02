@@ -274,7 +274,7 @@ final class SubmitTest extends TestCase
                         ['tenant' => $id->tenant->value, 'id' => $eventId, 'action' => $id->value, 'key' => $effectKey,
                             'operation' => $payload['idempotency_key'], 'hash' => str_repeat('b',64)]);
                 }
-                $pending[] = new UncommittedEvent($eventId, $kind, 1, '2026-09',
+                $pending[] = new UncommittedEvent($eventId, $kind, 1, 'v1',
                     new Actor('host', 'owner'), '2026-10-31T19:30:00Z', $payload,
                     in_array($kind, ['epoch_started','effect_requested'], true) ? 1 : null);
             }

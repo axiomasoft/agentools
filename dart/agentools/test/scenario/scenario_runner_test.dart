@@ -10,7 +10,7 @@ void main() {
     final port = _RecordingToolPort();
     final scenario = {
       'scenario_id': 'pay',
-      'spec_rev': '2026-08',
+      'spec_rev': 'v1',
       'steps': [
         {
           'id': 'one',
@@ -44,7 +44,7 @@ void main() {
     final port = _FailingCompensationToolPort();
     final scenario = {
       'scenario_id': 'pay',
-      'spec_rev': '2026-08',
+      'spec_rev': 'v1',
       'steps': [
         {
           'id': 'one',
@@ -76,7 +76,7 @@ void main() {
     final port = _ContinueScenarioToolPort();
     final scenario = {
       'scenario_id': 'continue',
-      'spec_rev': '2026-08',
+      'spec_rev': 'v1',
       'steps': [
         {
           'id': 'fails',
@@ -102,7 +102,7 @@ void main() {
     ScenarioRunner().run(
       {
         'scenario_id': 'pay',
-        'spec_rev': '2026-09',
+        'spec_rev': 'v1',
         'steps': [
           {
             'id': 'one',
@@ -131,7 +131,7 @@ void main() {
   test('run keys separate intents', () {
     final scenario = {
       'scenario_id': 'pay',
-      'spec_rev': '2026-09',
+      'spec_rev': 'v1',
       'steps': [
         {'id': 'one', 'tool': 'one', 'input_map': <String, dynamic>{}},
       ],
@@ -173,7 +173,7 @@ void main() {
     );
     final scenario = {
       'scenario_id': 'pay',
-      'spec_rev': '2026-09',
+      'spec_rev': 'v1',
       'steps': [
         {'id': 'one', 'tool': 'one', 'input_map': <String, dynamic>{}},
       ],

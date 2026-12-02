@@ -49,7 +49,7 @@ final class ScenarioRunner {
     Object identity,
   ) {
     _executedSteps = 0;
-    if (!const {'2026-08', '2026-09'}.contains(scenario['spec_rev'])) {
+    if (!const {'v1'}.contains(scenario['spec_rev'])) {
       throw ArgumentError(
         'A scenario must declare a supported specification revision.',
       );

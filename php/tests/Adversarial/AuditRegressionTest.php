@@ -31,7 +31,7 @@ final class AuditRegressionTest extends TestCase
     /** @param array<string, mixed> $payload */
     private function event(string $id, string $kind = 'audit.policy_evaluated', array $payload = [], string $ts = '2026-10-08T10:00:00Z'): UncommittedEvent
     {
-        return new UncommittedEvent($id, $kind, 1, '2026-09', new Actor('user', 'u'), $ts, $payload);
+        return new UncommittedEvent($id, $kind, 1, 'v1', new Actor('user', 'u'), $ts, $payload);
     }
 
     public function testAuditValidationRefusesNestedDataBeforePersistenceAndExport(): void
@@ -77,18 +77,18 @@ final class AuditRegressionTest extends TestCase
         }
         $writer->append('action_created')->append('action_started')->append('epoch_started');
         $journal = $writer->journal();
-        self::assertSame('2026-09', $journal->events()[0]->specRevision);
+        self::assertSame('v1', $journal->events()[0]->specRevision);
         $applier = new class implements EffectApplier {
             public int $calls = 0;
             public function apply(\AgenTools\Action\EffectRecord $effect): void { $this->calls++; }
         };
-        $request = new ActionEvent('effect-request', 'action', 4, 3, '2026-10-08T10:00:00Z', new Actor('user', 'u'), 'effect_requested', 1, '2026-09', ['effect_id' => 'effect'], 1);
+        $request = new ActionEvent('effect-request', 'action', 4, 3, '2026-10-08T10:00:00Z', new Actor('user', 'u'), 'effect_requested', 1, 'v1', ['effect_id' => 'effect'], 1);
         $next = (new EffectCommitter())->commit($journal, $request, $applier);
         self::assertSame(4, $next->state()->seq);
         self::assertSame(1, $applier->calls);
         $snapshot = new ActionSnapshot((new ActionJournal([$journal->events()[0]]))->state(), '2099-01', 'trusted-hash');
         self::assertSame(3, ActionSnapshot::restoreOrDiscard($snapshot, 'trusted-hash', $journal, [])->seq);
-        $snapshot = new ActionSnapshot($snapshot->state, '2026-09', 'trusted-hash');
+        $snapshot = new ActionSnapshot($snapshot->state, 'v1', 'trusted-hash');
         self::assertSame(3, ActionSnapshot::restoreOrDiscard($snapshot, 'trusted-hash', $journal, [])->seq);
     }
 
@@ -185,9 +185,9 @@ final class AuditRegressionTest extends TestCase
             $loaded = $readStore->load('tenant', $action)->events;
             self::assertSame($timestamp, $loaded[0]->timestamp);
             $chain = new JournalHashChain(new Canonicalizer());
-            self::assertSame(2, (new ActionReducer('2026-09', $chain))->fold($loaded)->seq);
+            self::assertSame(2, (new ActionReducer('v1', $chain))->fold($loaded)->seq);
             $store->append('tenant', $action, 2, [$this->event(bin2hex(random_bytes(16)), 'action_completed', ts: $timestamp)]);
-            self::assertSame(3, (new ActionReducer('2026-09', $chain))->fold($readStore->load('tenant', $action)->events)->seq);
+            self::assertSame(3, (new ActionReducer('v1', $chain))->fold($readStore->load('tenant', $action)->events)->seq);
             self::assertSame('idempotent_replay', $store->append('tenant', $action, 0, $batch)->outcome);
         }
     }

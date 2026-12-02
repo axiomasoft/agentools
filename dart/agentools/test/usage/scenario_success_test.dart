@@ -8,7 +8,7 @@ void main() {
     final result = ScenarioRunner().run(
       {
         'scenario_id': 'post-entry',
-        'spec_rev': '2026-09',
+        'spec_rev': 'v1',
         'steps': [
           {
             'id': 'post',

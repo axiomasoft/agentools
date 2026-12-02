@@ -244,7 +244,7 @@ Map<String, dynamic> buildSemanticProfile() {
 
   return {
     'schema_version': 'semantic-profile/v1',
-    'spec_revision': '2026-09',
+    'spec_revision': 'v1',
     'implementation': 'dart',
     'error_codes': rows,
     'case_retryability': caseRetryability,

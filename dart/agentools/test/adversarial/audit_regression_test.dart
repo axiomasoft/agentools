@@ -18,7 +18,7 @@ UncommittedEvent event(String id, Map<String, dynamic> payload) =>
       eventId: id,
       kind: 'audit.policy_evaluated',
       eventVersion: 1,
-      specRevision: '2026-09',
+      specRevision: 'v1',
       actor: Actor(type: 'user', id: 'u'),
       timestamp: '2026-10-08T10:00:00Z',
       payload: payload,
@@ -116,7 +116,7 @@ void main() {
           .append('action_started')
           .append('epoch_started');
       final journal = writer.journal();
-      expect(journal.events.first.specRevision, '2026-09');
+      expect(journal.events.first.specRevision, 'v1');
       final applier = RecordingApplier();
       final request = ActionEvent(
         eventId: 'effect-request',
@@ -127,7 +127,7 @@ void main() {
         actor: Actor(type: 'user', id: 'u'),
         kind: 'effect_requested',
         eventVersion: 1,
-        specRevision: '2026-09',
+        specRevision: 'v1',
         payload: {'effect_id': 'effect'},
         epoch: 1,
       );
@@ -137,7 +137,7 @@ void main() {
       );
       expect(applier.calls, 1);
       final prefix = ActionJournal([journal.events.first]);
-      for (final revision in ['2099-01', '2026-09']) {
+      for (final revision in ['2099-01', 'v1']) {
         final snapshot = ActionSnapshot(
           state: prefix.state(),
           specRevision: revision,

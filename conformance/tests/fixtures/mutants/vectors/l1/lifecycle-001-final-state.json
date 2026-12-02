@@ -2,7 +2,7 @@
   "id": "lifecycle-001",
   "title": "Read-инструмент: полный цикл без гейта, конверт события несёт обязательные поля",
   "vector_class": "behavior",
-  "spec_rev": "2026-08",
+  "spec_rev": "v1",
   "spec_rule_ids": [
     "ALC-1",
     "ALC-5",
@@ -77,17 +77,17 @@
         "kind": "action_created",
         "seq": 1,
         "expected_prev_seq": 0,
-        "spec_rev": "2026-08",
+        "spec_rev": "v1",
         "event_version": 1
       },
       {
         "kind": "action_started",
-        "spec_rev": "2026-08",
+        "spec_rev": "v1",
         "event_version": 1
       },
       {
         "kind": "action_completed",
-        "spec_rev": "2026-08",
+        "spec_rev": "v1",
         "event_version": 1
       }
     ],

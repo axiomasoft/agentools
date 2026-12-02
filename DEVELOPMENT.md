@@ -6,15 +6,13 @@ artifacts remain aligned.
 
 ## Normative hierarchy
 
-1. `spec/revisions/2026-09/` is the current candidate protocol revision.
-2. Shared `fixtures/2026-09/` make that revision executable across the reference,
+1. `spec/v1/` is the protocol revision.
+2. Shared `fixtures/v1/` make that revision executable across the reference,
    PHP, and Dart candidates.
 3. `php/`, `dart/agentools/`, and the private-paired
    `dart/agentools_mcp_dart/` implement their documented API surfaces.
 4. `conformance/` and generated receipts prove observable behavior; they do not
    override the specification.
-5. `spec/revisions/2026-08/` and `fixtures/2026-08/` are frozen predecessor
-   evidence and may only be exercised as regression inputs.
 
 When these layers disagree, fix the current candidate source and every affected
 consumer. Do not make a gate green by weakening a fixture, skipping a check, or
@@ -48,8 +46,8 @@ Never hand-edit generated output. Change its source and run the owning command:
 | Output | Owner command |
 |:--|:--|
 | `AGENTS.md`, `CLAUDE.md` | `bash scripts/build-agent-docs.sh` |
-| `spec/revisions/2026-09/semantic-manifest.json` | `python3 tools/semantic_manifest.py` |
-| `spec/revisions/2026-09/revision.lock.json` | `python3 tools/revision_lock.py` |
+| `spec/v1/semantic-manifest.json` | `python3 tools/semantic_manifest.py` |
+| `spec/v1/revision.lock.json` | `python3 tools/revision_lock.py` |
 | PHP/Dart/reference projection catalogs | `python3 tools/projection_catalog.py` |
 | MCP applicability matrix | `python3 tools/mcp_applicability.py` |
 | Official MCP receipts | `conformance/mcp/bin/run` |
@@ -67,7 +65,6 @@ Run from a clean dependency state:
 
 ```bash
 bash scripts/build-agent-docs.sh
-git diff --exit-code -- spec/revisions/2026-08 fixtures/2026-08
 
 python3 tools/ci_policy.py test
 python3 tools/ci_policy.py check-lock
@@ -108,8 +105,7 @@ python3 tools/private_rc_gate.py run
 - All required focused checks and the full acceptance suite are green.
 - Reference, PHP, and Dart candidate reports have the same exact case set and
   zero failures; semantic parity covers every declared family.
-- Generated output was produced only by its owner and the frozen predecessor has
-  no diff.
+- Generated output was produced only by its owner.
 - The final diff contains no skips, broad secret allowlists, baseline weakening,
   public release actions, tags, registry uploads, or unreviewed dependency drift.
 - Repository state remains private. A private RC receipt is evidence only and

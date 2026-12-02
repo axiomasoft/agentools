@@ -26,7 +26,7 @@ $tools = new class implements ToolPort {
 
 $scenario = [
     'scenario_id' => 'pay',
-    'spec_rev' => '2026-09',
+    'spec_rev' => 'v1',
     'steps' => [
         ['id' => 'one', 'tool' => 'one', 'input_map' => []],
     ],
@@ -36,7 +36,7 @@ $result = (new ScenarioRunner())->run($scenario, [], $tools, new IdempotencyKey(
 $result->outcome->value; // COMPLETED
 ```
 
-`ScenarioRunner::run` in this checkout accepts `spec_rev` `2026-09`. That string is the revision compiled into the runner. It is not a second product line, and these pages do not describe an upgrade onto it.
+`ScenarioRunner::run` accepts `spec_rev` `v1`. That is the only protocol revision.
 
 ## What you get
 

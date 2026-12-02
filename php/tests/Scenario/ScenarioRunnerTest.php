@@ -31,7 +31,7 @@ final class ScenarioRunnerTest extends TestCase
                 return $tool === 'fail' ? ToolExecutionResult::failure(new ToolError('demo.validation.failed', 'validation', false, 'failed')) : ToolExecutionResult::success(['reservation_id' => $tool]);
             }
         };
-        $scenario = ['scenario_id' => 'pay', 'spec_rev' => '2026-08', 'steps' => [
+        $scenario = ['scenario_id' => 'pay', 'spec_rev' => 'v1', 'steps' => [
             ['id' => 'one', 'tool' => 'one', 'input_map' => [], 'compensate' => ['tool' => 'undo-one', 'input_map' => []]],
             ['id' => 'two', 'tool' => 'two', 'input_map' => [], 'compensate' => ['tool' => 'undo-two', 'input_map' => []]],
             ['id' => 'send', 'tool' => 'fail', 'input_map' => [], 'on_semantic_fail' => ['action' => 'abort']],
@@ -54,7 +54,7 @@ final class ScenarioRunnerTest extends TestCase
                     : ToolExecutionResult::success([]);
             }
         };
-        $scenario = ['scenario_id' => 'pay', 'spec_rev' => '2026-08', 'steps' => [
+        $scenario = ['scenario_id' => 'pay', 'spec_rev' => 'v1', 'steps' => [
             ['id' => 'one', 'tool' => 'one', 'input_map' => [], 'compensate' => ['tool' => 'undo-one', 'input_map' => []]],
             ['id' => 'two', 'tool' => 'two', 'input_map' => [], 'compensate' => ['tool' => 'undo-two', 'input_map' => []]],
             ['id' => 'send', 'tool' => 'fail', 'input_map' => []],
@@ -77,7 +77,7 @@ final class ScenarioRunnerTest extends TestCase
                 return $tool === 'fails' ? ToolExecutionResult::failure(new ToolError('demo.validation.failed', 'validation', false, 'failed')) : ToolExecutionResult::success(['ok' => true]);
             }
         };
-        $scenario = ['scenario_id' => 'continue', 'spec_rev' => '2026-08', 'steps' => [
+        $scenario = ['scenario_id' => 'continue', 'spec_rev' => 'v1', 'steps' => [
             ['id' => 'fails', 'tool' => 'fails', 'input_map' => [], 'on_semantic_fail' => ['action' => 'continue']],
             ['id' => 'next', 'tool' => 'next', 'input_map' => []],
         ]];
@@ -112,7 +112,7 @@ final class ScenarioRunnerTest extends TestCase
         $first = $this->recordingPort([]);
         $again = $this->recordingPort([]);
         $other = $this->recordingPort([]);
-        $scenario = ['scenario_id' => 'pay', 'spec_rev' => '2026-09', 'steps' => [['id' => 'one', 'tool' => 'one', 'input_map' => []]]];
+        $scenario = ['scenario_id' => 'pay', 'spec_rev' => 'v1', 'steps' => [['id' => 'one', 'tool' => 'one', 'input_map' => []]]];
 
         (new ScenarioRunner())->run($scenario, [], $first, self::runKey());
         (new ScenarioRunner())->run($scenario, [], $again, self::runKey());
@@ -134,7 +134,7 @@ final class ScenarioRunnerTest extends TestCase
             'tenant-1',
             'action-1',
         );
-        $scenario = ['scenario_id' => 'pay', 'spec_rev' => '2026-09', 'steps' => [['id' => 'one', 'tool' => 'one', 'input_map' => []]]];
+        $scenario = ['scenario_id' => 'pay', 'spec_rev' => 'v1', 'steps' => [['id' => 'one', 'tool' => 'one', 'input_map' => []]]];
 
         $first = (new ScenarioRunner())->run($scenario, [], $coordinator, self::runKey());
         $replay = (new ScenarioRunner())->run($scenario, [], $coordinator, self::runKey());
@@ -152,7 +152,7 @@ final class ScenarioRunnerTest extends TestCase
     /** @return array<string, mixed> */
     private function compensatedScenario(): array
     {
-        return ['scenario_id' => 'pay', 'spec_rev' => '2026-09', 'steps' => [
+        return ['scenario_id' => 'pay', 'spec_rev' => 'v1', 'steps' => [
             ['id' => 'one', 'tool' => 'one', 'input_map' => [], 'compensate' => ['tool' => 'undo-one', 'input_map' => []]],
             ['id' => 'send', 'tool' => 'send', 'input_map' => []],
         ]];

@@ -12,7 +12,7 @@ final class AuditEventFactory {
     required this.clock,
     PublishedSchemaValidator? validator,
     AuditSink? auditSink,
-    this.specRevision = '2026-08',
+    this.specRevision = 'v1',
     AuditRedaction? redaction,
   }) : _validator = validator,
        _auditSink = auditSink,
@@ -111,7 +111,7 @@ final class AuditEventFactory {
     final document = _redaction.redactDocument(event.toMap());
     _validator?.assertValid(
       document,
-      'https://agentools.dev/schema/2026-08/audit-event.json',
+      'https://agentools.dev/schema/v1/audit-event.json',
     );
     try {
       _auditSink?.export(document);

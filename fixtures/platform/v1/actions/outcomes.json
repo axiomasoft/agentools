@@ -1,5 +1,5 @@
 {
-  "revision": "2026-09",
+  "revision": "v1",
   "tier": "contract-scripted",
   "cases": [
     {"id": "action.accepted-pending", "events": [{"kind": "action_created"}], "status": "created", "outcome": null},

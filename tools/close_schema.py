@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""close_schema.py — генератор ЗАКРЫТЫХ схем авторинга ревизии `2026-08`.
+"""close_schema.py — генератор ЗАКРЫТЫХ схем авторинга ревизии `v1`.
 
 Использование:
     python3 tools/close_schema.py <revision_dir> --write     # schema/*.json → schema/authoring/*.json
@@ -263,9 +263,9 @@ SELFTEST_CASES = [
     ),
     (
         "$id переписывается на базу authoring/",
-        {"$id": "https://agentools.dev/schema/2026-08/tool-descriptor.json",
+        {"$id": "https://agentools.dev/schema/v1/tool-descriptor.json",
          "type": "object", "properties": {"a": {"type": "string"}}},
-        {"$id": "https://agentools.dev/schema/2026-08/authoring/tool-descriptor.json",
+        {"$id": "https://agentools.dev/schema/v1/authoring/tool-descriptor.json",
          "type": "object", "properties": {"a": {"type": "string"}},
          "additionalProperties": False},
     ),

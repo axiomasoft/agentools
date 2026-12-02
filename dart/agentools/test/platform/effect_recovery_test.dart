@@ -36,7 +36,7 @@ void main() {
             actor: Actor(type: 'host', id: 'owner'),
             kind: event['kind'] as String,
             eventVersion: 1,
-            specRevision: '2026-09',
+            specRevision: 'v1',
             payload: event['payload'] as Map<String, dynamic>? ?? {},
             epoch: event['epoch'] as int?,
             previousHash: state.previousHash,

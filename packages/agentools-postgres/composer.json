@@ -1,6 +1,6 @@
 {
   "name": "agentools/platform-postgres",
-  "description": "Private additive PostgreSQL persistence and versioned platform migrations.",
+  "description": "Private PostgreSQL persistence. v1 is one schema install.",
   "type": "library",
   "license": "proprietary",
   "require": {

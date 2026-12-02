@@ -14,7 +14,7 @@ def verify():
         target = Path(directory)
         for relative, folders, files in (
             ('packages/agentools-core', ('src',), ('composer.json',)),
-            ('packages/agentools-postgres', ('src', 'migrations'), ('composer.json', 'composer.lock')),
+            ('packages/agentools-postgres', ('src', 'schema'), ('composer.json', 'composer.lock')),
             ('php', ('src',), ('composer.json',)),
         ):
             destination = target / relative

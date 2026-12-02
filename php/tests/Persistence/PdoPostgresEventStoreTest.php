@@ -228,7 +228,7 @@ final class PdoPostgresEventStoreTest extends TestCase
             eventId: $eventId,
             kind: 'action_created',
             eventVersion: 1,
-            specRevision: '2026-08',
+            specRevision: 'v1',
             actor: new Actor('user', 'u-1'),
             timestamp: $timestamp,
             payload: $payload,

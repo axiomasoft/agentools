@@ -16,10 +16,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REVISION = "spec/revisions/2026-09"
-FIXTURES = "fixtures/2026-09"
-FROZEN_REVISION = "spec/revisions/2026-08"
-FROZEN_FIXTURES = "fixtures/2026-08"
+REVISION = "spec/v1"
+FIXTURES = "fixtures/v1"
 REFERENCE_ADAPTER = "php conformance/adapters/reference/adapter.php"
 
 
@@ -116,15 +114,8 @@ def layer_four() -> int:
     # Lockstep идёт первым: без общего якоря ревизии последующие прогоны SDK
     # не доказывают, что исполняют тот же замороженный корпус.
     checks = [
-        ("frozen 2026-08 bytes", command("git", "diff", "--exit-code", "--", FROZEN_REVISION, FROZEN_FIXTURES)),
         ("lockstep ревизии и манифестов SDK", command(
             "php", "conformance/bin/lockstep", "--revision-dir", REVISION,
-        )),
-        ("эталонный адаптер 2026-08 regression", command(
-            "php", "conformance/bin/run", "--adapter", REFERENCE_ADAPTER,
-            "--vectors", FROZEN_FIXTURES, "--spec-rev", "2026-08",
-            "--baseline", "conformance/baseline/reference.json",
-            "--report", "out/ci/reference-2026-08.json",
         )),
         ("selftest harness-протокола", command(
             "php", "conformance/bin/harness-selftest", "--cases", f"{FIXTURES}/harness",

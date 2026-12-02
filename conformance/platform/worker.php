@@ -28,7 +28,7 @@ foreach ($vectors['cases'] as $case) {
         foreach ($case['events'] as $index=>$raw) {
             $seq = $index+1;
             $event = new ActionEvent('event-'.$seq,'dated-action-1',$seq,$raw['expected_prev_seq'] ?? $seq-1,
-                '2026-10-31T12:00:00Z',new Actor('host','owner-1'),$raw['kind'],1,'2026-09',$raw['payload'] ?? [],$raw['epoch'] ?? null,$state->previousHash);
+                '2026-10-31T12:00:00Z',new Actor('host','owner-1'),$raw['kind'],1,'v1',$raw['payload'] ?? [],$raw['epoch'] ?? null,$state->previousHash);
             try {
                 if ($consumer === 'reference') { $journal = $journal->append($event,$reducer);$state = $journal->state($reducer); }
                 else { $state = $reducer->apply($state,$event); }

@@ -60,8 +60,8 @@ final class RunnerSelectorTest extends TestCase
         $this->expectExceptionMessage('не выбрал ни одного');
         (new Runner())->run([
             'adapter' => ['false'],
-            'vectors' => dirname(__DIR__, 2) . '/fixtures/2026-08',
-            'spec_rev' => '2026-08',
+            'vectors' => dirname(__DIR__, 2) . '/fixtures/v1',
+            'spec_rev' => 'v1',
             'level' => null,
             'filter' => null,
             'rules' => Runner::normalizeRuleSelectors('ZZZ-*'),
@@ -72,7 +72,7 @@ final class RunnerSelectorTest extends TestCase
     /** @return array<string,array<string,mixed>> */
     private function behaviorVectors(): array
     {
-        $root = dirname(__DIR__, 2) . '/fixtures/2026-08/vectors/l[123]/*.json';
+        $root = dirname(__DIR__, 2) . '/fixtures/v1/vectors/l[123]/*.json';
         $vectors = [];
         foreach (glob($root) ?: [] as $path) {
             $vector = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);

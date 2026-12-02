@@ -182,7 +182,7 @@ PLATFORM_INPUTS = tuple(str(p.relative_to(ROOT)) for base in
         "php/composer.json", "php/composer.lock", "php/vendor/autoload.php",
         "php/src/Schema/Canonicalizer.php", "php/src/Schema/PublishedSchemaValidator.php",
         "php/src/Action/ActionStatus.php", "php/src/Error/ToolErrorCode.php",
-        "spec/revisions/2026-09/schema/lifecycle-event.json", "spec/revisions/2026-09/schema/effect-registry.json",
+        "spec/v1/schema/lifecycle-event.json", "spec/v1/schema/effect-registry.json",
         "spec/platform/v1/schema/contracts.json", "fixtures/platform/v1/contracts/manifest.json",
         "spec/platform/v1/fixture-cases.json")
 SUITES.update({
@@ -230,7 +230,7 @@ TESTKIT_PARITY_CASES = (
     'CompatibilityTests.test_case_set', 'CompatibilityTests.test_missing_consumer',
     'CompatibilityTests.test_tiers', 'CompatibilityTests.test_observed',
     'CompatibilityTests.test_drift', 'CompatibilityTests.test_applicability',
-    'compatibility.current-semantic-parity', 'compatibility.frozen-predecessor',
+    'compatibility.current-semantic-parity',
 )
 TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / TESTING / 'src', ROOT / TESTING / 'tests', ROOT / 'conformance/platform',
@@ -247,7 +247,7 @@ TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
         'conformance/composer.lock', 'conformance/src/Conformance/SemanticParity.php',
         'php/conformance/semantic_profile.php', 'dart/agentools/conformance/semantic_profile.dart',
         'dart/agentools/pubspec.lock', 'dart/agentools/.dart_tool/package_config.json',
-        'spec/revisions/2026-09/semantic-manifest.json',
+        'spec/v1/semantic-manifest.json',
         'fixtures/platform/v1/compatibility/vectors.json',
         'fixtures/platform/v1/compatibility/applicability.json',
     )
@@ -262,15 +262,12 @@ PG_SCHEMA_CASES = tuple('pg-schema.' + name for name in (
     'testVersionCasAndFractionalDbClock', 'testBoundedCheckpointAndNullableUsage',
     'testRetentionProtectsUnresolvedAndKeepsTombstone', 'testMigrationChecksumAndHistoryGuard',
     'testDeliveryResolutionRequiresBoundLatestReceipt',
-    'testFailedUpgradeRollsBackDdlAndHistory', 'testAdditiveUpgradeOldReaderAndTransactionBoundary',
+    'testFailedUpgradeRollsBackDdlAndHistory', 'testReapplyIsNoopAndRefusesCallerTransaction',
 ))
 PG_SCHEMA_INPUTS = tuple(f'{POSTGRES}/{path}' for path in (
     'composer.json', 'composer.lock', 'phpunit.xml', 'phpstan.neon', 'vendor/autoload.php',
     'vendor/bin/phpunit', 'src/Migrator.php', 'src/MigrationException.php',
-    'migrations/0001_intake.sql', 'migrations/0002_durable_refs.sql', 'migrations/0003_action_journal.sql', 'migrations/0004_payload_lifecycle.sql',
-    'migrations/0005_delivery_resolution.sql', 'migrations/0006_delivery_claims.sql', 'migrations/0007_action_submissions.sql',
-    'migrations/0008_payload_holds.sql', 'migrations/0009_confirmation.sql', 'migrations/0010_effect_recovery.sql',
-    'migrations/0011_operator_operations.sql', 'migrations/0012_derived_payloads.sql',
+    'schema/v1.sql',
     'tests/IsolatedDatabase.php', 'tests/SchemaTest.php', 'tests/run.py',
 )) + ('tools/storage_chaos.py', 'tools/platform_gate.py')
 SUITES[('pg-schema', 'pg-test')] = Suite('P3.1', 'isolated-postgres', 'isolated-postgres',
@@ -495,9 +492,9 @@ ACTION_SUBMIT_INPUTS = tuple(dict.fromkeys(PG_ACTION_JOURNAL_INPUTS + tuple(
         ROOT / CORE / 'src/Actions', ROOT / CORE / 'tests/Actions',
         ROOT / 'examples/platform/direct-action', ROOT / 'fixtures/platform/v1/actions')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.py', '.dart', '.json', '.md'})
-    + tuple(str(p.relative_to(ROOT)) for p in sorted((ROOT / POSTGRES / 'migrations').glob('*.sql'))) + (
-        # Keep the owning migration mandatory even if it disappears from discovery.
-        f'{POSTGRES}/migrations/0007_action_submissions.sql',
+    + tuple(str(p.relative_to(ROOT)) for p in sorted((ROOT / POSTGRES / 'schema').glob('*.sql'))) + (
+        # Keep the v1 schema mandatory even if discovery is empty.
+        f'{POSTGRES}/schema/v1.sql',
         'dart/agentools/.dart_tool/package_config.json', 'dart/agentools/pubspec.lock',
         'dart/agentools/test/platform/action_submit_test.dart',
         'dart/agentools/lib/src/journal/action_reducer.dart', 'tools/tests/test_platform_gate.py',
@@ -527,7 +524,7 @@ CONFIRMATION_INPUTS = tuple(dict.fromkeys(ACTION_SUBMIT_INPUTS + tuple(
         ROOT / 'examples/platform/confirmed-write', ROOT / 'fixtures/platform/v1/confirmation',
         ROOT / 'php/src/Confirmation', ROOT / 'php/src/Contracts', ROOT / 'dart/agentools/lib/src/confirmation')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.dart', '.json', '.py', '.xml', '.md'}) + (
-        f'{POSTGRES}/migrations/0009_confirmation.sql',
+        f'{POSTGRES}/schema/v1.sql',
         'fixtures/platform/v1/confirmation/binding-map.json', 'fixtures/platform/v1/confirmation/bindings.json',
         'php/tests/Confirmation/PlatformBindingFixture.php', 'php/tests/Confirmation/PlatformBindingTest.php',
         'php/tests/Confirmation/platform-binding.php', 'dart/agentools/test/confirmation/platform_binding_test.dart',
@@ -554,7 +551,7 @@ EFFECT_INPUTS = tuple(dict.fromkeys(CONFIRMATION_INPUTS + tuple(
         ROOT / POSTGRES / 'src/Effects', ROOT / POSTGRES / 'tests/Effects',
         ROOT / TESTING / 'src/Owners', ROOT / 'fixtures/platform/v1/effects')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.json', '.py', '.xml', '.md'}) + (
-        f'{POSTGRES}/migrations/0010_effect_recovery.sql',
+        f'{POSTGRES}/schema/v1.sql',
         f'{POSTGRES}/tests/Effects/CrashTest.php', f'{POSTGRES}/tests/Effects/EffectsTest.php',
         f'{CORE}/tests/Actions/Effects/contract.php', f'{CORE}/tests/Actions/Effects/contract.py',
         'fixtures/platform/v1/effects/outcomes.json', 'fixtures/platform/v1/effects/strategies.json',
@@ -579,7 +576,7 @@ CANCELLATION_INPUTS = tuple(dict.fromkeys(EFFECT_INPUTS + tuple(
         ROOT / CORE / 'src/Actions/Cancellation', ROOT / CORE / 'src/Runtime', ROOT / POSTGRES / 'src/Operations',
         ROOT / 'packages/agentools-laravel/src', ROOT / 'packages/agentools-laravel/tests', ROOT / 'fixtures/platform/v1/cancellation')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.json', '.py', '.xml', '.md'}) + (
-        f'{POSTGRES}/migrations/0011_operator_operations.sql', f'{POSTGRES}/src/Delivery/DeliveryRepository.php',
+        f'{POSTGRES}/schema/v1.sql', f'{POSTGRES}/src/Delivery/DeliveryRepository.php',
         'packages/agentools-laravel/composer.json', 'packages/agentools-laravel/composer.lock',
         'packages/agentools-laravel/vendor/autoload.php', 'packages/agentools-laravel/phpstan.neon',
         'packages/agentools-laravel/tests/Operations/contract.php', 'packages/agentools-laravel/tests/Operations/contract.py',
@@ -1107,7 +1104,7 @@ USAGE_RESERVATIONS_INPUTS = tuple(dict.fromkeys(USAGE_INPUTS + tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT / POSTGRES / 'src/Usage', ROOT / POSTGRES / 'src/Budget', ROOT / POSTGRES / 'tests/Usage',
         ROOT / 'packages/agentools-laravel/src/Usage', ROOT / 'fixtures/platform/v1/admission',
-        ROOT / POSTGRES / 'migrations', ROOT / POSTGRES / 'tests/Models', ROOT / POSTGRES / 'tests/Runtime',
+        ROOT / POSTGRES / 'schema', ROOT / POSTGRES / 'tests/Models', ROOT / POSTGRES / 'tests/Runtime',
         ROOT / CORE / 'src/Runtime', ROOT / CORE / 'src/Models', ROOT / CORE / 'src/Security',
     ) for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.py', '.json', '.md', '.sql'}
 ) + (f'{POSTGRES}/src/Models/InvocationRepository.php', f'{POSTGRES}/src/Runtime/Connection.php',
@@ -1211,7 +1208,7 @@ SECOND_HOST_INPUTS = tuple(dict.fromkeys(tuple(
         ROOT / 'examples/platform/support-host', ROOT / 'conformance/platform/second-host',
         ROOT / 'examples/platform/read-journey', ROOT / 'examples/platform/confirmed-write',
         ROOT / 'examples/platform/direct-action', ROOT / CORE / 'src', ROOT / POSTGRES / 'src',
-        ROOT / POSTGRES / 'migrations', ROOT / 'packages/agentools-laravel/src/Host',
+        ROOT / POSTGRES / 'schema', ROOT / 'packages/agentools-laravel/src/Host',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.parts
       and p.suffix in {'.php', '.py', '.json', '.md', '.sql', '.xml'}
 ) + ('packages/agentools-testing/tests/Journeys/SecondHostTest.php', 'packages/agentools-testing/phpstan.neon',
@@ -1229,7 +1226,7 @@ HOST_E2E_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT/'conformance/platform/host-e2e', ROOT/'docs/platform/integrations',
         ROOT/'examples/platform/support-host', ROOT/'examples/platform/read-journey',
-        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'migrations',
+        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'schema',
         ROOT/'packages/agentools-laravel/src/Host',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.parts
       and p.suffix in {'.php','.py','.json','.md','.sql','.xml'}
@@ -1417,8 +1414,8 @@ SDK_FULL_PARITY_INPUTS = tuple(dict.fromkeys((
     'tools/private_rc_gate.py','php/composer.lock','dart/agentools/pubspec.lock',
     'php/src/Scenario/ScenarioRunner.php',
     'dart/agentools/lib/src/scenario/scenario_runner.dart',
-    'spec/revisions/2026-09/semantic-manifest.json',
-    'spec/revisions/2026-09/revision.lock.json',
+    'spec/v1/semantic-manifest.json',
+    'spec/v1/revision.lock.json',
     'conformance/bin/semantic-parity',
 )))
 SUITES[('sdk-full-parity','test')] = Suite('P13.2','contract-scripted','contract-scripted',
@@ -2018,7 +2015,7 @@ def validate_report(spec: Suite, report):
                 and zombie['facts'].get('stale_effect') is True and zombie['facts'].get('owner_writes') == 1
                 and zombie.get('accepted_epoch', 0) > zombie.get('original_epoch', 0), 'live zombie proof missing')
         rollback = observations.get('rollback', {})
-        require(rollback.get('reader_revision') == '2026-09' and rollback.get('owner_writes') == 1
+        require(rollback.get('reader_revision') == 'v1' and rollback.get('owner_writes') == 1
                 and re.fullmatch(r'sha-256:[0-9a-f]{64}', rollback.get('projection_digest', '')) is not None, 'compatible reader rollback proof missing')
         validate_report(SUITES[('write-recovery', 'test')], report.get('portable'))
     return {"count": len(cases), "failures": 0, "skips": 0, "case_ids": ids}
@@ -2370,7 +2367,7 @@ def main(argv=None):
             for p in sorted(base.rglob("*")) if p.is_file() and "vendor" not in p.parts
             and (p.suffix in {".json", ".lock", ".php", ".neon"})])
         report["input_hashes"].update(hashes(ROOT, (
-            "spec/revisions/2026-09/revision.lock.json", "php/composer.json", "php/composer.lock",
+            "spec/v1/revision.lock.json", "php/composer.json", "php/composer.lock",
             "docs/platform/architecture.json", "docs/platform/package-map.json",
             "docs/platform/bootstrap.json", "docs/platform/release-boundaries.json")))
         report["results"] = execute(args)

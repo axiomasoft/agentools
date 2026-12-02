@@ -71,7 +71,7 @@ $descriptor = new ToolDescriptor(
 | Field | Rule |
 | --- | --- |
 | `scenario_id` | Non-empty string |
-| `spec_rev` | `2026-09` in this checkout |
+| `spec_rev` | `v1` |
 | `steps` | A list of at most 64 objects |
 | `steps[].id` | Unique |
 | `steps[].tool` | String passed to `ToolPort` |

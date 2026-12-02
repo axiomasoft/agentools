@@ -57,7 +57,7 @@ final readonly class Journal
         $events=[];
         foreach ($specs as $index=>$spec) {
             $eventId=substr($this->environment->hasher->hash($id->tenant,'confirmation-event',[$id->value,$state->seq+$index+1,$spec['kind']])->value,8);
-            $events[]=new UncommittedEvent($eventId,$spec['kind'],1,'2026-09',new Actor('host','confirmation'),
+            $events[]=new UncommittedEvent($eventId,$spec['kind'],1,'v1',new Actor('host','confirmation'),
                 Connection::text($now,'ts'),$spec['payload'],$spec['epoch']??null);
         }
         $db->journal()->appendInTransaction($id->tenant->value,$id->value,$state->seq,$events);

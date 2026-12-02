@@ -723,10 +723,7 @@ class GateTests(unittest.TestCase):
             self.assertEqual(spec.owner, 'P5.1')
             self.assertEqual(spec.requires_pg, partition == 'pg-test')
             self.assertEqual(len(spec.cases), 9 if spec.requires_pg else 15)
-            self.assertIn('packages/agentools-postgres/migrations/0007_action_submissions.sql', spec.dependencies)
-            # Migrator applies every SQL input, including later additive migrations.
-            for migration in (ROOT / 'packages/agentools-postgres/migrations').glob('*.sql'):
-                self.assertIn(str(migration.relative_to(ROOT)), spec.dependencies)
+            self.assertIn('packages/agentools-postgres/schema/v1.sql', spec.dependencies)
             gate.hashes(ROOT, spec.dependencies)
             report = {'mode': spec.mode, 'tier': spec.tier,
                       'cases': [{'id': name, 'status': 'passed'} for name in spec.cases]}
@@ -751,7 +748,7 @@ class GateTests(unittest.TestCase):
             self.assertEqual(spec.requires_pg, partition == 'pg-test')
             self.assertEqual(len(spec.cases), 12 if spec.requires_pg else 28)
             self.assertEqual(len(spec.cases), len(set(spec.cases)))
-            self.assertIn('packages/agentools-postgres/migrations/0009_confirmation.sql', spec.dependencies)
+            self.assertIn('packages/agentools-postgres/schema/v1.sql', spec.dependencies)
             gate.hashes(ROOT, spec.dependencies)
             report = {'mode': spec.mode, 'tier': spec.tier,
                       'cases': [{'id': name, 'status': 'passed'} for name in spec.cases]}
@@ -1464,7 +1461,7 @@ class GateTests(unittest.TestCase):
                 'crash-matrix': {'boundaries': {n: {'worker_exit': 9, 'before': {'outcome': 'unknown'}, 'after': {'status': 'unresolved' if n == 'invocation-intent' else 'completed', 'owner_writes': 0 if n == 'invocation-intent' else 1}} for n in gate.WRITE_BOUNDARIES}},
                 'atomic-matrix': {'boundaries': {n: {'rolled_back': True, 'owner_writes': 1, 'messages': 1} for n in gate.WRITE_ATOMIC_BOUNDARIES}},
                 'zombie': {'old_worker_alive_after_db_lease_expiry': True, 'facts': {'stale_run': True, 'stale_effect': True, 'owner_writes': 1}, 'accepted_epoch': 2, 'original_epoch': 1},
-                'rollback': {'reader_revision': '2026-09', 'owner_writes': 1, 'projection_digest': 'sha-256:' + 'a' * 64}}}
+                'rollback': {'reader_revision': 'v1', 'owner_writes': 1, 'projection_digest': 'sha-256:' + 'a' * 64}}}
         gate.validate_report(durable, report)
         for invalid_digest in ('a' * 64, 'sha-256:' + 'a' * 63, 'sha-256:' + 'g' * 64,
                                'sha-512:' + 'a' * 64, 'sha-256:' + 'a' * 64 + '\n'):
@@ -1698,7 +1695,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(len(spec.cases), 13)
         self.assertEqual(len(set(spec.cases)), 13)
         self.assertIn('pg-schema.testDeliveryResolutionRequiresBoundLatestReceipt', spec.cases)
-        self.assertIn('packages/agentools-postgres/migrations/0005_delivery_resolution.sql', spec.dependencies)
+        self.assertIn('packages/agentools-postgres/schema/v1.sql', spec.dependencies)
         self.assertIn('pg-schema.testUnsafeLifecycleRefusedBeforeMutation', spec.cases)
         self.assertIn('pg-schema.testFailedUpgradeRollsBackDdlAndHistory', spec.cases)
         report = {'mode': spec.mode, 'tier': spec.tier, 'cases': [

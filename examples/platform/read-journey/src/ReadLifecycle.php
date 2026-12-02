@@ -59,7 +59,7 @@ final readonly class ReadLifecycle implements ActionLifecycle
         if($owner===null || $owner['claim_owner']!==$lease->owner){throw new ContractViolation(ErrorCode::StaleClaim);}
         $claim=new RunClaim($run,$lease->owner,Connection::text($owner,'lease_until'));
         $eventId=substr($j->hasher->hash($j->tenant,'read-action-event',[$id->value,$kind])->value,8);
-        $event=new UncommittedEvent($eventId,$kind,1,'2026-09',new Actor('host','support-owner'),$j->guard->now()->value,[]);
+        $event=new UncommittedEvent($eventId,$kind,1,'v1',new Actor('host','support-owner'),$j->guard->now()->value,[]);
         (new ActionRepository($j->environment))->append($j->context,($j->activePlan??throw new \RuntimeException('Missing snapshot'))->snapshot,$claim,$id,$this->state($id)->seq,[$event]);
     }
     public function performRead(SavedProposal $proposal): void

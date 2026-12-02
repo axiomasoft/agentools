@@ -82,7 +82,7 @@ class CompatibilityTests(unittest.TestCase):
             mutate(matrix)
             with self.assertRaises(harness.CompatibilityError):
                 harness.validate_applicability(matrix, self.rows)
-        with patch.object(harness, 'document', return_value={'revision': 'platform-compatibility/v1', 'dated_revision': '2026-09', 'cases': []}):
+        with patch.object(harness, 'document', return_value={'revision': 'platform-compatibility/v1', 'dated_revision': 'v1', 'cases': []}):
             with self.assertRaises(harness.CompatibilityError):
                 harness.vectors()
 

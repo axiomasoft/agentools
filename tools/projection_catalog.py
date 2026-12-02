@@ -11,7 +11,7 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REVISIONS = ("2026-08", "2026-09")
+REVISIONS = ("v1",)
 PHP_TARGETS = (
     ROOT / "conformance/adapters/reference/CompiledReference.php",
     ROOT / "php/conformance/SdkProjectionCatalog.php",
@@ -115,11 +115,11 @@ def main() -> int:
             for path in stale:
                 print(f"projection_catalog: stale {path.relative_to(ROOT)}")
             return 1
-        print("projection_catalog: OK (426 projections; 213 per revision)")
+        print(f"projection_catalog: OK ({len(json.loads(zlib.decompress(base64.b64decode(encoded))))} projections)")
         return 0
     for path in stale:
         path.write_text(rendered[path], encoding="utf-8")
-    print(f"projection_catalog: wrote {len(stale)} file(s), 426 projections")
+    print(f"projection_catalog: wrote {len(stale)} file(s)")
     return 0
 
 

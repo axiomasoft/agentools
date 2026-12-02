@@ -2,5 +2,5 @@
 final class PackageSmokeMarker {
   const PackageSmokeMarker();
 
-  String revision() => '2026-08';
+  String revision() => 'v1';
 }

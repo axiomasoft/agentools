@@ -124,7 +124,7 @@ final class SchemaTest extends TestCase
 
     public function testCleanInstallAndReapply(): void
     {
-        self::assertSame(12, (int) $this->scalar('SELECT count(*) FROM platform_migrations'));
+        self::assertSame(1, (int) $this->scalar('SELECT count(*) FROM platform_migrations'));
         self::assertSame([], $this->migrator->migrate());
         $this->seed();
         self::assertSame('accepted', $this->scalar("SELECT status FROM runs WHERE tenant_id='a' AND id='run'"));
@@ -352,9 +352,7 @@ final class SchemaTest extends TestCase
     {
         $directory = sys_get_temp_dir() . '/agentools_p3_' . bin2hex(random_bytes(12));
         self::assertTrue(mkdir($directory, 0700));
-        foreach (glob(dirname(__DIR__) . '/migrations/*.sql') ?: [] as $file) {
-            self::assertTrue(copy($file, $directory . '/' . basename($file)));
-        }
+        self::assertTrue(copy(dirname(__DIR__) . '/schema/v1.sql', $directory . '/v1.sql'));
         try {
             $test($directory);
         } finally {
@@ -368,7 +366,7 @@ final class SchemaTest extends TestCase
     public function testMigrationChecksumAndHistoryGuard(): void
     {
         $this->migrationFiles(function (string $directory): void {
-            file_put_contents($directory . '/0001_intake.sql', "\n-- changed checksum\n", FILE_APPEND);
+            file_put_contents($directory . '/v1.sql', "\n-- changed checksum\n", FILE_APPEND);
             try {
                 $this->migrator->migrate($directory);
                 self::fail('Changed applied migration accepted');
@@ -376,7 +374,7 @@ final class SchemaTest extends TestCase
                 self::assertStringContainsString('checksum', $error->getMessage());
             }
         });
-        $this->sql("INSERT INTO platform_migrations(version,checksum) VALUES ('9999_unknown.sql','" . self::HASH . "')");
+        $this->sql("INSERT INTO platform_migrations(version,checksum) VALUES ('unknown','" . self::HASH . "')");
         try {
             $this->migrator->migrate();
             self::fail('Unknown migration accepted');
@@ -388,58 +386,51 @@ final class SchemaTest extends TestCase
     public function testFailedUpgradeRollsBackDdlAndHistory(): void
     {
         $this->seed();
-        $this->migrationFiles(function (string $directory): void {
-            file_put_contents($directory . '/0013_fault.sql', 'CREATE TABLE should_rollback(id int); SELECT 1/0;');
+        $schema = 'p3_' . bin2hex(random_bytes(12));
+        $directory = sys_get_temp_dir() . '/agentools_p3_' . bin2hex(random_bytes(12));
+        self::assertTrue(mkdir($directory, 0700));
+        file_put_contents($directory . '/v1.sql', "CREATE TABLE should_rollback(id int); SELECT 1/0;\n");
+        $this->db->createSchema($schema);
+        try {
             try {
-                $this->migrator->migrate($directory);
-                self::fail('Faulted upgrade succeeded');
+                (new Migrator($this->db->pdo, $schema))->migrate($directory);
+                self::fail('Faulted install succeeded');
             } catch (MigrationException $error) {
                 self::assertSame('Migration failed and was rolled back', $error->getMessage());
             }
-        });
-        self::assertNull($this->scalar("SELECT to_regclass('should_rollback')"));
-        self::assertSame(12, (int) $this->scalar('SELECT count(*) FROM platform_migrations'));
+            $this->db->pdo->exec('SET search_path TO "' . $schema . '", pg_catalog');
+            self::assertNull($this->scalar("SELECT to_regclass('should_rollback')"));
+            self::assertNull($this->scalar("SELECT to_regclass('platform_migrations')"));
+        } finally {
+            $this->db->dropSchema($schema);
+            $this->db->pdo->exec('SET search_path TO "' . $this->schema . '", pg_catalog');
+            unlink($directory . '/v1.sql');
+            rmdir($directory);
+        }
         self::assertSame('accepted', $this->scalar("SELECT status FROM runs WHERE tenant_id='a' AND id='run'"));
         self::assertSame([], $this->migrator->migrate());
     }
 
-    public function testAdditiveUpgradeOldReaderAndTransactionBoundary(): void
+    public function testReapplyIsNoopAndRefusesCallerTransaction(): void
     {
-        $this->migrationFiles(function (string $directory): void {
-            unlink($directory . '/0002_durable_refs.sql');
-            unlink($directory . '/0003_action_journal.sql');
-            unlink($directory . '/0004_payload_lifecycle.sql');
-            unlink($directory . '/0005_delivery_resolution.sql');
-            unlink($directory . '/0006_delivery_claims.sql');
-            unlink($directory . '/0007_action_submissions.sql');
-            unlink($directory . '/0008_payload_holds.sql');
-            unlink($directory . '/0009_confirmation.sql');
-            unlink($directory . '/0010_effect_recovery.sql');
-            unlink($directory . '/0011_operator_operations.sql');
-            unlink($directory . '/0012_derived_payloads.sql');
-            $schema = 'p3_' . bin2hex(random_bytes(12));
-            $this->db->createSchema($schema);
+        $schema = 'p3_' . bin2hex(random_bytes(12));
+        $this->db->createSchema($schema);
+        try {
+            $migrator = new Migrator($this->db->pdo, $schema);
+            self::assertSame(['v1'], $migrator->migrate());
+            self::assertSame([], $migrator->migrate());
+            $this->db->pdo->beginTransaction();
             try {
-                $migrator = new Migrator($this->db->pdo, $schema);
-                self::assertSame(['0001_intake.sql'], $migrator->migrate($directory));
-                $this->sql("INSERT INTO instances(tenant_id,id,config_ref,config_hash,registry_hash) VALUES ('a','old','code:v1','" . self::HASH . "','" . self::HASH . "')");
-                $before = $this->scalar("SELECT config_ref FROM instances WHERE tenant_id='a' AND id='old'");
-                self::assertSame(['0002_durable_refs.sql', '0003_action_journal.sql', '0004_payload_lifecycle.sql', '0005_delivery_resolution.sql', '0006_delivery_claims.sql', '0007_action_submissions.sql', '0008_payload_holds.sql', '0009_confirmation.sql', '0010_effect_recovery.sql', '0011_operator_operations.sql', '0012_derived_payloads.sql'], $migrator->migrate());
-                self::assertSame($before, $this->scalar("SELECT config_ref FROM instances WHERE tenant_id='a' AND id='old'"));
-                self::assertSame([], $migrator->migrate());
-                $this->db->pdo->beginTransaction();
-                try {
-                    $migrator->migrate();
-                    self::fail('Nested migration accepted');
-                } catch (MigrationException $error) {
-                    self::assertStringContainsString('caller transaction', $error->getMessage());
-                }
-                self::assertTrue($this->db->pdo->inTransaction());
-                $this->db->pdo->rollBack();
-            } finally {
-                $this->db->dropSchema($schema);
-                $this->db->pdo->exec('SET search_path TO "' . $this->schema . '", pg_catalog');
+                $migrator->migrate();
+                self::fail('Nested migration accepted');
+            } catch (MigrationException $error) {
+                self::assertStringContainsString('caller transaction', $error->getMessage());
             }
-        });
+            self::assertTrue($this->db->pdo->inTransaction());
+            $this->db->pdo->rollBack();
+        } finally {
+            $this->db->dropSchema($schema);
+            $this->db->pdo->exec('SET search_path TO "' . $this->schema . '", pg_catalog');
+        }
     }
 }

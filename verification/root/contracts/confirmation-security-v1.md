@@ -31,7 +31,7 @@ separate roles. Every record and approval binds:
 8. expiry instant.
 
 Raw token bytes are never audit/log identifiers. Stores use a SHA-256 token digest and proposal
-identity. P2 does not change the frozen `2026-08` token layout.
+identity. P2 does not change the frozen `v1` token layout.
 
 ## Prepare and commit ordering
 
@@ -88,4 +88,4 @@ resource existence.
 `ConfirmationRecordStore` and `ApprovalEvidenceReader` are journal-backed record/approval
 projection seams, never second approval truth. P3 owns token/atomic consume, P5 durable journal/event
 storage, P6 the successor shared schema/error registry, and P7 final expert API/export removal.
-`spec/revisions/2026-08/**` stays byte-identical.
+`spec/v1/**` stays byte-identical.

@@ -47,7 +47,7 @@ final class SlotTools implements ToolPort {
 final result = ScenarioRunner().run(
   {
     'scenario_id': 'pay',
-    'spec_rev': '2026-09',
+    'spec_rev': 'v1',
     'steps': [
       {'id': 'one', 'tool': 'one', 'input_map': <String, dynamic>{}},
     ],
@@ -58,7 +58,7 @@ final result = ScenarioRunner().run(
 );
 ```
 
-The same `spec_rev` rule as PHP applies. This checkout accepts `2026-09`.
+The same `spec_rev` rule as PHP applies. This checkout accepts `v1`.
 
 `IdempotencyCoordinator.call` is the fenced `ToolPort`. Pair it with `SqlIdempotencyStore` in production.
 

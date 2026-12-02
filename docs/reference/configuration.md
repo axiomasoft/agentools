@@ -40,7 +40,7 @@ The idempotency key grammar is fixed: `^at1:[A-Za-z0-9_-]{8,128}$`. You cannot c
 | `schema` | `null`, or one lowercase identifier that is not `public`, `information_schema`, or `pg_*` |
 | `load` limit | Default 500 |
 
-`ActionReducer`'s spec revision defaults to `2026-09`. Events must carry that same `specRevision` unless you constructed a different reducer. These pages do not describe an older revision.
+`ActionReducer`'s spec revision defaults to `v1`. Events must carry that same `specRevision`. There is no older revision.
 
 Batch size is capped at 64 events by `EventStoreSupport`. That cap is code, not configuration.
 
@@ -49,7 +49,7 @@ Batch size is capped at 64 events by `EventStoreSupport`. That cap is code, not 
 | Argument | Constraint |
 | --- | --- |
 | `ExpressionEvaluator` | Optional. Default `new ExpressionEvaluator()` |
-| `spec_rev` on the document | `2026-09` in this checkout |
+| `spec_rev` on the document | `v1` |
 | Steps | At most 64 |
 | Run identity | An `IdempotencyKey`, or a `runId`, not both |
 

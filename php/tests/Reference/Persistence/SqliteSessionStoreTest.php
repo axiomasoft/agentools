@@ -32,12 +32,12 @@ final class SqliteSessionStoreTest extends TestCase
             $log->append($event);
         }
 
-        $reducer = new ActionReducer('2026-08');
+        $reducer = new ActionReducer('v1');
         $head = $reducer->fold([$events[0], $events[1]]);
-        $projection = SessionStateProjection::fromFoldedAction($head, '2026-08', '2026-08-03T09:14:22.118Z');
+        $projection = SessionStateProjection::fromFoldedAction($head, 'v1', '2026-08-03T09:14:22.118Z');
         $store->save($projection);
 
-        $snapshot = new ActionSnapshot($head, '2026-08');
+        $snapshot = new ActionSnapshot($head, 'v1');
         $tail = $log->readFrom('action-1', $projection->seq + 1);
         $restored = ActionJournal::restore($snapshot, $tail, $reducer);
         $full = $reducer->fold($events);
@@ -58,7 +58,7 @@ final class SqliteSessionStoreTest extends TestCase
             new Actor('system', 'worker-1'),
             $kind,
             1,
-            '2026-08',
+            'v1',
             $payload,
         );
     }

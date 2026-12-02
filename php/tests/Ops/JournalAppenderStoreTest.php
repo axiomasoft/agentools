@@ -62,7 +62,7 @@ final class JournalAppenderStoreTest extends TestCase
                 $id,
                 'action_created',
                 1,
-                '2026-08',
+                'v1',
                 new Actor('user', 'u-1'),
                 '2026-09-20T10:00:00+00:00',
                 ['v' => 2],

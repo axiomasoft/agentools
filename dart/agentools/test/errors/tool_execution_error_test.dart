@@ -22,10 +22,10 @@ void main() {
       category: ErrorCategory.validation,
       retryable: false,
       title: 'Period is closed',
-      context: {'period': '2026-08'},
+      context: {'period': 'v1'},
     );
 
-    expect(error.context, {'period': '2026-08'});
+    expect(error.context, {'period': 'v1'});
   });
 
   // IDE-22, IDE-26; product error codes outside agentools are accepted on equal footing.

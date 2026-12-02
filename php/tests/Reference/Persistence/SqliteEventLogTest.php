@@ -50,7 +50,7 @@ final class SqliteEventLogTest extends TestCase
         self::assertCount(2, $events);
         self::assertNull($events[0]->previousHash);
         self::assertSame($secondHash, $events[1]->previousHash);
-        (new ActionReducer('2026-08'))->fold($events);
+        (new ActionReducer('v1'))->fold($events);
     }
 
     /** @param array<string, mixed> $payload */
@@ -65,7 +65,7 @@ final class SqliteEventLogTest extends TestCase
             new Actor('system', 'worker-1'),
             $kind,
             1,
-            '2026-08',
+            'v1',
             $payload,
         );
     }

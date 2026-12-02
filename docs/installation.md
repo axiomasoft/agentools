@@ -73,5 +73,5 @@ documented in `conformance/mcp/`; this is not an upstream MCP certification clai
 
 ## Spec and fixtures
 
-Conformance uses revision `2026-09` fixtures (`fixtures/2026-09`). Frozen `2026-08`
+Conformance uses revision `v1` fixtures (`fixtures/v1`). Frozen `v1`
 vectors remain for regression. Run layers via `python3 tools/ci_gate.py --layer N`.

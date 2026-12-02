@@ -13,7 +13,7 @@ final class PublishedSchemaValidatorTest extends TestCase
     /** IDE-12; the idempotency schema resolves error.json locally without network access. */
     public function testItValidatesAValidPublishedIdempotencyDocument(): void
     {
-        $validator = new PublishedSchemaValidator(__DIR__ . '/../../../spec/revisions/2026-08/schema');
+        $validator = new PublishedSchemaValidator(__DIR__ . '/../../../spec/v1/schema');
         $validator->assertValid([
             'key' => 'at1:Abcdefgh',
             'state' => 'duplicate_completed',
@@ -26,7 +26,7 @@ final class PublishedSchemaValidatorTest extends TestCase
             ],
             'created_at' => '2026-08-03T09:15:01.118Z',
             'expires_at' => '2026-08-10T09:15:01.118Z',
-        ], 'https://agentools.dev/schema/2026-08/idempotency.json');
+        ], 'https://agentools.dev/schema/v1/idempotency.json');
 
         self::addToAssertionCount(1);
     }
@@ -34,7 +34,7 @@ final class PublishedSchemaValidatorTest extends TestCase
     /** IDE-23; invalid schema data exposes both the failed rule and the data path. */
     public function testItReportsThePathAndRuleForInvalidPublishedData(): void
     {
-        $validator = new PublishedSchemaValidator(__DIR__ . '/../../../spec/revisions/2026-08/schema');
+        $validator = new PublishedSchemaValidator(__DIR__ . '/../../../spec/v1/schema');
 
         try {
             $validator->assertValid([
@@ -43,7 +43,7 @@ final class PublishedSchemaValidatorTest extends TestCase
                 'args_fingerprint' => 'sha-256:' . str_repeat('a', 64),
                 'created_at' => '2026-08-03T09:15:01.118Z',
                 'expires_at' => '2026-08-10T09:15:01.118Z',
-            ], 'https://agentools.dev/schema/2026-08/idempotency.json');
+            ], 'https://agentools.dev/schema/v1/idempotency.json');
             self::fail('Invalid data was accepted.');
         } catch (SchemaValidationException $exception) {
             self::assertSame(['key'], $exception->path);

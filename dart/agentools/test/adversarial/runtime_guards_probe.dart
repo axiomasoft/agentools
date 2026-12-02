@@ -19,14 +19,14 @@ void main() {
       actor: actor,
       kind: 'action_created',
       eventVersion: 0,
-      specRevision: '2026-09',
+      specRevision: 'v1',
       payload: {},
     ),
     () => UncommittedEvent(
       eventId: '',
       kind: 'action_created',
       eventVersion: 0,
-      specRevision: '2026-09',
+      specRevision: 'v1',
       actor: actor,
       timestamp: '2026-10-08T10:00:00Z',
       payload: {},
@@ -36,7 +36,7 @@ void main() {
       actionId: '',
       status: ActionStatus.created,
       seq: 0,
-      specRevision: '2026-09',
+      specRevision: 'v1',
     ),
   ]) {
     try {

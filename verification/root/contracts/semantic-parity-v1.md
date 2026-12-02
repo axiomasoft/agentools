@@ -2,8 +2,8 @@
 
 **Version:** v1  
 **Status:** P6 executable contract  
-**Successor revision:** `2026-09` (candidate)  
-**Manifest owner:** `tools/semantic_manifest.py` → `spec/revisions/2026-09/semantic-manifest.json`
+**Successor revision:** `v1` (candidate)  
+**Manifest owner:** `tools/semantic_manifest.py` → `spec/v1/semantic-manifest.json`
 
 ## Ownership
 
@@ -29,5 +29,5 @@ upstream provenance). Neither SDK may regenerate expected bytes.
 
 ## Compatibility
 
-Implementations declaring only `2026-08` are not required to implement `HRD-*` or the
-extended IDE-31 table. Implementations declaring `2026-09` MUST implement both.
+Implementations declaring only `v1` are not required to implement `HRD-*` or the
+extended IDE-31 table. Implementations declaring `v1` MUST implement both.

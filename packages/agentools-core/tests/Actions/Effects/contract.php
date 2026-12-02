@@ -54,7 +54,7 @@ foreach ($fixture['cases'] as $item) {
         $state=new FoldedAction(); $reducer=new ActionReducer(hashChain:new JournalHashChain(new Canonicalizer()));
         foreach ($item['events'] as $event) {
             $state=$reducer->apply($state,new ActionEvent('event-'.($state->seq+1),'dated-action',$state->seq+1,$state->seq,
-                '2026-11-01T00:00:00Z',new Actor('host','owner'),$event['kind'],1,'2026-09',$event['payload']??[], $event['epoch']??null,$state->previousHash));
+                '2026-11-01T00:00:00Z',new Actor('host','owner'),$event['kind'],1,'v1',$event['payload']??[], $event['epoch']??null,$state->previousHash));
         }
         H::check($state->status?->value===$item['status']);
         $view=new ActionView(new ActionReceipt(new ActionId($tenant,'dated-action'),$item['status'],$state->seq),F::definition()->ref,'status');

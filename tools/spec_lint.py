@@ -15,12 +15,11 @@
     python3 tools/spec_lint.py --behavior-executability-check <fixtures_root>
     python3 tools/spec_lint.py --gate-b-remediation-write|--gate-b-remediation-check <fixtures_root>
 
-Ревизий в репозитории больше одной, и они живут по РАЗНЫМ конвенциям (`2026-07-draft`
-— история, `2026-08` — modern-only против MCP 2026-07-28), поэтому линтер параметризован
-СЛОВАРЁМ ПРОФИЛЕЙ `REVISION_PROFILES`: профиль выбирается по имени каталога ревизии,
-неизвестное имя — внятная ошибка, а не молчаливый дефолт.
+Ревизия одна: каталог `spec/v1` и корпус `fixtures/v1`. Профиль выбирается по имени
+каталога (`v1`); неизвестное имя — ошибка, а не молчаливый дефолт. Пин MCP
+`2026-07-28` — чужая схема, не ревизия Agentools.
 
-Общие проверки (обе ревизии):
+Общие проверки:
   1. Каждый schema/*.json парсится и содержит корректные $schema/$id.
   2. Каждый нормативный NN_*.md существует (пропускается с --allow-missing).
   3. Markdown-ссылки на файлы внутри ревизии разрешаются.
@@ -29,8 +28,8 @@
      соответствующий файл схемы должен существовать.
   6. fixtures/ — структура тест-векторов и golden-пар.
 
-Дополнительные проверки профиля `2026-08` (все — следствия anti-regression списка
-`research/00-user-intent.md` §4, конвенции — `research/02-p3-authoring-conventions-2026-08.md` §5):
+Дополнительные проверки ревизии `v1` (все — следствия anti-regression списка
+`research/00-user-intent.md` §4, конвенции — `research/02-p3-authoring-conventions-v1.md` §5):
   1. Одно перечисление — один $defs (№1).
   2. `description` не вводит норму RFC 2119 (№5).
   3. Каждый $ref резолвится офлайн (№6).
@@ -42,8 +41,8 @@
   9. У каждого расширяемого string `$defs` core-ветви `oneOf` не пересекаются
      с fallback-ветвью; адресный `--schema-values-selftest` исполняет probes.
 
-Режим `--fixtures-check` (P4.1/P4.5, `research/03-p4-vector-corpus-2026-08.md` §3) — структурная
-сверка корпуса `fixtures/2026-08/**` со схемой класса своего вектора (`behavior`/`artifact`/
+Режим `--fixtures-check` (P4.1/P4.5, `research/03-p4-vector-corpus-v1.md` §3) — структурная
+сверка корпуса `fixtures/v1/**` со схемой класса своего вектора (`behavior`/`artifact`/
 `harness`), проверка `spec_rev`, потолка `spec_rule_ids` (8, анти-вырождение) и соответствия
 каталога классу. Класс `artifact` дополнительно исполняется: фактический приговор над `subject`
 сверяется с `expect.linter` и адресной `diagnostic_substring`. Полная JSON-Schema-валидация
@@ -173,7 +172,7 @@ RULE_LINE_RE_2026_09 = re.compile(
 RULE_CANDIDATE_RE_2026_09 = re.compile(
     r"^\*\*(?:OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH|HRD)-T?\d+\b")
 
-# Матрица «документ → решения DR-01» (`research/02-p3-authoring-conventions-2026-08.md`
+# Матрица «документ → решения DR-01» (`research/02-p3-authoring-conventions-v1.md`
 # §7 — тот же вход, что читал каждый item P3.2–P3.13 при написании своей таблицы
 # покрытия). Данные — КОПИЯ решения research/02-…, не эвристика и не regex по
 # прозе: расхождение матрицы с планом обязано быть видно ДИФФОМ этого файла, а не
@@ -201,7 +200,7 @@ COVERAGE_MATRIX_2026_09 = {
     "12_hardening-semantics.md": ("D7", "D8", "D9", "D10"),
 }
 
-# --- корпус `fixtures/2026-08/**` (`--fixtures-check`, P4.1) -------------------
+# --- корпус `fixtures/v1/**` (`--fixtures-check`, P4.1) -------------------
 # Каталог → (класс вектора, файл схемы формата, обязательные поля класса сверх общих
 # шести). Три независимых пространства имён id (по каталогу), не одно на весь корпус
 # (README.md §8).
@@ -257,77 +256,13 @@ MAX_SCHEMA_SUBSCHEMAS = 256
 LEVEL_ORDER = {"L1": 1, "L2": 2, "L3": 3}
 
 REVISION_PROFILES = {
-    "2026-07-draft": {
-        # Профиль повторяет поведение линтера до введения профилей: ревизия закрыта
-        # (D18) и её проверки не пересматриваются.
-        "required_docs": [
-            "00_overview.md",
-            "01_tool-contract-profile.md",
-            "02_action-lifecycle.md",
-            "03_confirmation-protocol.md",
-            "04_scenario-schema.md",
-            "05_audit-events.md",
-            "06_idempotency-errors.md",
-        ],
-        "schema_dirs": [("schema", None)],
-        "schema_id_base": "https://agentools.dev/schema/2026-07-draft/",
-        "spec_ref_re": re.compile(r"^(TCP|LC|CP|SC|AU|IE)-T?[0-9]+$"),
-        "fixtures_root": "fixtures",
-        "min_vectors": 15,
-        "rule_prefixes": None,
-        "rule_line_re": None,
-        "keyword_lists": False,
-        "legacy_terms": None,
-        "coverage_required": False,
-        "enum_single_defs": False,
-        "description_no_norm": False,
-        "refs_offline": False,
-        "examples_structural": False,
-        "coverage_matrix": False,
-        "actionable_description": False,
-    },
-    "2026-08": {
-        "required_docs": DOCS_2026_08,
-        # Список A — опубликованные схемы, Список B — схемы авторинга.
-        "schema_dirs": [("schema", "A"), ("schema/authoring", "B")],
-        "schema_id_base": "https://agentools.dev/schema/2026-08/",
-        "spec_ref_re": re.compile(
-            r"^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH)-T?[0-9]+$"),
-        "fixtures_root": "fixtures/2026-08",
-        # P4.5: храповик равен фактическому числу файлов трёх классов на item-коммите
-        # (behavior + artifact + harness; golden-meta — регистрация покрытия, не вектор).
-        "min_vectors": 154,
-        # D53 (P4.1): три схемы формата по классу вектора, не единый fixture.json —
-        # check_fixtures делегирует структурную сверку --fixtures-check.
-        "fixtures_multi_class": True,
-        "rule_prefixes": RULE_PREFIXES_2026_08,
-        "rule_line_re": RULE_LINE_RE_2026_08,
-        "rule_candidate_re": RULE_CANDIDATE_RE_2026_08,
-        "keyword_lists": True,
-        "legacy_terms": LEGACY_TERMS_2026_08,
-        "coverage_required": True,
-        "enum_single_defs": True,
-        "description_no_norm": True,
-        "refs_offline": True,
-        "examples_structural": True,
-        "coverage_matrix": True,
-        "actionable_description": True,
-        # D144/P3.17: owner-ветка A сохраняет namespace. Счётчики фиксируют
-        # реальную цену миграции, а не прежнюю оценку «два носителя» из D46.
-        "namespace_domain": "agentools.dev",
-        "namespace_vendor_prefix": "dev.agentools",
-        "namespace_expected": {
-            "domain_file_count": 32,
-            "combined_file_count": 35,
-        },
-    },
-    "2026-09": {
+            "v1": {
         "required_docs": DOCS_2026_09,
         "schema_dirs": [("schema", "A"), ("schema/authoring", "B")],
-        "schema_id_base": "https://agentools.dev/schema/2026-09/",
+        "schema_id_base": "https://agentools.dev/schema/v1/",
         "spec_ref_re": re.compile(
             r"^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH|HRD)-T?[0-9]+$"),
-        "fixtures_root": "fixtures/2026-09",
+        "fixtures_root": "fixtures/v1",
         "min_vectors": 154,
         "fixtures_multi_class": True,
         "rule_prefixes": RULE_PREFIXES_2026_09,
@@ -510,7 +445,7 @@ def check_fixtures(revision_dir, profile, errors):
 
     Порог `min_vectors = 0` означает, что корпус ревизии ещё не заведён (его пишет
     фаза P4): отсутствующего каталога в этом случае недостаточно для ошибки."""
-    repo_root = revision_dir.resolve().parents[2]
+    repo_root = revision_dir.resolve().parents[1]
     fixtures_dir = repo_root / profile["fixtures_root"]
     min_vectors = profile["min_vectors"]
     if not fixtures_dir.is_dir():
@@ -633,7 +568,7 @@ def check_golden_pairs(golden_dir, input_glob, errors, min_pairs):
             errors.append(f"{input_file}: невалидный JSON ({exc})")
 
 
-# --- проверки профиля `2026-08` ----------------------------------------------
+# --- проверки профиля `v1` ----------------------------------------------
 
 def _enumeration_values(node):
     """Перечисление узла в нормализованном виде либо None. Две формы: голый `enum`
@@ -659,7 +594,7 @@ def _enumeration_values(node):
 def check_enum_single_defs(revision_dir, profile, errors):
     """anti-regression №1: одно перечисление — один узел `$defs`, подключаемый
     `$ref`. Инлайн-дубль ловится сравнением НОРМАЛИЗОВАННЫХ множеств значений:
-    именно так `StepStartedPayload.kind` разъехался со `StepKind` в `2026-07-draft`."""
+    именно так `StepStartedPayload.kind` разъехался со `StepKind` при двух определениях одного поля."""
     inline = {}
     defined = {}
     for schema_file, _ in revision_schema_files(revision_dir, profile):
@@ -1543,10 +1478,10 @@ def check_coverage_matrix(revision_dir, profile, errors):
     обязано иметь СТРОКУ в СОБСТВЕННОЙ таблице покрытия этого документа — не
     «где-то в объединении» (объединение по всей ревизии проверяет, что таблица
     матрицы покрыта целиком, но приписка решения именно СВОЕМУ документу тоже
-    часть контракта research/02-…-2026-08.md §7: решение без правила в своём
+    часть контракта research/02-…-v1.md §7: решение без правила в своём
     документе — дефект, даже если случайно упомянуто в чужой таблице)."""
     for name, decisions in (
-        COVERAGE_MATRIX_2026_09 if revision_dir.name == "2026-09" else COVERAGE_MATRIX_2026_08
+        COVERAGE_MATRIX_2026_09 if revision_dir.name == "v1" else COVERAGE_MATRIX_2026_08
     ).items():
         doc = revision_dir / name
         if not doc.is_file():
@@ -1556,7 +1491,7 @@ def check_coverage_matrix(revision_dir, profile, errors):
             if decision not in labels:
                 errors.append(
                     f"{doc}: решение {decision!r} (research/02-p3-authoring-conventions-"
-                    f"2026-08.md §7) не покрыто ни одной строкой таблицы "
+                    f"v1.md §7) не покрыто ни одной строкой таблицы "
                     f"'{COVERAGE_HEADING} DR-01' — сводный гейт покрытия (P3.14)"
                 )
 
@@ -1759,7 +1694,7 @@ def _walk_schema_nodes(schema):
 
 def _lifecycle_transition_reference(repo_root):
     """Parse the canonical ALC-T table; fixture bytes never supply the reference."""
-    text = (repo_root / "spec/revisions/2026-08/03_action-lifecycle.md").read_text(encoding="utf-8")
+    text = (repo_root / "spec/v1/03_action-lifecycle.md").read_text(encoding="utf-8")
     rows = {}
     pattern = re.compile(r"^\| (ALC-T\d+) \| (.*?) \| `([^`]+)` \| `([^`]+)` \|", re.MULTILINE)
     for transition_id, source, event, target in pattern.findall(text):
@@ -1818,7 +1753,7 @@ def validate_artifact_subject(subject, repo_root, source):
         except json.JSONDecodeError as exc:
             return [f"{source}: невалидный JSON ({exc})"]
         if has_inline:
-            rules_path = repo_root / "spec/revisions/2026-08/rules.json"
+            rules_path = repo_root / "spec/v1/rules.json"
             actual = json.loads(rules_path.read_text(encoding="utf-8"))["rules"]
             expected = next((rule for rule in actual if rule["rule_id"] == data.get("rule_id")), None)
             if expected != data:
@@ -1913,7 +1848,7 @@ def validate_artifact_subject(subject, repo_root, source):
         declaration = data.get("declaration")
         schema_id = data.get("schema_id")
         rev_match = re.search(r"/schema/([^/]+)/", schema_id or "")
-        spec_revision = rev_match.group(1) if rev_match else "2026-08"
+        spec_revision = rev_match.group(1) if rev_match else "v1"
         expected_declaration = {
             "map_key": "dev.agentools/core",
             "specRevision": spec_revision,
@@ -2101,7 +2036,7 @@ def check_artifact_expectation(vf, data, fixtures_root, errors):
 
 def check_fixtures_format(fixtures_root, profile, errors):
     """`--fixtures-check` (P4.1, Scope Included е): структурная сверка КАЖДОГО файла
-    корпуса `fixtures/2026-08/**` со схемой своего класса — не полная JSON-Schema-
+    корпуса `fixtures/v1/**` со схемой своего класса — не полная JSON-Schema-
     валидация (D14, stdlib-only: та приходит эмпирически и с раннером
     фазы P6), а проверка обязательных полей, потолка `spec_rule_ids` и соответствия
     каталога классу. `spec_ref_re` берётся из профиля ревизии (`resolve_profile`) —
@@ -2171,7 +2106,7 @@ def check_fixtures_format(fixtures_root, profile, errors):
                     )
                 for ref in rule_ids:
                     if not isinstance(ref, str) or not spec_ref_re.match(ref):
-                        errors.append(f"{vf}: spec_rule_id {ref!r} не соответствует формату маркера ревизии 2026-08")
+                        errors.append(f"{vf}: spec_rule_id {ref!r} не соответствует формату маркера ревизии v1")
 
             if data["conformance_level"] not in ("L1", "L2", "L3"):
                 errors.append(f"{vf}: conformance_level должен быть L1|L2|L3")
@@ -2585,7 +2520,7 @@ def build_gate_b_remediation_manifest(fixtures_root):
         "reported_carrier_count": GATE_B_REPORTED_CARRIER_COUNT,
         "round1_fixture_carriers": list(GATE_B_CARRIERS),
         "round1_fail_rules": [row["rule_id"] for row in matrix_rows],
-        "driver_schema_subject": "fixtures/2026-08/schema/vector.json",
+        "driver_schema_subject": "fixtures/v1/schema/vector.json",
         "checker_subject": "tools/spec_lint.py",
         "partitions": {
             "behavior_rule_count": len(behavior),
@@ -2739,7 +2674,7 @@ def _observational_finding(rule_id):
 
 
 def _spec_source_digest(repo_root):
-    root = repo_root / "spec/revisions/2026-08"
+    root = repo_root / "spec/v1"
     digest = hashlib.sha256()
     for path in sorted(p for p in root.rglob("*") if p.is_file()):
         digest.update(path.relative_to(repo_root).as_posix().encode("utf-8"))
@@ -3097,7 +3032,7 @@ def build_gate_b_semantic_manifest(fixtures_root):
         "generated_by": "tools/spec_lint.py --gate-b-remediation-write",
         "source_tree_sha256": _spec_source_digest(repo_root),
         "checker_subject": "tools/spec_lint.py",
-        "observation_schema_subject": "fixtures/2026-08/schema/vector.json",
+        "observation_schema_subject": "fixtures/v1/schema/vector.json",
         "partitions": {"behavior": 38, "artifact": 13, "total": 51},
         "evidence": evidence,
         "gaps": gaps,
@@ -3287,7 +3222,7 @@ def run_behavior_executability_check(fixtures_root):
 
 
 def check_traceability(revision_dir, profile, errors, warnings):
-    repo_root = revision_dir.resolve().parents[2]
+    repo_root = revision_dir.resolve().parents[1]
     fixtures_root = repo_root / profile["fixtures_root"]
     rules_path = revision_dir / "rules.json"
     index = load_json(rules_path, errors)
@@ -3360,7 +3295,7 @@ def render_coverage(revision, rules, coverage, records):
     lines = [
         f"# Покрытие правил ревизии `{revision}`",
         "",
-        f"> Производный артефакт: ручная правка запрещена. Генератор: `python3 tools/spec_lint.py spec/revisions/{revision} --coverage --write`.",
+        f"> Производный артефакт: ручная правка запрещена. Генератор: `python3 tools/spec_lint.py spec/{revision} --coverage --write`.",
         "",
         "## Сводка",
         "",
@@ -3415,7 +3350,7 @@ def render_coverage(revision, rules, coverage, records):
 def apply_coverage_mode(revision_dir, rules, coverage, errors, write, check):
     revision = revision_dir.resolve().name
     profile = REVISION_PROFILES[revision]
-    repo_root = revision_dir.resolve().parents[2]
+    repo_root = revision_dir.resolve().parents[1]
     fixtures_root = repo_root / profile["fixtures_root"]
     records = collect_coverage_records(fixtures_root, [])
     rendered = render_coverage(revision, rules, coverage, records)
@@ -3591,7 +3526,7 @@ def run_driver_state_selftest(fixtures_root):
             data = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(data.get("$id"), str):
                 store[data["$id"]] = data
-        for path in sorted((repo_root / "spec" / "revisions" / "2026-08" / "schema").glob("*.json")):
+        for path in sorted((repo_root / "spec" / "v1" / "schema").glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(data.get("$id"), str):
                 store[data["$id"]] = data
@@ -3605,7 +3540,7 @@ def run_driver_state_selftest(fixtures_root):
         "id": "driverstate-000",
         "title": "Контрольная проба driver state (не входит в корпус)",
         "vector_class": "behavior",
-        "spec_rev": "2026-08",
+        "spec_rev": "v1",
         "spec_rule_ids": ["SEC-7"],
         "conformance_level": "L1",
         "given": {"tools": [tool]},
@@ -3626,7 +3561,7 @@ def run_driver_state_selftest(fixtures_root):
         "journal": [{
             "event_id": "event-1", "action_id": "action-1", "seq": 1, "expected_prev_seq": 0,
             "ts": "2026-08-04T00:00:00Z", "actor": {"type": "user", "id": "user-1"},
-            "kind": "action_created", "event_version": 1, "spec_rev": "2026-08", "payload": {},
+            "kind": "action_created", "event_version": 1, "spec_rev": "v1", "payload": {},
         }],
         "effects": [{"action_id": "action-1", "effects": {}}],
         "tool_results": [{"tool": "invoice_read", "content": "ok", "is_error": False}],
@@ -3722,7 +3657,7 @@ def _fixture_vector_validator(fixtures_root):
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data.get("$id"), str):
             store[data["$id"]] = data
-    for path in sorted((repo_root / "spec" / "revisions" / "2026-08" / "schema").glob("*.json")):
+    for path in sorted((repo_root / "spec" / "v1" / "schema").glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data.get("$id"), str):
             store[data["$id"]] = data
@@ -3865,7 +3800,7 @@ def run_observational_carriers_selftest(fixtures_root):
     for kind, observation in observations.items():
         base = {
             "id": "observation-000", "title": "Контрольная observation probe",
-            "vector_class": "behavior", "spec_rev": "2026-08", "spec_rule_ids": ["TLP-11"],
+            "vector_class": "behavior", "spec_rev": "v1", "spec_rule_ids": ["TLP-11"],
             "conformance_level": "L1", "given": {"tools": [tool]},
             "script": [{"user_input": "probe"}],
             "expect": {"events": [], "final_state": "completed", "observations": [observation]},
@@ -4081,8 +4016,8 @@ def main():
     except KeyError as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 2
-    if coverage_mode and revision_dir.resolve().name not in ("2026-08", "2026-09"):
-        print("Ошибка: --coverage определён только для ревизий 2026-08 и 2026-09", file=sys.stderr)
+    if coverage_mode and revision_dir.resolve().name != "v1":
+        print("Ошибка: --coverage определён только для ревизии v1", file=sys.stderr)
         return 2
 
     errors = []

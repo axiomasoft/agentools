@@ -247,7 +247,7 @@ $coordinator = new IdempotencyCoordinator(
 );
 $scenario = [
     'scenario_id' => 'pin_label',
-    'spec_rev' => '2026-09',
+    'spec_rev' => 'v1',
     'steps' => [[
         'id' => 'pin',
         'tool' => 'label_pin',

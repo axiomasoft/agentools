@@ -1,7 +1,7 @@
 {
   "scenario_id": "day_end_report",
   "title": "Итог дня → черновик → уточнения → превью → запись",
-  "spec_rev": "2026-08",
+  "spec_rev": "v1",
   "steps": [
     {
       "id": "read",

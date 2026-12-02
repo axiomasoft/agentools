@@ -22,7 +22,7 @@ while (($line = fgets(STDIN)) !== false) {
             case 'start':
                 $protocol = $message['harness_protocol_version'] ?? null;
                 $revision = $message['spec_rev'] ?? null;
-                if ($protocol !== '1.1' || $revision !== '2026-08') {
+                if ($protocol !== '1.1' || $revision !== 'v1') {
                     throw new RuntimeException('unsupported harness protocol or revision');
                 }
                 emit([

@@ -1,7 +1,7 @@
 # Private additive platform v1
 
 This contract adds assistant identities, immutable context values, technical
-receipts and pure Run transitions. It preserves the dated `2026-09` protocol,
+receipts and pure Run transitions. It preserves the dated `v1` protocol,
 its ten ActionStatus values, SDK namespaces, both ScenarioRunner key schemes,
 and native PHP/Dart direct Actions. It implements no storage transaction,
 worker loop, effect dispatch, confirmation service or external owner.

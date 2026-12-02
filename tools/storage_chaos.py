@@ -380,7 +380,7 @@ def event_args(schedule: dict[str, Any], step: dict[str, Any]) -> dict[str, Any]
                 "event_id": event_id,
                 "kind": "action_created",
                 "event_version": 1,
-                "spec_rev": "2026-08",
+                "spec_rev": "v1",
                 "actor_type": "user",
                 "actor_id": "u-1",
                 "timestamp": "2026-09-20T10:00:00+00:00",

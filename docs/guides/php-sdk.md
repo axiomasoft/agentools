@@ -67,7 +67,7 @@ $runner->run($scenario, $context, $tools, runId: $persistedRunId);
 
 The fourth argument keeps the `IdempotencyKey` derivation. A string `runId` selects the shared JCS identity. Passing both throws `InvalidArgumentException`.
 
-`ActionReducer` defaults to spec revision `2026-09`. Pass that same string on each `UncommittedEvent::$specRevision`. These pages do not document folding an older revision.
+`ActionReducer` defaults to spec revision `v1`. Pass that same string on each `UncommittedEvent::$specRevision`. There is no older revision to fold.
 
 ## License
 

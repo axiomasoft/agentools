@@ -60,7 +60,7 @@ FORBIDDEN_PATTERNS = [
 ]
 
 REQUIRED_SUBSTRINGS = [
-    ("README.md", "2026-09"),
+    ("README.md", "v1"),
     ("README.md", "proprietary"),
     ("SUPPORT.md", "private"),
     ("SECURITY.md", "report"),
@@ -98,8 +98,6 @@ def scan_lexicon() -> list[str]:
             errors.append(f"missing doc: {rel}")
             continue
         text = path.read_text(encoding="utf-8")
-        if re.search(r"revision\s+`?2026-08`?\s+is\s+current", text, re.I):
-            errors.append(f"stale spec current claim: {rel}")
         if re.search(r"идёт\s+P0", text, re.I):
             errors.append(f"P0 wording: {rel}")
         for pat, label in FORBIDDEN_PATTERNS:

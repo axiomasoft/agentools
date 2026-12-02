@@ -18,7 +18,7 @@ checks is required. Local CAS fences this row only.
 
 `IdempotencyCoordinator` is the supported invoke path for mutation / `idempotent_commit`.
 Omitting store or catalog is a construction error, not a silent unfenced call.
-Frozen `spec/revisions/2026-08/**` stays byte-identical. Exactly-once tool effect is a
+Frozen `spec/v1/**` stays byte-identical. Exactly-once tool effect is a
 non-guarantee (NG; capability `native_key` is cooperation, not a wrapper around HTTP).
 
 ## Observer vs storage
@@ -150,7 +150,7 @@ conflict). The draft does not specify lease fencing or exactly-once side effects
 Unfenced `complete(request)` is unsupported after cutover. Dual unfenced+fenced
 production complete is forbidden. `resolve` / `complete(request)` are absent from the
 production interface. Test helpers may wrap `acquire` for frozen three-state assertions.
-Frozen harnesses may acquire internally so `2026-08` vectors still observe three observer
+Frozen harnesses may acquire internally so `v1` vectors still observe three observer
 states without new spec bytes. That is an accepted 0.x private-package migration.
 
 In-memory stores are testkit/reference only and MUST NOT be the default production

@@ -14,7 +14,7 @@ regexes = [
 [[allowlists]]
 description = "Generated successor revision lock integrity digests with secret-like fixture names"
 condition = "AND"
-paths = ['''^spec/revisions/2026-09/revision\.lock\.json$''']
+paths = ['''^spec/v1/revision\.lock\.json$''']
 regexTarget = "match"
 regexes = [
   '''^(?:duplicate-keys\.(?:error|input|meta)|token-replay-v1|conftoken-[0-9]+)\.json\"?: \"[0-9a-f]{64}\"$''',

@@ -23,7 +23,7 @@ final class ActionJournal {
     return (reducer ??
             ActionReducer(
               specRevision: _events.isEmpty
-                  ? '2026-09'
+                  ? 'v1'
                   : _events.first.specRevision,
             ))
         .fold(_events);

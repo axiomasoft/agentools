@@ -8,10 +8,10 @@ void main() {
     expect(ExtensionIdentity.identifier, 'dev.agentools/core');
     expect(ExtensionIdentity.breakingIdentifier, 'dev.agentools/core-v2');
     expect(ExtensionIdentity.dataKey, 'dev.agentools/action');
-    expect(ExtensionIdentity.specRevision, '2026-08');
+    expect(ExtensionIdentity.specRevision, 'v1');
     expect(
       ExtensionIdentity.schemaIdBase,
-      'https://agentools.dev/schema/2026-08/',
+      'https://agentools.dev/schema/v1/',
     );
   });
 

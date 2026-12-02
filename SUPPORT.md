@@ -10,7 +10,7 @@ evidence date)—not an open-ended compatibility promise.
 | Legal | Proprietary (`LICENSE`) |
 | PHP package | `agentools/sdk`, PHP `>=8.4` (CI lanes 8.4 and 8.5) |
 | Dart packages | `agentools`, `agentools_mcp_dart`, SDK `^3.11.0`, CI lane `3.13.7`, `publish_to: none` |
-| Spec | Candidate `2026-09`; frozen `2026-08` for regression |
+| Spec | `v1` only; no upgrade path |
 | Publication | Private RC only; no Packagist/pub.dev URL |
 
 There is **no** public support SLA. Enterprise response expectations are negotiated
@@ -21,7 +21,7 @@ outside this repository.
 - Installing private RC subjects documented in [docs/installation.md](docs/installation.md)
 - APIs marked `stable` in `api/package-surface-v1.json` with production consumer proof
 - PostgreSQL-backed adapters when `ext-pdo_pgsql` / injected SQL executors are configured
-- Forward-safe SQL migrations with backup and rehearsal (see [docs/migrations.md](docs/migrations.md))
+- The v1 schema install (see [docs/migrations.md](docs/migrations.md)); there is no upgrade or downgrade
 
 ## What is not supported
 

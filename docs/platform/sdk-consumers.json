@@ -744,7 +744,7 @@
       "role": "durably accepted Action",
       "status": "planned",
       "owning_revision": "spec/platform/v1 (planned, not published)",
-      "wire_action_status_applicability": "existing 2026-09 only",
+      "wire_action_status_applicability": "existing v1 only",
       "semantics": "action_id/wire_status/version; submit is not synchronous success",
       "php_projection": "planned additive; no existing exported symbol claimed",
       "dart_projection": "optional planned additive, direct/offline core unaffected",
@@ -1070,7 +1070,7 @@
     {
       "id": "D2",
       "status": "accepted",
-      "decision": "Keep dated 2026-09, namespace/package and PHP/Dart/offline direct Actions; platform v1 is additive.",
+      "decision": "Keep dated v1, namespace/package and PHP/Dart/offline direct Actions; platform v1 is additive.",
       "rationale": "Accepted execution-input D2 and observed package surface.",
       "evidence_refs": [
         "wire.closed",
@@ -1141,7 +1141,7 @@
       "LlmPort.respond",
       "ScenarioRunner legacy and string identity schemes",
       "direct Actions and offline/AiResto/ERP compatibility",
-      "closed 2026-09; frozen 2026-08"
+      "closed v1; frozen v1"
     ],
     "future_ownership": "Choose additive package names/paths and locks in P1.4; all platform projections here are planned and impose no new dependency on existing native SDKs.",
     "P1_2_input": "Recorded separate direct transport, no laravel/ai target dependency, loop_proven:false; not live qualification.",

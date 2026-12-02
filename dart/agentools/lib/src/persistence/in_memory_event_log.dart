@@ -29,7 +29,7 @@ final class InMemoryEventLog implements EventLog {
     (_reducer ??
             ActionReducer(
               specRevision: events.isEmpty
-                  ? '2026-09'
+                  ? 'v1'
                   : events.first.specRevision,
             ))
         .fold(events);

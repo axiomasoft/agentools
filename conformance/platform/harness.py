@@ -26,7 +26,7 @@ NEGATIVE_CASES = tuple('CompatibilityTests.test_' + name for name in (
     'case_set', 'missing_consumer', 'tiers', 'observed', 'drift', 'applicability',
 ))
 CASES = TESTKIT_CASES + PORTABLE_CASES + NEGATIVE_CASES + (
-    'compatibility.current-semantic-parity', 'compatibility.frozen-predecessor',
+    'compatibility.current-semantic-parity',
 )
 CONSUMERS = ('reference', 'php', 'dart')
 
@@ -50,7 +50,7 @@ def exact_json(value):
 
 def vectors():
     data = document('fixtures/platform/v1/compatibility/vectors.json')
-    require(data.get('revision') == 'platform-compatibility/v1' and data.get('dated_revision') == '2026-09', 'Unknown compatibility revision')
+    require(data.get('revision') == 'platform-compatibility/v1' and data.get('dated_revision') == 'v1', 'Unknown compatibility revision')
     rows = data.get('cases')
     require(isinstance(rows, list) and [r.get('id') for r in rows] == list(PORTABLE_CASES), 'Required portable case set changed')
     require(all(r.get('kind') in {'action', 'schema'} for r in rows), 'Unknown portable case kind')
@@ -145,17 +145,13 @@ def main():
         for index, vector in enumerate(rows):
             cases.append({'id': vector['id'], 'status': 'passed', 'tier': validated['php'][index]['tier']})
         profiles = [run(['php', 'conformance/platform/profile.php']), run(['dart', 'run', 'dart/agentools/conformance/semantic_profile.dart'])]
-        manifest = document('spec/revisions/2026-09/semantic-manifest.json')
-        normative = {'schema_version': 'semantic-profile/v1', 'spec_revision': '2026-09', **manifest}
+        manifest = document('spec/v1/semantic-manifest.json')
+        normative = {'schema_version': 'semantic-profile/v1', 'spec_revision': 'v1', **manifest}
         for profile in profiles:
-            require(profile.get('schema_version') == 'semantic-profile/v1' and profile.get('spec_revision') == '2026-09', 'Wrong semantic revision')
+            require(profile.get('schema_version') == 'semantic-profile/v1' and profile.get('spec_revision') == 'v1', 'Wrong semantic revision')
             run(['php', 'conformance/platform/compare.php'], input=json.dumps({'expected': normative, 'actual': profile}))
         run(['php', 'conformance/platform/compare.php'], input=json.dumps({'expected': profiles[0], 'actual': profiles[1]}))
         cases.append({'id': 'compatibility.current-semantic-parity', 'status': 'passed', 'tier': 'contract-scripted'})
-        frozen = ['spec/revisions/2026-08', 'fixtures/2026-08']
-        run(['git', 'diff', '--exit-code', 'HEAD', '--', *frozen], json_output=False)
-        require(not run(['git', 'ls-files', '--others', '--exclude-standard', '--', *frozen], json_output=False).strip(), 'Untracked frozen predecessor inputs')
-        cases.append({'id': 'compatibility.frozen-predecessor', 'status': 'passed', 'tier': 'unit'})
         gate.validate_report(gate.Suite('P2.4', 'contract-scripted', 'contract-scripted', CASES, (), ()), report)
         report.update(count=len(cases), failures=0, skips=0)
     except Exception as error:

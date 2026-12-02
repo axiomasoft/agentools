@@ -24,7 +24,7 @@ $result = $store->append('tenant-1', 'action-1', 0, [
         eventId: 'evt-0001-abcdef',
         kind: 'action_created',
         eventVersion: 1,
-        specRevision: '2026-09',
+        specRevision: 'v1',
         actor: new Actor('user', 'user-1'),
         timestamp: '2026-12-02T00:00:00Z',
         payload: [],
@@ -46,7 +46,7 @@ Dart's durable store is `SqlEventStore`. It takes an executor you inject. The co
 
 ## Reducer kinds
 
-`ActionReducer::fold` is the lifecycle fold. The default constructor uses spec revision `2026-09`. An event with another `specRevision` throws `LifecycleException`. Unknown kinds occupy a sequence and do not change the projection.
+`ActionReducer::fold` is the lifecycle fold. The default constructor uses spec revision `v1`. An event with another `specRevision` throws `LifecycleException`. Unknown kinds occupy a sequence and do not change the projection.
 
 Known kinds:
 

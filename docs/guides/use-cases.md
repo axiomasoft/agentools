@@ -14,7 +14,7 @@ See also [Quick start](../getting-started/quick-start.md), [Actions and idempote
 Use a scenario when the steps are known in advance and each step is one tool. A read does not need a confirmation token. `ActionProfile` side effect `read` does not require one.
 
 1. Implement `ToolPort` in the host package.
-2. Build the scenario document with `spec_rev` `2026-09`.
+2. Build the scenario document with `spec_rev` `v1`.
 3. Call `ScenarioRunner::run` with a fresh or persisted `IdempotencyKey`.
 4. Read `ScenarioResult::$outcome` and `$stepResults`.
 

@@ -351,17 +351,11 @@ final class IsolationRetentionTest extends TestCase
     public function testLegacyPurgeReservationRequiresReceiptResolution(): void
     {
         $original = $this->schema;
-        $directory = sys_get_temp_dir() . '/agentools_p35_' . bin2hex(random_bytes(12));
-        self::assertTrue(mkdir($directory, 0700));
         $this->schema = 'p3_' . bin2hex(random_bytes(12));
         $this->database->createSchema($this->schema);
         try {
-            foreach (['0001_intake.sql','0002_durable_refs.sql','0003_action_journal.sql','0004_payload_lifecycle.sql'] as $file) {
-                self::assertTrue(copy(dirname(__DIR__,2) . '/migrations/' . $file, $directory . '/' . $file));
-            }
             $migrator = new Migrator($this->database->pdo, $this->schema);
-            self::assertCount(4, $migrator->migrate($directory));
-            $history = $this->scalar("SELECT jsonb_object_agg(version,checksum)::text FROM platform_migrations");
+            self::assertSame(['v1'], $migrator->migrate());
             $f = $this->tenant('tenant-alpha'); $ctx = $f->context();
             $payload = $this->payload($f, 'legacy', 500); $repo = $this->repository($f);
             $repo->materialize($ctx, $payload->ref, $this->handle($f, 'legacy-copy'));
@@ -378,17 +372,11 @@ final class IsolationRetentionTest extends TestCase
                 VALUES (:tenant,\'unknown-receipt\',\'delivery\',0,:hash,\'unknown\')', [
                     'tenant' => $f->tenant->value, 'hash' => substr($payload->contentHash->value,8)]);
             $this->awaitExpiry($payload->retentionUntil);
-            self::assertFalse($this->scalar("SELECT platform_payload_unresolved('tenant-alpha','legacy')"));
-            $db->execute('UPDATE ' . $db->table('payload_refs') . ' SET purge_pending_at=clock_timestamp(),purge_token=:token,version=version+1', ['token'=>str_repeat('a',64)]);
-            self::assertSame(['0005_delivery_resolution.sql', '0006_delivery_claims.sql', '0007_action_submissions.sql', '0008_payload_holds.sql', '0009_confirmation.sql', '0010_effect_recovery.sql', '0011_operator_operations.sql', '0012_derived_payloads.sql'], $migrator->migrate());
             self::assertTrue($this->scalar("SELECT platform_payload_unresolved('tenant-alpha','legacy')"));
-            self::assertSame($history, $this->scalar("SELECT jsonb_object_agg(version,checksum)::text FROM platform_migrations WHERE version NOT IN ('0005_delivery_resolution.sql','0006_delivery_claims.sql','0007_action_submissions.sql', '0008_payload_holds.sql', '0009_confirmation.sql', '0010_effect_recovery.sql', '0011_operator_operations.sql', '0012_derived_payloads.sql')"));
             self::assertSame([], $migrator->migrate());
             $this->fails(ContractViolation::class, fn () => $repo->purge($ctx, $payload->ref));
-            self::assertCount(0, $this->vault->deletions, 'Legacy reservation must recheck receipts before external IO');
+            self::assertCount(0, $this->vault->deletions, 'An unbound success is not a release receipt');
             self::assertCount(2, $this->vault->backend);
-            self::assertSame(str_repeat('a',64), $this->scalar('SELECT purge_token FROM payload_refs'));
-            $this->fails(ContractViolation::class, fn () => $db->execute('UPDATE ' . $db->table('payload_refs') . ' SET encrypted_ref=NULL,encryption_key_ref=NULL,purged_at=clock_timestamp(),version=version+1'));
             $receiptSql = 'INSERT INTO ' . $db->table('delivery_receipts') . '(tenant_id,id,delivery_id,receipt_version,payload_hash,outcome,receipt_ref)
                 VALUES (:tenant,\'known-receipt\',\'delivery\',1,:hash,\'success\',\'owner:receipt\') ON CONFLICT (tenant_id,delivery_id,receipt_version) DO NOTHING';
             $receiptParams = ['tenant' => $f->tenant->value, 'hash' => substr($payload->contentHash->value,8)];
@@ -406,8 +394,6 @@ final class IsolationRetentionTest extends TestCase
             $count = count($this->vault->deletions); $repo->purge($ctx, $payload->ref);
             self::assertCount($count, $this->vault->deletions);
         } finally {
-            foreach (glob($directory . '/*') ?: [] as $file) { unlink($file); }
-            rmdir($directory);
             $this->database->dropSchema($this->schema);
             $this->schema = $original;
             $this->database->pdo->exec('SET search_path TO "' . $original . '", pg_catalog');

@@ -16,7 +16,7 @@ final class ReferenceSliceCliTest extends TestCase
     public function testItRunsTextPathWithSingleConfirmation(): void
     {
         $session = new ReferenceSliceSession();
-        $path = dirname(__DIR__, 3) . '/../fixtures/product-slice/vectors/l2/product-slice-001.json';
+        $path = dirname(__DIR__, 3) . '/../fixtures/scenarios/day-report/vectors/l2/product-slice-001.json';
         $loaded = $session->loadProductVector($path);
         $store = new DayReportStore();
         $store->seedActivities('tenant-a', '2026-09-19', [['id' => 'act-1', 'summary' => 'Call']]);

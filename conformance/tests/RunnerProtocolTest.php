@@ -42,7 +42,7 @@ final class RunnerProtocolTest extends TestCase
         return [
             'adapter' => [PHP_BINARY, __DIR__ . '/fixtures/adapters/' . $adapter],
             'vectors' => __DIR__ . '/fixtures/probe-corpus',
-            'spec_rev' => '2026-08',
+            'spec_rev' => 'v1',
             'level' => null,
             'filter' => null,
             'rules' => null,
