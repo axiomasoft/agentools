@@ -1,7 +1,7 @@
 import 'negotiation_mode.dart';
 import 'tool_error.dart';
 
-/// Результат negotiation возможностей расширения.
+/// Result of extension capability negotiation.
 final class NegotiationResult {
   NegotiationResult(this.mode, {this.error}) {
     if ((mode == NegotiationMode.rejected) != (error != null)) {

@@ -1,35 +1,35 @@
 import 'extension_key.dart';
 
-/// Результат разбора ключа, который производитель называет данными AgenTools.
+/// Result of parsing the key a producer names as its AgenTools data key.
 sealed class ExtensionKeyParse {
   const ExtensionKeyParse();
 }
 
-/// Успешный разбор объявленного ключа данных.
+/// Successful parse of the declared data key.
 final class ExtensionKeyParsed extends ExtensionKeyParse {
   const ExtensionKeyParsed(this.key);
 
   final ExtensionKey key;
 }
 
-/// Отказ разбора с именованной диагностикой.
+/// Parse rejection with a named diagnostic.
 sealed class ExtensionKeyReject extends ExtensionKeyParse {
   const ExtensionKeyReject(this.message);
 
   final String message;
 }
 
-/// EXT-10: ключ с чужим вендорным префиксом.
+/// EXT-10: key with another vendor's prefix.
 final class ForeignVendorKeyReject extends ExtensionKeyReject {
   const ForeignVendorKeyReject(super.message);
 }
 
-/// EXT-6: версия внутри имени ключа данных.
+/// EXT-6: version embedded in the data key name.
 final class VersionedDataKeyReject extends ExtensionKeyReject {
   const VersionedDataKeyReject(super.message);
 }
 
-/// EXT-8 / EXT-7: префикс свой, но грамматика или имя ключа неверны.
+/// EXT-8 / EXT-7: our prefix, but the grammar or key name is wrong.
 final class InvalidVendorKeyReject extends ExtensionKeyReject {
   const InvalidVendorKeyReject(super.message);
 }

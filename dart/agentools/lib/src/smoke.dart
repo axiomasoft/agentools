@@ -1,4 +1,4 @@
-/// Маркер сборки пакета: виден тест-раннеру до появления семантики P8.2+.
+/// Package build marker that the smoke test can see.
 final class PackageSmokeMarker {
   const PackageSmokeMarker();
 

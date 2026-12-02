@@ -1,4 +1,4 @@
-/// Исход negotiation расширения (EXT-13..EXT-15).
+/// Outcome of extension negotiation (EXT-13..EXT-15).
 enum NegotiationMode {
   agentools('agentools'),
   coreProtocol('core_protocol'),

@@ -7,7 +7,7 @@ import 'package:benchmark_harness/benchmark_harness.dart';
 import 'package:crypto/crypto.dart';
 
 /// One-call exercise: default [BenchmarkBase.exercise] repeats [run] ten times.
-/// P8.5 times a single call; [measure] is never used.
+/// The workload runner times a single call; [measure] is never used.
 final class OneCallWorkload extends BenchmarkBase {
   OneCallWorkload(this._body)
     : super('p8.5-one-call', emitter: const _SilentEmitter());

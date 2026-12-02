@@ -1,6 +1,6 @@
 import 'extension_identity.dart';
 
-/// Результат проверки собственного `_meta`-ключа ревизии (EXT-8).
+/// Outcome of checking one of this revision's own `_meta` keys (EXT-8).
 sealed class VendorMetaKeyParse {
   const VendorMetaKeyParse();
 }
@@ -17,7 +17,7 @@ final class VendorMetaKeyRejected extends VendorMetaKeyParse {
   final String message;
 }
 
-/// Грамматика собственных `_meta`-ключей под префиксом `dev.agentools/`.
+/// Grammar of this revision's own `_meta` keys under the `dev.agentools/` prefix.
 final class VendorMetaKey {
   const VendorMetaKey._();
 
@@ -29,7 +29,7 @@ final class VendorMetaKey {
     r'^[A-Za-z][A-Za-z0-9-]*\.(?:modelcontextprotocol|mcp)(?:[./])',
   );
 
-  /// EXT-8: проверяет грамматику собственного `_meta`-ключа.
+  /// EXT-8: checks the grammar of one of our own `_meta` keys.
   static VendorMetaKeyParse parseOwn(String key) {
     if (_reservedMcpPrefixPattern.hasMatch(key)) {
       return VendorMetaKeyRejected('$key uses a reserved MCP vendor prefix.');
@@ -53,7 +53,7 @@ final class VendorMetaKey {
     return VendorMetaKeyAccepted(key);
   }
 
-  /// Неизвестный ключ под нашим префиксом не является ошибкой разбора документа.
+  /// An unknown key under our prefix is not a document parse error.
   static bool isOwnVendorPrefix(String key) =>
       key.startsWith('${ExtensionIdentity.vendorPrefix}/');
 }

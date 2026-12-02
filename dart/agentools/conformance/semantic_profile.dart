@@ -1,4 +1,4 @@
-/// SDK semantic profile exporter for exact-set parity (P6.2).
+/// SDK semantic profile exporter for exact-set parity with the PHP SDK.
 library;
 
 import 'dart:convert';

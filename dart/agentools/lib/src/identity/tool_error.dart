@@ -1,4 +1,4 @@
-/// Минимальная типизированная ошибка инструмента для negotiation (EXT-15).
+/// Minimal typed tool error used by negotiation (EXT-15).
 final class NegotiationToolError {
   NegotiationToolError({
     required this.code,
@@ -27,7 +27,7 @@ final class NegotiationToolError {
   final String? detail;
 }
 
-/// Коды ошибок, нужные модулю идентичности до полного модуля `errors/`.
+/// Error codes the identity module needs without depending on `errors/`.
 abstract final class ToolErrorCodes {
   static const extensionUnsupported =
       'agentools.precondition.extension_unsupported';
