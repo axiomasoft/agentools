@@ -576,4 +576,17 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('decodeModelObject accepts a JSON object and rejects other text', () {
+    expect(decodeModelObject('{"a": 1}').value['a'], 1);
+    expect(
+      (decodeModelObject('{"nested": {"ok": true}}').value['nested']
+          as Map)['ok'],
+      isTrue,
+    );
+    expect(() => decodeModelObject('[]'), throwsArgumentError);
+    expect(() => decodeModelObject('null'), throwsArgumentError);
+    expect(() => decodeModelObject('{'), throwsArgumentError);
+    expect(() => decodeModelObject(''), throwsArgumentError);
+  });
 }

@@ -740,11 +740,16 @@ final class ModelStreamState {
 
 // Keep dart:convert exercised as the explicit JSON validation boundary for hosts.
 ModelJsonObject decodeModelObject(String json) {
-  final value = jsonDecode(json);
-  if (value is! Map<String, Object?>) {
+  final Object? value;
+  try {
+    value = jsonDecode(json);
+  } on FormatException {
     throw ArgumentError('Expected a JSON object');
   }
-  return ModelJsonObject(value);
+  if (value is! Map) {
+    throw ArgumentError('Expected a JSON object');
+  }
+  return ModelJsonObject(Map<String, Object?>.from(value));
 }
 
 bool _sameJson(Object? left, Object? right) {
