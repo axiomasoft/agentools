@@ -7,9 +7,11 @@ namespace AgenToolsPlatform\Postgres;
 use PDO;
 use Throwable;
 
-/** Additive, checksum-pinned migrations. Deployment owns schema/role provisioning. */
+/** Installs schema/v1.sql once. Deployment owns schema/role provisioning. */
 final class Migrator
 {
+    private const string VERSION = 'v1';
+
     public function __construct(private readonly PDO $pdo, private readonly string $schema)
     {
         if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql'
@@ -20,26 +22,18 @@ final class Migrator
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
 
-    /** @return list<string> Applied versions; an identical reapply is empty. */
+    /** @return list<string> Applied marker; an identical reapply is empty. */
     public function migrate(?string $directory = null): array
     {
         if ($this->pdo->inTransaction()) {
             throw new MigrationException('Migration cannot join a caller transaction');
         }
-        $files = glob(($directory ?? dirname(__DIR__) . '/migrations') . '/*.sql');
-        if ($files === false || $files === []) {
+        $file = ($directory ?? dirname(__DIR__) . '/schema') . '/v1.sql';
+        $sql = is_file($file) ? file_get_contents($file) : false;
+        if ($sql === false || trim($sql) === '') {
             throw new MigrationException('Required migration files are missing');
         }
-        sort($files, SORT_STRING);
-        $migrations = [];
-        foreach ($files as $file) {
-            $version = basename($file);
-            $sql = file_get_contents($file);
-            if (preg_match('/\A[0-9]{4}_[a-z0-9_]+\.sql\z/D', $version) !== 1 || $sql === false || trim($sql) === '') {
-                throw new MigrationException('Invalid migration input');
-            }
-            $migrations[$version] = ['sql' => $sql, 'hash' => hash('sha256', $sql)];
-        }
+        $hash = hash('sha256', $sql);
         $this->pdo->beginTransaction();
         try {
             // Serialize the history check and DDL across processes, scoped to this database/schema.
@@ -59,26 +53,21 @@ final class Migrator
                 throw new MigrationException('Migration history unavailable');
             }
             $applied = $history->fetchAll(PDO::FETCH_KEY_PAIR);
-            if (array_keys($applied) !== array_slice(array_keys($migrations), 0, count($applied))) {
+            if ($applied !== [] && array_keys($applied) !== [self::VERSION]) {
                 throw new MigrationException('Migration history is not a known contiguous prefix');
             }
-            foreach ($applied as $version => $hash) {
-                if ($hash !== $migrations[$version]['hash']) {
+            if (array_key_exists(self::VERSION, $applied)) {
+                if ($applied[self::VERSION] !== $hash) {
                     throw new MigrationException('Applied migration checksum conflict');
                 }
+                $this->pdo->commit();
+                return [];
             }
-            $new = [];
-            foreach ($migrations as $version => $migration) {
-                if (array_key_exists($version, $applied)) {
-                    continue;
-                }
-                $this->pdo->exec($migration['sql']);
-                $insert = $this->pdo->prepare('INSERT INTO platform_migrations(version, checksum) VALUES (:version, :hash)');
-                $insert->execute(['version' => $version, 'hash' => $migration['hash']]);
-                $new[] = $version;
-            }
+            $this->pdo->exec($sql);
+            $insert = $this->pdo->prepare('INSERT INTO platform_migrations(version, checksum) VALUES (:version, :hash)');
+            $insert->execute(['version' => self::VERSION, 'hash' => $hash]);
             $this->pdo->commit();
-            return $new;
+            return [self::VERSION];
         } catch (Throwable $error) {
             $this->pdo->rollBack();
             if ($error instanceof MigrationException) {

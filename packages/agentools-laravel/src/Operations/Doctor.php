@@ -28,7 +28,7 @@ final readonly class Doctor
             $row=$db->row('SELECT current_setting(\'transaction_isolation\') AS isolation,version() AS version');
             $findings[]=new Finding('postgres',$row===null?'unknown':'ready',$row===null?'unavailable':'connected');
             $ok=true;
-            $files=glob(dirname(__DIR__,3).'/agentools-postgres/migrations/*.sql')?:[];
+            $files=glob(dirname(__DIR__,3).'/agentools-postgres/schema/v1.sql')?:[];
             $history=$db->execute('SELECT version,checksum FROM '.$db->table('platform_migrations').' ORDER BY version')->fetchAll(\PDO::FETCH_KEY_PAIR);
             foreach ($files as $file) { if (($history[basename($file)]??null)!==hash_file('sha256',$file)) { $ok=false; } }
             $ok=$ok && $files!==[] && count($history)===count($files);

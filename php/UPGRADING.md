@@ -23,4 +23,4 @@ The package is v1 and has no upgrade path.
 
 ## SQL
 
-Follow [docs/migrations.md](../docs/migrations.md): backup, rehearse, forward-only rollout.
+v1 is one schema install. See [docs/migrations.md](../docs/migrations.md). There is no upgrade or downgrade.

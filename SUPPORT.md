@@ -21,7 +21,7 @@ outside this repository.
 - Installing private RC subjects documented in [docs/installation.md](docs/installation.md)
 - APIs marked `stable` in `api/package-surface-v1.json` with production consumer proof
 - PostgreSQL-backed adapters when `ext-pdo_pgsql` / injected SQL executors are configured
-- Forward-safe SQL migrations with backup and rehearsal (see [docs/migrations.md](docs/migrations.md))
+- The v1 schema install (see [docs/migrations.md](docs/migrations.md)); there is no upgrade or downgrade
 
 ## What is not supported
 

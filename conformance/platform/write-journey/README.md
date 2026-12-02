@@ -48,11 +48,10 @@ instance, rejects a changed source hash, and keeps other tenant identities apart
 Drain records Run cancellation separately, reconciles the accepted effect, and
 does not generate an extra response or automatic compensation.
 
-The rollback rehearsal starts at migrations 0001–0010, completes a write,
-applies additive 0011 once, reads the unchanged journal with the dated v1
-SDK reducer, and rebuilds the projection with its verified digest. This proves
-the compatible reader route on the additive schema. It is not a deployment,
-backup restore or destructive down migration rehearsal.
+The rehearsal installs schema v1, completes a write, checks that reapplying
+the schema is a no-op, reads the journal with the v1 reducer, and rebuilds
+the projection with its verified digest. It is not an upgrade, a backup
+restore, or a downgrade.
 
 Install the private path packages with their locked Composer dependencies and
 the locked Dart package configuration in this checkout. Use `composer install

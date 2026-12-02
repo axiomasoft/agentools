@@ -51,7 +51,7 @@ final class ReferenceSliceDatabase
             return;
         }
 
-        $sql = file_get_contents(__DIR__ . '/../migrations/001_reference_slice_up.sql');
+        $sql = file_get_contents(__DIR__ . '/../schema/v1.sql');
         if (!is_string($sql) || $sql === '') {
             throw new RuntimeException('Reference slice migration is missing.');
         }
@@ -62,20 +62,6 @@ final class ReferenceSliceDatabase
             'version' => self::SCHEMA_VERSION,
             'applied_at' => gmdate('Y-m-d\TH:i:s\Z'),
         ]);
-    }
-
-    public function migrateDown(): void
-    {
-        if ($this->currentVersion() === 0) {
-            return;
-        }
-
-        $sql = file_get_contents(__DIR__ . '/../migrations/001_reference_slice_down.sql');
-        if (!is_string($sql) || $sql === '') {
-            throw new RuntimeException('Reference slice rollback migration is missing.');
-        }
-
-        $this->pdo->exec($sql);
     }
 
     public function currentVersion(): int

@@ -262,15 +262,12 @@ PG_SCHEMA_CASES = tuple('pg-schema.' + name for name in (
     'testVersionCasAndFractionalDbClock', 'testBoundedCheckpointAndNullableUsage',
     'testRetentionProtectsUnresolvedAndKeepsTombstone', 'testMigrationChecksumAndHistoryGuard',
     'testDeliveryResolutionRequiresBoundLatestReceipt',
-    'testFailedUpgradeRollsBackDdlAndHistory', 'testAdditiveUpgradeOldReaderAndTransactionBoundary',
+    'testFailedUpgradeRollsBackDdlAndHistory', 'testReapplyIsNoopAndRefusesCallerTransaction',
 ))
 PG_SCHEMA_INPUTS = tuple(f'{POSTGRES}/{path}' for path in (
     'composer.json', 'composer.lock', 'phpunit.xml', 'phpstan.neon', 'vendor/autoload.php',
     'vendor/bin/phpunit', 'src/Migrator.php', 'src/MigrationException.php',
-    'migrations/0001_intake.sql', 'migrations/0002_durable_refs.sql', 'migrations/0003_action_journal.sql', 'migrations/0004_payload_lifecycle.sql',
-    'migrations/0005_delivery_resolution.sql', 'migrations/0006_delivery_claims.sql', 'migrations/0007_action_submissions.sql',
-    'migrations/0008_payload_holds.sql', 'migrations/0009_confirmation.sql', 'migrations/0010_effect_recovery.sql',
-    'migrations/0011_operator_operations.sql', 'migrations/0012_derived_payloads.sql',
+    'schema/v1.sql',
     'tests/IsolatedDatabase.php', 'tests/SchemaTest.php', 'tests/run.py',
 )) + ('tools/storage_chaos.py', 'tools/platform_gate.py')
 SUITES[('pg-schema', 'pg-test')] = Suite('P3.1', 'isolated-postgres', 'isolated-postgres',
@@ -495,9 +492,9 @@ ACTION_SUBMIT_INPUTS = tuple(dict.fromkeys(PG_ACTION_JOURNAL_INPUTS + tuple(
         ROOT / CORE / 'src/Actions', ROOT / CORE / 'tests/Actions',
         ROOT / 'examples/platform/direct-action', ROOT / 'fixtures/platform/v1/actions')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.py', '.dart', '.json', '.md'})
-    + tuple(str(p.relative_to(ROOT)) for p in sorted((ROOT / POSTGRES / 'migrations').glob('*.sql'))) + (
-        # Keep the owning migration mandatory even if it disappears from discovery.
-        f'{POSTGRES}/migrations/0007_action_submissions.sql',
+    + tuple(str(p.relative_to(ROOT)) for p in sorted((ROOT / POSTGRES / 'schema').glob('*.sql'))) + (
+        # Keep the v1 schema mandatory even if discovery is empty.
+        f'{POSTGRES}/schema/v1.sql',
         'dart/agentools/.dart_tool/package_config.json', 'dart/agentools/pubspec.lock',
         'dart/agentools/test/platform/action_submit_test.dart',
         'dart/agentools/lib/src/journal/action_reducer.dart', 'tools/tests/test_platform_gate.py',
@@ -527,7 +524,7 @@ CONFIRMATION_INPUTS = tuple(dict.fromkeys(ACTION_SUBMIT_INPUTS + tuple(
         ROOT / 'examples/platform/confirmed-write', ROOT / 'fixtures/platform/v1/confirmation',
         ROOT / 'php/src/Confirmation', ROOT / 'php/src/Contracts', ROOT / 'dart/agentools/lib/src/confirmation')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.dart', '.json', '.py', '.xml', '.md'}) + (
-        f'{POSTGRES}/migrations/0009_confirmation.sql',
+        f'{POSTGRES}/schema/v1.sql',
         'fixtures/platform/v1/confirmation/binding-map.json', 'fixtures/platform/v1/confirmation/bindings.json',
         'php/tests/Confirmation/PlatformBindingFixture.php', 'php/tests/Confirmation/PlatformBindingTest.php',
         'php/tests/Confirmation/platform-binding.php', 'dart/agentools/test/confirmation/platform_binding_test.dart',
@@ -554,7 +551,7 @@ EFFECT_INPUTS = tuple(dict.fromkeys(CONFIRMATION_INPUTS + tuple(
         ROOT / POSTGRES / 'src/Effects', ROOT / POSTGRES / 'tests/Effects',
         ROOT / TESTING / 'src/Owners', ROOT / 'fixtures/platform/v1/effects')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.json', '.py', '.xml', '.md'}) + (
-        f'{POSTGRES}/migrations/0010_effect_recovery.sql',
+        f'{POSTGRES}/schema/v1.sql',
         f'{POSTGRES}/tests/Effects/CrashTest.php', f'{POSTGRES}/tests/Effects/EffectsTest.php',
         f'{CORE}/tests/Actions/Effects/contract.php', f'{CORE}/tests/Actions/Effects/contract.py',
         'fixtures/platform/v1/effects/outcomes.json', 'fixtures/platform/v1/effects/strategies.json',
@@ -579,7 +576,7 @@ CANCELLATION_INPUTS = tuple(dict.fromkeys(EFFECT_INPUTS + tuple(
         ROOT / CORE / 'src/Actions/Cancellation', ROOT / CORE / 'src/Runtime', ROOT / POSTGRES / 'src/Operations',
         ROOT / 'packages/agentools-laravel/src', ROOT / 'packages/agentools-laravel/tests', ROOT / 'fixtures/platform/v1/cancellation')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.json', '.py', '.xml', '.md'}) + (
-        f'{POSTGRES}/migrations/0011_operator_operations.sql', f'{POSTGRES}/src/Delivery/DeliveryRepository.php',
+        f'{POSTGRES}/schema/v1.sql', f'{POSTGRES}/src/Delivery/DeliveryRepository.php',
         'packages/agentools-laravel/composer.json', 'packages/agentools-laravel/composer.lock',
         'packages/agentools-laravel/vendor/autoload.php', 'packages/agentools-laravel/phpstan.neon',
         'packages/agentools-laravel/tests/Operations/contract.php', 'packages/agentools-laravel/tests/Operations/contract.py',
@@ -1107,7 +1104,7 @@ USAGE_RESERVATIONS_INPUTS = tuple(dict.fromkeys(USAGE_INPUTS + tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT / POSTGRES / 'src/Usage', ROOT / POSTGRES / 'src/Budget', ROOT / POSTGRES / 'tests/Usage',
         ROOT / 'packages/agentools-laravel/src/Usage', ROOT / 'fixtures/platform/v1/admission',
-        ROOT / POSTGRES / 'migrations', ROOT / POSTGRES / 'tests/Models', ROOT / POSTGRES / 'tests/Runtime',
+        ROOT / POSTGRES / 'schema', ROOT / POSTGRES / 'tests/Models', ROOT / POSTGRES / 'tests/Runtime',
         ROOT / CORE / 'src/Runtime', ROOT / CORE / 'src/Models', ROOT / CORE / 'src/Security',
     ) for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.py', '.json', '.md', '.sql'}
 ) + (f'{POSTGRES}/src/Models/InvocationRepository.php', f'{POSTGRES}/src/Runtime/Connection.php',
@@ -1221,7 +1218,7 @@ CHATOM_INPUTS = tuple(dict.fromkeys(tuple(
         ROOT / 'extensions/chatom/src', ROOT / 'extensions/chatom/tests',
         ROOT / 'examples/platform/chatom', ROOT / 'fixtures/platform/v1/delivery',
         ROOT / 'packages/agentools-chatom', ROOT / CORE / 'src',
-        ROOT / POSTGRES / 'src', ROOT / POSTGRES / 'migrations', ROOT / 'php/src',
+        ROOT / POSTGRES / 'src', ROOT / POSTGRES / 'schema', ROOT / 'php/src',
     ) for p in sorted(base.rglob('*')) if p.is_file()
     and 'vendor' not in p.relative_to(ROOT).parts
     and p.suffix in {'.php', '.py', '.json', '.md', '.sql', '.lock'}
@@ -1250,7 +1247,7 @@ SECOND_HOST_INPUTS = tuple(dict.fromkeys(tuple(
         ROOT / 'examples/platform/support-host', ROOT / 'conformance/platform/second-host',
         ROOT / 'examples/platform/read-journey', ROOT / 'examples/platform/confirmed-write',
         ROOT / 'examples/platform/direct-action', ROOT / CORE / 'src', ROOT / POSTGRES / 'src',
-        ROOT / POSTGRES / 'migrations', ROOT / 'packages/agentools-laravel/src/Host',
+        ROOT / POSTGRES / 'schema', ROOT / 'packages/agentools-laravel/src/Host',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.parts
       and p.suffix in {'.php', '.py', '.json', '.md', '.sql', '.xml'}
 ) + ('packages/agentools-testing/tests/Journeys/SecondHostTest.php', 'packages/agentools-testing/phpstan.neon',
@@ -1268,7 +1265,7 @@ HOST_E2E_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT/'conformance/platform/host-e2e', ROOT/'docs/platform/integrations',
         ROOT/'examples/platform/support-host', ROOT/'examples/platform/read-journey',
-        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'migrations',
+        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'schema',
         ROOT/'packages/agentools-laravel/src/Host',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.parts
       and p.suffix in {'.php','.py','.json','.md','.sql','.xml'}
@@ -1301,7 +1298,7 @@ VOICE_INGRESS_CASES = (VOICE_INGRESS_CONTRACT_CASES + VOICE_INGRESS_SCHEMA_CASES
 VOICE_INGRESS_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT/'extensions/loqum/src/Ingress', ROOT/'extensions/loqum/tests', ROOT/'fixtures/platform/v1/voice',
-        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'migrations',
+        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'schema',
         ROOT/POSTGRES/'vendor/agentools/platform-core/src', ROOT/POSTGRES/'vendor/agentools/sdk/src',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.relative_to(base).parts
       and p.suffix in {'.php','.py','.json','.md','.sql','.xml'}
@@ -1332,7 +1329,7 @@ VOICE_DELIVERY_CASES = VOICE_DELIVERY_PG_CASES + (
 VOICE_DELIVERY_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT/'extensions/loqum/src', ROOT/'extensions/loqum/tests/Delivery',ROOT/'fixtures/platform/v1/voice',ROOT/'php/src',
-        ROOT/CORE/'src',ROOT/POSTGRES/'src',ROOT/POSTGRES/'migrations',
+        ROOT/CORE/'src',ROOT/POSTGRES/'src',ROOT/POSTGRES/'schema',
         ROOT/CORE/'tests/Common',ROOT/CORE/'tests/Context',ROOT/CORE/'tests/Security',ROOT/CORE/'tests/Actions/Confirmation',
         ROOT/'examples/platform/confirmed-write',ROOT/'examples/platform/direct-action',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.relative_to(base).parts
@@ -1359,7 +1356,7 @@ VOICE_JOURNEY_CASES = (
 VOICE_JOURNEY_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT/'examples/platform/voice',ROOT/'conformance/platform/voice',ROOT/'extensions/loqum/src',
-        ROOT/'extensions/loqum/tests/Journey',ROOT/CORE/'src',ROOT/POSTGRES/'src',ROOT/POSTGRES/'migrations',ROOT/'php/src',
+        ROOT/'extensions/loqum/tests/Journey',ROOT/CORE/'src',ROOT/POSTGRES/'src',ROOT/POSTGRES/'schema',ROOT/'php/src',
         ROOT/'examples/platform/confirmed-write',ROOT/'examples/platform/direct-action',
     ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.relative_to(base).parts
       and p.suffix in {'.php','.py','.json','.md','.sql','.xml','.neon'}

@@ -9,14 +9,11 @@ use PHPUnit\Framework\TestCase;
 
 final class ReferenceSliceDatabaseTest extends TestCase
 {
-    /** INT-002 §4; migrations apply and roll back cleanly. */
-    public function testMigrationsUpAndDownAreClean(): void
+    /** One SQLite schema install. An identical reapply does not run the script again. */
+    public function testSchemaInstallIsIdempotent(): void
     {
         $database = ReferenceSliceDatabase::open(':memory:');
         self::assertSame(1, $database->currentVersion());
-
-        $database->migrateDown();
-        self::assertSame(0, $database->currentVersion());
 
         $database->migrateUp();
         self::assertSame(1, $database->currentVersion());

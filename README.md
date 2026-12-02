@@ -48,7 +48,7 @@ records owner prerequisites and the limits of local evidence.
 
 ## Operations and migrations
 
-- [docs/migrations.md](docs/migrations.md) — SQL artifacts, forward-safe rollout, recovery boundaries
+- [docs/migrations.md](docs/migrations.md) — one v1 schema install; no upgrade or downgrade
 - [docs/operations.md](docs/operations.md) — backup, token/key rotation, revocation runbooks
 
 ## Security and support
