@@ -54,7 +54,7 @@ class GateTests(unittest.TestCase):
         spec=gate.SUITES[('observability-security','test')];inputs=gate.hashes(ROOT,spec.dependencies)
         parts=[]
         for key in (('observability-contract','test'),('observability-durable','pg-test'),('observability-cron','pg-test'),
-                    ('observability-voice','pg-test'),('observability-accounting','pg-test')):
+                    ('observability-accounting','pg-test')):
             child=gate.SUITES[key]
             report={'mode':child.mode,'tier':child.tier,'cases':[{'id':c,'status':'passed'} for c in child.cases]}
             if child.requires_pg:
@@ -209,86 +209,6 @@ class GateTests(unittest.TestCase):
         changed = dict(envelope, source=dict(envelope['source'],dirty_diff_digest='c' * 64))
         self.assertNotEqual(receipt['run_hash'],gate.evaluation_receipt(result,changed)['run_hash'])
 
-    def test_voice_journey_registry(self):
-        import importlib.util
-        source=importlib.util.spec_from_file_location('voice_qualification_fixture',ROOT/'conformance/platform/voice/qualification.py')
-        q=importlib.util.module_from_spec(source);source.loader.exec_module(q)
-        spec=gate.SUITES[('voice-journey','e2e')]
-        self.assertIn('GateTests.test_voice_journey_registry',gate.SELF_CASES)
-        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('P11.3','local-host-e2e','local-host-e2e',True))
-        self.assertEqual(len(spec.cases),19);self.assertEqual(tuple(q.CASES),spec.cases)
-        inputs=gate.hashes(ROOT,spec.dependencies)
-        tuple_={k:('sha-256:'+'b'*64 if k.endswith('_hash') else 'scripted-fixture') for k in q.TUPLE_FIELDS-{'suite_hash'}}
-        tuple_['material_corpus_hash']='sha-256:'+inputs[q.CORPUS]
-        pg={'mode':'isolated-postgres','tier':'isolated-postgres','cases':[{'id':c,'status':'passed'} for c in spec.cases],
-            'count':19,'failures':0,'skips':0,'observations':{c:{'model_calls':1,'native_invocations':1} for c in spec.cases},
-            'isolation':{'engine':'postgresql','isolated':True,'allow_marker_verified':True,'database':'agentools_test_fixture','owner':'fixture','case_ids':list(spec.cases)}}
-        pg['observations']['voice-journey.runnable-example']['runnable_example']={'tuple':tuple_}
-        certificate=q.assess(pg,q.runtime_tuple(pg,inputs),inputs)
-        report=dict(pg,mode=spec.mode,tier=spec.tier,postgres=pg,evidence_kind='voice_journey_contract_harness',input_hashes=inputs,
-                    qualification=certificate,qualification_fixtures={'mode':'contract-scripted','tier':'contract-scripted',
-                    'cases':[{'id':'voice-journey.qualification-fixtures','status':'passed'}],'fixture_tests':4},
-                    static_analysis={'command':['extensions/loqum/vendor/bin/phpstan','analyse','-c','examples/platform/voice/phpstan.neon','--no-progress'],'exit':0},
-                    live_provider='not_executed',acoustic_quality='not_measured',child_speech_gold='insufficient_evidence',external_host_e2e='not_executed',production_readiness='not_claimed')
-        gate.validate_report(spec,report)
-        for change in ({'cases':[]},{'cases':report['cases'][:-1]},{'input_hashes':{}},{'postgres':dict(pg,isolation={})},
-                       {'observations':{}},{'qualification_fixtures':{}},{'static_analysis':{}},{'live_provider':'passed'},
-                       {'acoustic_quality':'measured'},{'production_readiness':'ready'},
-                       {'qualification':dict(certificate,tuple=dict(certificate['tuple'],profile_ref='changed'))},
-                       {'qualification':dict(certificate,domain_qualification={'decision':'qualified'})}):
-            with self.assertRaises(gate.GateError):gate.validate_report(spec,dict(report,**change))
-        args=gate.parser().parse_args(['e2e','--scenario','voice-journey'])
-        with patch.object(gate,'run_suite',return_value={'ok':True}) as run:self.assertEqual(gate.execute(args),[{'ok':True}])
-        run.assert_called_once_with(ROOT,spec,isolated=True)
-
-    def test_voice_delivery_registry(self):
-        spec=gate.SUITES[('voice-delivery','test')]
-        self.assertIn('GateTests.test_voice_delivery_registry',gate.SELF_CASES)
-        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('P11.2','contract-scripted','contract-scripted',False))
-        self.assertEqual(len(spec.cases),20)
-        self.assertEqual(len(set(spec.cases)),20)
-        pg={'mode':'isolated-postgres','tier':'isolated-postgres','cases':[{'id':c,'status':'passed'} for c in gate.VOICE_DELIVERY_PG_CASES],
-            'isolation':{'engine':'postgresql','isolated':True,'database':'agentools_test_fixture','owner':'fixture',
-                         'allow_marker_verified':True,'case_ids':list(gate.VOICE_DELIVERY_PG_CASES)}}
-        report={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':c,'status':'passed'} for c in spec.cases],
-                'input_hashes':gate.hashes(ROOT,spec.dependencies),'evidence_kind':'voice_delivery_contract_harness',
-                'live_provider':'not_executed','production_readiness':'not_claimed','postgres':pg}
-        gate.validate_report(spec,report)
-        for change in ({'cases':[]},{'cases':report['cases'][:-1]}, {'cases':[dict(c,status='skipped') for c in report['cases']]},
-                       {'input_hashes':{}},{'postgres':{}},{'postgres':dict(pg,isolation={})},
-                       {'postgres':dict(pg,cases=pg['cases'][:-1])},{'live_provider':'passed'},{'production_readiness':'ready'}):
-            with self.assertRaises(gate.GateError):gate.validate_report(spec,dict(report,**change))
-        args=gate.parser().parse_args(['test','--suite','voice-delivery'])
-        with patch.object(gate,'run_suite',return_value={'ok':True}) as run:self.assertEqual(gate.execute(args),[{'ok':True}])
-        run.assert_called_once_with(ROOT,spec,isolated=False)
-
-    def test_voice_ingress_registry(self):
-        spec = gate.SUITES[('voice-ingress','test')]
-        self.assertIn('GateTests.test_voice_ingress_registry',gate.SELF_CASES)
-        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('P11.1','contract-scripted','contract-scripted',False))
-        self.assertEqual(len(spec.cases),25)
-        self.assertEqual(len(set(spec.cases)),25)
-        self.assertTrue(all(not p.startswith('plans/') for p in spec.dependencies))
-        pg = {'mode':'isolated-postgres','tier':'isolated-postgres',
-              'cases':[{'id':c,'status':'passed'} for c in gate.VOICE_INGRESS_PG_CASES],
-              'isolation':{'engine':'postgresql','isolated':True,'database':'agentools_test_fixture',
-                           'owner':'fixture','allow_marker_verified':True,'case_ids':list(gate.VOICE_INGRESS_PG_CASES)}}
-        report = {'mode':spec.mode,'tier':spec.tier,'evidence_kind':'voice_ingress_contract_harness',
-                  'cases':[{'id':c,'status':'passed'} for c in spec.cases], 'postgres':pg,
-                  'input_hashes':gate.hashes(ROOT,spec.dependencies),
-                  'live_provider':'not_executed','production_readiness':'not_claimed'}
-        gate.validate_report(spec,report)
-        for change in ({'cases':[]},{'cases':report['cases'][:-1]}, {'input_hashes':{}},
-                       {'live_provider':'passed'},{'evidence_kind':'live-provider'}, {'postgres':{}},
-                       {'postgres':dict(pg,isolation={})},
-                       {'postgres':dict(pg,cases=pg['cases'][:-1])},
-                       {'cases':[dict(c,status='skipped') for c in report['cases']]}):
-            with self.assertRaises(gate.GateError): gate.validate_report(spec,dict(report,**change))
-        args = gate.parser().parse_args(['test','--suite','voice-ingress'])
-        with patch.object(gate,'run_suite',return_value={'ok':True}) as run:
-            self.assertEqual(gate.execute(args),[{'ok':True}])
-        run.assert_called_once_with(ROOT,spec,isolated=False)
-
     def test_host_e2e_registry(self):
         spec=gate.SUITES[('host-e2e','e2e')]
         self.assertIn('GateTests.test_host_e2e_registry',gate.SELF_CASES)
@@ -329,58 +249,8 @@ class GateTests(unittest.TestCase):
             self.assertEqual(gate.execute(args),[{'ok':True}])
         run.assert_called_once_with(ROOT,spec,isolated=False)
 
-    def test_chatom_registry(self):
-        contract = gate.SUITES[('chatom', 'test')]
-        durable = gate.SUITES[('chatom', 'pg-test')]
-        self.assertIn('GateTests.test_chatom_registry', gate.SELF_CASES)
-        self.assertEqual((contract.owner, contract.mode, contract.tier), ('P10.2', 'contract-scripted', 'contract-scripted'))
-        self.assertEqual((durable.owner, durable.tier, durable.requires_pg), ('P10.2-pg', 'isolated-postgres', True))
-        self.assertEqual((len(contract.cases), len(durable.cases)), (6, 20))
-        self.assertEqual(len(set(durable.cases)), 20)
-        self.assertTrue({'DEL-001', 'ECO-DEL-001', 'ECO-DEL-002', 'ECO-DEL-003', 'ECO-DEL-004', 'ECO-DEL-005',
-                         'V2-P10-2-DELIVERY-POS', 'V2ALL-DELIVERY-POSITIVE', 'V2ALL-DELIVERY-NEGATIVE',
-                         'V2ALL-DELIVERY-FAULT'}.issubset(durable.cases))
-        self.assertTrue(all(not p.startswith('plans/') for p in contract.dependencies))
-        inputs = gate.hashes(ROOT, contract.dependencies)
-        qualification = json.loads((ROOT / 'extensions/chatom/pin-matrix.json').read_text())['qualification']
-        report = {'mode': contract.mode, 'tier': contract.tier, 'evidence_kind': 'host_contract_harness',
-                  'input_hashes': inputs, 'qualification': qualification,
-                  'cases': [{'id': name, 'status': 'passed'} for name in contract.cases]}
-        gate.validate_report(contract, report)
-        for changed in (dict(report, cases=[]), dict(report, cases=report['cases'][:-1]),
-                        dict(report, cases=[dict(c, status='skipped') for c in report['cases']]),
-                        dict(report, input_hashes={}), dict(report, evidence_kind='host_e2e'),
-                        dict(report, qualification=dict(qualification, status='qualified'))):
-            with self.assertRaises(gate.GateError): gate.validate_report(contract, changed)
-        signal = {'signaled': True, 'signal': 9, 'exit': -1}
-        proof = dict(report, mode=durable.mode, tier=durable.tier,
-                     cases=[{'id': name, 'status': 'passed'} for name in durable.cases],
-                     isolation={'engine': 'postgresql', 'isolated': True, 'database': 'agentools_test_fixture',
-                                'owner': 'fixture', 'allow_marker_verified': True, 'case_ids': list(durable.cases)},
-                     observations={
-                         'chatom.competing-claims': {'backends': [11, 12], 'exits': [0, 0], 'claims': 1, 'rows': 1},
-                         'chatom.crash-commit-before-dispatch': dict(signal, pending_recovered=True, inbox=1, outbox=1),
-                         'chatom.crash-destination-before-receipt': dict(signal, backends=[11, 12], recovery_exit=0,
-                             destination_messages=1, recovered_receipt='owner-message', invocations=0),
-                         'chatom.invalidation-partial-recovery': dict(signal, summary_invalidated=True, context_cache_invalidated=True)})
-        gate.validate_report(durable, proof)
-        for changed in (dict(proof, observations={}), dict(proof, isolation={}),
-                        dict(proof, observations=dict(proof['observations'], **{'chatom.competing-claims': {}}))):
-            with self.assertRaises(gate.GateError): gate.validate_report(durable, changed)
-        with self.assertRaisesRegex(gate.GateError, '--isolated'): gate.run_suite(ROOT, durable)
-        for name in ('chatom', 'chatom-delivery', 'host-chatom'):
-            self.assertEqual(gate.SUITES[(name, 'test')], contract)
-            self.assertEqual(gate.SUITES[(name, 'pg-test')], durable)
-            for command, spec, tail in (('test', contract, []), ('pg-test', durable, ['--isolated'])):
-                args = gate.parser().parse_args([command, '--suite', name, *tail])
-                with patch.object(gate, 'run_suite', return_value={'ok': True}) as run:
-                    self.assertEqual(gate.execute(args), [{'ok': True}])
-                run.assert_called_once_with(ROOT, spec, isolated=command == 'pg-test')
-
     def test_host_registry(self):
         spec = gate.SUITES[('host', 'test')]
-        self.assertIs(spec, gate.SUITES[('edufy-host', 'test')])
-        self.assertIs(spec, gate.SUITES[('host-edufy', 'test')])
         self.assertIn('GateTests.test_host_registry', gate.SELF_CASES)
         self.assertEqual((spec.owner, spec.mode, spec.tier, spec.requires_pg),
                          ('P10.1', 'contract-scripted', 'contract-scripted', False))
@@ -393,7 +263,7 @@ class GateTests(unittest.TestCase):
                   'input_hashes': gate.hashes(ROOT, spec.dependencies),
                   'cases': [{'id': name, 'status': 'passed'} for name in spec.cases],
                   'external_owner': {'status': 'pending_external_owner',
-                                     'change_request': 'EDUFY-AGENTOOLS-HOST-001',
+                                     'change_request': 'HOST-CONTRACT-001',
                                      'revision': 1, 'implemented_here': False},
                   'host_e2e': 'pending', 'live_provider': 'not_executed', 'production_readiness': 'not_claimed'}
         gate.validate_report(spec, report)
@@ -403,12 +273,10 @@ class GateTests(unittest.TestCase):
                         dict(report, external_owner={}), dict(report, host_e2e='passed'),
                         dict(report, live_provider='passed'), dict(report, production_readiness='ready')):
             with self.assertRaises(gate.GateError): gate.validate_report(spec, changed)
-        for name in ('host', 'edufy-host', 'host-edufy'):
-            with self.subTest(suite=name):
-                args = gate.parser().parse_args(['test', '--suite', name])
-                with patch.object(gate, 'run_suite', return_value={'ok': True}) as run:
-                    self.assertEqual(gate.execute(args), [{'ok': True}])
-                run.assert_called_once_with(ROOT, spec, isolated=False)
+        args = gate.parser().parse_args(['test', '--suite', 'host'])
+        with patch.object(gate, 'run_suite', return_value={'ok': True}) as run:
+            self.assertEqual(gate.execute(args), [{'ok': True}])
+        run.assert_called_once_with(ROOT, spec, isolated=False)
 
     def test_provider_fallback_registry(self):
         self.assertIn('GateTests.test_provider_fallback_registry', gate.SUITES[('gate-self', 'test')].cases)

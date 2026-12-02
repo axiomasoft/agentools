@@ -65,7 +65,7 @@ H::run([
         H::check($f->store->versions===[] && count($f->store->tombstones)===10);
         $f=new Fixture();$f->extractor->afterExtract=static function() use($f): void {
             $text='new exact message';$ref=new \AgenToolsPlatform\Core\Context\History\MessageRef($f->core->ref('message:10b'),$f->branch,10,'v1',$f->core->hasher->hash($f->core->tenant,'history-message',$text));
-            $f->source->messages['message:10b']=new \AgenToolsPlatform\Core\Context\History\ExactMessage($ref,$f->core->ref('owner:chatom'),$text,Classification::Private,$f->state->expiresAt,$f->core->hasher);
+            $f->source->messages['message:10b']=new \AgenToolsPlatform\Core\Context\History\ExactMessage($ref,$f->core->ref('owner:history-source'),$text,Classification::Private,$f->state->expiresAt,$f->core->hasher);
         };
         H::rejects(static fn()=> $f->builder()->rebuild($f->core->context,$f->branch,10,0,$f->state,$f->core->now),\AgenToolsPlatform\Core\Common\IntegrityConflict::class);
         H::check($f->store->versions===[]);

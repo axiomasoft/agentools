@@ -58,7 +58,7 @@ prefers query-matching sentences or UTF-8-safe byte windows, deduplicates overla
 identical text and gives distinct materials priority. Limits are 1–8 fragments,
 32–8192 total bytes and 32–1024 bytes per fragment; defaults are 3/2048/512.
 This extractive heuristic bounds evidence size; semantic or pedagogical sufficiency
-remains host/Edufy policy.
+remains host policy. The host implements this.
 
 `EvidenceSet` retains source/version/coordinates/hashes, rights refs, complete space
 or explicit null and checked/expiry times. Its `toolView(OwnerViews)` returns compact

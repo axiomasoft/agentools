@@ -1,5 +1,5 @@
 {
-  "revision": "edufy-host/v1",
+  "revision": "host-contract/v1",
   "evidence_kind": "host_contract_harness",
   "implementation": "pending_external_owner",
   "api": {
@@ -17,20 +17,16 @@
       "delivery_intent",
       "owner_refs"
     ],
-    "Edufy AiCore": [
+    "the host implements this": [
       "EducationSession",
       "task_orchestration",
       "pedagogical_packs_providers_scorers",
       "official_report_facts",
       "consent_rights_handoff",
-      "person_knowledge_map"
-    ],
-    "Chatom": [
+      "person_knowledge_map",
       "transcript",
       "membership",
-      "history_cursor"
-    ],
-    "Loqum": [
+      "history_cursor",
       "media",
       "STT_TTS_playout_reconnect"
     ],
@@ -66,7 +62,7 @@
     "tenant_operation_key_hash_atomic"
   ],
   "pending": [
-    "external_edufy_implementation",
+    "external_host_implementation",
     "host_e2e",
     "live_provider",
     "educational_qualification",

@@ -917,7 +917,7 @@
       "semantics": "stable tenant/delivery identity/hash; known vs unknown; run completed does not mean delivered",
       "php_projection": "planned additive; no existing exported symbol claimed",
       "dart_projection": "optional planned additive, direct/offline core unaffected",
-      "language_specific_adapters": "PHP delivery adapter; Dart offline queue bridge; domain history remains Chatom",
+      "language_specific_adapters": "PHP delivery adapter; Dart offline queue bridge; domain history remains history source",
       "owner": "delivery owner/Runtime technical outbox",
       "source_contract": "knowledge/root.contracts#contracts"
     },

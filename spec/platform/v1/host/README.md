@@ -33,7 +33,7 @@ user and audit refs. `ReportAdapter` is an OwnerPort for the existing Actions ef
 not another effect-capable loop. Execute requires `ReportEvidence.assertCurrent`: load the
 saved approved Actions binding, authenticated affirmative event, actor, request/input hash,
 preview TTL, current epoch/cancellation and expected report revision. A constructed
-ConfirmedAction is insufficient. Edufy must repeat current permission, consent, rights,
+ConfirmedAction is insufficient. The host implements this and must repeat current permission, consent, rights,
 report version and stable operation-key/hash checks atomically at its own mutation boundary.
 The API accepts no arbitrary table, operation name, container, grant or class name.
 Lookup checks current permission but must remain usable after confirmation expiry; missing
@@ -48,18 +48,18 @@ single-process contract stub, not a new runtime store.
 ## Ownership
 
 AgenTools stores technical session/turn/run/invocation, manifest, proposal/effect/delivery
-journal/checkpoint/outbox refs. Edufy AiCore owns EducationSession, task orchestration,
+journal/checkpoint/outbox refs. The host implements EducationSession, task orchestration,
 pedagogy/packs/providers/scorers, official report facts, consent/rights/handoff and personal
-knowledge map. Chatom owns visible transcript/membership/history; Loqum owns media and
-playout; Files/Vaulter owns immutable bytes; Library/Content owns meaning/publication/rights;
+knowledge map. The host implements the history source for visible transcript/membership/history
+and the transcript ingress for media and playout. Files/Vaulter owns immutable bytes; Library/Content owns meaning/publication/rights;
 ControLLM owns metering; host/Tariffler owns entitlement; existing Billing and money owner
 keep ledgers. No second transcript, report, learning map, entitlement or billing store here.
 
 ## Export and limitations
 
-`examples/platform/edufy-host/contract.json`, `fixture.json` and `change-request.json` are
-versioned integration exports for a real Edufy implementation. Local evidence kind is
-host_contract_harness at contract-scripted tier. External Edufy implementation, host_e2e,
+`conformance/platform/host/contract.json` and `change-request.json` are
+versioned integration exports. The host implements this. Local evidence kind is
+host_contract_harness at contract-scripted tier. External host implementation, host_e2e,
 live provider support, educational qualification and pilot remain pending. A missing owner
-fails closed; it never selects the scripted stub as a production fallback. P10.2 should use
-the same source identities and host rehydration, with Chatom history/delivery through ports.
+fails closed; it never selects the scripted stub as a production fallback. History and delivery
+keep the existing source identities and host rehydration through the history source and delivery sink.

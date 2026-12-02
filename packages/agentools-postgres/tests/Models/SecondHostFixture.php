@@ -8,7 +8,7 @@ use AgenToolsPlatform\Core\Common\Ref;
 use AgenToolsPlatform\Core\Models\{ContentPart, ModelMessage, ModelRequest, MessageRole};
 use AgenToolsPlatform\Core\Runtime\InvocationPlan;
 
-/** Independent headless batch composition: no HTTP/Chatom/Laravel entrypoint dependency. */
+/** Independent headless batch composition: no HTTP/history source/Laravel entrypoint dependency. */
 final class SecondHostFixture
 {
     public static function configure(TestRig $rig): void

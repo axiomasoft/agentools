@@ -13,7 +13,7 @@ tenant and purpose. Model/user/plugin text never grants a resource or resolves a
 | --- | --- |
 | `FakeTransport` | Core preflight, exact request identity/hash, explicit budget reservation, optional trusted secret resolver, response binding, provider lookup after a lost reply. Stream yields started/terminal events only. No tools or effects execute. |
 | `FakeBudget` | Default denied; enqueue outcomes by tenant-scoped operation ref. Unknown/unavailable remain distinct. Admission replay/conflicts, reservation expiry, sent/release exclusion, tenant-bound usage-event settlement. Renewal is explicitly unsupported. |
-| `FakeHistory` | Untrusted context blocks only, source/purpose grants and expiry/current authority checks. Implements `ContextAccess`, without claiming a Chatom history implementation. |
+| `FakeHistory` | Untrusted context blocks only, source/purpose grants and expiry/current authority checks. Implements `ContextAccess`. The host implements the history source; this double does not. |
 | `FakePayloads` | Tenant/session/scope and byte hash checks. Synthetic plaintext only; no encryption or durable storage claim. |
 | `FakeOwner` | Default denies effects. An explicit `EffectBoundary` must validate the real committed confirmation/intent/fence before every write or replay. Lookup without a known receipt is unknown. Native operation identity and request hash prevent duplicates. |
 | `FakeDelivery` | Core delivery intent identity/hash and exact `ScriptedDisclosure` release check; unknown acknowledgement remains null, not zero. Retry does not count a second delivery. This is a test helper, not a production transport adapter. |

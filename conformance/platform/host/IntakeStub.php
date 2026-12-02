@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AgenToolsPlatform\Examples\EdufyHost;
+namespace AgenToolsPlatform\Conformance\Host;
 
 use AgenToolsPlatform\Core\Common\{AcceptedTurn, CanonicalHasher, IdentityKeys, IntegrityConflict};
 use AgenToolsPlatform\Laravel\Host\{Boundary, Envelope};

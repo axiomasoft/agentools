@@ -8,7 +8,7 @@ use AgenToolsPlatform\Core\Actions\Effects\{LookupResult, Request};
 use AgenToolsPlatform\Core\Common\Ref;
 use AgenToolsPlatform\Core\Context\ToolResultView;
 
-/** Edufy public owner service. Implementations must reauthorize inside their own boundary. */
+/** Official report owner service. The host implements this and must reauthorize inside its own boundary. */
 interface EducationApi
 {
     public function readReport(Envelope $envelope, Ref $report): ToolResultView;

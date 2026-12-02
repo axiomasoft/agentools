@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact local host contracts; external Edufy implementation explicitly pending."""
+"""Exact local host contracts. The host implements this; no product adapter is shipped."""
 import json
 from pathlib import Path
 import subprocess
@@ -21,7 +21,7 @@ def run():
         if process.returncode or report.get('mode') != 'contract-scripted' or report.get('tier') != 'contract-scripted' or not report.get('cases') or report.get('failures') != 0 or report.get('skips') != 0:
             raise RuntimeError('Required host contract file failed: ' + name)
         rows.extend(report['cases'])
-    exported = json.loads((ROOT / 'examples/platform/edufy-host/change-request.json').read_text())
+    exported = json.loads((HERE / 'change-request.json').read_text())
     report = {'mode': 'contract-scripted', 'tier': 'contract-scripted', 'evidence_kind': 'host_contract_harness',
               'cases': rows, 'count': len(rows), 'failures': 0, 'skips': 0,
               'input_hashes': gate.hashes(ROOT, gate.HOST_INPUTS),
@@ -29,7 +29,7 @@ def run():
                                  'revision': exported['revision'], 'implemented_here': exported['implemented_here']},
               'host_e2e': 'pending', 'live_provider': 'not_executed', 'production_readiness': 'not_claimed',
               'limitations': ['Synthetic single-process owner/intake/confirmation-evidence stubs; no PG durability, crash recovery or dated confirmation token proof.',
-                              'No external Edufy implementation, provider support, educational qualification, pilot or production release.']}
+                              'No external host implementation, provider support, educational qualification, pilot or production release. The host implements this.']}
     gate.validate_report(gate.SUITES[('host', 'test')], report)
     return report
 

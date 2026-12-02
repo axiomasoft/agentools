@@ -85,7 +85,7 @@
     "turn_loop": "AgenTools Runtime, exactly one owner; legacy ScenarioRunner/LlmPort path must not execute the same turn",
     "proposal_mapping": "tenant + invocation + stable provider tool ID, canonical content hash; same ID/different hash conflicts",
     "effect": "Actions only after durable intent, current host permission, confirmation, emergency guards and fencing",
-    "history": "Chatom owner; platform stores technical refs/checkpoints",
+    "history": "history source; the host implements this. Platform stores technical refs/checkpoints",
     "usage": "versioned tenant/invocation identity; null remains unknown; ControLLM metering owner",
     "admission": "Tariffler owner",
     "money": "external owner ledger",

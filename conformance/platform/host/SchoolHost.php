@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AgenToolsPlatform\Examples\EdufyHost;
+namespace AgenToolsPlatform\Conformance\Host;
 
 use AgenToolsPlatform\Core\Common\{CanonicalHasher, ContractViolation, ErrorCode, InputPayload, InstanceId, Ref, SessionId, SourceIdentity, TenantId, UtcInstant};
 use AgenToolsPlatform\Core\Context\{BlockKind, Classification, ContextBlock, TrustClass};
@@ -10,7 +10,7 @@ use AgenToolsPlatform\Core\Security\{BoundaryClock, Correlation, ExecutionContex
 use AgenToolsPlatform\Laravel\Host\{ContextState, HostOwner, HostRequest};
 use AgenToolsPlatform\Laravel\Managed\Input;
 
-/** Synthetic owner APIs, local development only; no external Edufy implementation. */
+/** Synthetic owner APIs, local development only. The host implements this. */
 final class SchoolHost implements HostOwner, BoundaryClock
 {
     public bool $allowed = true;
@@ -69,7 +69,7 @@ final class SchoolHost implements HostOwner, BoundaryClock
     {
         $tenant = $this->sliceTenant === '' ? $context->identity->tenant : new TenantId($this->sliceTenant);
         $ref = static fn (string $id): Ref => new Ref($tenant, $id);
-        return [new ContextBlock($ref('slice-1'), BlockKind::Evidence, $ref('pack-1'), 'v1', $ref('edufy-aicore'),
+        return [new ContextBlock($ref('slice-1'), BlockKind::Evidence, $ref('pack-1'), 'v1', $ref('host'),
             TrustClass::Owner, Classification::Restricted, $this->slicePurpose, $ref('approved-summary-1'),
             $this->fixture['approved_slice'], new UtcInstant($this->expiry), false, 1, $this->hasher, [$ref('rights-1')])];
     }

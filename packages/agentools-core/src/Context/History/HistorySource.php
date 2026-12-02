@@ -7,7 +7,7 @@ namespace AgenToolsPlatform\Core\Context\History;
 use AgenToolsPlatform\Core\Common\Ref;
 use AgenToolsPlatform\Core\Security\ExecutionContext;
 
-/** External owner (e.g. Chatom), current visibility and exact version/hash reads. */
+/** External history source. The host implements this: current visibility and exact version/hash reads. */
 interface HistorySource
 {
     public function recent(ExecutionContext $context,Ref $branch,int $afterTurn,int $limit): HistoryPage;

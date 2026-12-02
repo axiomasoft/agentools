@@ -1,9 +1,9 @@
 {
-  "id": "EDUFY-AGENTOOLS-HOST-001",
+  "id": "HOST-CONTRACT-001",
   "revision": 1,
-  "contract_revision": "edufy-host/v1",
+  "contract_revision": "host-contract/v1",
   "status": "pending_external_owner",
-  "target_owner": "Edufy AiCore",
+  "target_owner": "the host implements this",
   "implemented_here": false,
   "requested_api": [
     "HostOwner: authenticated handle resolution, current identity/snapshot and approved slices",
@@ -12,15 +12,14 @@
   ],
   "required_owner_proofs": [
     "ACL/consent/emergency rechecked inside owner transaction",
-    "EducationSession/task/official fact ownership remains Edufy",
+    "EducationSession/task/official fact ownership remains with the host; the host implements this",
+    "history source, delivery sink and transcript ingress remain host ports",
     "tenant-scoped native operation key + differing hash conflict",
     "expected report revision CAS",
     "timeout/lost ACK same-key lookup; missing receipt unknown",
     "host request/job reset across tenants"
   ],
-  "fixtures": [
-    "fixture.json"
-  ],
+  "fixtures": [],
   "acceptance_cases": [
     "ECO-HOST-001",
     "ECO-HOST-002",

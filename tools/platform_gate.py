@@ -25,7 +25,7 @@ TIERS = {"design-schema", "unit", "contract-scripted", "isolated-postgres",
 
 # Explicit, independent of discovery: removing a test must make the gate red.
 SELF_CASES = tuple("GateTests.test_" + name for name in (
-    "sdk_full_parity_registry", "bootstrap_recovery_rejects_missing_partitions", "baseline_incidents_registry", "qualification_rollout_registry", "operations_registry", "observability_registry", "evaluation_registry", "voice_journey_registry", "voice_delivery_registry", "voice_ingress_registry", "host_e2e_registry", "second_host_registry", "chatom_registry", "host_registry", "architecture_fixture", "boundary_current_tree", "boundary_missing_source",
+    "sdk_full_parity_registry", "bootstrap_recovery_rejects_missing_partitions", "baseline_incidents_registry", "qualification_rollout_registry", "operations_registry", "observability_registry", "evaluation_registry", "host_e2e_registry", "second_host_registry", "host_registry", "architecture_fixture", "boundary_current_tree", "boundary_missing_source",
     "boundary_production_testing", "boundary_duplicate_owner", "boundary_core_dependency",
     "boundary_autoload_escape", "boundary_transitive_testing", "boundary_namespace_path",
     "boundary_production_source", "contradictory_totals",
@@ -1188,7 +1188,7 @@ HOST_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
         ROOT / CORE / 'src', ROOT / 'php/src/Schema',
         ROOT / 'packages/agentools-laravel/src/Host', ROOT / 'spec/platform/v1/host',
-        ROOT / 'examples/platform/edufy-host', ROOT / 'conformance/platform/host',
+        ROOT / 'conformance/platform/host',
     ) for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.py', '.json', '.md', '.neon'}
 ) + (
     'packages/agentools-laravel/src/Managed/Input.php', 'packages/agentools-laravel/src/Managed/Entry.php',
@@ -1201,45 +1201,6 @@ HOST_INPUTS = tuple(dict.fromkeys(tuple(
 )))
 SUITES[('host', 'test')] = Suite('P10.1', 'contract-scripted', 'contract-scripted', HOST_CASES,
     (sys.executable, '-B', 'conformance/platform/host/run.py'), HOST_INPUTS)
-SUITES[('edufy-host', 'test')] = SUITES[('host', 'test')]
-SUITES[('host-edufy', 'test')] = SUITES[('host', 'test')]
-
-CHATOM_CASES = (
-    'chatom.history-support-editor', 'chatom.history-bounds-order-tenant',
-    'chatom.history-revoke-expiry-exact-version', 'chatom.history-unavailable-not-empty-success',
-    'chatom.receipt-unknown-and-binding', 'chatom.production-no-dev',
-)
-CHATOM_PG_CASES = (
-    'DEL-001', 'ECO-DEL-001', 'ECO-DEL-002', 'ECO-DEL-003', 'ECO-DEL-004', 'ECO-DEL-005',
-    'V2-P10-2-DELIVERY-POS', 'V2ALL-DELIVERY-POSITIVE', 'V2ALL-DELIVERY-NEGATIVE', 'V2ALL-DELIVERY-FAULT',
-    'chatom.owner-permission-race', 'chatom.tenant-isolation', 'chatom.cancel-retains-unknown',
-    'chatom.incoming-conflict-before-enqueue', 'chatom.competing-claims', 'chatom.crash-commit-before-dispatch', 'chatom.crash-destination-before-receipt',
-    'chatom.invalidation-partial-recovery', 'chatom.expiry-purge-keeps-owner-transcript', 'chatom.response-version-new-key',
-)
-CHATOM_INPUTS = tuple(dict.fromkeys(tuple(
-    str(p.relative_to(ROOT)) for base in (
-        ROOT / 'extensions/chatom/src', ROOT / 'extensions/chatom/tests',
-        ROOT / 'examples/platform/chatom', ROOT / 'fixtures/platform/v1/delivery',
-        ROOT / 'packages/agentools-chatom', ROOT / CORE / 'src',
-        ROOT / POSTGRES / 'src', ROOT / POSTGRES / 'migrations', ROOT / 'php/src',
-    ) for p in sorted(base.rglob('*')) if p.is_file()
-    and 'vendor' not in p.relative_to(ROOT).parts
-    and p.suffix in {'.php', '.py', '.json', '.md', '.sql', '.lock'}
-) + (
-    'extensions/chatom/composer.json', 'extensions/chatom/composer.lock', 'extensions/chatom/vendor/autoload.php',
-    'extensions/chatom/phpstan.neon', 'extensions/chatom/README.md', 'extensions/chatom/contract.md',
-    'extensions/chatom/runbook.md', 'extensions/chatom/pin-matrix.json',
-    'extensions/chatom/tests/no-dev/vendor/autoload.php',
-    'extensions/chatom/tests/no-dev/.gitignore',
-    f'{POSTGRES}/tests/IsolatedDatabase.php', f'{CORE}/tests/Common/Harness.php',
-    f'{CORE}/tests/Common/JcsAdapter.php', f'{CORE}/composer.json', f'{POSTGRES}/composer.json',
-    'php/composer.json', 'php/composer.lock', 'tools/platform_gate.py', 'tools/tests/test_platform_gate.py',
-)))
-for _chatom_name in ('chatom', 'chatom-delivery', 'host-chatom'):
-    SUITES[(_chatom_name, 'test')] = Suite('P10.2', 'contract-scripted', 'contract-scripted', CHATOM_CASES,
-        (sys.executable, '-B', 'extensions/chatom/tests/run.py'), CHATOM_INPUTS)
-    SUITES[(_chatom_name, 'pg-test')] = Suite('P10.2-pg', 'isolated-postgres', 'isolated-postgres', CHATOM_PG_CASES,
-        (sys.executable, '-B', 'extensions/chatom/tests/run.py', '--pg'), CHATOM_INPUTS, True)
 
 
 SECOND_HOST_CONTRACT_CASES = ('support.context', 'support.tool-intersection', 'support.untrusted-handle')
@@ -1275,101 +1236,12 @@ HOST_E2E_INPUTS = tuple(dict.fromkeys(tuple(
 ) + ('packages/agentools-laravel/tests/Journeys/HostE2eTest.php',
      'packages/agentools-postgres/tests/IsolatedDatabase.php', 'packages/agentools-postgres/tests/run.py',
      'conformance/platform/read-journey/host.sql', 'tools/storage_chaos.py',
-     'spec/platform/v1/host/README.md', 'examples/platform/edufy-host/contract.json',
-     'examples/platform/edufy-host/change-request.json', 'extensions/chatom/contract.md',
-     'extensions/chatom/pin-matrix.json',
+     'spec/platform/v1/host/README.md', 'conformance/platform/host/contract.json',
+     'conformance/platform/host/change-request.json',
      'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
 SUITES[('host-e2e', 'e2e')] = Suite('P10.4', 'local-host-e2e', 'local-host-e2e', HOST_E2E_CASES,
     (sys.executable, '-B', 'conformance/platform/host-e2e/run.py'), HOST_E2E_INPUTS, True)
 
-
-VOICE_INGRESS_CONTRACT_CASES = (
-    'voice.shared-fixture', 'voice.final-trusted-input', 'voice.interim-no-input',
-    'voice.reconnect-source-stable', 'voice.stale-media-fence', 'voice.stale-context-revision',
-    'voice.final-revision-is-content', 'voice.current-permissions-and-consent',
-    'voice.tenant-session-instance-isolation', 'voice.text-fallback-continuity',
-    'voice.same-context-compiler', 'voice.envelope-tamper', 'voice.invalid-transcript',
-)
-VOICE_INGRESS_SCHEMA_CASES = ('voice.schema-sample', 'voice.schema-interim-missing',
-                             'voice.schema-untrusted-authority', 'voice.schema-invalid-values')
-VOICE_INGRESS_PG_CASES = ('voice.pg-reconnect-lost-receipt', 'voice.pg-final-hash-revision-conflict',
-                         'voice.pg-interim-stale-no-enqueue', 'voice.pg-text-fallback-barge-in',
-                         'voice.pg-tenant-session-isolation')
-VOICE_INGRESS_CASES = (VOICE_INGRESS_CONTRACT_CASES + VOICE_INGRESS_SCHEMA_CASES
-                       + ('voice.production-no-dev',) + VOICE_INGRESS_PG_CASES
-                       + ('voice.composer-valid', 'voice.static-analysis'))
-VOICE_INGRESS_INPUTS = tuple(dict.fromkeys(tuple(
-    str(p.relative_to(ROOT)) for base in (
-        ROOT/'extensions/loqum/src/Ingress', ROOT/'extensions/loqum/tests', ROOT/'fixtures/platform/v1/voice',
-        ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'migrations',
-        ROOT/POSTGRES/'vendor/agentools/platform-core/src', ROOT/POSTGRES/'vendor/agentools/sdk/src',
-    ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.relative_to(base).parts
-      and p.suffix in {'.php','.py','.json','.md','.sql','.xml'}
-) + ('extensions/loqum/composer.json', 'extensions/loqum/composer.lock', 'extensions/loqum/phpstan.neon',
-     'extensions/loqum/.gitignore', 'extensions/loqum/vendor/autoload.php',
-     'extensions/loqum/vendor/bin/phpstan', 'extensions/loqum/tests/no-dev/vendor/autoload.php',
-     f'{CORE}/tests/Common/Harness.php', f'{CORE}/tests/Common/JcsAdapter.php',
-     f'{POSTGRES}/tests/IsolatedDatabase.php', f'{POSTGRES}/tests/Runtime/Fixture.php',
-     f'{POSTGRES}/tests/Runtime/TestHost.php', f'{POSTGRES}/tests/Runtime/TestRevisions.php',
-     f'{POSTGRES}/tests/Runtime/TestCanonicalJson.php', f'{POSTGRES}/tests/run.py',
-     f'{POSTGRES}/vendor/autoload.php', f'{POSTGRES}/vendor/bin/phpunit', f'{POSTGRES}/composer.lock',
-     'tools/storage_chaos.py', 'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('voice-ingress','test')] = Suite('P11.1','contract-scripted','contract-scripted',VOICE_INGRESS_CASES,
-    (sys.executable,'-B','extensions/loqum/tests/suite.py'),VOICE_INGRESS_INPUTS)
-
-
-VOICE_DELIVERY_PG_CASES = (
-    'voice-delivery.independent-portions','voice-delivery.suffix-retry','voice-delivery.lost-receipt',
-    'voice-delivery.unknown-reconnect','voice-delivery.barge-in','voice-delivery.disclosure-revoke',
-    'voice-delivery.tts-outage-text','voice-delivery.identity-schema-conflicts','voice-delivery.command-guards',
-    'voice-delivery.receipt-binding','voice-delivery.sigkill-before-playback','voice-delivery.exact-approval',
-    'voice-delivery.approval-denials','voice-delivery.effect-survives-interruption','voice-delivery.owner-revoke-after-approval',
-)
-VOICE_DELIVERY_CASES = VOICE_DELIVERY_PG_CASES + (
-    'voice-delivery.core-disclosure','voice-delivery.schema','voice-delivery.production-no-dev',
-    'voice-delivery.composer-valid','voice-delivery.static-analysis',
-)
-VOICE_DELIVERY_INPUTS = tuple(dict.fromkeys(tuple(
-    str(p.relative_to(ROOT)) for base in (
-        ROOT/'extensions/loqum/src', ROOT/'extensions/loqum/tests/Delivery',ROOT/'fixtures/platform/v1/voice',ROOT/'php/src',
-        ROOT/CORE/'src',ROOT/POSTGRES/'src',ROOT/POSTGRES/'migrations',
-        ROOT/CORE/'tests/Common',ROOT/CORE/'tests/Context',ROOT/CORE/'tests/Security',ROOT/CORE/'tests/Actions/Confirmation',
-        ROOT/'examples/platform/confirmed-write',ROOT/'examples/platform/direct-action',
-    ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.relative_to(base).parts
-      and p.suffix in {'.php','.py','.json','.md','.sql','.xml'}
-) + ('extensions/loqum/composer.json','extensions/loqum/composer.lock','extensions/loqum/phpstan.neon',
-     'extensions/loqum/tests/bootstrap.php','extensions/loqum/tests/Fixture.php',
-     'extensions/loqum/vendor/autoload.php','extensions/loqum/vendor/bin/phpstan',
-     'extensions/loqum/tests/Delivery/no-dev/vendor/autoload.php',
-     f'{POSTGRES}/tests/IsolatedDatabase.php',f'{POSTGRES}/tests/Runtime/Fixture.php',
-     f'{POSTGRES}/tests/Runtime/TestHost.php',f'{POSTGRES}/tests/Runtime/TestRevisions.php',
-     f'{POSTGRES}/tests/Runtime/TestCanonicalJson.php',f'{POSTGRES}/tests/run.py',
-     f'{POSTGRES}/vendor/autoload.php',f'{POSTGRES}/vendor/bin/phpunit',f'{POSTGRES}/composer.lock',
-     'php/composer.lock','tools/storage_chaos.py','tools/platform_gate.py','tools/tests/test_platform_gate.py')))
-SUITES[('voice-delivery','test')] = Suite('P11.2','contract-scripted','contract-scripted',VOICE_DELIVERY_CASES,
-    (sys.executable,'-B','extensions/loqum/tests/Delivery/suite.py'),VOICE_DELIVERY_INPUTS)
-
-
-VOICE_JOURNEY_CASES = (
-    'ECO-VOICE-001','ECO-VOICE-002','ECO-VOICE-003','ECO-VOICE-004','ECO-VOICE-005','ECO-VOICE-006','ECO-VOICE-007','ECO-VOICE-008',
-    'V2-P11-3-VOICE-POS','V2-P11-3-CONSENT-POS','V2ALL-VOICE-POSITIVE','V2ALL-VOICE-NEGATIVE','V2ALL-VOICE-FAULT',
-    'voice-journey.lost-tts-receipt','voice-journey.provider-after-disclosure','voice-journey.state-checkpoints',
-    'voice-journey.worker-tenant-reset','voice-journey.runnable-example','voice-journey.final-payload-conflict',
-)
-VOICE_JOURNEY_INPUTS = tuple(dict.fromkeys(tuple(
-    str(p.relative_to(ROOT)) for base in (
-        ROOT/'examples/platform/voice',ROOT/'conformance/platform/voice',ROOT/'extensions/loqum/src',
-        ROOT/'extensions/loqum/tests/Journey',ROOT/CORE/'src',ROOT/POSTGRES/'src',ROOT/POSTGRES/'migrations',ROOT/'php/src',
-        ROOT/'examples/platform/confirmed-write',ROOT/'examples/platform/direct-action',
-    ) for p in sorted(base.rglob('*')) if p.is_file() and 'vendor' not in p.relative_to(base).parts
-      and p.suffix in {'.php','.py','.json','.md','.sql','.xml','.neon'}
-) + ('extensions/loqum/composer.json','extensions/loqum/composer.lock','extensions/loqum/vendor/autoload.php',
-     'extensions/loqum/vendor/bin/phpstan',f'{CORE}/tests/Actions/Confirmation/Fixture.php',
-     f'{POSTGRES}/tests/IsolatedDatabase.php',f'{POSTGRES}/tests/run.py',f'{POSTGRES}/vendor/autoload.php',
-     f'{POSTGRES}/vendor/bin/phpunit',f'{POSTGRES}/composer.lock','php/composer.lock',
-     'tools/storage_chaos.py','tools/platform_gate.py','tools/tests/test_platform_gate.py')))
-SUITES[('voice-journey','e2e')] = Suite('P11.3','local-host-e2e','local-host-e2e',VOICE_JOURNEY_CASES,
-    (sys.executable,'-B','conformance/platform/voice/run.py'),VOICE_JOURNEY_INPUTS,True)
 
 
 # P12.1: the evaluator is technical tooling in the development-only testing
@@ -1400,7 +1272,7 @@ SUITES[('evaluation-harness', 'test')] = Suite('P12.1', 'contract-scripted', 'co
                        '--suite', 'evaluation-harness'), EVALUATION_INPUTS)
 EVALUATION_INTEGRATIONS = {
     'technical-golden': (('knowledge-journey', 'e2e'), ('read-journey', 'e2e'), ('second-host', 'test')),
-    'evaluation-faults': (('provider-fallback', 'test'), ('voice-journey', 'e2e')),
+    'evaluation-faults': (('provider-fallback', 'test'),),
 }
 for _name, _keys in EVALUATION_INTEGRATIONS.items():
     _cases = tuple(key[0] + ':' + case for key in _keys for case in SUITES[key].cases)
@@ -1479,14 +1351,13 @@ OBSERVABILITY_PG_CASES = ('privacy.encrypted-diagnostic-access','privacy.audit-r
     'privacy.expiry-tenant-integrity','privacy.diagnostic-reset-quarantine','privacy.retention-tombstone','privacy.audit-durable-graph',
     'privacy.managed-trace-entry-parity','privacy.managed-failure-policy','privacy.managed-worker-reset','privacy.operations-readonly-audit','privacy.unknown-outcomes')
 OBSERVABILITY_CRON_CASES = ('CM-048','scheduler.common-guards-source-binding')
-OBSERVABILITY_VOICE_CASES = ('voice-delivery.disclosure-revoke',)
 OBSERVABILITY_ANALYSIS = ['packages/agentools-laravel/vendor/bin/phpstan','analyse','-c',
     'packages/agentools-laravel/phpstan.neon','--no-progress','--memory-limit=512M',
     'packages/agentools-core/src/Observability','packages/agentools-core/tests/Observability',
     'packages/agentools-laravel/src/Observability','packages/agentools-laravel/tests/Observability',
     'packages/agentools-laravel/src/Managed/Composition.php','packages/agentools-laravel/src/Managed/HostBindings.php',
     'packages/agentools-laravel/src/Operations/Facade.php']
-OBSERVABILITY_INPUTS = tuple(dict.fromkeys(OPERATIONS_INPUTS + SECURITY_INPUTS + VOICE_DELIVERY_INPUTS + tuple(
+OBSERVABILITY_INPUTS = tuple(dict.fromkeys(OPERATIONS_INPUTS + SECURITY_INPUTS + tuple(
     str(p.relative_to(ROOT)) for base in (ROOT/CORE/'src/Observability',ROOT/CORE/'tests/Observability',
         ROOT/'packages/agentools-laravel/src/Observability',ROOT/'packages/agentools-laravel/tests/Observability',
         ROOT/'fixtures/platform/v1/redaction') for p in sorted(base.rglob('*'))
@@ -1499,12 +1370,10 @@ SUITES[('observability-durable','pg-test')] = Suite('P12.4-durable','isolated-po
     (sys.executable,'-B',f'{OBS_BASE}/run.py'),OBSERVABILITY_INPUTS,True)
 SUITES[('observability-cron','pg-test')] = Suite('P12.4-cron','isolated-postgres','isolated-postgres',OBSERVABILITY_CRON_CASES,
     (sys.executable,'-B','extensions/scheduler/tests/run.py','--filter','testCurrentRevocationBeforeDispatch|testCommonGuardDenialAndSourceSubstitution'),OBSERVABILITY_INPUTS,True)
-SUITES[('observability-voice','pg-test')] = Suite('P12.4-voice','isolated-postgres','isolated-postgres',OBSERVABILITY_VOICE_CASES,
-    (sys.executable,'-B','extensions/loqum/tests/Delivery/pg.py','--filter','testDisclosureAndRevoke'),OBSERVABILITY_INPUTS,True)
 SUITES[('observability-accounting','pg-test')] = Suite('P12.4-accounting','isolated-postgres','isolated-postgres',('managed.accounting-failure',),
     (sys.executable,'-B','packages/agentools-laravel/tests/Composition/run.py','--filter','testAccountingFailureIsNotOptionalTelemetry'),OBSERVABILITY_INPUTS,True)
 SUITES[('observability-security','test')] = Suite('P12.4','contract-scripted','contract-scripted',
-    OBSERVABILITY_CONTRACT_CASES + OBSERVABILITY_PG_CASES + OBSERVABILITY_CRON_CASES + OBSERVABILITY_VOICE_CASES
+    OBSERVABILITY_CONTRACT_CASES + OBSERVABILITY_PG_CASES + OBSERVABILITY_CRON_CASES
         + ('managed.accounting-failure','observability.static-analysis','observability.composer-valid'),
     (sys.executable,'-B',f'{OBS_BASE}/suite.py'),OBSERVABILITY_INPUTS)
 
@@ -1654,7 +1523,7 @@ def validate_report(spec: Suite, report):
         require(report.get('input_hashes')==hashes(ROOT,spec.dependencies), 'observability inputs missing/stale')
         require(isinstance(report.get('limitations'),list) and report['limitations'], 'observability limitations missing')
         parts=report.get('parts')
-        keys=(('observability-contract','test'),('observability-durable','pg-test'),('observability-cron','pg-test'),('observability-voice','pg-test'),('observability-accounting','pg-test'))
+        keys=(('observability-contract','test'),('observability-durable','pg-test'),('observability-cron','pg-test'),('observability-accounting','pg-test'))
         require(isinstance(parts,list) and len(parts)==len(keys), 'observability required partition missing')
         for key,part in zip(keys,parts):
             require(isinstance(part,dict) and part.get('ok') is True and part.get('exit')==0
@@ -1760,66 +1629,6 @@ def validate_report(spec: Suite, report):
         if field in report:
             require(type(report[field]) is int and report[field] == expected,
                     f"contradictory runner total: {field}")
-    if spec.owner == 'P11.1':
-        require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'voice ingress input hashes missing/stale')
-        require(report.get('evidence_kind') == 'voice_ingress_contract_harness', 'voice ingress evidence kind missing')
-        require(report.get('live_provider') == 'not_executed' and report.get('production_readiness') == 'not_claimed',
-                'synthetic voice ingress evidence tier inflated')
-        validate_report(Suite('P11.1-pg','isolated-postgres','isolated-postgres',VOICE_INGRESS_PG_CASES,(),(),True),
-                        report.get('postgres'))
-    if spec.owner == 'P11.2':
-        require(report.get('input_hashes') == hashes(ROOT,spec.dependencies),'voice delivery input hashes missing/stale')
-        require(report.get('evidence_kind') == 'voice_delivery_contract_harness','voice delivery evidence kind missing')
-        require(report.get('live_provider') == 'not_executed' and report.get('production_readiness') == 'not_claimed',
-                'synthetic voice delivery evidence tier inflated')
-        validate_report(Suite('P11.2-pg','isolated-postgres','isolated-postgres',VOICE_DELIVERY_PG_CASES,(),(),True),report.get('postgres'))
-    if spec.owner == 'P11.3':
-        inputs=hashes(ROOT,spec.dependencies)
-        require(report.get('input_hashes')==inputs,'voice journey input hashes missing/stale')
-        require(report.get('evidence_kind')=='voice_journey_contract_harness','voice journey evidence kind missing')
-        require(all(report.get(k)==v for k,v in {
-            'live_provider':'not_executed','acoustic_quality':'not_measured','child_speech_gold':'insufficient_evidence',
-            'external_host_e2e':'not_executed','production_readiness':'not_claimed'}.items()),'synthetic voice qualification inflated')
-        pg=report.get('postgres')
-        validate_report(Suite('P11.3-pg','isolated-postgres','isolated-postgres',VOICE_JOURNEY_CASES,(),(),True),pg)
-        require(pg.get('cases')==cases and pg.get('observations')==report.get('observations'),'voice journey native report differs')
-        observations=report.get('observations',{})
-        require(isinstance(observations,dict) and set(observations)==set(VOICE_JOURNEY_CASES),'voice journey observations missing')
-        require(all(isinstance(o,dict) and type(o.get('model_calls')) is int and type(o.get('native_invocations')) is int
-                    and o['model_calls']>=0 and o['model_calls']==o['native_invocations'] for o in observations.values()),
-                'duplicate/unaccounted voice model IO')
-        hooks=report.get('qualification_fixtures')
-        validate_report(Suite('P11.3-hooks','contract-scripted','contract-scripted',('voice-journey.qualification-fixtures',),(),()),hooks)
-        require(hooks.get('fixture_tests')==4,'voice qualification fixture tests missing')
-        analysis=report.get('static_analysis',{})
-        require(isinstance(analysis,dict) and type(analysis.get('exit')) is int and analysis['exit']==0
-                and analysis.get('command')==['extensions/loqum/vendor/bin/phpstan','analyse','-c','examples/platform/voice/phpstan.neon','--no-progress'],
-                'voice example static analysis missing')
-        source_hash=digest(json.dumps(inputs,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode())
-        native_hash=digest(json.dumps(pg,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode())
-        example=observations['voice-journey.runnable-example'].get('runnable_example',{})
-        require(isinstance(example,dict),'voice runnable example observations missing')
-        observed=example.get('tuple',{})
-        require(isinstance(observed,dict) and set(observed)=={
-            'deployment_ref','model_revision','profile_ref','profile_bundle_hash','task_ref',
-            'prompt_hash','skills_hash','tool_schema_hash','material_corpus_hash'}
-            and all(isinstance(v,str) and v for v in observed.values())
-            and all(re.fullmatch(r'sha-256:[a-f0-9]{64}',v) is not None for k,v in observed.items() if k.endswith('_hash')),
-            'voice runtime tuple incomplete')
-        expected=dict(observed,suite_hash='sha-256:'+source_hash)
-        q=report.get('qualification',{})
-        require(isinstance(q,dict) and q.get('format')=='voice-harness-qualification/v1'
-                and q.get('scope')=='technical-contract-only' and q.get('decision')=='qualified' and q.get('reasons')==[]
-                and q.get('tuple')==expected and q.get('source_manifest_sha256')==source_hash and q.get('runtime_report_sha256')==native_hash
-                and q.get('live_provider')=='not_executed' and q.get('production_readiness')=='not_claimed'
-                and q.get('evidence_tier')=='local-host-e2e' and q.get('rollout_policy_ref')=='fixture-disabled-production'
-                and Counter(q.get('required_cases',[]))==Counter(VOICE_JOURNEY_CASES),'voice exact-tuple certificate missing/stale')
-        domain=q.get('domain_qualification',{})
-        require(isinstance(domain,dict) and domain.get('decision')=='insufficient_evidence'
-                and isinstance(domain.get('prerequisites'),list) and domain['prerequisites']
-                and all(isinstance(p,dict) and p.get('decision')=='insufficient_evidence'
-                        and all(isinstance(p.get(k),str) and p[k] for k in ('owner','contract','data','gate')) for p in domain['prerequisites']),
-                'external voice gold/owner prerequisites missing or inflated')
     if spec.owner == 'P10.4':
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'host E2E input hashes missing/stale')
         require(report.get('evidence_kind') == 'host_contract_harness', 'synthetic host evidence kind missing')
@@ -1843,47 +1652,11 @@ def validate_report(spec: Suite, report):
         require(report.get('evidence_kind') == 'host_contract_harness', 'host evidence kind missing')
         external = report.get('external_owner', {})
         require(isinstance(external, dict) and external.get('status') == 'pending_external_owner'
-                and external.get('change_request') == 'EDUFY-AGENTOOLS-HOST-001'
+                and external.get('change_request') == 'HOST-CONTRACT-001'
                 and external.get('revision') == 1 and external.get('implemented_here') is False,
                 'local host fixture cannot claim external owner implementation')
         require(report.get('host_e2e') == 'pending' and report.get('live_provider') == 'not_executed'
                 and report.get('production_readiness') == 'not_claimed', 'host harness tier inflated')
-    if spec.owner in {'P10.2', 'P10.2-pg'}:
-        require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'Chatom input hashes missing/stale')
-        require(report.get('evidence_kind') == 'host_contract_harness', 'Chatom local evidence kind missing')
-        qualification = report.get('qualification', {})
-        require(isinstance(qualification, dict) and qualification.get('status') == 'pending_real_chatom_pin'
-                and qualification.get('immutable_real_driver_pin') is None
-                and qualification.get('actual_client_key_semantics') == 'not_qualified_here'
-                and qualification.get('remote_host_e2e') == 'not_executed'
-                and qualification.get('live_provider') == 'not_executed'
-                and qualification.get('production_readiness') == 'not_claimed', 'Chatom fixture cannot claim real driver qualification')
-    if spec.owner == 'P10.2-pg':
-        observed = report.get('observations', {})
-        require(isinstance(observed, dict), 'Chatom durable observations missing')
-        competing = observed.get('chatom.competing-claims', {})
-        backends = competing.get('backends', [])
-        require(len(backends) == 2 and all(type(pid) is int and pid > 0 for pid in backends)
-                and backends[0] != backends[1] and competing.get('exits') == [0, 0]
-                and competing.get('claims') == 1 and competing.get('rows') == 1, 'real competing Chatom claims missing')
-        for name in ('chatom.crash-commit-before-dispatch', 'chatom.crash-destination-before-receipt',
-                     'chatom.invalidation-partial-recovery'):
-            fact = observed.get(name, {})
-            require(fact.get('signaled') is True and fact.get('signal') == 9 and type(fact.get('exit')) is int
-                    and fact['exit'] != 0, 'actual Chatom SIGKILL proof missing')
-        commit = observed['chatom.crash-commit-before-dispatch']
-        require(commit.get('pending_recovered') is True and commit.get('inbox') == commit.get('outbox') == 1,
-                'committed source/delivery scanner recovery missing')
-        delivery = observed['chatom.crash-destination-before-receipt']
-        restarted = delivery.get('backends', [])
-        require(len(restarted) == 2 and all(type(pid) is int and pid > 0 for pid in restarted)
-                and restarted[0] != restarted[1] and delivery.get('recovery_exit') == 0
-                and delivery.get('destination_messages') == 1 and delivery.get('invocations') == 0
-                and isinstance(delivery.get('recovered_receipt'), str) and bool(delivery['recovered_receipt']),
-                'same-key Chatom receipt recovery without regeneration missing')
-        invalidation = observed['chatom.invalidation-partial-recovery']
-        require(invalidation.get('summary_invalidated') is True and invalidation.get('context_cache_invalidated') is True,
-                'partial invalidation recovery missing')
     if spec.owner in {'P9.4', 'P9.4-pg'}:
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'cache input hashes missing/stale')
         require(isinstance(report.get('observations'), dict), 'cache observations must be an object')
@@ -2415,8 +2188,8 @@ def host_source_errors(root: Path, source: str, path: str):
         if kind not in {'T_NAME_QUALIFIED', 'T_NAME_FULLY_QUALIFIED', 'T_STRING'}:
             continue
         name = value.lstrip('\\')
-        if (re.match(r'(?:Edufy|Chatom|Loqum|Tariffler|ControLLM)(?:\\[A-Za-z0-9_]+)*'
-                     r'\\(?:Models?|Entities|Database|Tables?|Repositories)(?:\\|$)', name, re.I)
+        if ((re.search(r'(?:^|\\)(?:Models?|Entities|Database|Tables?|Repositories)(?:\\|$)', name, re.I)
+                and not name.startswith('AgenToolsPlatform\\'))
                 or re.match(r'(?:Illuminate\\)?(?:Database|Container|Support\\Facades)(?:\\|$)', name)
                 or name.lower() in {'pdo', 'db', 'container', 'app', 'resolve', 'mysqli', 'pg_query'}):
             errors.append(f'{path}:{line}: host direct owner table/container dependency {name}')

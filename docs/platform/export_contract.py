@@ -9,9 +9,7 @@ OUTPUT = ROOT / 'docs/platform/downstream-contracts.zip'
 INPUTS = (
     'docs/platform/downstream-handoff.md', 'docs/platform/integrations/README.md',
     'spec/platform/v1', 'fixtures/platform/v1',
-    'examples/platform/edufy-host/contract.json', 'examples/platform/edufy-host/change-request.json',
-    'extensions/chatom/contract.md', 'extensions/chatom/pin-matrix.json',
-    'extensions/loqum/src/Ingress/README.md', 'extensions/loqum/src/Delivery/README.md',
+    'conformance/platform/host/contract.json', 'conformance/platform/host/change-request.json',
     'packages/agentools-core/src/Common', 'packages/agentools-core/src/Budget',
     'packages/agentools-core/src/Usage', 'packages/agentools-core/src/Actions/Effects/OwnerPort.php',
     'packages/agentools-postgres/src/Usage/README.md',

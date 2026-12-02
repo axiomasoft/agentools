@@ -50,7 +50,7 @@ compiled context's integrity, run, turn, bundle, pins, scope, TTL, current block
 permissions and current snapshot dependency permission immediately before a
 cached artifact is released again. History and memory selectors recheck after
 view loading. A pin, old EvidenceSet or compiled context grants no new rights.
-External Chatom/MemorySource owners retain transcript, consent and deletion
+External history-source and MemorySource owners retain transcript, consent and deletion. The host implements this.
 ownership. P8.3 does not replace those owners or install Laravel wiring.
 
 Evidence is a host contract harness and isolated PostgreSQL, with scripted

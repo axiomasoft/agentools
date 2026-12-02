@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AgenToolsPlatform\Examples\EdufyHost;
+namespace AgenToolsPlatform\Conformance\Host;
 
 use AgenToolsPlatform\Core\Actions\Effects\Request;
 use AgenToolsPlatform\Core\Common\{ContractViolation, ErrorCode, Ref, UtcInstant};

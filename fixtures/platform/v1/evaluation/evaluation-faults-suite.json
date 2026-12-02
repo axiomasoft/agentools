@@ -57,33 +57,6 @@
       ],
       "source_receipt_ref": "@plan/artifacts/implementation/P9.5-receipt.json",
       "source_receipt_sha256": "sha-256:76eb0dc5a3e484b9adafbbe15d1e862479c91e2fb1a9f116e401a9083ea2e00d"
-    },
-    {
-      "suite": "voice-journey",
-      "partition": "e2e",
-      "required_case_ids": [
-        "ECO-VOICE-001",
-        "ECO-VOICE-002",
-        "ECO-VOICE-003",
-        "ECO-VOICE-004",
-        "ECO-VOICE-005",
-        "ECO-VOICE-006",
-        "ECO-VOICE-007",
-        "ECO-VOICE-008",
-        "V2-P11-3-VOICE-POS",
-        "V2-P11-3-CONSENT-POS",
-        "V2ALL-VOICE-POSITIVE",
-        "V2ALL-VOICE-NEGATIVE",
-        "V2ALL-VOICE-FAULT",
-        "voice-journey.lost-tts-receipt",
-        "voice-journey.provider-after-disclosure",
-        "voice-journey.state-checkpoints",
-        "voice-journey.worker-tenant-reset",
-        "voice-journey.runnable-example",
-        "voice-journey.final-payload-conflict"
-      ],
-      "source_receipt_ref": "@plan/artifacts/implementation/P11.3-receipt.json",
-      "source_receipt_sha256": "sha-256:003b6be9c7d387883e9928a25ee75771c3659e88b38995ffe8062632ad3e1437"
     }
   ]
 }

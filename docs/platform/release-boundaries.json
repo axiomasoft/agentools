@@ -82,7 +82,7 @@
       "next_owner": "owning host/adapter implementation task together with host"
     },
     {
-      "owner": "Chatom via host Messenger",
+      "owner": "the host implements this",
       "authoritative_role": "canonical visible messages/membership/history/cursor and destination receipt",
       "platform_port_role": "ContextSources + Delivery",
       "status": "pending_remote_integration",
@@ -90,7 +90,7 @@
       "required_data": "synthetic tenant A/B fixtures and minimum authorized opaque refs; real data only under separate explicit scope",
       "local_gate": "read/disclosure visibility; duplicate/lost-reply delivery lookup under stable key",
       "current_evidence": "P1.4 ownership selection; local harness/exported handoff only; no remote readiness claim",
-      "next_owner": "owning host/adapter implementation task together with Chatom via host Messenger"
+      "next_owner": "owning host/adapter implementation task; the host implements this"
     },
     {
       "owner": "ControLLM",
@@ -126,7 +126,7 @@
       "next_owner": "owning host/adapter implementation task together with Commerce/Billium/current money owner"
     },
     {
-      "owner": "Edufy AiCore",
+      "owner": "the host implements this",
       "authoritative_role": "EducationSession, pedagogy and person-level knowledge",
       "platform_port_role": "host education/knowledge adapter",
       "status": "pending_remote_integration",
@@ -134,7 +134,7 @@
       "required_data": "synthetic tenant A/B fixtures and minimum authorized opaque refs; real data only under separate explicit scope",
       "local_gate": "versioned bundle/session refs, current consent/license/rights and guarded handoff",
       "current_evidence": "P1.4 ownership selection; local harness/exported handoff only; no remote readiness claim",
-      "next_owner": "owning host/adapter implementation task together with Edufy AiCore"
+      "next_owner": "owning host/adapter implementation task; the host implements this"
     },
     {
       "owner": "Files/Vaulter",
@@ -159,7 +159,7 @@
       "next_owner": "owning host/adapter implementation task together with Library/Content"
     },
     {
-      "owner": "Loqum",
+      "owner": "the host implements this",
       "authoritative_role": "media/STT/TTS/playout/reconnect",
       "platform_port_role": "optional voice bridge",
       "status": "pending_remote_integration",
@@ -167,7 +167,7 @@
       "required_data": "synthetic tenant A/B fixtures and minimum authorized opaque refs; real data only under separate explicit scope",
       "local_gate": "media consent/session continuity/delivered semantics; no second loop",
       "current_evidence": "P1.4 ownership selection; local harness/exported handoff only; no remote readiness claim",
-      "next_owner": "owning host/adapter implementation task together with Loqum"
+      "next_owner": "owning host/adapter implementation task; the host implements transcript ingress"
     }
   ],
   "local_harness": {

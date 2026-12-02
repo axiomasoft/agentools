@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AgenToolsPlatform\Knowledge;
 
-/** Source integrity only. Pedagogy/formulas/standards/answer keys remain Edufy rules. */
+/** Source integrity only. Pedagogy/formulas/standards/answer keys remain host rules. The host implements this. */
 final readonly class GenericValidator implements Validator
 {
     /** @param non-empty-list<string> $requiredKinds */

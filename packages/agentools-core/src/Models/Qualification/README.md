@@ -73,5 +73,5 @@ Rollback changes new-session selection only, with zero Action replay or pin edit
 
 Persistence and tests are in the sibling postgres Qualification module. The
 fixture matrix, live recipe and owner handoff are under
-`fixtures/platform/v1/qualification/`. Edufy owns tutoring/formula/child safety/
+`fixtures/platform/v1/qualification/`. The host implements tutoring/formula/child safety/
 retrieval/voice/report scorers and expert gold; no student data is added here.

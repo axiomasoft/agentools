@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace AgenToolsPlatform\Conformance\Host;
 
-require_once dirname(__DIR__, 3).'/examples/platform/edufy-host/bootstrap.php';
+require_once dirname(__DIR__, 3).'/packages/agentools-core/tests/Common/bootstrap.php';
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'AgenToolsPlatform\\Laravel\\';
+    if (!str_starts_with($class, $prefix)) { return; }
+    $file = dirname(__DIR__, 3).'/packages/agentools-laravel/src/'.str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
+    if (is_file($file)) { require_once $file; }
+}, prepend: true);
+require_once __DIR__.'/SchoolHost.php';
+require_once __DIR__.'/SchoolApi.php';
+require_once __DIR__.'/IntakeStub.php';
+require_once __DIR__.'/SavedEvidence.php';
 
 use AgenToolsPlatform\Core\Actions\Effects\{Request, Strategy};
 use AgenToolsPlatform\Core\Common\{ActionId, CanonicalHasher, Ref, UtcInstant};
-use AgenToolsPlatform\Examples\EdufyHost\{IntakeStub, SavedEvidence, SchoolApi, SchoolHost};
 use AgenToolsPlatform\Laravel\Host\{Boundary, Envelope, ReportAdapter};
 use AgenToolsPlatform\Laravel\Managed\Input;
 use AgenToolsPlatform\Tests\JcsAdapter;

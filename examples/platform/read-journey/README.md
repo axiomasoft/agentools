@@ -64,7 +64,7 @@ the finite actual-send bound remains enforced. This fixture transaction is not a
 claim of atomicity across an arbitrary external API.
 
 The SQL fixture in conformance/platform/read-journey/host.sql represents synthetic
-external owners only. This is not a production adapter, accounting ledger, Chatom
+external owners only. This is not a production adapter, accounting ledger, history-source
 qualification, full delivery cancellation/purge implementation, or rollout. Usage is
 a technical immutable fact/outbox; full UsageEvent export and settlement remain
 owner/P9 scope. General profile/session migration and provider fallback are outside

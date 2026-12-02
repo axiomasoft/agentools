@@ -15,7 +15,7 @@ H::run([
         H::check($view->modelView === $f->host->fixture['report_model_view']);
         H::check(!str_contains($view->modelView, $f->host->fixture['report_private_fact'])
             && $view->rawResultRef->value !== $view->modelViewRef->value && $view->auditViewRef->value !== $view->userViewRef->value);
-        $block = $view->block($f->host->ref('tool-1'), $f->host->ref('report-1'), 'v1', $f->host->ref('edufy'),
+        $block = $view->block($f->host->ref('tool-1'), $f->host->ref('report-1'), 'v1', $f->host->ref('host'),
             'education.report', new \AgenToolsPlatform\Core\Common\UtcInstant($f->host->expiry), 'report.read', 1, $f->hasher);
         H::check($block->trust === 'untrusted' && $block->provenance->rawResultRef?->value === 'owner:raw-report');
         H::rejects(fn () => $f->reports->read($f->host->ref('other-report')), ContractViolation::class, ErrorCode::AccessDenied);

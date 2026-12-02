@@ -9,7 +9,7 @@
       "gate": "evaluation-harness + qualification-rollout; no inherited runtime PASS"
     },
     {
-      "owner": "Edufy domain experts",
+      "owner": "the host implements this",
       "required": "Reviewed tutoring/formula/factual/retrieval privacy/child-safety/voice/report scorers, expert gold and saved per-task baselines",
       "status": "insufficient_evidence",
       "gate": "educational qualification; no LLM-judge substitute or public student corpus"

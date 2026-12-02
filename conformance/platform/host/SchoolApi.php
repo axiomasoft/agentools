@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace AgenToolsPlatform\Examples\EdufyHost;
+namespace AgenToolsPlatform\Conformance\Host;
 
 use AgenToolsPlatform\Core\Actions\Effects\{LookupResult, LookupStatus, Request};
 use AgenToolsPlatform\Core\Common\{ContractViolation, ErrorCode, IntegrityConflict, Ref};
 use AgenToolsPlatform\Core\Context\{Classification, ToolResultView};
 use AgenToolsPlatform\Laravel\Host\{Boundary, EducationApi, Envelope};
 
-/** Synthetic Edufy public API owner. Only THIS stub owns the local official facts. */
+/** Synthetic official-report owner. The host implements this. Only THIS stub owns the local official facts. */
 final class SchoolApi implements EducationApi
 {
     /** @var array<string, string> Immutable host-side input handles; never platform raw arguments. */

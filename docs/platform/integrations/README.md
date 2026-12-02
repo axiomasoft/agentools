@@ -11,7 +11,7 @@ are under `artifacts/implementation/P10.4/` in the plan's evidence bundle;
 
 | Boundary | Executed here | Not established |
 | --- | --- | --- |
-| School-shaped support | Real core read runtime, intake/outbox, action and delivery on isolated PostgreSQL; scripted school context and destination | Edufy API, education report mutation, real child data or remote host E2E |
+| School-shaped support | Real core read runtime, intake/outbox, action and delivery on isolated PostgreSQL; scripted school context and destination | A product API, education report mutation, real child data or remote host E2E. The host implements this. |
 | Support-shaped | Same real runtime and PostgreSQL with a different scripted context provider; native destination ACK lookup | Remote support integration, production messenger, live provider |
 | Confirmation/effect | P10.3 independent direct-action evidence; separate path | An education or support assistant write in this suite |
 
@@ -40,19 +40,18 @@ a provider, pilot, or production ready.
   owner mutation boundary. Succeeded and failed require bound evidence; unknown
   is not failure, success, absence or permission to resend. Lookup must remain
   available after confirmation expiry subject to current permission.
-- Delivery revision `extensions/chatom/contract.md` v1: the existing delivery
-  intent binds destination, immutable response version/hash and stable key.
+- Delivery stays on the existing outbox port. The host implements the delivery sink.
+  The intent binds destination, immutable response version/hash and stable key.
   A lost receipt stays unknown; lookup uses the same key/hash, and changed
   content needs a new response version. There is no model regeneration on retry.
-  Chatom is optional, and no real Chatom client-key behavior was qualified.
+  No product client-key behavior is qualified here.
 - Calls have explicit per-definition deadlines and retry limits. The synthetic
   support read definition uses timeout 1000 ms, deadline 10000 ms and at most
   two attempts; these are example values, not a promised external SLA. Network
   timeouts or connection loss after dispatch are unknown unless the owner gives
   authoritative evidence. No timeout is converted to zero usage or success.
 
-External Edufy, Chatom and other owners must implement and qualify their own
-public ports, immutable version pins, native dedup/lookup, current permissions,
-retention and error mapping before external E2E or rollout. The existing
-`EDUFY-AGENTOOLS-HOST-001` revision 1 and `CHATOM-BRIDGE-PIN-001` revision 1
-remain pending; no sibling repository has been changed.
+The host implements history source, delivery sink and transcript ingress, and must
+qualify its own public ports, immutable version pins, native dedup/lookup, current
+permissions, retention and error mapping before external E2E or rollout. `HOST-CONTRACT-001`
+revision 1 remains pending; no sibling repository has been changed.
