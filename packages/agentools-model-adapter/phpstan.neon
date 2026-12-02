@@ -1,3 +1,6 @@
+includes:
+    - phpstan-baseline.neon
+
 parameters:
     level: max
     phpVersion: 80300
@@ -7,3 +10,10 @@ parameters:
         - ../agentools-testing/src/Models
     bootstrapFiles:
         - tests/bootstrap.php
+    scanDirectories:
+        - ../agentools-postgres/src
+    scanFiles:
+        - ../agentools-postgres/tests/IsolatedDatabase.php
+        - ../agentools-core/tests/Common/JcsAdapter.php
+        - ../agentools-core/tests/Usage/Fixture.php
+        - ../agentools-core/tests/Usage/Owner.php

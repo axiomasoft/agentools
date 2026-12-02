@@ -1,3 +1,6 @@
+includes:
+    - phpstan-baseline.neon
+
 parameters:
     level: max
     paths:
@@ -5,9 +8,8 @@ parameters:
         - tests
     scanDirectories:
         - ../agentools-core/src
+        - ../agentools-core/tests
+        - ../agentools-laravel/src
+        - ../../examples/platform/confirmed-write/src
         - ../../examples/platform/direct-action/src
-    scanFiles:
-        - ../agentools-core/tests/Models/Routing/Fixture.php
-        - ../agentools-core/tests/Common/JcsAdapter.php
-        - ../agentools-core/tests/Common/TestHost.php
-        - ../agentools-core/tests/Profiles/Fixture.php
+        - ../../conformance/platform/write-journey

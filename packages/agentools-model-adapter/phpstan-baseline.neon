@@ -1,0 +1,283 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Binary operation "\." between ''warm\-profile\:'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Cache/Fixture.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/Fixture.php
+
+		-
+			message: '#^Parameter \#1 \$value of class AgenToolsPlatform\\Core\\Common\\PayloadHash constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/Fixture.php
+
+		-
+			message: '#^Method AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\Process\:\:line\(\) should return array\<string, mixed\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Cache/Process.php
+
+		-
+			message: '#^Property AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\Process\:\:\$backend \(int\) does not accept mixed\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: tests/Cache/Process.php
+
+		-
+			message: '#^Method AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\Provider\:\:status\(\) should return AgenToolsPlatform\\Core\\Models\\Cache\\ProviderResult but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Cache/Provider.php
+
+		-
+			message: '#^Cannot access offset ''admission_json'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot access offset ''intent'' on array\<string, mixed\>\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot access offset ''operation_key'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot access offset ''reservation_ref'' on array\<string, mixed\>\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot access property \$id on AgenToolsPlatform\\Core\\Models\\Cache\\Deletion\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot access property \$status on AgenToolsPlatform\\Core\\Models\\Cache\\Deletion\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Cannot call method usable\(\) on AgenToolsPlatform\\Core\\Models\\Cache\\Descriptor\|null\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Parameter \#2 \$parameters of method AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\PgFixture\:\:sql\(\) expects array\<string, bool\|float\|int\|string\|null\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/durable.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Binary operation "\." between mixed and ''\-other'' results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Cannot access offset ''field'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Cannot access offset ''value'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 2
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#1 \$changes of method AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\Fixture\:\:key\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#1 \$uses of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#10 \$costPricingVersion of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#2 \$prefixTokens of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#3 \$inputPrice of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects int\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#4 \$cachedPrice of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects int\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#5 \$warmCost of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects int\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#6 \$storageCost of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects int\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#7 \$currency of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#8 \$pricingVersion of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Parameter \#9 \$costCurrency of static method AgenToolsPlatform\\Core\\Models\\Cache\\Economics\:\:evaluate\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: array.invalidKey
+			count: 1
+			path: tests/Cache/keys.php
+
+		-
+			message: '#^Cannot access offset ''expected_status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot access property \$descriptor on AgenToolsPlatform\\Core\\Models\\Cache\\Deletion\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot access property \$id on AgenToolsPlatform\\Core\\Models\\Cache\\Deletion\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot access property \$receipt on AgenToolsPlatform\\Core\\Models\\Cache\\Deletion\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot access property \$status on AgenToolsPlatform\\Core\\Models\\Cache\\Deletion\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot call method usable\(\) on AgenToolsPlatform\\Core\\Models\\Cache\\Descriptor\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Property AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\Provider\:\:\$useStatus \(string\) does not accept mixed\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: tests/Cache/lifecycle.php
+
+		-
+			message: '#^Cannot access property \$value on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Cache/processes.php
+
+		-
+			message: '#^Cannot call method usable\(\) on AgenToolsPlatform\\Core\\Models\\Cache\\Descriptor\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Cache/processes.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: tests/Cache/processes.php
+
+		-
+			message: '#^Parameter \#2 \$parameters of method AgenToolsPlatform\\ModelAdapter\\Tests\\Cache\\PgFixture\:\:sql\(\) expects array\<string, bool\|float\|int\|string\|null\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Cache/processes.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\|string\|false\|null and true will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: tests/Cache/processes.php
+
+		-
+			message: '#^Cannot call method usable\(\) on AgenToolsPlatform\\Core\\Models\\Cache\\Descriptor\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Cache/warm.php

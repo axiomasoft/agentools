@@ -10,7 +10,7 @@ parameters:
         - ../../examples/platform/read-journey/src
         - ../../examples/platform/support-host/src
     excludePaths:
-        - tests/no-dev/vendor
+        - tests/no-dev/vendor (?)
     scanDirectories:
         - ../agentools-core/src
         - ../agentools-postgres/src
