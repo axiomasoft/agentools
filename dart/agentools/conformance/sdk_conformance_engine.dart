@@ -573,7 +573,7 @@ final class SdkConformanceEngine {
       'operation': {
         'state': state,
         'source_event_ids': journal
-            .map((event) => event['event_id'])
+            .map((event) => (event as Map<dynamic, dynamic>)['event_id'])
             .whereType<String>()
             .toList(),
         'emitted_event_kinds': <String>[],

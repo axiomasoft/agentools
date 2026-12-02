@@ -11,13 +11,13 @@ void main() {
             ).readAsStringSync(),
           )
           as Map<String, dynamic>;
-  final cases = fixture['cases'] as List<dynamic>;
+  final cases = (fixture['cases'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
   if (cases.map((e) => e['id']).join(',') !=
       'cancel.unknown,cancel.late-success,cancel.completed-stop,cancel.before-io') {
     throw StateError('Required cancellation case set changed');
   }
-  for (final raw in cases) {
-    final item = raw as Map<String, dynamic>;
+  for (final item in cases) {
     test('dart.${item['id']}', () {
       var state = FoldedAction();
       final reducer = ActionReducer(

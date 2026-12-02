@@ -11,13 +11,13 @@ void main() {
             ).readAsStringSync(),
           )
           as Map<String, dynamic>;
-  final cases = fixture['cases'] as List<dynamic>;
+  final cases = (fixture['cases'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
   if (cases.map((e) => e['id']).join(',') !=
       'effect.pending,effect.unknown,effect.success,effect.failure,effect.takeover') {
     throw StateError('Required effect regression cases changed');
   }
-  for (final raw in cases) {
-    final item = raw as Map<String, dynamic>;
+  for (final item in cases) {
     test('dart.${item['id']}', () {
       final reducer = ActionReducer(
         hashChain: JournalHashChain(Canonicalizer()),

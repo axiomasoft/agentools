@@ -19,3 +19,14 @@ analyzer:
 linter:
   rules:
     implementation_imports: true
+    # Async and resource safety: a dropped Future hides its error, an
+    # unclosed sink or subscription leaks across a long-lived client.
+    unawaited_futures: true
+    discarded_futures: true
+    cancel_subscriptions: true
+    close_sinks: true
+    # JSON comes in as dynamic; force a typed view before member access.
+    avoid_dynamic_calls: true
+    only_throw_errors: true
+    throw_in_finally: true
+    test_types_in_equals: true

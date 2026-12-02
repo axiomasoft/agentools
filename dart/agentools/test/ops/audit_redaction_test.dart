@@ -23,6 +23,6 @@ void main() {
         'verdict': 'allow',
       },
     });
-    expect(document['payload']['tool_name'], 'pay');
+    expect((document['payload'] as Map)['tool_name'], 'pay');
   });
 }
