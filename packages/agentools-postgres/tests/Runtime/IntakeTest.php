@@ -170,7 +170,7 @@ final class IntakeTest extends TestCase
         $invocation = $keys->invocation($receipt->runId, 'step', 1);
         $action = new ActionId($this->fixture->tenant, 'dated opaque action');
         $identities = [$keys->proposal($invocation, 'provider-id', null)->toArray(),
-            $keys->effectKey($action, 0)->value, $keys->delivery($receipt->runId, 1, new Ref($this->fixture->tenant, 'chatom:room'))->toArray(),
+            $keys->effectKey($action, 0)->value, $keys->delivery($receipt->runId, 1, new Ref($this->fixture->tenant, 'delivery-sink:room'))->toArray(),
             $keys->usage($invocation, 1)->toArray(), $keys->occurrence(new Ref($this->fixture->tenant, 'schedule'), new UtcInstant('2026-10-31T10:00:00Z'))->value];
         $statement = $this->database->pdo->prepare('SELECT CAST(:refs AS jsonb)::text');
         $statement->execute(['refs' => json_encode($identities, JSON_THROW_ON_ERROR)]);
@@ -180,7 +180,7 @@ final class IntakeTest extends TestCase
         $replay = $this->accept();
         $sameInvocation = $keys->invocation($replay->runId, 'step', 1);
         self::assertSame($identities, [$keys->proposal($sameInvocation, 'provider-id', null)->toArray(),
-            $keys->effectKey($action, 0)->value, $keys->delivery($replay->runId, 1, new Ref($this->fixture->tenant, 'chatom:room'))->toArray(),
+            $keys->effectKey($action, 0)->value, $keys->delivery($replay->runId, 1, new Ref($this->fixture->tenant, 'delivery-sink:room'))->toArray(),
             $keys->usage($sameInvocation, 1)->toArray(), $keys->occurrence(new Ref($this->fixture->tenant, 'schedule'), new UtcInstant('2026-10-31T10:00:00Z'))->value]);
         self::assertSame($receipt->toArray(), $replay->toArray());
     }

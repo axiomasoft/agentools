@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Schema\\CanonicalizerTest::testItRejectsNonFiniteNumbers with data set \"nan\"":7},"times":{"AgenTools\\Tests\\Schema\\CanonicalizerTest::testItRejectsNonFiniteNumbers with data set \"nan\"":0.001}}

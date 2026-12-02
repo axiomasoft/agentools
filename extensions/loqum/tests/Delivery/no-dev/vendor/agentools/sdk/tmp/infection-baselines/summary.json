@@ -1,0 +1,97 @@
+[
+  {
+    "scope": "Confirmation",
+    "exit": 0,
+    "stats": {
+      "totalMutantsCount": 687,
+      "killedCount": 488,
+      "killedByStaticAnalysisCount": 0,
+      "notCoveredCount": 0,
+      "escapedCount": 197,
+      "errorCount": 0,
+      "syntaxErrorCount": 0,
+      "skippedCount": 0,
+      "ignoredCount": 0,
+      "timeOutCount": 2,
+      "msi": 71.03,
+      "mutationCodeCoverage": 100,
+      "coveredCodeMsi": 71.03
+    }
+  },
+  {
+    "scope": "Schema",
+    "exit": 0,
+    "stats": {
+      "totalMutantsCount": 265,
+      "killedCount": 209,
+      "killedByStaticAnalysisCount": 0,
+      "notCoveredCount": 0,
+      "escapedCount": 51,
+      "errorCount": 2,
+      "syntaxErrorCount": 0,
+      "skippedCount": 0,
+      "ignoredCount": 0,
+      "timeOutCount": 3,
+      "msi": 79.62,
+      "mutationCodeCoverage": 100,
+      "coveredCodeMsi": 79.62
+    }
+  },
+  {
+    "scope": "Ops",
+    "exit": 1,
+    "stats": {
+      "totalMutantsCount": 265,
+      "killedCount": 209,
+      "killedByStaticAnalysisCount": 0,
+      "notCoveredCount": 0,
+      "escapedCount": 51,
+      "errorCount": 2,
+      "syntaxErrorCount": 0,
+      "skippedCount": 0,
+      "ignoredCount": 0,
+      "timeOutCount": 3,
+      "msi": 79.62,
+      "mutationCodeCoverage": 100,
+      "coveredCodeMsi": 79.62
+    }
+  },
+  {
+    "scope": "Scenario",
+    "exit": 0,
+    "stats": {
+      "totalMutantsCount": 355,
+      "killedCount": 271,
+      "killedByStaticAnalysisCount": 0,
+      "notCoveredCount": 0,
+      "escapedCount": 83,
+      "errorCount": 0,
+      "syntaxErrorCount": 0,
+      "skippedCount": 0,
+      "ignoredCount": 0,
+      "timeOutCount": 1,
+      "msi": 76.34,
+      "mutationCodeCoverage": 100,
+      "coveredCodeMsi": 76.34
+    }
+  },
+  {
+    "scope": "Idempotency",
+    "exit": 0,
+    "stats": {
+      "totalMutantsCount": 279,
+      "killedCount": 241,
+      "killedByStaticAnalysisCount": 0,
+      "notCoveredCount": 0,
+      "escapedCount": 35,
+      "errorCount": 0,
+      "syntaxErrorCount": 3,
+      "skippedCount": 0,
+      "ignoredCount": 0,
+      "timeOutCount": 0,
+      "msi": 87.46,
+      "mutationCodeCoverage": 100,
+      "coveredCodeMsi": 87.46
+    }
+  }
+]

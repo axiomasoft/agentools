@@ -40,7 +40,7 @@ final class DerivedPayloadTest extends TestCase
         $this->store = new FileEncryptedPayloadStore($this->directory, static fn (): string => $key);
         $this->policy = new BoundedPayloadPolicy($this->fixture->environment, new TestPolicy($this->database->pdo),
             ['restricted' => ['assist.read' => 2]]);
-        $this->source = new Ref($this->fixture->tenant, 'chatom:source:synthetic');
+        $this->source = new Ref($this->fixture->tenant, 'history-source:synthetic');
         $this->deliveries()->openSource($context, $this->source, 1);
     }
 

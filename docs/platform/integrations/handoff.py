@@ -10,9 +10,9 @@ ROOT=Path(__file__).resolve().parents[3]
 OUT=Path(__file__).with_name('handoff.json')
 FILES=(
  'docs/platform/integrations/README.md', 'docs/platform/integrations/handoff.py',
- 'spec/platform/v1/host/README.md', 'examples/platform/edufy-host/contract.json',
- 'examples/platform/edufy-host/change-request.json', 'extensions/chatom/contract.md',
- 'extensions/chatom/pin-matrix.json', 'packages/agentools-core/src/Security/HostAuthorization.php',
+ 'spec/platform/v1/host/README.md', 'conformance/platform/host/contract.json',
+ 'conformance/platform/host/change-request.json',
+ 'packages/agentools-core/src/Security/HostAuthorization.php',
  'packages/agentools-core/src/Context/ContextAccess.php', 'packages/agentools-core/src/Actions/Effects/OwnerPort.php',
  'conformance/platform/host-e2e/SchoolOwner.php', 'packages/agentools-laravel/tests/Journeys/HostE2eTest.php',
  'conformance/platform/host-e2e/pg.py',

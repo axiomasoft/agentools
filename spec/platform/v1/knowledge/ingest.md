@@ -48,8 +48,8 @@ containment and acyclic structural hierarchy. Every page must include the
 configured required kinds (default node + fragment); hosts can also require
 navigation/cards. A second `Validator` may add subject-specific rules. Results
 are `validated`, `failed` or `unknown`; only `validated` publishes. Generic
-validation does not validate pedagogy, answer keys, standards or formulas; Edufy
-retains those rules. No partial or unvalidated release is stored by the pipeline.
+validation does not validate pedagogy, answer keys, standards or formulas; the host
+implements those rules. No partial or unvalidated release is stored by the pipeline.
 Storage decoding verifies integrity for reading, but cannot authorize publication:
 the repository accepts only releases made by the source-validation factory.
 

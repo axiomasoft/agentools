@@ -29,7 +29,7 @@
   "limitations": [
     "Scripted Library/Files owners, embedding transport and in-memory repository; actual optional lexical/semantic/cache adapters and real source validation run locally.",
     "No external owner/provider/OCR/PDF integration, paid requests, host e2e, pilot or production qualification.",
-    "Extractive sentence/window selection is bounded; pedagogical and semantic sufficiency remain host/Edufy policy.",
+    "Extractive sentence/window selection is bounded; pedagogical and semantic sufficiency remain host policy. The host implements this.",
     "Raw/user/audit view refs are host supplied; this package does not persist or resolve raw payloads or automatically activate memory.",
     "D8: no classical mutation testing, mutants or mutation score."
   ]

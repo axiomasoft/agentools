@@ -16,7 +16,7 @@ final readonly class ReportAdapter implements OwnerPort
         private EducationApi $owner, private ReportEvidence $evidence, private CanonicalHasher $hasher,
         private BoundaryClock $clock) {}
 
-    public function namespace(): string { return 'edufy.official-report'; }
+    public function namespace(): string { return 'host.official-report'; }
     public function strategy(): Strategy { return Strategy::NativeKey; }
 
     public function read(Ref $report): ToolResultView

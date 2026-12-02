@@ -16,9 +16,9 @@ H::run([
         $technical = json_encode($f->intake->technicalRows(), JSON_THROW_ON_ERROR);
         H::check(!str_contains($technical, 'Synthetic approved fact') && !str_contains($technical, 'report_private_fact')
             && !str_contains($technical, 'explain the report') && $owner->receipt !== null);
-        $contract = json_decode(file_get_contents(dirname(__DIR__, 3).'/examples/platform/edufy-host/contract.json'), true, 512, JSON_THROW_ON_ERROR);
-        H::check($contract['owners']['Edufy AiCore'] === ['EducationSession','task_orchestration','pedagogical_packs_providers_scorers','official_report_facts','consent_rights_handoff','person_knowledge_map']);
-        H::check(isset($contract['owners']['Chatom'], $contract['owners']['ControLLM'], $contract['owners']['host/Tariffler'], $contract['owners']['existing Billing/money owner']));
+        $contract = json_decode(file_get_contents(__DIR__.'/contract.json'), true, 512, JSON_THROW_ON_ERROR);
+        H::check($contract['owners']['the host implements this'] === ['EducationSession','task_orchestration','pedagogical_packs_providers_scorers','official_report_facts','consent_rights_handoff','person_knowledge_map','transcript','membership','history_cursor','media','STT_TTS_playout_reconnect']);
+        H::check(isset($contract['owners']['ControLLM'], $contract['owners']['host/Tariffler'], $contract['owners']['existing Billing/money owner']));
     },
     'V2ALL-OWNERSHIP-NEGATIVE' => static function (): void {
         $f = new Fixture(); $r = $f->request();
@@ -27,7 +27,7 @@ H::run([
         $f->host->sliceAllowed = false;
         H::rejects(fn () => $f->intake->accept($f->envelope), ContractViolation::class, ErrorCode::AccessDenied);
         H::check($f->intake->count() === 0 && $f->api->writes === 0);
-        $contract = json_decode(file_get_contents(dirname(__DIR__, 3).'/examples/platform/edufy-host/contract.json'), true, 512, JSON_THROW_ON_ERROR);
+        $contract = json_decode(file_get_contents(__DIR__.'/contract.json'), true, 512, JSON_THROW_ON_ERROR);
         H::check($contract['runtime_stores_domain_facts'] === false && $contract['direct_owner_tables'] === false
             && $contract['default_stub_binding'] === false && $contract['implementation'] === 'pending_external_owner');
     },
@@ -36,8 +36,8 @@ H::run([
         H::rejects(fn () => $f->boundary->open(new Input('input-a')), ContractViolation::class, ErrorCode::CapabilityUnavailable);
         H::rejects(fn () => $f->reports->lookup($f->request()), ContractViolation::class, ErrorCode::CapabilityUnavailable);
         H::check($f->intake->count() === 0 && $f->api->writes === 0);
-        $cr = json_decode(file_get_contents(dirname(__DIR__, 3).'/examples/platform/edufy-host/change-request.json'), true, 512, JSON_THROW_ON_ERROR);
-        H::check($cr['id'] === 'EDUFY-AGENTOOLS-HOST-001' && $cr['revision'] === 1
+        $cr = json_decode(file_get_contents(__DIR__.'/change-request.json'), true, 512, JSON_THROW_ON_ERROR);
+        H::check($cr['id'] === 'HOST-CONTRACT-001' && $cr['target_owner'] === 'the host implements this' && $cr['revision'] === 1
             && $cr['status'] === 'pending_external_owner' && $cr['implemented_here'] === false
             && in_array('host_e2e', $cr['unclaimed'], true) && in_array('live_provider', $cr['unclaimed'], true));
     },

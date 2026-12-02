@@ -11,8 +11,8 @@ HERE = Path(__file__).resolve().parent
 
 def check_closure(names, required):
     forbidden = {'agentools/platform-testing', 'phpunit/phpunit', 'phpstan/phpstan',
-                 'filament/filament', 'agentools/platform-filament', 'agentools/platform-chatom-bridge',
-                 'agentools/platform-loqum', 'agentools/platform-scheduler', 'agentools/platform-knowledge'}
+                 'filament/filament', 'agentools/platform-filament',
+                 'agentools/platform-scheduler', 'agentools/platform-knowledge'}
     if not required.issubset(names) or names.intersection(forbidden):
         raise RuntimeError('Incorrect production dependency closure')
 

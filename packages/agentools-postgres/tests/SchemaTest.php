@@ -111,7 +111,7 @@ final class SchemaTest extends TestCase
         $this->insert('responses', ['tenant_id'=>$tenant, 'id'=>'response', 'run_id'=>'run', 'response_key'=>'response',
             'payload_hash'=>self::HASH, 'payload_ref_id'=>'payload']);
         $this->insert('delivery_intents', ['tenant_id'=>$tenant, 'id'=>'delivery', 'run_id'=>'run',
-            'response_id'=>'response', 'destination'=>'chatom:room', 'delivery_key'=>'delivery', 'payload_hash'=>self::HASH]);
+            'response_id'=>'response', 'destination'=>'delivery-sink:room', 'delivery_key'=>'delivery', 'payload_hash'=>self::HASH]);
         $this->insert('delivery_receipts', ['tenant_id'=>$tenant, 'id'=>'receipt', 'delivery_id'=>'delivery',
             'receipt_version'=>0, 'payload_hash'=>self::HASH, 'outcome'=>'unknown']);
         $this->insert('usage_versions', ['tenant_id'=>$tenant, 'id'=>'usage', 'invocation_id'=>'invocation',

@@ -7,19 +7,15 @@
   "production_readiness": "not_claimed",
   "files": {
     "docs/platform/integrations/README.md":
-      "a6b699362c3a313f1e6e8d38c8204e2d532d0a6bc388c19545370055e0c9bfa8",
+      "21141d9685133a7285f6d0b612b0a8aca484acf84d2aab6027c709b6a21ea95d",
     "docs/platform/integrations/handoff.py":
-      "addad13119a5bbc465cfa251d64c25f8a23a2919be2acfd90dca2d24ce1f2ae5",
+      "bf83365a603069b36f95f1cbdd190e0cbe31377c0d5cc53b4383e4bedc354a38",
     "spec/platform/v1/host/README.md":
-      "b0f28d5dd2c69a30f76624f229c750a72b97182b2e30f7bbe1ccb5e927d489e8",
-    "examples/platform/edufy-host/contract.json":
-      "16c0745a18ba4f1314ac563ff03a61921ac807f15d3f83b1f1c74eb85cfa5750",
-    "examples/platform/edufy-host/change-request.json":
-      "19a844c71d37feba3a4910d68ce088cb808d2cd205079e9c7e36cb81f0009c60",
-    "extensions/chatom/contract.md":
-      "fb1f4475093e3504a51c6b7c12c64cff3d44d5626c36a7c6fe27df7d2fcfe16a",
-    "extensions/chatom/pin-matrix.json":
-      "68a405a56ec7139b7c848769b1d42d4e218d6dd6a0e20d94d05676cfaa800f7c",
+      "eb1bc35a157f830d0b9491cf1f80f900de73c4bbb48820c3b4c0dabf56b24137",
+    "conformance/platform/host/contract.json":
+      "a3a8e3a9b4cd7dffbb74e68d3dfc562bb3db3e8e5e023d75c538215f603b8a50",
+    "conformance/platform/host/change-request.json":
+      "fda8db5148ddda633b1436522a5a7730dc0530e7b5d3aaab29ca97461222dced",
     "packages/agentools-core/src/Security/HostAuthorization.php":
       "1bfd01b7aed976fb062212c2fe115870f9ab69b20e87da56202cad316c2c8bd6",
     "packages/agentools-core/src/Context/ContextAccess.php":
@@ -27,7 +23,7 @@
     "packages/agentools-core/src/Actions/Effects/OwnerPort.php":
       "090805560aa1191c0c7d3a8212f3dadd772f8cdd89745072babc493be1cfb1ef",
     "conformance/platform/host-e2e/SchoolOwner.php":
-      "31b9e2e95f80f37e83b19d80fc45263d1d6427dc7b1d332abfcb1acfedee8a34",
+      "11c982a52a189d83372bc2b20518e066028f65105e091d6d515dcd69fc28c169",
     "packages/agentools-laravel/tests/Journeys/HostE2eTest.php":
       "bcf0a6290082c6ad6d01df798aeebca88996b6fdf5c131d8596e6df8dc1af390",
     "conformance/platform/host-e2e/pg.py":

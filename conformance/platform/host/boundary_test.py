@@ -14,11 +14,11 @@ class BoundaryTest(unittest.TestCase):
     def test_ports_and_direct_owner_imports(self):
         allowed = r"<?php namespace AgenToolsPlatform\Laravel\Host; use AgenToolsPlatform\Core\Common\Ref; interface Port { public function read(Ref $ref): Ref; }"
         self.assertEqual(gate.host_source_errors(ROOT, allowed, 'allowed.php'), [])
-        public_owner_api = r"<?php namespace AgenToolsPlatform\Laravel\Host; use Chatom\Contracts\HistorySource;"
+        public_owner_api = r"<?php namespace AgenToolsPlatform\Laravel\Host; use Host\Contracts\HistorySource;"
         self.assertEqual(gate.host_source_errors(ROOT, public_owner_api, 'public-owner-api.php'), [])
         denied = (
-            r"<?php namespace AgenToolsPlatform\Laravel\Host; use Edufy\Models\EducationSession as Record;",
-            r"<?php namespace AgenToolsPlatform\Laravel\Host; use Chatom\Models\Message;",
+            r"<?php namespace AgenToolsPlatform\Laravel\Host; use Owner\Models\EducationSession as Record;",
+            r"<?php namespace AgenToolsPlatform\Laravel\Host; use Owner\Models\Message;",
             r"<?php namespace AgenToolsPlatform\Laravel\Host; use Illuminate\Database\Eloquent\Model as Record;",
             r"<?php namespace AgenToolsPlatform\Laravel\Host; use Illuminate\Support\Facades\DB as Store;",
             r"<?php namespace AgenToolsPlatform\Laravel\Host; new \PDO('host');",

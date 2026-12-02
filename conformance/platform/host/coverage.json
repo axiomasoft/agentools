@@ -1,5 +1,5 @@
 {
-  "revision": "edufy-host/v1",
+  "revision": "host-contract/v1",
   "evidence_kind": "host_contract_harness",
   "required_cases": {
     "ECO-HOST-001": {
@@ -22,7 +22,7 @@
       "assertions": [
         "owner result refs and technical ACK only",
         "no transcript or domain fact in runtime stub",
-        "external product owners remain explicit"
+        "external owners remain explicit; the host implements history, delivery and transcript ingress"
       ]
     },
     "V2ALL-OWNERSHIP-NEGATIVE": {
@@ -69,7 +69,7 @@
     ]
   },
   "not_executed_claims": [
-    "real Edufy implementation",
+    "real external host implementation",
     "PG durability/concurrency/crash recovery",
     "dated token confirmation gateway",
     "provider support",

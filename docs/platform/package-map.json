@@ -183,50 +183,6 @@
       "license": "proprietary; private source policy, no public release authorization"
     },
     {
-      "name": "agentools/platform-chatom",
-      "path": "extensions/chatom/",
-      "psr4": {
-        "AgenToolsPlatform\\ChatomBridge\\": "src/"
-      },
-      "role": "extension",
-      "depends_on": [
-        "agentools/platform-core"
-      ],
-      "status": "planned",
-      "minimum_php": ">=8.3",
-      "production_install": true,
-      "autoload_contour": "production",
-      "optional_for_direct_sdk": true,
-      "optional_for_platform_profile": true,
-      "selection_rationale": "Optional host Messenger bridge; visible message/history/membership/cursor stay Chatom-owned.",
-      "implementation_owner": "P7/P8",
-      "manifest": "extensions/chatom/composer.json",
-      "target_lock_status": "not_created; owning implementation task must create and verify before runtime qualification",
-      "license": "proprietary; private source policy, no public release authorization"
-    },
-    {
-      "name": "agentools/platform-loqum",
-      "path": "extensions/loqum/",
-      "psr4": {
-        "AgenToolsPlatform\\LoqumBridge\\": "src/"
-      },
-      "role": "extension",
-      "depends_on": [
-        "agentools/platform-core"
-      ],
-      "status": "planned",
-      "minimum_php": ">=8.3",
-      "production_install": true,
-      "autoload_contour": "production",
-      "optional_for_direct_sdk": true,
-      "optional_for_platform_profile": true,
-      "selection_rationale": "Optional media/STT/TTS/playout/reconnect bridge; AgenTools owns model loop only.",
-      "implementation_owner": "P8",
-      "manifest": "extensions/loqum/composer.json",
-      "target_lock_status": "not_created; owning implementation task must create and verify before runtime qualification",
-      "license": "proprietary; private source policy, no public release authorization"
-    },
-    {
       "name": "agentools/platform-filament",
       "path": "extensions/filament/",
       "psr4": {
@@ -312,9 +268,6 @@
       "PDO",
       "SQL",
       "laravel/ai",
-      "Chatom",
-      "Loqum",
-      "Edufy",
       "Filament",
       "filesystem",
       "network",
@@ -377,7 +330,7 @@
     {
       "module": "Context",
       "port_role": "ContextSources",
-      "adapter_owner": "Chatom/host/optional knowledge adapters",
+      "adapter_owner": "the host implements this/optional knowledge adapters",
       "contract": "Budgeted manifests of authorized refs/hashes, not a second transcript or person knowledge store.",
       "symbol_status": "logical role; concrete exported signatures belong to owning implementation task"
     },
@@ -426,7 +379,7 @@
     {
       "module": "Runtime",
       "port_role": "Delivery",
-      "adapter_owner": "Host Messenger/Chatom bridge",
+      "adapter_owner": "Host Messenger/history source bridge",
       "contract": "Stable outbox delivery identity; disclose only after current visibility check; completed != delivered.",
       "symbol_status": "logical role; concrete exported signatures belong to owning implementation task"
     },
@@ -582,30 +535,6 @@
       "implementation_owner": "optional scheduler task",
       "target_need": "Target scheduling trigger, not a loop",
       "rule": "No numeric constraint inherited from Botkit or research lock. Required adapter cannot qualify until its target manifest/lock, PHP/runtime compatibility and no-dev/source tests exist."
-    },
-    {
-      "id": "chatom-client",
-      "consumer": "agentools/platform-chatom",
-      "selection": "unverified-not-selected",
-      "target_package": null,
-      "target_version": null,
-      "target_lock": null,
-      "source_refs": [],
-      "implementation_owner": "P7/P8",
-      "target_need": "Host Messenger bridge",
-      "rule": "No numeric constraint inherited from Botkit or research lock. Required adapter cannot qualify until its target manifest/lock, PHP/runtime compatibility and no-dev/source tests exist."
-    },
-    {
-      "id": "loqum-client",
-      "consumer": "agentools/platform-loqum",
-      "selection": "unverified-not-selected",
-      "target_package": null,
-      "target_version": null,
-      "target_lock": null,
-      "source_refs": [],
-      "implementation_owner": "P8",
-      "target_need": "Media session bridge",
-      "rule": "No numeric constraint inherited from Botkit or research lock. Required adapter cannot qualify until its target manifest/lock, PHP/runtime compatibility and no-dev/source tests exist."
     }
   ],
   "local_dependency_observation": {
@@ -655,8 +584,6 @@
     ],
     "optional_extensions": [
       "agentools/platform-knowledge",
-      "agentools/platform-chatom",
-      "agentools/platform-loqum",
       "agentools/platform-filament",
       "agentools/platform-scheduler"
     ]

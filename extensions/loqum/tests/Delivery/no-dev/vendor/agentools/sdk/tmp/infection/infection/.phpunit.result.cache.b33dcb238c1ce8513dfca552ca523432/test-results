@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Confirmation\\ConfirmationSecurityModelTest::testApprovalEvidenceRejectsProposerAsApproverWhenSeparationRequired":7},"times":{"AgenTools\\Tests\\Confirmation\\ConfirmationSecurityModelTest::testApprovalEvidenceRejectsProposerAsApproverWhenSeparationRequired":0.001}}

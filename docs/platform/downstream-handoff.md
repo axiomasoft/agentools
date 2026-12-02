@@ -12,9 +12,7 @@ them against the current candidate.
 | Owner | Contract and required next evidence |
 | --- | --- |
 | Canon | Supply the authoritative canonical JSON/hash implementation and version; verify tenant-scoped identity and immutable hash conflicts against `packages/agentools-core/src/Common/CanonicalJson.php` and `CanonicalHasher.php`. |
-| Edufy | Implement authenticated host resolution, current consent, authorization and minimal context per `spec/platform/v1/host/README.md` and `examples/platform/edufy-host/contract.json`; qualify `EDUFY-AGENTOOLS-HOST-001` revision 1 and real owner E2E. |
-| Chatom | Implement the native stable-key, immutable hash and receipt lookup contract in `extensions/chatom/contract.md`; qualify `CHATOM-BRIDGE-PIN-001` revision 1 with real destination ACK-loss behavior. |
-| Loqum | Agree ingress and delivery versions and prove identity, consent, disclosure and unknown receipt recovery against `extensions/loqum/src/Ingress/README.md` and `extensions/loqum/src/Delivery/README.md`; no real voice provider is qualified. |
+| Host | The host implements history source, delivery sink and transcript ingress. Authenticated resolution, current consent and minimal context are specified in `spec/platform/v1/host/README.md` and `conformance/platform/host/contract.json`. This repository does not ship a product adapter. Qualify `HOST-CONTRACT-001` revision 1 outside the toolkit. |
 | ControLLM | Supply a versioned metering interface and evidence for immutable usage versions, nullable/unknown values and idempotent export; compare `packages/agentools-postgres/src/Usage/README.md` before remote qualification. |
 | Tariffler | Supply a versioned admission/reservation interface with stable tenant-scoped keys, current policy and unknown/expiry handling; qualify against the ports in `packages/agentools-core/src/Budget/` before enabling remote admission. |
 

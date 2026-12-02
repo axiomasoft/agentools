@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Adversarial\\AdversarialCorpusTest::testCorpusCasesMatchPhpEval":8},"times":{"AgenTools\\Tests\\Schema\\CanonicalizerOracleTest::testIndependentOracleVectorsMatchBytes":0.001,"AgenTools\\Tests\\Adversarial\\AdversarialCorpusTest::testCorpusCasesMatchPhpEval":0.001}}

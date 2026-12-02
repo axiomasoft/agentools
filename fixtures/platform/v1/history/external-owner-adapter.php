@@ -8,7 +8,7 @@ use AgenToolsPlatform\Core\Common\Ref;
 use AgenToolsPlatform\Core\Context\History\{HistoryPage,HistorySource,MessageRead,MessageRef,SourceManifest};
 use AgenToolsPlatform\Core\Security\{ExecutionContext,HostAuthorization};
 
-/** Host Messenger/Chatom composition supplies exact permission-filtered source views. */
+/** History source. The host implements this and supplies exact permission-filtered source views. */
 interface MessengerHistoryPort
 {
     public function recent(ExecutionContext $context,Ref $branch,int $afterTurn,int $limit): HistoryPage;
@@ -16,7 +16,7 @@ interface MessengerHistoryPort
     public function read(ExecutionContext $context,MessageRef $ref): MessageRead;
 }
 
-/** Example only. No Chatom implementation, transcript cache or external readiness claim. */
+/** Example only. No product history implementation, transcript cache or external readiness claim. The host implements this. */
 final readonly class ExternalHistoryAdapter implements HistorySource
 {
     public function __construct(private MessengerHistoryPort $owner,private HostAuthorization $authorization) {}

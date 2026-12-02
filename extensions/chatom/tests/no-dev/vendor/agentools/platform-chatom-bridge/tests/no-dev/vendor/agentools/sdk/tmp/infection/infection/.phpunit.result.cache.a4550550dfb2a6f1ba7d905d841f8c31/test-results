@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Ops\\LongOperationCoordinatorTest::testItRecordsTaskBindingBeforeFirstObservation":7},"times":{"AgenTools\\Tests\\Ops\\LongOperationCoordinatorTest::testItSupportsTaskAndSynchronouslyPaths":0,"AgenTools\\Tests\\Ops\\LongOperationCoordinatorTest::testItRecordsTaskBindingBeforeFirstObservation":0.002}}

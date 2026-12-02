@@ -1,7 +1,5 @@
 # AgenTools
 
-Chatom owner integration is saved on Git branch `integration/chatom-durable-delivery`.
-
 Protocol-first agent + tools + scenarios for business applications: a normative
 specification aligned with Model Context Protocol (MCP) ideas, plus native PHP and
 Dart SDKs verified by shared conformance fixtures.

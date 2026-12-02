@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Ops\\BaggageRefsTest::testItRejectsBaggageOverItemLimit":7},"times":{"AgenTools\\Tests\\Ops\\BaggageRefsTest::testItAcceptsOpaqueIdentifiers":0,"AgenTools\\Tests\\Ops\\BaggageRefsTest::testItRejectsNonOpaqueValues":0,"AgenTools\\Tests\\Ops\\BaggageRefsTest::testItRejectsBaggageOverItemLimit":0.001}}

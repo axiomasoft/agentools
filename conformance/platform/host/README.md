@@ -1,6 +1,6 @@
 # P10.1 host boundary proof
 
-Exact required cases are registered as `host` (`edufy-host` alias), partition test,
+Exact required cases are registered as `host`, partition test,
 contract-scripted tier, host_contract_harness evidence. run.py hashes actual inputs
 and combines identity.php, boundary.php, report.php, ownership.php and boundary_test.py.
 Missing/extra/duplicate/failed/skipped cases and mismatched tiers are rejected by the gate.
@@ -10,7 +10,7 @@ inside mutation, expected revision, native key/hash, lost ACK and same-key looku
 Negative architecture fixtures assert that Host production adapters cannot import owner
 models, database APIs or a container. Existing global architecture checks remain required.
 
-No real Edufy tables, owner repository, token gateway, durable PG intake/outbox, model
-provider or production framework request is exercised. EDUFY-AGENTOOLS-HOST-001 revision 1
-is pending externally. Existing Actions service owns orchestration/confirmation/recovery;
+No real host tables, owner repository, token gateway, durable PG intake/outbox, model
+provider or production framework request is exercised. HOST-CONTRACT-001 revision 1
+is pending externally. The host implements this. Existing Actions service owns orchestration/confirmation/recovery;
 this partition proves the host integration contract only.

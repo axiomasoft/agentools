@@ -8,7 +8,7 @@ use AgenToolsPlatform\Core\Context\{ContextAccess, ContextBlock};
 use AgenToolsPlatform\Core\Security\ExecutionContext;
 use AgenToolsPlatform\Examples\ReadJourney\SupportJourney;
 
-/** Synthetic education helpdesk owner, not an Edufy implementation. */
+/** Synthetic education helpdesk owner. The host implements this; this is not a product adapter. */
 final class SchoolOwner implements ContextAccess
 {
     public bool $allowed = true;

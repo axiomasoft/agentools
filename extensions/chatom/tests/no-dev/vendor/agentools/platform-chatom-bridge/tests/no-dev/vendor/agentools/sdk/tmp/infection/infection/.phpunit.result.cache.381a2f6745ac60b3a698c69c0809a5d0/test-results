@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Idempotency\\IdempotencyCoordinatorTest::testUnknownHighRiskDeniesBeforeInsert":7},"times":{"AgenTools\\Tests\\Reference\\Scenario\\DayEndScenarioTest::testItCompletesDayEndFlowWithSingleConfirmation":0.004,"AgenTools\\Tests\\Idempotency\\IdempotencyCoordinatorTest::testUnknownHighRiskDeniesBeforeInsert":0.002}}

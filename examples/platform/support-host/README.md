@@ -5,8 +5,8 @@ host boundary and a support-owned context projection. The same core compiler,
 Action registry, runtime, PostgreSQL intake and delivery implementations are
 used. The separate direct Action example composes the existing durable confirmed
 write and effect services; it needs no Assistant, transcript or model. Both
-owners, the UI event, and the model are scripted. No Chatom, Loqum or education
-owner is required.
+owners, the UI event, and the model are scripted. No history source, transcript ingress
+or education owner is required. The host implements those ports elsewhere.
 
 The two demonstrations have separate Action definitions and host authorizations:
 the runtime exposes the read-only ticket registry, while the independent direct

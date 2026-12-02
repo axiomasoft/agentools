@@ -26,7 +26,7 @@ catch (Throwable $error) {
 }
 if (count($app->make(\Illuminate\Routing\Router::class)->getRoutes()->getRoutes()) !== 0) { throw new RuntimeException('Unexpected route'); }
 foreach (['AgenToolsPlatform\\Testing\\ScriptedTransport', 'PHPUnit\\Framework\\TestCase',
-          'AgenToolsPlatform\\Chatom\\ChatomServiceProvider', 'Filament\\FilamentServiceProvider'] as $class) {
+          'Filament\\FilamentServiceProvider'] as $class) {
     if (class_exists($class)) { throw new RuntimeException('Unexpected optional or development class: '.$class); }
 }
 echo "consumer passed\n";

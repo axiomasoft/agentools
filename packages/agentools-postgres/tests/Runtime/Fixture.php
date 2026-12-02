@@ -40,13 +40,13 @@ final readonly class Fixture
     {
         $hash = new PayloadHash('sha-256:' . str_repeat('a', 64));
         return new SessionBinding($context->session, new InstanceId($this->tenant, $instance), new Ref($this->tenant, 'code:v1'),
-            $hash, $hash, new Ref($this->tenant, 'bundle:v1'), $hash, new Ref($this->tenant, 'chatom:conversation'));
+            $hash, $hash, new Ref($this->tenant, 'bundle:v1'), $hash, new Ref($this->tenant, 'history-source:conversation'));
     }
 
     public function input(ExecutionContext $context, string $content = 'a', string $event = 'event', string $instance = 'instance'): TrustedInput
     {
         return new TrustedInput($context, new SourceIdentity(new InstanceId($this->tenant, $instance), 'chat', $event),
             new InputPayload(new Ref($this->tenant, 'encrypted:input'), new PayloadHash('sha-256:' . str_repeat($content, 64)),
-                new Ref($this->tenant, 'chatom:conversation'), new Ref($this->tenant, 'chatom:message')));
+                new Ref($this->tenant, 'history-source:conversation'), new Ref($this->tenant, 'history-source:message')));
     }
 }

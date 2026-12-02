@@ -1,0 +1,32 @@
+{
+  "scope": null,
+  "keys": [
+    "stats",
+    "escaped",
+    "timeouted",
+    "killed",
+    "killedByStaticAnalysis",
+    "errored",
+    "syntaxErrors",
+    "uncovered",
+    "ignored"
+  ],
+  "stats": {
+    "totalMutantsCount": 355,
+    "killedCount": 271,
+    "killedByStaticAnalysisCount": 0,
+    "notCoveredCount": 0,
+    "escapedCount": 83,
+    "errorCount": 0,
+    "syntaxErrorCount": 0,
+    "skippedCount": 0,
+    "ignoredCount": 0,
+    "timeOutCount": 1,
+    "msi": 76.34,
+    "mutationCodeCoverage": 100,
+    "coveredCodeMsi": 76.34
+  },
+  "files": 0,
+  "escaped_count": 0,
+  "escaped": []
+}

@@ -1,0 +1,41 @@
+<?php return array(
+    'root' => array(
+        'name' => 'agentools/loqum-production-consumer',
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => 'f14a448bbc8c7c7ff865703f3bdfa67bec61ad73',
+        'type' => 'library',
+        'install_path' => __DIR__ . '/../../',
+        'aliases' => array(),
+        'dev' => false,
+    ),
+    'versions' => array(
+        'agentools/loqum-production-consumer' => array(
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => 'f14a448bbc8c7c7ff865703f3bdfa67bec61ad73',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../../',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'agentools/platform-core' => array(
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => 'e8167e4d36e9dcd12ebf1e51a60feebd6a6265e3',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../agentools/platform-core',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'agentools/platform-loqum' => array(
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => '4e0ff5d1fa1c0bb8834ec777fdb777f86e5c9e58',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../agentools/platform-loqum',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+    ),
+);

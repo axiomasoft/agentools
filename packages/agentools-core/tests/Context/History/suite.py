@@ -27,7 +27,7 @@ def run():
     sys.path.insert(0,str(ROOT/'tools'));import platform_gate
     return {'mode':'contract-scripted','tier':'contract-scripted','cases':rows,'count':len(rows),'failures':0,'skips':0,
         'portable':reports,'packaging':packaging,'input_hashes':platform_gate.hashes(ROOT,platform_gate.HISTORY_INPUTS),
-        'limitations':['External transcript/memory policies and adapters are scripted host-contract evidence, not Chatom/AiCore deployment.',
+        'limitations':['External transcript/memory policies and adapters are scripted host-contract evidence, not history source/AiCore deployment.',
             'Host owns source/consent event delivery, retention cleanup, view byte storage and current disclosure authorization.',
             'PostgreSQL durable/concurrency/crash evidence is the separate pg-test partition. No live provider or mutation qualification.']}
 if __name__=='__main__':

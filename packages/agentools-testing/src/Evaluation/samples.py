@@ -91,11 +91,10 @@ def rebuild():
             write(host + '-' + name + '.json', q)
         refs.extend(suite['case_refs'])
     # These are links to existing suites, not replacement implementations or imported PASS claims.
-    upstream = {('voice-journey', 'e2e'): ('P11.3', '003b6be9c7d387883e9928a25ee75771c3659e88b38995ffe8062632ad3e1437'),
-                ('provider-fallback', 'test'): ('P9.5', '76eb0dc5a3e484b9adafbbe15d1e862479c91e2fb1a9f116e401a9083ea2e00d')}
+    upstream = {('provider-fallback', 'test'): ('P9.5', '76eb0dc5a3e484b9adafbbe15d1e862479c91e2fb1a9f116e401a9083ea2e00d')}
     for suite_id, integrations in (
             ('technical-golden', [('knowledge-journey', 'e2e'), ('read-journey', 'e2e'), ('second-host', 'test')]),
-            ('evaluation-faults', [('provider-fallback', 'test'), ('voice-journey', 'e2e')])):
+            ('evaluation-faults', [('provider-fallback', 'test')])):
         linked = []
         for key in integrations:
             item, sha = upstream.get(key, (None, None))

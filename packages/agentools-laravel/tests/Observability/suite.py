@@ -10,7 +10,7 @@ import platform_gate as gate
 
 def main():
     parts=[];cases=[]
-    for key in (('observability-contract','test'),('observability-durable','pg-test'),('observability-cron','pg-test'),('observability-voice','pg-test'),('observability-accounting','pg-test')):
+    for key in (('observability-contract','test'),('observability-durable','pg-test'),('observability-cron','pg-test'),('observability-accounting','pg-test')):
         part=gate.run_suite(ROOT,gate.SUITES[key],isolated=key[1]=='pg-test')
         parts.append(part)
         if not part.get('ok'):

@@ -140,7 +140,7 @@ final class Fixture
         $this->store=new Store();$this->extractor=new Extractor($this->core);$this->memory=new ExternalMemory($this->core);
         for ($i=1;$i<=11;++$i) {
             $text='exact turn '.$i;$ref=new MessageRef($this->core->ref('message:'.$i),$this->branch,$i,'v1',$this->core->hasher->hash($this->core->tenant,'history-message',$text));
-            $this->source->messages[$ref->ref->value]=new ExactMessage($ref,$this->core->ref('owner:chatom'),$text,Classification::Private,new UtcInstant('2026-11-03T00:00:00Z'),$this->core->hasher);
+            $this->source->messages[$ref->ref->value]=new ExactMessage($ref,$this->core->ref('owner:history-source'),$text,Classification::Private,new UtcInstant('2026-11-03T00:00:00Z'),$this->core->hasher);
         }
         $p=new WorkingProposal($this->branch,$this->core->ref('goal'),$this->core->ref('step'),$this->core->ref('question'),$this->core->ref('tool:result'),$this->core->ref('ui:active'),[$this->core->ref('promise:1')],[$this->core->ref('action:1')]);
         $this->state=(new WorkingStateEditor($this->store,$this->host))->apply($this->core->context,$p,0,$this->core->now,new UtcInstant('2026-11-02T00:00:00Z'),'working:24h');

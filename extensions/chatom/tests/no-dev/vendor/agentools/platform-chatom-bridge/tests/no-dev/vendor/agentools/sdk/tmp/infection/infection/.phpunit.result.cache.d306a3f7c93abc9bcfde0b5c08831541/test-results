@@ -1,0 +1,1 @@
+{"version":2,"defects":{"AgenTools\\Tests\\Schema\\PublishedSchemaValidatorTest::testItReportsThePathAndRuleForInvalidPublishedData":7},"times":{"AgenTools\\Tests\\Schema\\PublishedSchemaValidatorTest::testItValidatesAValidPublishedIdempotencyDocument":0.008,"AgenTools\\Tests\\Schema\\PublishedSchemaValidatorTest::testItReportsThePathAndRuleForInvalidPublishedData":0.013}}

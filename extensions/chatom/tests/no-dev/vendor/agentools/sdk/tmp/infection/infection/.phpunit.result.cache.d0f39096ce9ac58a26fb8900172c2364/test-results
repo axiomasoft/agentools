@@ -1,0 +1,1 @@
+{"version":2,"defects":[],"times":{"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItRejectsMergedUserAndAgentPrincipals":0,"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItBuildsDistinctPrincipalTriple":0,"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItRejectsRuntimeAccountAsEndUser":0,"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItRequiresAgentActorCarrier":0}}

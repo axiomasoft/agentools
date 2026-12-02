@@ -1,0 +1,1 @@
+{"version":2,"defects":[],"times":{"AgenTools\\Tests\\Scenario\\ScenarioRunnerTest::testItRunsCompensationsInReverseOrder":0.001,"AgenTools\\Tests\\Scenario\\ScenarioRunnerTest::testItReportsASeparateCompensationFailure":0,"AgenTools\\Tests\\Scenario\\ScenarioRunnerTest::testItContinuesWithoutExposingAFailedStepResult":0}}

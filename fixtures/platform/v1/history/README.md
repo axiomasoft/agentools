@@ -5,9 +5,9 @@ window after a turn watermark; `manifest` attests complete source coverage;
 `read` resolves an exact source ref/version/hash. Available, unavailable, failed,
 revoked and deleted are distinct. AgenTools retains refs and hashes, never an
 indefinite second transcript. Exact strings are transient context/extractor input.
-The external-owner-adapter.php example delegates to a host Messenger/Chatom port
-with current host authorization. Its tests are scripted host-contract evidence,
-not a claim that Chatom or AiCore adapters are deployed.
+The external-owner-adapter.php example delegates to a history source.
+The host implements this, with current host authorization. Its tests are scripted host-contract evidence,
+not a claim that a product adapter is deployed.
 
 WorkingState is bounded goal/step/question/result/UI/promise/action refs, schema
 version, optimistic version, acceptance ref, expiry and retention. Model output is
