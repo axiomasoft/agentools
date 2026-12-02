@@ -42,7 +42,7 @@ $crossCompare = SemanticParity::compareProfiles($phpProfile, $dartProfile);
 
 $report = [
     'generated_by' => 'conformance/bin/semantic-parity',
-    'manifest_path' => $manifestPath,
+    'manifest_path' => 'spec/v1/semantic-manifest.json',
     'manifest_digest' => $manifest['manifest_digest'] ?? null,
     'families' => SemanticParity::FAMILIES,
     'php' => $phpCompare,
