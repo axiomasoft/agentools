@@ -61,8 +61,7 @@ disk storage: numeric limits, current source denial, multiple holds/restart,
 registered copies, registered orphans, lost deletion ACK, no resurrection,
 unknown delivery preservation, and real direct Action submission dependency.
 Host policy/authorization and key-provider collaborators are explicit fixtures.
-The source and installed-consumer receipts are linked from
-`CHATOM-INTEGRATION-HANDOFF.md`; they do not qualify a real Edufy authority or a
+Source and installed-consumer receipts do not qualify a real Edufy authority or a
 live provider's retention behavior.
 
 The seven non-source cleanup dependencies remain pending without real owner

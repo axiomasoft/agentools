@@ -65,8 +65,8 @@ Normative roster: `.ci/supply-chain-lock.json` (`agentools.supply-chain-lock/v1`
 | OSV-Scanner | `.osv-scanner.toml` | `php/composer.lock`, `dart/agentools/pubspec.lock`, `dart/agentools_mcp_dart/pubspec.lock` |
 | Gitleaks | `.gitleaks.toml` | Repository history + worktree; redacted output |
 
-GitHub-native dependency review, secret scanning, and push protection are capability rows in
-`findings/P9-ci-capabilities.md`, not silent prerequisites.
+GitHub-native dependency review, secret scanning, and push protection are capability rows
+recorded by `tools/ci_policy.py`, not silent prerequisites.
 
 ## 6. Policy enforcement
 

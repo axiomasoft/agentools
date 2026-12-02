@@ -809,6 +809,7 @@ def aggregate_receipt(resource: dict[str, Any]) -> dict[str, Any]:
 
 
 def write_findings(resource: dict[str, Any], gate: dict[str, Any]) -> None:
+    FINDING_BASELINE.parent.mkdir(parents=True, exist_ok=True)
     FINDING_BASELINE.write_text(
         "# P8.5 resource envelopes\n\n"
         f"**Date:** {resource['generated_at'][:10]}\n"

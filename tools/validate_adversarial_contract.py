@@ -40,7 +40,6 @@ SOURCE_PATHS = {
     "package_surface": REPO / "api/package-surface-v1.json",
     "package_gate": PLAN / "artifacts/P7-package-gate.json",
     "decision_d13": PLAN / "decisions/D13.json",
-    "audit_verdicts": PLAN / "findings/audit-verdicts.md",
 }
 
 RANDOM_BOUNDED = {

@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "fixtures/hardening/token-replay-v1.json"
 PLAN = ROOT / "verification"
 CONTRACT = PLAN / "root/contracts/token-replay-v1.md"
-MIGRATION = PLAN / "findings/P3-token-migration.md"
 PHASES = {"parse", "verify", "consume", "cleanup"}
 CATEGORIES = {"success", "validation", "precondition", "permission", "conflict"}
 REQUIRED = {
@@ -27,6 +26,20 @@ REQUIRED_CONSUMERS = (
     "ReferenceConfirmationServiceFactory.php", "ConfirmationProtocolTest.php",
     "confirmation_protocol_test.dart", "PSR-4", "agentools.dart",
 )
+
+
+def _consumer_present(root: Path, consumer: str) -> bool:
+    if consumer == "PSR-4":
+        return "psr-4" in (root / "php/composer.json").read_text(encoding="utf-8").lower()
+    if consumer == "agentools.dart":
+        return (root / "dart/agentools/lib/agentools.dart").is_file()
+    skip = {".git", "vendor", "node_modules", ".dart_tool"}
+    for path in root.rglob(consumer):
+        if skip.intersection(path.parts):
+            continue
+        if path.is_file():
+            return True
+    return False
 
 
 def main() -> int:
@@ -71,9 +84,8 @@ def main() -> int:
                    "https://www.rfc-editor.org/rfc/rfc8259.html",
                    "https://www.postgresql.org/docs/current/sql-insert.html"):
         assert marker in contract, f"contract missing primary source {marker}"
-    migration = MIGRATION.read_text(encoding="utf-8")
     for consumer in REQUIRED_CONSUMERS:
-        assert consumer in migration, f"migration missing {consumer}"
+        assert _consumer_present(ROOT, consumer), f"missing consumer {consumer}"
     print(json.dumps({
         "schema_version": data["schema_version"],
         "cases": len(cases),

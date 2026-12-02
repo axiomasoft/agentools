@@ -468,6 +468,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     payload = build_aggregate(source_commit=source_commit, allow_dirty=args.allow_dirty)
     ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT_PATH.write_text(canonical_json(payload) + "\n", encoding="utf-8")
+    FINDING_PATH.parent.mkdir(parents=True, exist_ok=True)
     FINDING_PATH.write_text(render_finding(payload), encoding="utf-8")
     print(canonical_json({"verdict": payload["verdict"], "errors": payload.get("errors", [])}))
     return 0 if payload["verdict"] == "green" else 1

@@ -1,6 +1,6 @@
 
 # Three synthetic AWS detector probes from the original negative test only.
-# Reviewed in audits/2026-10-08-full/repository-findings.md (A17); no live credentials.
+# Reviewed synthetic negative probes (A17); no live credentials.
 87dbb5500eaf48c13ef9160e4ee11afdf2942371:tools/ci_matrix.py:aws-access-token:664
 87dbb5500eaf48c13ef9160e4ee11afdf2942371:tools/ci_matrix.py:aws-access-token:665
 87dbb5500eaf48c13ef9160e4ee11afdf2942371:tools/ci_matrix.py:aws-access-token:666

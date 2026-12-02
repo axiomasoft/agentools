@@ -518,6 +518,7 @@ def sync_p9_reproducibility_from_product_tree() -> dict[str, Any]:
         P9_REPRO.parent.mkdir(parents=True, exist_ok=True)
         P9_REPRO.write_text(canonical_json(payload) + "\n", encoding="utf-8")
         repro_finding = PLAN / "findings/P9-reproducibility.md"
+        repro_finding.parent.mkdir(parents=True, exist_ok=True)
         repro_finding.write_text(rc.render_finding(payload), encoding="utf-8")
         return payload
     finally:
@@ -686,6 +687,7 @@ def cmd_capture(args: argparse.Namespace) -> int:
     doc = build_receipt(allow_dirty=args.allow_dirty)
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT.write_text(canonical_json(doc) + "\n", encoding="utf-8")
+    FINDING.parent.mkdir(parents=True, exist_ok=True)
     FINDING.write_text(render_finding(doc), encoding="utf-8")
     print(canonical_json({"verdict": doc["verdict"], "errors": doc["errors"]}))
     return 0 if doc["verdict"] == "green" else 1

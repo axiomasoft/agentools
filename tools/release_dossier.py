@@ -284,6 +284,7 @@ def cmd_capture(_: argparse.Namespace) -> int:
     doc = build_dossier()
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT.write_text(canonical_json(doc) + "\n", encoding="utf-8")
+    FINDING_DOSSIER.parent.mkdir(parents=True, exist_ok=True)
     FINDING_DOSSIER.write_text(render_dossier(doc), encoding="utf-8")
     FINDING_RESIDUAL.write_text(render_residuals(doc), encoding="utf-8")
     print(canonical_json({"verdicts": doc["verdicts"], "residuals": len(doc["residuals"])}))

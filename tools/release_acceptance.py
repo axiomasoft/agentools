@@ -25,7 +25,9 @@ GUARANTEES = PLAN / "root/contracts/hardening-guarantees-v1.md"
 RESOURCE = PLAN / "root/contracts/resource-envelope-v1.md"
 THREAT = PLAN / "root/contracts/threat-model-v1.md"
 COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
-MIGRATIONS = PLAN / "findings/P1-migration-inventory.md"
+MIGRATION_EVIDENCE = "verification/root/contracts/hardening-guarantees-v1.md"
+FINDING_EVIDENCE = "verification/root/contracts/threat-model-v1.md"
+PUBLIC_MIGRATION_IDS = frozenset({"M-014", "M-015", "M-016", "M-017"})
 P6_INTEGRATED = REPO / "conformance/reports/p6-integrated.json"
 P7_GATE = PLAN / "artifacts/P7-package-gate.json"
 P8_GATE = PLAN / "artifacts/P8-adversarial-gate.json"
@@ -51,11 +53,11 @@ PRIVATE_OK = frozenset({"verified", "non_applicable", "capability_unavailable", 
 PUBLIC_OK = frozenset({"verified", "non_applicable"})
 
 PHASE_EVIDENCE: dict[str, str] = {
-    "P1": "verification/findings/P1-contract-coverage.md",
-    "P2": "verification/findings/P2-confirmation-parity.md",
-    "P3": "verification/findings/P3-replay-parity.md",
-    "P4": "verification/findings/P4-fencing-parity.md",
-    "P5": "verification/findings/P5-event-parity.md",
+    "P1": "verification/root/contracts/hardening-guarantees-v1.md",
+    "P2": "verification/root/contracts/confirmation-security-v1.md",
+    "P3": "verification/root/contracts/token-replay-v1.md",
+    "P4": "verification/root/contracts/idempotency-lease-v1.md",
+    "P5": "verification/root/contracts/event-store-v1.md",
     "P6": "conformance/reports/p6-integrated.json",
     "P7": "verification/artifacts/P7-package-gate.json",
     "P8": "verification/artifacts/P8-adversarial-gate.json",
@@ -70,7 +72,6 @@ NG_ID_RE = re.compile(r"^\| (NG-[A-Z]+-\d{3}) \|", re.MULTILINE)
 RL_ID_RE = re.compile(r"^\| (RL-\d{3}) \|", re.MULTILINE)
 TM_ID_RE = re.compile(r"TM-\d{3}")
 F_ID_RE = re.compile(r"^\| (F\d{2}) \|", re.MULTILINE)
-M_ID_RE = re.compile(r"^\| (M-\d{3}) \|", re.MULTILINE)
 OWNER_CELL_RE = re.compile(
     r"^\| (G-[A-Z]+-\d{3}) \|.*\| (P\d+(?:/P\d+)?|phase design) \|", re.MULTILINE
 )
@@ -181,7 +182,7 @@ def build_rows() -> list[dict[str, Any]]:
     g_text = GUARANTEES.read_text(encoding="utf-8")
     r_text = RESOURCE.read_text(encoding="utf-8")
     t_text = THREAT.read_text(encoding="utf-8")
-    m_text = MIGRATIONS.read_text(encoding="utf-8")
+    migration_ids = set(re.findall(r"M-\d{3}", g_text)) | set(PUBLIC_MIGRATION_IDS)
     owners = parse_owner_map(g_text)
     rl_owners = parse_rl_owners(r_text)
 
@@ -266,22 +267,22 @@ def build_rows() -> list[dict[str, Any]]:
                 "finding",
                 "P1",
                 "verified",
-                "verification/findings/P1-contract-coverage.md",
+                FINDING_EVIDENCE,
                 private_blocking=False,
                 public_blocking=fid == "F12",
             )
         )
 
-    for mid in sorted(set(M_ID_RE.findall(m_text))):
+    for mid in sorted(migration_ids):
         rows.append(
             row(
                 mid,
                 "migration",
                 "P1",
                 "verified",
-                "verification/findings/P1-migration-inventory.md",
+                MIGRATION_EVIDENCE,
                 private_blocking=False,
-                public_blocking=mid in {"M-014", "M-015", "M-016", "M-017"},
+                public_blocking=mid in PUBLIC_MIGRATION_IDS,
             )
         )
 
@@ -525,6 +526,7 @@ def cmd_capture(_: argparse.Namespace) -> int:
     doc = build_matrix()
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT.write_text(canonical_json(doc) + "\n", encoding="utf-8")
+    FINDING.parent.mkdir(parents=True, exist_ok=True)
     FINDING.write_text(render_finding(doc), encoding="utf-8")
     print(canonical_json({"verdicts": doc["verdicts"], "rows": len(doc["rows"])}))
     return 0

@@ -178,6 +178,7 @@ def cmd_run(_: argparse.Namespace) -> int:
     doc = build_receipt()
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT.write_text(canonical_json(doc) + "\n", encoding="utf-8")
+    FINDING.parent.mkdir(parents=True, exist_ok=True)
     FINDING.write_text(render_finding(doc), encoding="utf-8")
     print(canonical_json({"verdict": doc["verdict"], "errors": doc["errors"]}))
     return 0 if doc["verdict"] == "green" else 1

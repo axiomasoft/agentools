@@ -45,10 +45,8 @@ includes tested reversal steps for your deployment.
 
 ## Inventory
 
-See `verification/findings/P1-migration-inventory.md` for
-class-to-owner mapping (operator-facing summary in package `UPGRADING.md` files).
+Class-to-owner mapping for operators is summarized in package `UPGRADING.md` files.
 
-For exact event timestamps, existing installations must follow the explicit
-[`ts_text` expansion and verified backfill](audit-fixes-2026-10.md#postgresql-event-timestamp-migration)
-before upgrading either SDK. Canonical UTC timestamps previously stored in event
-envelopes must retain their exact original spelling during this backfill.
+For exact event timestamps, existing installations must expand `ts_text` and
+backfill from the stored canonical UTC spelling before upgrading either SDK.
+Envelopes must retain their exact original timestamp spelling during this backfill.

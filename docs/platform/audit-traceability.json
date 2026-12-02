@@ -12375,7 +12375,7 @@
     ],
     "sources": [
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/AgenTools-04-Technical-Reference-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-04-Technical-Reference-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-04-Technical-Reference-2026-10-30.md",
         "sha256": "704419c21e9fd6cd40d1945cb0eb9070e083308424157af934825bfb7eaf5232",
         "evidence": "source_snapshot_not_test_execution",
@@ -12383,7 +12383,7 @@
         "line_count": 1411
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/AgenTools-02-Context-Profiles-Knowledge-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-02-Context-Profiles-Knowledge-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-02-Context-Profiles-Knowledge-2026-10-30.md",
         "sha256": "2dd9ef02c3a380c94cf034e219182c7cb37820a393751387b8a2d02062685849",
         "evidence": "source_snapshot_not_test_execution",
@@ -12391,7 +12391,7 @@
         "line_count": 113
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/AgenTools-06-Evaluation-Options-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-06-Evaluation-Options-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-06-Evaluation-Options-2026-10-30.md",
         "sha256": "58d385eec51e5e133fc54c428950d9b20c0b9a0f849dbbd9e786e4a5328c8561",
         "evidence": "source_snapshot_not_test_execution",
@@ -12399,7 +12399,7 @@
         "line_count": 49
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/AgenTools-01-Unified-Platform-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-01-Unified-Platform-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-01-Unified-Platform-2026-10-30.md",
         "sha256": "aa400af1694df33cfcdf1506fd9c611cfb77088f533ecdce963166a3fb869218",
         "evidence": "source_snapshot_not_test_execution",
@@ -12407,7 +12407,7 @@
         "line_count": 97
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/AgenTools-03-Runtime-Recovery-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-03-Runtime-Recovery-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-03-Runtime-Recovery-2026-10-30.md",
         "sha256": "aa81bc61e35bc6c14516e1f9d4b18ccd745343b24217b520149525a0e8d88672",
         "evidence": "source_snapshot_not_test_execution",
@@ -12415,7 +12415,7 @@
         "line_count": 116
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/AgenTools-05-Models-Cache-Operations-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-05-Models-Cache-Operations-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__AgenTools-05-Models-Cache-Operations-2026-10-30.md",
         "sha256": "6515d1ea5ac4f48a00fb66f607e8fb2c7e07637a71fc2cf9806a6c4f084d3878",
         "evidence": "source_snapshot_not_test_execution",
@@ -12423,7 +12423,7 @@
         "line_count": 96
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/README.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__README.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__README.md",
         "sha256": "11546a24c4b83faa84a499388a47350f0fd8043cc17976268af3f9647a529e4c",
         "evidence": "source_snapshot_not_test_execution",
@@ -12431,7 +12431,7 @@
         "line_count": 24
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/related/Tariffler-AI-Admission-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__related__Tariffler-AI-Admission-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__related__Tariffler-AI-Admission-2026-10-30.md",
         "sha256": "1c930be15bab897f2a5e0226826cbf99607b4dd59642163c650febd476f44b6e",
         "evidence": "source_snapshot_not_test_execution",
@@ -12439,7 +12439,7 @@
         "line_count": 31
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/related/README.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__related__README.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__related__README.md",
         "sha256": "c31c9abc04687bd94cf189552163eccd5bdc7b21f5d9133da08796381ceeab1b",
         "evidence": "source_snapshot_not_test_execution",
@@ -12447,7 +12447,7 @@
         "line_count": 6
       },
       {
-        "source": "/home/vostrikov/projects/packages/agentools/audits/2026-10-30-ecosystem/related/ControLLM-AI-Usage-2026-10-30.md",
+        "source": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__related__ControLLM-AI-Usage-2026-10-30.md",
         "snapshot": "@plan/artifacts/source-evidence/audits__2026-10-30-ecosystem__related__ControLLM-AI-Usage-2026-10-30.md",
         "sha256": "61280dabb7904efa6bce4f2f73889c54470dc9d7d92a04c575ffcb8459dd0b71",
         "evidence": "source_snapshot_not_test_execution",
@@ -12455,7 +12455,7 @@
         "line_count": 36
       },
       {
-        "source": "/home/vostrikov/projects/edufy/audits/2026-10-30-ecosystem/00-ECOSYSTEM-MAP.md",
+        "source": "@plan/artifacts/source-evidence/external__edufy__audits__2026-10-30-ecosystem__00-ECOSYSTEM-MAP.md",
         "snapshot": "@plan/artifacts/source-evidence/external__edufy__audits__2026-10-30-ecosystem__00-ECOSYSTEM-MAP.md",
         "sha256": "bae764af0b7fd50a680e9acd43de0ed3f8a4459276373629f8f194d56a31941a",
         "evidence": "source_snapshot_not_test_execution",

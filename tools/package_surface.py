@@ -731,6 +731,7 @@ def cmd_freeze(args: argparse.Namespace) -> int:
     write_surface(output, surface)
     report = render_inventory_report(surface, baseline_delta(), diff_actual(surface))
     report_path = Path(args.report) if args.report else REPO / "verification/findings/P7-api-inventory.md"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(report, encoding="utf-8")
     print(f"froze {len(surface['entries'])} entries → {output}")
     return 0

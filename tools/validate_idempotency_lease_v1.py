@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "fixtures/hardening/idempotency-lease-v1.json"
 PLAN = ROOT / "verification"
 CONTRACT = PLAN / "root/contracts/idempotency-lease-v1.md"
-MIGRATION = PLAN / "findings/P4-idempotency-migration.md"
 PHASES = {"acquire", "heartbeat", "complete", "fail", "cleanup", "capability"}
 CATEGORIES = {"success", "validation", "precondition", "permission", "conflict"}
 REQUIRED = {
@@ -44,6 +43,20 @@ REFUSAL_CODES = {
     "agentools.precondition.idempotency_ambiguous_effect",
     "agentools.precondition.idempotency_capability_unknown",
 }
+
+
+def _consumer_present(root: Path, consumer: str) -> bool:
+    if consumer == "PSR-4":
+        return "psr-4" in (root / "php/composer.json").read_text(encoding="utf-8").lower()
+    if consumer == "agentools.dart":
+        return (root / "dart/agentools/lib/agentools.dart").is_file()
+    skip = {".git", "vendor", "node_modules", ".dart_tool"}
+    for path in root.rglob(consumer):
+        if skip.intersection(path.parts):
+            continue
+        if path.is_file():
+            return True
+    return False
 
 
 def main() -> int:
@@ -98,9 +111,8 @@ def main() -> int:
     ):
         assert marker in contract, f"contract missing primary source {marker}"
     assert contract.count("[RAG:✅]") >= 4
-    migration = MIGRATION.read_text(encoding="utf-8")
     for consumer in REQUIRED_CONSUMERS:
-        assert consumer in migration, f"migration missing {consumer}"
+        assert _consumer_present(ROOT, consumer), f"missing consumer {consumer}"
     print(json.dumps({
         "schema_version": data["schema_version"],
         "cases": len(cases),

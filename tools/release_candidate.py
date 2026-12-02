@@ -451,6 +451,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         payload["errors"] = list(payload.get("errors", [])) + schema_errors
     ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT_PATH.write_text(canonical_json(payload) + "\n", encoding="utf-8")
+    FINDING_PATH.parent.mkdir(parents=True, exist_ok=True)
     FINDING_PATH.write_text(render_finding(payload), encoding="utf-8")
     print(canonical_json({"status": payload["status"], "errors": payload.get("errors", [])}))
     return 0 if payload["status"] == "green" else 1

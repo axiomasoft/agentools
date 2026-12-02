@@ -419,6 +419,7 @@ def cmd_write_finding(_: argparse.Namespace) -> int:
             f"Machine map: `{MAP_OUT.relative_to(REPO)}`",
         ]
     )
+    FINDING.parent.mkdir(parents=True, exist_ok=True)
     FINDING.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"ci-map finding: {FINDING.relative_to(REPO)}")
     return 0

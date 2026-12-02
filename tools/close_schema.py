@@ -51,7 +51,7 @@ class CloseSchemaError(ValueError):
 
 def _authoring_id(original, filename):
     """`$id` закрытой схемы = база опубликованной + `authoring/` + имя файла.
-    `$id` вне базы ревизии (например схема пробы bakeoff) не переписывается: у
+    `$id` вне базы ревизии (например схема пробы вне ревизии) не переписывается: у
     закрытого варианта чужого артефакта нет адреса в пространстве ревизии."""
     if not isinstance(original, str):
         return original

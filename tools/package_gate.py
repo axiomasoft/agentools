@@ -721,6 +721,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         payload["errors"] = list(payload.get("errors", [])) + mutant_errors
     ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
     ARTIFACT_PATH.write_text(canonical_json(payload) + "\n", encoding="utf-8")
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(render_report(payload), encoding="utf-8")
     MIGRATION_REPORT.write_text(render_migration_residuals(), encoding="utf-8")
     print(canonical_json({"status": payload["status"], "errors": payload["errors"]}))

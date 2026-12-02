@@ -57,3 +57,9 @@ plans/*/artifacts/**/*.jsonl
 /packages/*/vendor/
 /extensions/*/vendor/
 .swissknifeman/orch/
+
+# Local audit, bakeoff, and timestamped MCP evidence. Not source.
+audits/
+bakeoff/results/
+conformance/reports/**/run-*/
+verification/findings/

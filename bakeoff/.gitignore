@@ -1,5 +1,0 @@
-php/vendor/
-*/.dart_tool/
-*/build/
-!results/*.log
-!dart-transport/*.log

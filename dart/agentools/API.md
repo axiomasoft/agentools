@@ -40,7 +40,6 @@ it creates a fresh run. `ActionReducer` and `JournalAppender` default to `2026-0
 use an explicit `2026-08` reducer for predecessor records. `ActionJournal` infers
 revision from its first event. Audit persistence rejects nested arbitrary data and
 unsafe numeric amounts; Dart value-object validation also runs without assertions.
-See [migration and verification notes](../../docs/audit-fixes-2026-10.md).
 
 `ScenarioRunner.run(scenario, context, tools, runKey)` preserves the existing
 `IdempotencyKey` derivation from main. Omit the key for an independent invocation.

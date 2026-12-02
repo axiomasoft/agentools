@@ -3,9 +3,8 @@
 2026-10-31. This optional PostgreSQL owner implementation is saved on the
 `integration/chatom-durable-delivery` Git branch in AgenTools. Its parent snapshot
 preserves the input PLAN2 candidate, based on `8c22b5a…`; the following integration
-commit contains the new owner changes. See `CHATOM-INTEGRATION-HANDOFF.md` at the
-repository root. It is not a merged PLAN2 milestone, deployed service or public
-release. No SDK/wire/Dart contract changes are introduced.
+commit contains the new owner changes. It is not a merged PLAN2 milestone, deployed
+service or public release. No SDK/wire/Dart contract changes are introduced.
 
 ## Composition and authority
 

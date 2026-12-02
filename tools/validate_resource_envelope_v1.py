@@ -9,7 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "verification/root/contracts/resource-envelope-v1.md"
-COVERAGE = ROOT / "verification/findings/P1-contract-coverage.md"
 
 REQUIRED_RL = tuple(f"RL-{n:03d}" for n in range(1, 26))
 RL_OWNER_RE = re.compile(r"^\| (RL-\d{3}) \|(?:[^|]+\|){9} (P\d+(?:/P\d+)?) \|", re.MULTILINE)
@@ -17,7 +16,6 @@ RL_OWNER_RE = re.compile(r"^\| (RL-\d{3}) \|(?:[^|]+\|){9} (P\d+(?:/P\d+)?) \|",
 
 def main() -> int:
     text = CONTRACT.read_text(encoding="utf-8")
-    coverage = COVERAGE.read_text(encoding="utf-8")
 
     rl_ids = re.findall(r"^\| (RL-\d{3}) \|", text, flags=re.MULTILINE)
     if len(rl_ids) != len(set(rl_ids)):
@@ -31,7 +29,7 @@ def main() -> int:
     if "missing" not in text.lower():
         print("missing limits must be explicit", file=sys.stderr)
         return 1
-    if "forbidden" not in text.lower() and "forbidden" not in coverage.lower():
+    if "forbidden" not in text.lower():
         print("benchmark protocol must forbid absolute cross-machine PR gating", file=sys.stderr)
         return 1
     if "cross-machine" not in text:
@@ -40,20 +38,31 @@ def main() -> int:
     if "BW-JCS-001" not in text:
         print("missing benchmark workloads", file=sys.stderr)
         return 1
-    if "PASS" not in coverage:
-        print("coverage gate not green", file=sys.stderr)
-        return 1
-    if "Unowned: 0" not in coverage:
-        print("coverage report must claim zero unowned rows", file=sys.stderr)
-        return 1
 
+    owners: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line.startswith("| RL-"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 10:
+            print(f"short limit row: {line}", file=sys.stderr)
+            return 1
+        owners[cells[0]] = cells[9]
+    for rl in REQUIRED_RL:
+        owner = owners.get(rl)
+        if not owner:
+            print(f"unowned limit row: {rl}", file=sys.stderr)
+            return 1
+        if "/" in owner:
+            print(f"composite RL owner forbidden: {rl} -> {owner}", file=sys.stderr)
+            return 1
     for match in RL_OWNER_RE.finditer(text):
         owner = match.group(2)
         if "/" in owner:
             print(f"composite RL owner forbidden: {match.group(1)} -> {owner}", file=sys.stderr)
             return 1
 
-    print(f"resource-envelope v1 checks ok ({len(rl_ids)} RL rows)")
+    print(f"resource-envelope v1 checks ok ({len(rl_ids)} RL rows, unowned=0)")
     return 0
 
 

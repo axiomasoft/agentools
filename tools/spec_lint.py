@@ -47,7 +47,7 @@
 `harness`), проверка `spec_rev`, потолка `spec_rule_ids` (8, анти-вырождение) и соответствия
 каталога классу. Класс `artifact` дополнительно исполняется: фактический приговор над `subject`
 сверяется с `expect.linter` и адресной `diagnostic_substring`. Полная JSON-Schema-валидация
-`behavior`/`harness` вне периметра (D14, stdlib-only) — приходит эмпирически (`bakeoff/`) и с
+`behavior`/`harness` вне периметра (D14, stdlib-only) — приходит эмпирически и с
 раннером фазы P6. Двунаправленная traceability и отчёт покрытия включаются общим проходом
 поддерживаемой ревизии; `--coverage --write|--check` владеет её производным
 `fixtures/<revision>/coverage.md`.
@@ -2102,7 +2102,7 @@ def check_artifact_expectation(vf, data, fixtures_root, errors):
 def check_fixtures_format(fixtures_root, profile, errors):
     """`--fixtures-check` (P4.1, Scope Included е): структурная сверка КАЖДОГО файла
     корпуса `fixtures/2026-08/**` со схемой своего класса — не полная JSON-Schema-
-    валидация (D14, stdlib-only: та приходит эмпирически, `bakeoff/`, и с раннером
+    валидация (D14, stdlib-only: та приходит эмпирически и с раннером
     фазы P6), а проверка обязательных полей, потолка `spec_rule_ids` и соответствия
     каталога классу. `spec_ref_re` берётся из профиля ревизии (`resolve_profile`) —
     маркер вектора и маркер правила ревизии проверяются ОДНОЙ грамматикой, а не

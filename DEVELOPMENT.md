@@ -134,5 +134,4 @@ checks must set an explicit isolated `AGENTOOLS_TEST_PG_DSN`.
 
 The entrypoint generator replaces its own prefix and preserves trailing managed
 swissknifeman/mAInd sections. Changes to those external sections remain owned by
-their respective tools. SDK changes from the October audit and the explicit
-PostgreSQL timestamp migration are described in `docs/audit-fixes-2026-10.md`.
+their respective tools.

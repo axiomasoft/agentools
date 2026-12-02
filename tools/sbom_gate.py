@@ -396,8 +396,9 @@ def hosted_attestation_status() -> dict[str, Any]:
     workflow_text = WORKFLOW_CI.read_text(encoding="utf-8") if WORKFLOW_CI.is_file() else ""
     pin_ok = attest_sha is not None and attest_sha in workflow_text
     capability = "unavailable-plan"
-    if "Artifact attestations (private) | unavailable-plan" in CAPABILITY_FINDING.read_text(
-        encoding="utf-8"
+    if CAPABILITY_FINDING.is_file() and (
+        "Artifact attestations (private) | unavailable-plan"
+        in CAPABILITY_FINDING.read_text(encoding="utf-8")
     ):
         capability = "unavailable-plan"
     return {
@@ -523,6 +524,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         }
         ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
         ARTIFACT_PATH.write_text(canonical_json(payload) + "\n", encoding="utf-8")
+        FINDING_PATH.parent.mkdir(parents=True, exist_ok=True)
         FINDING_PATH.write_text(render_finding(payload), encoding="utf-8")
         print(canonical_json({"status": payload["status"], "errors": errors}))
         return 0 if payload["status"] == "green" else 1  # noqa: PLR1711

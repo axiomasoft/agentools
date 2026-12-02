@@ -478,6 +478,7 @@ def pin_acceptance_matrix() -> None:
             return
     ra.ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     ra.ARTIFACT.write_text(ra.canonical_json(matrix) + "\n", encoding="utf-8")
+    ra.FINDING.parent.mkdir(parents=True, exist_ok=True)
     ra.FINDING.write_text(ra.render_finding(matrix), encoding="utf-8")
 
 
