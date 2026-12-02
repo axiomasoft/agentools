@@ -15,6 +15,8 @@ import '../idempotency/arguments_fingerprint.dart';
 import '../schema/canonicalizer.dart';
 import '../tool/descriptor_digest.dart';
 import '../tool/descriptor_drift.dart';
+import 'approval_evidence.dart';
+import 'approval_requirement.dart';
 import 'authorization_request.dart';
 import 'confirmation_error_codes.dart';
 import 'confirmation_failure.dart';
@@ -218,10 +220,11 @@ final class ConfirmationService {
       }
 
       final requirement = policy.approvalRequirement;
-      if (requirement.mode != 'none') {
+      if (requirement.mode != ApprovalMode.none) {
         final evidence = _approvals.read(record);
         if (evidence == null) throw ConfirmationFailure.approvalMissing();
-        if (evidence.status != 'approved' || !evidence.expiresAt.isAfter(now)) {
+        if (evidence.status != ApprovalStatus.approved ||
+            !evidence.expiresAt.isAfter(now)) {
           throw ConfirmationFailure.approvalStale();
         }
         if (!evidence.matches(record)) {

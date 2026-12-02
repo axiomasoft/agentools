@@ -61,7 +61,7 @@ final class LedgerConfirmation {
     revision: '1',
     commitPrincipal: commitPrincipal,
     approvalRequirement: ApprovalRequirement(
-      mode: 'quorum',
+      mode: ApprovalMode.quorum,
       quorum: 1,
       separateFromProposer: true,
     ),

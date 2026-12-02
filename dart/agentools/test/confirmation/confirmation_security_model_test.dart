@@ -17,7 +17,7 @@ void main() {
           policyId: 'pol',
           policyRevision: '1',
           requirement: ApprovalRequirement(
-            mode: 'quorum',
+            mode: ApprovalMode.quorum,
             quorum: 1,
             separateFromProposer: true,
           ),

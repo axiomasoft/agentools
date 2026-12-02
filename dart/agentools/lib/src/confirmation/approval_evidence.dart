@@ -3,6 +3,9 @@ import '../tool/descriptor_digest.dart';
 import 'approval_requirement.dart';
 import 'confirmation_record.dart';
 
+/// Lifecycle of approval evidence; only `approved` evidence counts.
+enum ApprovalStatus { approved, revoked }
+
 final class ApprovalEvidence {
   ApprovalEvidence({
     required this.tenantId,
@@ -19,7 +22,7 @@ final class ApprovalEvidence {
     required this.commitPrincipal,
     required List<String> approverIds,
     required this.expiresAt,
-    this.status = 'approved',
+    this.status = ApprovalStatus.approved,
   }) : approverIds = List.unmodifiable(approverIds) {
     if ([
           tenantId,
@@ -35,9 +38,6 @@ final class ApprovalEvidence {
       throw ArgumentError(
         'Approval evidence requires complete binding identities.',
       );
-    }
-    if (!const {'approved', 'revoked'}.contains(status)) {
-      throw ArgumentError('Approval evidence status is closed.');
     }
     if (approverIds.any((id) => id.isEmpty) ||
         approverIds.toSet().length != approverIds.length) {
@@ -64,7 +64,7 @@ final class ApprovalEvidence {
   final String commitPrincipal;
   final List<String> approverIds;
   final DateTime expiresAt;
-  final String status;
+  final ApprovalStatus status;
 
   bool matches(ConfirmationRecord record) {
     final proposal = record.proposal;
