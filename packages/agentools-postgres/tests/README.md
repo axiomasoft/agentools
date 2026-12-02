@@ -1,4 +1,4 @@
-The schema suite needs PHP >=8.3 with pdo_pgsql, Composer, Python 3 and psql.
+The schema suite needs PHP >=8.4 with pdo_pgsql, Composer, Python 3 and psql.
 Run `composer install` in this package first. `composer test` provisions and
 removes its own labelled, ephemeral PostgreSQL 17 Docker container when
 `AGENTOOLS_TEST_PG_DSN` is absent. No CI bootstrap script is invoked.
