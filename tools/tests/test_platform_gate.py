@@ -1951,6 +1951,7 @@ if __name__ == "__main__":
         sys.argv.remove("--report")
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     result = unittest.TextTestRunner(stream=sys.stderr, verbosity=2, resultclass=RecordingResult).run(suite)
+    assert isinstance(result, RecordingResult)
     report = {"mode": "tooling-self", "tier": "unit", "cases": result.cases}
     if report_mode:
         print(json.dumps(report))

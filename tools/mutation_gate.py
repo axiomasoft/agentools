@@ -12,11 +12,6 @@ import tempfile
 import time
 import unittest
 import xml.etree.ElementTree as ET
-
-try:
-    from .isolated_workspace import copy_workspace, source_fingerprints
-except ImportError:
-    from isolated_workspace import copy_workspace, source_fingerprints
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +19,7 @@ if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.gate_common import canonical_json_ascii_lf as canonical_json
 from tools.gate_common import sha256_bytes, sha256_file
+from tools.isolated_workspace import copy_workspace, source_fingerprints
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"

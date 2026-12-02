@@ -228,6 +228,12 @@ class WorkerProc:
         self._reader.start()
         self._err.start()
 
+    def require_backend_pid(self) -> int:
+        """PID of the backend this worker reported; faults cannot target an unknown backend."""
+        if self.backend_pid is None:
+            raise RuntimeError(f"worker {self.actor} has not reported its backend pid")
+        return self.backend_pid
+
     def _read_stdout(self) -> None:
         assert self.proc.stdout is not None
         for line in self.proc.stdout:
@@ -554,8 +560,8 @@ def run_schedule(
                 trace.append({"id": step["id"], "op": op, "fault": "client_crash"})
                 continue
             if op == "query_cancel":
-                pid = workers[actor].backend_pid
-                psql_exec(info, f"SELECT pg_cancel_backend({int(pid)})")
+                pid = workers[actor].require_backend_pid()
+                psql_exec(info, f"SELECT pg_cancel_backend({pid})")
                 result = workers[actor].recv(timeouts["statement_ms"] / 1000 + 2)
                 result["fault"] = "query_cancel"
                 if actor in pending:
@@ -565,8 +571,8 @@ def run_schedule(
                 trace.append({"id": step["id"], "op": op, "fault": "query_cancel", "outcome": result.get("outcome")})
                 continue
             if op == "backend_terminate":
-                pid = workers[actor].backend_pid
-                psql_exec(info, f"SELECT pg_terminate_backend({int(pid)})")
+                pid = workers[actor].require_backend_pid()
+                psql_exec(info, f"SELECT pg_terminate_backend({pid})")
                 if actor in pending:
                     result = workers[actor].recv(timeouts["statement_ms"] / 1000 + 2)
                     result["fault"] = "backend_terminate"
@@ -685,7 +691,7 @@ def run_sdk(
     return results
 
 
-def durable_contention(info: dict[str, str], schema: str, schedules: list[dict]) -> dict:
+def durable_contention(info: dict[str, str], schema: str, schedules: list[dict]) -> dict[str, Any]:
     """Hold a table lock until all 50 independent PDO clients are waiting on it."""
     count = 50
     workers = []
@@ -699,7 +705,7 @@ def durable_contention(info: dict[str, str], schema: str, schedules: list[dict])
                 "user": info["user"], "password": info["password"], "application_name": actor,
                 "lock_ms": 30000, "statement_ms": 35000, "idle_in_tx_ms": 35000,
             }))
-        pids = ",".join(str(int(w.backend_pid)) for w in workers)
+        pids = ",".join(str(w.require_backend_pid()) for w in workers)
         for limit, schedule_id, table, op, winner, loser in (
             ("RL-020", "evt-ver", "agentools_event_streams", "append", "appended", "version_conflict"),
             ("RL-021", "idc-first", "agentools_idempotency_leases", "acquire", "new", "in_flight"),
@@ -710,6 +716,7 @@ def durable_contention(info: dict[str, str], schema: str, schedules: list[dict])
                  "-U", info["user"], "-d", info["dbname"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 text=True, env={**os.environ, "PGPASSWORD": info["password"]},
             ) as barrier:
+                assert barrier.stdin is not None and barrier.stdout is not None  # both are PIPE
                 try:
                     barrier.stdin.write(f'BEGIN; LOCK TABLE "{schema}".{table} IN ACCESS EXCLUSIVE MODE; SELECT 1;\n')
                     barrier.stdin.flush()

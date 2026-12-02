@@ -175,7 +175,9 @@ def check_action_steps(steps: Iterable[dict[str, Any]], location: str) -> list[V
 def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violation]:
     violations: list[Violation] = []
     rel = display_path(path)
-    on = document.get("on") or document.get(True)
+    # YAML 1.1 loaders parse the bare key `on` as the boolean True.
+    keyed: dict[Any, Any] = document
+    on = keyed.get("on") or keyed.get(True)
     events: set[str] = set()
     if isinstance(on, str):
         events.add(on)

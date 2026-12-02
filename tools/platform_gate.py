@@ -1488,7 +1488,7 @@ def validate_report(spec: Suite, report):
                 'bootstrap evidence scope inflated')
         require(report.get('input_hashes') == hashes(ROOT,spec.dependencies), 'bootstrap inputs missing/stale')
         require(isinstance(report.get('limitations'),list) and report['limitations'], 'bootstrap limitations missing')
-        keys=(('read-journey','e2e'),('write-recovery','e2e'),('bootstrap-restore','pg-test'))
+        keys: tuple[tuple[str, str], ...] = (('read-journey','e2e'),('write-recovery','e2e'),('bootstrap-restore','pg-test'))
         parts=report.get('parts')
         require(isinstance(parts,list) and len(parts)==len(keys), 'bootstrap recovery partition missing')
         for key,part in zip(keys,parts):
@@ -2006,9 +2006,9 @@ def validate_report(spec: Suite, report):
         require(set(crash) == set(WRITE_BOUNDARIES), 'exact SIGKILL boundary matrix missing')
         for name, fact in crash.items():
             require(type(fact.get('worker_exit')) is int and fact['worker_exit'] != 0, 'worker was not killed')
-            expected = 'unresolved' if name == 'invocation-intent' else 'completed'
-            require(fact.get('after', {}).get('status') == expected, 'wrong crash recovery outcome')
-            require(fact['after'].get('owner_writes') == (0 if expected == 'unresolved' else 1), 'duplicate or missing owner effect')
+            recovered = 'unresolved' if name == 'invocation-intent' else 'completed'
+            require(fact.get('after', {}).get('status') == recovered, 'wrong crash recovery outcome')
+            require(fact['after'].get('owner_writes') == (0 if recovered == 'unresolved' else 1), 'duplicate or missing owner effect')
         require(crash['owner-commit'].get('before', {}).get('outcome') == 'unknown', 'lost owner result erased unknown')
         atomic = observations.get('atomic-matrix', {}).get('boundaries', {})
         require(set(atomic) == set(WRITE_ATOMIC_BOUNDARIES), 'exact deferred-commit fault matrix missing')

@@ -357,7 +357,7 @@ def build_manifest() -> dict[str, Any]:
 
 
 def referenced_ids(manifest: dict[str, Any]) -> dict[str, set[str]]:
-    used = {
+    used: dict[str, set[str]] = {
         "oracles": set(),
         "mutants": set(),
         "schedules": set(),

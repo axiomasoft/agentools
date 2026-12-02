@@ -9,6 +9,7 @@ import json
 import re
 import zlib
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISIONS = ("v1",)
@@ -36,8 +37,8 @@ def normalize_key(value: object) -> object:
     return value
 
 
-def build_catalog() -> dict[str, dict]:
-    catalog: dict[str, dict] = {}
+def build_catalog() -> dict[str, dict[str, Any]]:
+    catalog: dict[str, dict[str, Any]] = {}
     for revision in REVISIONS:
         ids: set[str] = set()
         for path in sorted((ROOT / "fixtures" / revision).rglob("*.json")):

@@ -27,6 +27,7 @@ if str(REPO) not in sys.path:
 
 from tools import package_gate as pg
 from tools import release_candidate as rc
+from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
 from tools.storage_chaos import (
     DSN_ENV,
     drop_namespace,
@@ -34,10 +35,6 @@ from tools.storage_chaos import (
     psql_exec,
     psql_row,
 )
-
-if str(Path(__file__).resolve().parents[1]) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
 
 PLAN = REPO / "verification"
 P9_RC = PLAN / "artifacts/P9-private-rc.json"
@@ -558,7 +555,7 @@ class ReleaseConsumerGateTests(unittest.TestCase):
         self.assertEqual(3, len(expected))
 
     def test_complete_execution_receipt_and_missing_evidence(self) -> None:
-        doc = {
+        doc: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "generated_at": now_iso(),
             "source_commit": git_head_sha(),

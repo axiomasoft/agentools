@@ -10,6 +10,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -76,7 +77,7 @@ def source_commit() -> str:
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
-def checksum(value: dict) -> str:
+def checksum(value: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -91,7 +92,9 @@ def php_suites(path: Path) -> dict[str, list[str]]:
 
 
 def dart_suites(output: str) -> dict[str, list[str]]:
-    suite_names, tests, suites = {}, {}, {}
+    suite_names: dict[int, str] = {}
+    tests: dict[int, tuple[int, str]] = {}
+    suites: dict[str, list[str]] = {}
     finished = False
     for line in output.splitlines():
         event = json.loads(line)
@@ -114,7 +117,7 @@ def dart_suites(output: str) -> dict[str, list[str]]:
     return suites
 
 
-def checked_phases(doc: dict, commit: str) -> set[str]:
+def checked_phases(doc: dict[str, Any], commit: str) -> set[str]:
     if not isinstance(doc, dict):
         return set()
     body = dict(doc)
@@ -153,7 +156,7 @@ def capture() -> None:
     report.unlink(missing_ok=True)
     commit = source_commit()
     preflight_dsn(os.environ.get("AGENTOOLS_TEST_PG_DSN"), connect=True)
-    phases = {}
+    phases: dict[str, dict[str, Any]] = {}
     for phase, checks in CHECKS.items():
         for check in checks:
             subprocess.run(validator_command(check), cwd=ROOT, check=True)

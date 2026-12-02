@@ -468,6 +468,8 @@ def cmd_verify(_: argparse.Namespace) -> int:
 
 
 class PrivateRcGateTests(unittest.TestCase):
+    repro: Any
+
     @classmethod
     def setUpClass(cls) -> None:
         from tools.release_candidate import run_reproducibility

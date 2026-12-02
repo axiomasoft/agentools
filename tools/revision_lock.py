@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -24,7 +25,7 @@ def digest_paths(glob: str) -> dict[str, str]:
     return out
 
 
-def build_lock() -> dict:
+def build_lock() -> dict[str, Any]:
     normative = digest_paths("spec/v1/*.md")
     normative.update(digest_paths("spec/v1/schema/**/*.json"))
     fixtures = digest_paths("fixtures/v1/**/*.json")

@@ -12,11 +12,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-
-try:
-    from .isolated_workspace import copy_workspace
-except ImportError:
-    from isolated_workspace import copy_workspace
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -30,11 +25,9 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from tools import locked_cli
-
-if str(Path(__file__).resolve().parents[1]) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.gate_common import canonical_json_ascii_lf as canonical_json
 from tools.gate_common import sha256_file
+from tools.isolated_workspace import copy_workspace
 
 PLAN = REPO / "verification"
 COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
@@ -400,8 +393,8 @@ def cmd_validate(_: argparse.Namespace) -> int:
         return 1
     errors.extend(validate_map(document))
     errors.extend(validate_workflows())
-    for error in errors:
-        print(error, file=sys.stderr)
+    for message in errors:
+        print(message, file=sys.stderr)
     if errors:
         print(f"ci-matrix: FAIL ({len(errors)} error(s))", file=sys.stderr)
         return 1
@@ -719,7 +712,7 @@ class CiMatrixTests(unittest.TestCase):
             self.assertIn("reason", state)
 
     def test_fork_pr_fixture_has_read_only_permissions(self) -> None:
-        doc = {
+        doc: dict[str, Any] = {
             "on": "pull_request",
             "permissions": {},
             "concurrency": {"group": "x", "cancel-in-progress": True},
@@ -783,7 +776,7 @@ class CiMatrixTests(unittest.TestCase):
         scanner = install_cli_tool("gitleaks/gitleaks")
         original = (REPO / "docs/platform/bootstrap.json").read_text(encoding="utf-8")
         match = re.search(r"Planner API revision sha256:([0-9a-f]{64})", original)
-        self.assertIsNotNone(match)
+        assert match is not None
         revision = match.group(1)
         synthetic = hashlib.sha256(b"gitleaks synthetic different revision control").hexdigest()
         self.assertNotEqual(revision, synthetic)

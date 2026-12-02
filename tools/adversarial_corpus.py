@@ -93,7 +93,7 @@ def iter_cases(seed: int = BOUNDED_SEED, budget: int = BOUNDED_BUDGET) -> Iterat
     for path in sorted(ORACLE_INPUT.glob("*.json")):
         expected = (ORACLE_OUTPUT / path.name).read_text(encoding="utf-8").rstrip("\n")
         raw = path.read_text(encoding="utf-8")
-        request = {"op": "jcs", "json": raw, "case_id": f"JCS-ORACLE-{path.stem}"}
+        request: dict[str, Any] = {"op": "jcs", "json": raw, "case_id": f"JCS-ORACLE-{path.stem}"}
         yield case_record(request["case_id"], "jcs.oracle", seed, index, request, {"class": "accept", "bytes": expected})
         index += 1
 
@@ -306,6 +306,8 @@ def write_receipt(rows: list[dict[str, Any]], extra: dict[str, Any] | None = Non
 
 
 class CorpusTests(unittest.TestCase):
+    cases: list[dict[str, Any]]
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.cases = write_corpus()

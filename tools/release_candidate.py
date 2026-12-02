@@ -222,7 +222,7 @@ def collect_inventories(
         "dart-core": packages["dart_agentools"],
         "dart-mcp-companion": packages["dart_mcp"],
     }
-    return packages, extracted, inventories, roots  # type: ignore[return-value]
+    return packages, extracted, inventories, roots
 
 
 def build_all_subjects(

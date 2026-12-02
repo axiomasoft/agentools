@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 MCP_ROOT = REPO / "conformance/mcp"
@@ -33,7 +34,7 @@ APPLICABLE_CLIENT = {
 def parse_requirements_yaml(text: str) -> list[dict]:
     rows: list[dict] = []
     section: str | None = None
-    current: dict | None = None
+    current: dict[str, Any] | None = None
     for line in text.splitlines():
         if line.startswith("server:"):
             section = "server"
@@ -73,7 +74,7 @@ def parse_requirements_yaml(text: str) -> list[dict]:
     return rows
 
 
-def classify(row: dict) -> dict:
+def classify(row: dict[str, Any]) -> dict[str, Any]:
     scenario = row["scenario_id"]
     role = row["role"]
     scored = row["scored_class"]
@@ -124,7 +125,7 @@ def inventory_from_list_output(text: str) -> set[str]:
     return ids
 
 
-def build_matrix() -> dict:
+def build_matrix() -> dict[str, Any]:
     if not YAML_PATH.is_file():
         raise SystemExit(f"missing pinned requirements at {YAML_PATH}; run npm ci in conformance/mcp")
     rows = [classify(row) for row in parse_requirements_yaml(YAML_PATH.read_text(encoding="utf-8"))]
@@ -156,7 +157,7 @@ def verify_inventory_sets(matrix_ids: set[str], listed: set[str]) -> None:
         raise ValueError(f"inventory drift missing={missing} extra={extra}")
 
 
-def verify_inventory(matrix: dict) -> None:
+def verify_inventory(matrix: dict[str, Any]) -> None:
     binary = local_binary()
     proc = subprocess.run(
         [str(binary), "list", "--requirements", "2026-07-28"],
@@ -199,7 +200,7 @@ def verify_driver() -> None:
         raise SystemExit(str(error)) from error
 
 
-def validate_matrix(matrix: dict) -> None:
+def validate_matrix(matrix: dict[str, Any]) -> None:
     if matrix.get("schema_version") != "mcp-applicability/v2":
         raise ValueError("matrix must use schema v2")
     applicable = {row["scenario_id"] for row in matrix["rows"] if row.get("applicability") == "applicable"}
@@ -220,7 +221,7 @@ def validate_matrix(matrix: dict) -> None:
                 raise ValueError(f"non-applicable row lacks concrete boundary reason: {row.get('scenario_id')}")
 
 
-def summarize_receipts(matrix: dict, reports_dir: Path) -> dict:
+def summarize_receipts(matrix: dict[str, Any], reports_dir: Path) -> dict[str, Any]:
     validate_matrix(matrix)
     rows = []
     for source in matrix["rows"]:

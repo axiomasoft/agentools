@@ -15,9 +15,6 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from tools import hardening_evidence
-
-if str(Path(__file__).resolve().parents[1]) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
 from tools.gate_common import git_head_sha as gate_git_head_sha
 

@@ -817,7 +817,7 @@ class PackageSurfaceTests(unittest.TestCase):
         self.assertTrue(any("missing target" in error for error in errors))
 
     def test_stable_without_consumer(self) -> None:
-        row = {
+        row: dict[str, Any] = {
             "id": "php:AgenTools\\Contracts\\Clock",
             "ecosystem": "php",
             "tier": "stable",

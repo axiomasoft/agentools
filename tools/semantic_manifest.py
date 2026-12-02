@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -29,11 +30,11 @@ CATEGORY_DEFAULT_RETRYABLE = {
 }
 
 
-def parse_ide31_table(text: str) -> dict[str, dict]:
+def parse_ide31_table(text: str) -> dict[str, dict[str, Any]]:
     start = text.find("| Код | Категория |")
     if start == -1:
         raise SystemExit("IDE-31 table not found")
-    rows: dict[str, dict] = {}
+    rows: dict[str, dict[str, Any]] = {}
     for line in text[start:].splitlines()[2:]:
         if not line.startswith("|"):
             break
@@ -175,7 +176,7 @@ def load_capabilities() -> list[dict]:
     return [{"capability": value} for value in sorted(found)]
 
 
-def build_manifest() -> dict:
+def build_manifest() -> dict[str, Any]:
     error_doc = (REVISION / "09_idempotency-errors.md").read_text(encoding="utf-8")
     schema_path = REVISION / "schema/error.json"
     table = parse_ide31_table(error_doc)
