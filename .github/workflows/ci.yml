@@ -1,3 +1,7 @@
+# Routine CI: a fast lint gate, then independent test jobs in parallel, then
+# one required "CI gate" check. Heavy evidence (mutation, chaos, resource
+# envelopes, release candidates) lives in extended.yml and private-rc.yml.
+# Local tiers are documented in docs/developer/testing.md.
 name: ci
 
 on:
@@ -5,6 +9,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions: {}
 
@@ -12,30 +17,113 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PHP_VERSION: "8.4"
+  DART_SDK: "3.13.7"
+  NODE_VERSION: "26.14.0"
+  PG_PASSWORD: agentools-test
+
 jobs:
-  supply-chain:
-    name: supply-chain policy
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      php: ${{ steps.scopes.outputs.php }}
+      dart: ${{ steps.scopes.outputs.dart }}
+      conformance: ${{ steps.scopes.outputs.conformance }}
+      platform: ${{ steps.scopes.outputs.platform }}
+      tools: ${{ steps.scopes.outputs.tools }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scopes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: bash scripts/ci-scopes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
+  lint-spec:
+    name: lint (spec and pipeline)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 tools/ci_policy.py check-lock
-      - run: python3 tools/ci_policy.py check-workflows
-      - run: python3 tools/ci_matrix.py validate
+      - uses: ./.github/actions/setup
+        with:
+          python-deps: "true"
+      - name: Supply-chain and workflow policy
+        run: |
+          python3 tools/ci_policy.py check-lock
+          python3 tools/ci_policy.py check-workflows
+          python3 tools/ci_matrix.py validate
+      - name: Spec lint and derived-artifact freshness
+        run: |
+          python3 tools/ci_gate.py --layer 1
+          python3 tools/ci_gate.py --layer 2
+          python3 tools/validate_adversarial_contract.py
+          python3 tools/package_surface.py validate-contract
+      - name: Python syntax
+        run: python3 -m compileall -q tools tests conformance docs/platform
+
+  lint-php:
+    name: lint (php)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          php: ${{ env.PHP_VERSION }}
+          composer-no-dev: packages/agentools-core
+          composer: php
+      - name: Validate every Composer manifest
+        run: |
+          for manifest in php conformance packages/* extensions/*; do
+            composer validate --no-check-publish --no-check-lock --working-dir="$manifest"
+          done
+          composer validate --strict --working-dir=php
+      - name: PHPStan (SDK)
+        run: composer analyse --working-dir=php
+
+  lint-dart:
+    name: lint (dart)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dart: ${{ env.DART_SDK }}
+          dart-packages: dart/agentools dart/agentools_mcp_dart
+      - name: Analyze
+        run: |
+          (cd dart/agentools && dart analyze --fatal-infos)
+          (cd dart/agentools_mcp_dart && dart analyze --fatal-infos)
 
   security:
-    name: osv and gitleaks
-    needs: supply-chain
+    name: security (osv, gitleaks)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -46,77 +134,10 @@ jobs:
       - name: Gitleaks history and worktree
         run: python3 tools/ci_matrix.py gitleaks-scan
 
-  focused:
-    name: focused (${{ matrix.name }})
-    needs: supply-chain
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: spec-gates
-            steps: focused-spec
-          - name: php-supported-8.4
-            steps: php-supported
-            php: "8.4"
-          - name: php-supported-8.5
-            steps: php-supported
-            php: "8.5"
-          - name: dart-core-3.13.7
-            steps: dart-supported
-            dart_package: dart/agentools
-            sdk: "3.13.7"
-          - name: dart-mcp-3.13.7
-            steps: dart-supported
-            dart_package: dart/agentools_mcp_dart
-            sdk: "3.13.7"
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Spec and contract gates
-        if: matrix.steps == 'focused-spec'
-        run: |
-          python3 tools/ci_gate.py --layer 1
-          python3 tools/ci_gate.py --layer 2
-          python3 tools/validate_adversarial_contract.py
-          python3 tools/package_surface.py validate-contract
-      - name: Setup PHP
-        if: matrix.steps == 'php-supported' || matrix.dart_package == 'dart/agentools'
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        with:
-          php-version: ${{ matrix.php || '8.4' }}
-          coverage: none
-      - name: Install PHP oracle for Dart parity tests
-        if: matrix.steps == 'dart-supported' && matrix.dart_package == 'dart/agentools'
-        run: composer install --working-dir=php --no-interaction --prefer-dist
-      - name: PHP supported lane
-        if: matrix.steps == 'php-supported'
-        run: |
-          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
-          composer install --working-dir=php --no-interaction --prefer-dist
-          composer validate --strict --working-dir=php
-          composer test --working-dir=php
-          composer analyse --working-dir=php
-      - name: Setup Dart
-        if: matrix.steps == 'dart-supported'
-        uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
-        with:
-          sdk: ${{ matrix.sdk }}
-      - name: Dart supported lane
-        if: matrix.steps == 'dart-supported'
-        working-directory: ${{ matrix.dart_package }}
-        run: |
-          dart pub get
-          dart analyze --fatal-infos
-          dart test
-
-  postgres:
-    name: postgres adapters (php ${{ matrix.php }})
-    needs: supply-chain
+  php-sdk:
+    name: php sdk (php ${{ matrix.php }})
+    needs: [changes, lint-spec, lint-php]
+    if: needs.changes.outputs.php == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -124,9 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php:
-          - "8.4"
-          - "8.5"
+        php: ["8.4", "8.5"]
     services:
       postgres:
         image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
@@ -147,72 +166,79 @@ jobs:
       AGENTOOLS_TEST_PG_PASSWORD: agentools-test
       AGENTOOLS_TEST_PG_REQUIRED: "1"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: ./.github/actions/setup
         with:
-          php-version: ${{ matrix.php }}
-          extensions: mbstring, pdo_pgsql
-          coverage: none
-      - name: Create restricted owner and isolated test database
-        env:
-          PGPASSWORD: agentools-test
-        run: |
-          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE ROLE agentools LOGIN PASSWORD 'agentools-test';
-          CREATE DATABASE agentools_test_ci OWNER agentools;
-          COMMENT ON DATABASE agentools_test_ci IS 'agentools:isolation:v1:agentools_test_ci:agentools';
-          SQL
-      - name: PHP suite against PostgreSQL (skips are failures)
-        run: |
-          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
-          composer install --working-dir=php --no-interaction --prefer-dist
-          composer test --working-dir=php
-          composer install --working-dir=packages/agentools-postgres --no-interaction --prefer-dist
-          composer test --working-dir=packages/agentools-postgres
+          php: ${{ matrix.php }}
+          php-extensions: mbstring, pdo_pgsql
+          composer-no-dev: packages/agentools-core
+          composer: php
+      - name: Isolated test database
+        run: bash scripts/ci-test-database.sh
+      - name: PHPUnit against PostgreSQL (skips are failures)
+        run: composer test --working-dir=php
 
-  bounded:
-    name: bounded conformance
-    needs: focused
+  dart-sdk:
+    name: dart sdk (${{ matrix.package }})
+    needs: [changes, lint-spec, lint-dart]
+    if: needs.changes.outputs.dart == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [agentools, agentools_mcp_dart]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The core parity tests call the PHP SDK as an oracle.
+      - uses: ./.github/actions/setup
+        with:
+          php: ${{ matrix.package == 'agentools' && env.PHP_VERSION || '' }}
+          composer: ${{ matrix.package == 'agentools' && 'php' || '' }}
+          dart: ${{ env.DART_SDK }}
+          dart-packages: dart/${{ matrix.package }}
+      - name: Test
+        working-directory: dart/${{ matrix.package }}
+        run: dart test
+
+  conformance:
+    name: conformance
+    needs: [changes, lint-spec, lint-php, lint-dart]
+    if: needs.changes.outputs.conformance == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: ./.github/actions/setup
         with:
-          php-version: "8.4"
-          coverage: none
-      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
-        with:
-          sdk: "3.13.7"
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "26.14.0"
-          cache: npm
-          cache-dependency-path: conformance/mcp/package-lock.json
-      - name: Install MCP conformance dependency
+          php: ${{ env.PHP_VERSION }}
+          composer-no-dev: packages/agentools-core
+          composer: conformance php
+          dart: ${{ env.DART_SDK }}
+          dart-packages: dart/agentools dart/agentools_mcp_dart
+          node: ${{ env.NODE_VERSION }}
+          python-deps: "true"
+      - name: Runner tests and reference conformance
         run: |
-          npm ci --ignore-scripts --prefix conformance/mcp
-          conformance/mcp/node_modules/.bin/conformance --version
-      - name: Bounded gates
-        run: |
-          composer install --working-dir=conformance --no-interaction --prefer-dist
-          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
-          composer install --working-dir=php --no-interaction --prefer-dist
           python3 tools/ci_gate.py --layer 3
           python3 tools/ci_gate.py --layer 4
-          conformance/bin/semantic-parity
-          cd dart/agentools && dart pub get && dart test
-          cd ../agentools_mcp_dart && dart pub get && dart test
+      - name: Cross-language semantic parity
+        run: conformance/bin/semantic-parity
 
-  disposable-resolution:
-    name: disposable ${{ matrix.resolution }} (${{ matrix.ecosystem }})
-    needs: supply-chain
+  platform:
+    name: platform (${{ matrix.package }})
+    needs: [changes, lint-spec, lint-php]
+    if: needs.changes.outputs.platform == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -220,31 +246,131 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - ecosystem: php
-            resolution: lowest
-          - ecosystem: php
-            resolution: latest
-          - ecosystem: dart_core
-            resolution: lowest
-          - ecosystem: dart_core
-            resolution: latest
-          - ecosystem: dart_mcp
-            resolution: lowest
-          - ecosystem: dart_mcp
-            resolution: latest
+        package:
+          - packages/agentools-core
+          - packages/agentools-testing
+          - packages/agentools-model-adapter
+          - packages/agentools-postgres
+          - packages/agentools-laravel
+          - extensions/knowledge
+          - extensions/scheduler
+          - extensions/filament
+    services:
+      postgres:
+        image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: agentools-test
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      AGENTOOLS_TEST_PG_DSN: pgsql:host=127.0.0.1;port=5432;dbname=agentools_test_ci
+      AGENTOOLS_TEST_PG_USER: agentools
+      AGENTOOLS_TEST_PG_PASSWORD: agentools-test
+      AGENTOOLS_TEST_PG_REQUIRED: "1"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
-        if: matrix.ecosystem == 'php' || matrix.ecosystem == 'dart_core'
+      # Platform suites load sibling packages, the SDK and conformance fixtures
+      # through relative paths, so every PHP project is installed.
+      - uses: ./.github/actions/setup
         with:
-          php-version: "8.4"
-          coverage: none
-      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
-        if: matrix.ecosystem != 'php'
+          php: ${{ env.PHP_VERSION }}
+          php-extensions: mbstring, curl, pdo_pgsql, pdo_sqlite, sodium
+          composer: >-
+            php conformance packages/agentools-core packages/agentools-testing
+            packages/agentools-postgres packages/agentools-model-adapter
+            packages/agentools-laravel extensions/knowledge extensions/scheduler
+            extensions/filament
+          python-deps: "true"
+      - name: Isolated test database
+        run: bash scripts/ci-test-database.sh
+      - name: PHPStan
+        run: composer analyse --working-dir=${{ matrix.package }}
+      - name: Test
+        run: composer test --working-dir=${{ matrix.package }}
+
+  tools:
+    name: tools (python)
+    needs: [changes, lint-spec]
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sdk: "3.13.7"
-      - name: Verify disposable resolution does not touch source locks
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          php: ${{ env.PHP_VERSION }}
+          composer-no-dev: packages/agentools-core
+          composer: php
+          python-deps: "true"
+      - name: Gate self-tests
+        run: |
+          python3 tools/ci_policy.py test
+          python3 -m unittest discover -s tests/tools -t . -p 'test_*.py'
+
+  compat:
+    name: compat ${{ matrix.resolution }} (${{ matrix.ecosystem }})
+    needs: [changes, lint-php, lint-dart]
+    if: needs.changes.outputs.php == 'true' || needs.changes.outputs.dart == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        ecosystem: [php, dart_core, dart_mcp]
+        resolution: [lowest, latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          php: ${{ matrix.ecosystem != 'dart_mcp' && env.PHP_VERSION || '' }}
+          dart: ${{ matrix.ecosystem != 'php' && env.DART_SDK || '' }}
+      - name: Disposable resolution must not touch source locks
         run: python3 tools/ci_matrix.py disposable-${{ matrix.ecosystem }}-${{ matrix.resolution }}
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs:
+      - changes
+      - lint-spec
+      - lint-php
+      - lint-dart
+      - security
+      - php-sdk
+      - dart-sdk
+      - conformance
+      - platform
+      - tools
+      - compat
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every job to pass or be skipped by scope
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::a required job finished with '$result'"; exit 1 ;;
+            esac
+          done

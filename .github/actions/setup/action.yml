@@ -1,0 +1,103 @@
+name: setup toolchain
+description: >-
+  Installs the requested PHP, Dart and Node toolchains and project
+  dependencies with one cached code path, so every CI job resolves the same
+  way. Inputs left empty are skipped.
+
+inputs:
+  php:
+    description: PHP version; empty skips PHP.
+    default: ""
+  php-extensions:
+    description: Extra PHP extensions.
+    default: mbstring
+  composer:
+    description: Space-separated directories to `composer install` (in order).
+    default: ""
+  composer-no-dev:
+    description: Space-separated directories installed with --no-dev.
+    default: ""
+  dart:
+    description: Dart SDK version; empty skips Dart.
+    default: ""
+  dart-packages:
+    description: Space-separated Dart package directories to `dart pub get`.
+    default: ""
+  node:
+    description: Node.js version; empty skips Node and the MCP runner.
+    default: ""
+  python-deps:
+    description: Install the Python packages the repository gates import.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup PHP
+      if: inputs.php != ''
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      with:
+        php-version: ${{ inputs.php }}
+        extensions: ${{ inputs.php-extensions }}
+        coverage: none
+        tools: composer:v2
+
+    - name: Composer cache
+      if: inputs.php != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/composer/files
+        key: composer-${{ runner.os }}-${{ inputs.php }}-${{ hashFiles('**/composer.lock') }}
+        restore-keys: composer-${{ runner.os }}-${{ inputs.php }}-
+
+    - name: Composer install
+      if: inputs.php != '' && (inputs.composer != '' || inputs.composer-no-dev != '')
+      shell: bash
+      env:
+        DIRS: ${{ inputs.composer }}
+        NO_DEV_DIRS: ${{ inputs.composer-no-dev }}
+      run: |
+        set -euo pipefail
+        for dir in $NO_DEV_DIRS; do
+          composer install --working-dir="$dir" --no-dev --no-interaction --prefer-dist --no-progress
+        done
+        for dir in $DIRS; do
+          composer install --working-dir="$dir" --no-interaction --prefer-dist --no-progress
+        done
+
+    - name: Setup Dart
+      if: inputs.dart != ''
+      uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      with:
+        sdk: ${{ inputs.dart }}
+
+    - name: Dart pub get
+      if: inputs.dart != '' && inputs.dart-packages != ''
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.dart-packages }}
+      run: |
+        set -euo pipefail
+        for dir in $PACKAGES; do
+          (cd "$dir" && dart pub get)
+        done
+
+    - name: Setup Node
+      if: inputs.node != ''
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node }}
+        cache: npm
+        cache-dependency-path: conformance/mcp/package-lock.json
+
+    - name: MCP conformance runner
+      if: inputs.node != ''
+      shell: bash
+      run: |
+        npm ci --ignore-scripts --prefix conformance/mcp
+        conformance/mcp/node_modules/.bin/conformance --version
+
+    - name: Python gate dependencies
+      if: inputs.python-deps == 'true'
+      shell: bash
+      run: python3 -m pip install --user --quiet --break-system-packages 'jsonschema>=4.18' pyyaml

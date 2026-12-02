@@ -403,7 +403,7 @@ class CiPolicyTests(unittest.TestCase):
         self.assertIn("SC-PIN-002", rules)
 
     def test_least_privilege_fixture_green(self) -> None:
-        sha = "11d5960a326750d5838078e36cf38b85af677262"
+        sha = "3d3c42e5aac5ba805825da76410c181273ba90b1"
         doc = {
             "on": "pull_request",
             "permissions": {},
