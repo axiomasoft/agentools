@@ -7,15 +7,15 @@ This module never reads plan state and never installs dependencies or calls prov
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = "packages/agentools-core"
@@ -1450,7 +1450,7 @@ def digest(data: bytes) -> str:
 
 
 def utc():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def tool_version(command):
@@ -1496,7 +1496,8 @@ def validate_report(spec: Suite, report):
                     and part.get('exit')==0 and part.get('dependency_hashes')==hashes(ROOT,SUITES[key].dependencies),
                     'bootstrap recovery partition failed/stale')
             validate_report(SUITES[key],part.get('report'))
-            proof=part['report']['isolation']; overall=report.get('isolation',{})
+            proof=part['report']['isolation']
+            overall=report.get('isolation',{})
             require(all(proof.get(k)==overall.get(k) for k in ('database','owner','allow_marker_verified')),
                     'bootstrap recovery isolation mismatch')
     if spec.owner == 'P12.5':
@@ -2122,7 +2123,7 @@ def source_errors(root: Path, source: str, path: str):
     namespace = None
     declaration = False
     declared = set()
-    for i, (kind, value, _) in enumerate(tokens):
+    for i, (kind, _value, _) in enumerate(tokens):
         if kind == "T_NAMESPACE":
             namespace = tokens[i + 1][1]
             break
@@ -2135,7 +2136,7 @@ def source_errors(root: Path, source: str, path: str):
     relative = Path(path).parts
     if "src" in relative and relative[relative.index("src") + 1] != module:
         errors.append(f"{path}: namespace/path module mismatch")
-    for i, (kind, value, _) in enumerate(tokens[:-1]):
+    for i, (kind, _value, _) in enumerate(tokens[:-1]):
         if kind in {"T_CLASS", "T_INTERFACE", "T_TRAIT", "T_ENUM"}:
             declared.add(tokens[i + 1][1])
     forbidden = {"T_EVAL", "T_INCLUDE", "T_INCLUDE_ONCE", "T_REQUIRE", "T_REQUIRE_ONCE",

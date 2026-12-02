@@ -8,15 +8,12 @@ import hashlib
 import json
 import os
 import re
-import select
 import signal
 import subprocess
-import sys
-import tempfile
 import threading
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from queue import Empty, Queue
 from typing import Any
@@ -796,7 +793,7 @@ def emit_receipt(
     return {
         "schema": "p8-storage-chaos/v1",
         "verdict": "green",
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "manifest_sha256": sha256_file(MANIFEST),
         "schedules_sha256": sha256_file(SCHEDULES),
         "seed": payload["seed"],

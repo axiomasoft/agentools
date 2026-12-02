@@ -11,10 +11,10 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -60,10 +60,6 @@ class CounterPrng:
     def randint(self, lo: int, hi: int) -> int:
         span = hi - lo + 1
         return lo + int.from_bytes(self.block()[:8], "big") % span
-
-    def choice(self, items: list[Any]) -> Any:
-        return items[self.randint(0, len(items) - 1)]
-
 
 def b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
@@ -190,15 +186,6 @@ def write_corpus(seed: int = BOUNDED_SEED, budget: int = BOUNDED_BUDGET) -> list
         "timezone": "UTC",
     }
     META_PATH.write_text(canonical_json(meta), encoding="utf-8")
-    return cases
-
-
-def load_cases(path: Path = CASES_PATH) -> list[dict[str, Any]]:
-    cases = []
-    with path.open(encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                cases.append(json.loads(line))
     return cases
 
 

@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import spec_lint  # noqa: E402  (грамматика и таблица префиксов — единственный носитель)
+import spec_lint
 
 RULE_NUMBER_RE = re.compile(r"-T?(?P<number>\d+)$")
 

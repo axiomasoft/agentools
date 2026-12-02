@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,9 +18,9 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools import release_acceptance as ra  # noqa: E402
+from tools import release_acceptance as ra
 from tools import release_consumer_gate as consumers
-from tools import release_dossier as rd  # noqa: E402
+from tools import release_dossier as rd
 
 PLAN = REPO / "verification"
 DOSSIER_ART = PLAN / "artifacts/P10-release-dossier.json"
@@ -71,12 +71,12 @@ def sha256_file(path: Path) -> str:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def expiry_iso(days: int = 90) -> str:
     return (
-        datetime.now(timezone.utc) + timedelta(days=days)
+        datetime.now(UTC) + timedelta(days=days)
     ).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 

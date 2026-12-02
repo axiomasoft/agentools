@@ -14,10 +14,9 @@ import platform
 import shutil
 import statistics
 import subprocess
-import sys
 import tempfile
 import unittest
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -79,7 +78,7 @@ def canonical_json(value: Any) -> str:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def git_commit() -> str:
@@ -218,10 +217,6 @@ def b64url(raw: bytes) -> str:
 def issue_token(payload: str = TOKEN_CANONICAL) -> str:
     mac = hmac.new(TOKEN_SECRET, payload.encode(), hashlib.sha256).digest()
     return "at1." + b64url(payload.encode()) + "." + b64url(mac)
-
-
-def portable_case(ok: bool, cls: str) -> dict[str, Any]:
-    return {"ok": ok, "class": cls}
 
 
 def expect_limit(result: dict[str, Any]) -> bool:

@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import time
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools import package_gate as pg  # noqa: E402
+from tools import package_gate as pg
 
 SCHEMA_VERSION = "release-candidate-receipt/v1"
 CONTRACT_REL = (
@@ -241,7 +240,7 @@ def build_all_subjects(
 ) -> list[BuiltSubject]:
     _, _, inventories, roots = collect_inventories(work)
     built: list[BuiltSubject] = []
-    for subject_id, spec in SUBJECT_SPECS.items():
+    for subject_id in SUBJECT_SPECS:
         inventory = inventories[subject_id]
         allow_errors = compare_p7_allowlist(subject_id, inventory, oracle)
         if allow_errors:

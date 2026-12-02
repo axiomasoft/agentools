@@ -14,7 +14,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "spec/v1"
 FIXTURES = "fixtures/v1"
@@ -122,11 +121,6 @@ def layer_four() -> int:
         )),
         ("P6 integrated gate", command("php", "conformance/bin/p6-gate")),
     ]
-    try:
-        sdks = registered_sdks()
-    except ValueError as error:
-        print(f"layer 4: некорректный реестр SDK · проверок: 0 · FAIL: {error}", file=sys.stderr)
-        return 1
     return run_checks(4, "эталонный conformance, golden, harness и SDK", checks)
 
 

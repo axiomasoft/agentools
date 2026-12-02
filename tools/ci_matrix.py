@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -18,9 +17,8 @@ try:
     from .isolated_workspace import copy_workspace
 except ImportError:
     from isolated_workspace import copy_workspace
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 from unittest import mock
 
 try:
@@ -32,6 +30,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from tools import locked_cli
+
 PLAN = REPO / "verification"
 COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
@@ -418,7 +417,7 @@ def cmd_write_finding(_: argparse.Namespace) -> int:
     lines = [
         "# P9.2 CI matrix and P8 tier map",
         "",
-        f"**Generated:** machine output from `tools/ci_matrix.py`",
+        "**Generated:** machine output from `tools/ci_matrix.py`",
         f"**Contract:** `{COMPAT.relative_to(REPO)}`",
         "",
         "## Matrix rows",

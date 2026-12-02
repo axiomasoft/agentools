@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -104,7 +104,7 @@ def sha256_file(path: Path) -> str:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def git_head_sha() -> str:
@@ -445,10 +445,6 @@ def build_rows() -> list[dict[str, Any]]:
                 item["evidence"]["note"] = "A successful private RC for the current commit is required"
 
     return sorted(rows, key=lambda r: r["id"])
-
-
-def required_ids(rows: list[dict[str, Any]]) -> set[str]:
-    return {str(r["id"]) for r in rows}
 
 
 def compute_verdicts(rows: list[dict[str, Any]]) -> dict[str, Any]:

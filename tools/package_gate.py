@@ -11,14 +11,13 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import time
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from unittest import mock
 
 SCHEMA_VERSION = "package-gate/v1"
@@ -592,7 +591,7 @@ def render_report(payload: dict[str, Any]) -> str:
         "",
         f"- PHP production (`--no-dev`): exit {stage['consumers']['php_production']['exit_code']}",
         f"- PHP dev (TestKit contour): exit {stage['consumers']['php_dev']['exit_code']}",
-        f"- Dart core / dev / MCP groups: see artifact JSON",
+        "- Dart core / dev / MCP groups: see artifact JSON",
         f"- Workspace leak scan: {len(stage['consumers']['workspace_leaks'])} hit(s)",
         "",
         "## P8–P10 residuals",

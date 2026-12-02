@@ -8,7 +8,6 @@ import hashlib
 import json
 import re
 import sys
-import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
@@ -227,7 +226,6 @@ def rows() -> list[dict[str, Any]]:
     php_dart = ["php:src", "dart:lib"]
     rc_mut = "verification/artifacts/P8-mutation-baseline.json"
     rc_fuzz = "verification/artifacts/P8-property-fuzz.json"
-    rc_sched = "verification/artifacts/P8-postgres-schedules.json"
     rc_res = "verification/artifacts/P8-resource-baseline.json"
     rc_pkg = "verification/artifacts/P7-package-gate.json"
     all_tiers = ["focused", "bounded", "extended", "release-candidate"]

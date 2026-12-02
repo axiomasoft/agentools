@@ -14,9 +14,10 @@ import sys
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 SCHEMA_VERSION = "agentools.hardening-baseline/v1"
 ROOT = Path(__file__).resolve().parents[1]

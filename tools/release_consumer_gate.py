@@ -19,7 +19,7 @@ import time
 import unittest
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,9 +27,9 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools import package_gate as pg  # noqa: E402
-from tools import release_candidate as rc  # noqa: E402
-from tools.storage_chaos import (  # noqa: E402
+from tools import package_gate as pg
+from tools import release_candidate as rc
+from tools.storage_chaos import (
     DSN_ENV,
     drop_namespace,
     preflight_dsn,
@@ -77,7 +77,7 @@ def sha256_file(path: Path) -> str:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def git_head_sha() -> str:

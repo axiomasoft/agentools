@@ -13,6 +13,5 @@ if str(ROOT) not in sys.path:
 
 from tools.locked_cli import LockedCliTests  # noqa: E402,F401
 
-
 if __name__ == "__main__":
     unittest.main()

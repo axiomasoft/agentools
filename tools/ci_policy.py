@@ -9,9 +9,10 @@ import json
 import re
 import sys
 import unittest
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 try:
     import yaml
@@ -83,11 +84,6 @@ def is_pinned_action(ref: str) -> bool:
     if "${{" in pin:
         return False
     return bool(SHA_RE.match(pin))
-
-
-def workflow_permissions_empty(document: dict[str, Any]) -> bool:
-    perms = document.get("permissions")
-    return perms == {} or perms is None and False
 
 
 def display_path(path: Path) -> str:

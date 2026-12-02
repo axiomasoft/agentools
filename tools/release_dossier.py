@@ -8,7 +8,7 @@ import hashlib
 import json
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools import release_acceptance as ra  # noqa: E402
+from tools import release_acceptance as ra
 
 PLAN = REPO / "verification"
 MATRIX_ART = PLAN / "artifacts/P10-acceptance-matrix.json"
@@ -58,7 +58,7 @@ def sha256_file(path: Path) -> str:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def load_json(path: Path) -> dict[str, Any]:

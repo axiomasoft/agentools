@@ -527,7 +527,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         FINDING_PATH.parent.mkdir(parents=True, exist_ok=True)
         FINDING_PATH.write_text(render_finding(payload), encoding="utf-8")
         print(canonical_json({"status": payload["status"], "errors": errors}))
-        return 0 if payload["status"] == "green" else 1  # noqa: PLR1711
+        return 0 if payload["status"] == "green" else 1
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the P5 EventStore/audit/observability contract and adversarial manifest."""
 from __future__ import annotations
+
 import json
 from pathlib import Path
 
