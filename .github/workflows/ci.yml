@@ -71,7 +71,9 @@ jobs:
           python3 tools/validate_adversarial_contract.py
           python3 tools/package_surface.py validate-contract
       - name: Python syntax
-        run: python3 -m compileall -q tools tests conformance docs/platform
+        run: python3 -m compileall -q tools tests conformance docs/platform scripts
+      - name: Documentation links
+        run: python3 scripts/check-doc-links.py
 
   lint-php:
     name: lint (php)

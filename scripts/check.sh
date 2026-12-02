@@ -29,6 +29,7 @@ fast() {
   python3 tools/ci_gate.py --layer 2
   python3 tools/validate_adversarial_contract.py
   python3 tools/package_surface.py validate-contract
+  python3 scripts/check-doc-links.py
   step "PHPStan"
   composer validate --strict --working-dir=php
   composer analyse --working-dir=php
