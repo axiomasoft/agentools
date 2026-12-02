@@ -96,6 +96,21 @@ void main() {
       );
     });
 
+    test('reports the negotiated version, not the first advertised', () async {
+      await transport.close();
+      await server.close(force: true);
+      server = await startMockMcpServer(
+        discoverFixturePath: 'test/fixtures/discover-multi-version.json',
+        callToolFixturePath: 'test/fixtures/call-tool-result.json',
+      );
+      transport = McpDartTransport();
+      await transport.connect(Uri.parse('http://localhost:${server.port}/mcp'));
+
+      final discover = await transport.discoverTools();
+
+      expect(discover.protocolVersion, '2026-07-28');
+    });
+
     test('treats an omitted tools/call result type as complete', () async {
       await transport.close();
       await server.close(force: true);

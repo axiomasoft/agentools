@@ -45,10 +45,18 @@ final class McpDartTransport implements McpTransport {
 
   @override
   Future<McpDiscoverSnapshot> discoverTools() async {
-    final discover = await _client.discoverServer();
+    await _client.discoverServer();
+    // The server lists every version it supports; the snapshot reports the
+    // one this client negotiated, not whichever the server listed first.
+    final protocolVersion = _client.getProtocolVersion();
+    if (protocolVersion == null) {
+      throw StateError(
+        'server/discover finished without a negotiated version.',
+      );
+    }
     final tools = await _client.listTools();
     return McpDiscoverSnapshot(
-      protocolVersion: discover.supportedVersions.first,
+      protocolVersion: protocolVersion,
       tools: tools.tools.map(mapToolDescriptor).toList(growable: false),
       nextCursor: tools.nextCursor,
     );
