@@ -13,7 +13,7 @@ A successful install does not configure host authority, persistence, credentials
 
 | Requirement | Constraint |
 | --- | --- |
-| PHP | 8.4 or 8.5. Composer constraints allow `>=8.3`. |
+| PHP | 8.4 or 8.5. Composer constraints allow `>=8.4`. |
 | Dart | 3.13.7. The pubspec constraint is `sdk: ^3.11.0`, with `publish_to: none`. |
 | PostgreSQL | 18 when you use `agentools/platform-postgres` or the `PdoPostgres*` / `Sql*` stores |
 | Laravel | 12 (`laravel/framework: ^12.0`) for `agentools/platform-laravel` only |

@@ -1,7 +1,7 @@
 # Optional read-only admin inspector
 
 `agentools/platform-filament` is a private optional adapter in `extensions/filament`.
-It uses Filament 5 (locked 5.11.0), Laravel 12 and PHP >=8.3. The headless Laravel
+It uses Filament 5 (locked 5.11.0), Laravel 12 and PHP >=8.4. The headless Laravel
 package has no dependency on Filament. Both AgenTools providers are explicit and
 mount no inspector/admin routes. The host owns Filament's panel and transport
 registration. No donor source was copied.

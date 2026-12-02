@@ -1,6 +1,6 @@
 # Private Laravel host adapter
 
-`agentools/platform-laravel` is an additive, opt-in Laravel 12 adapter (PHP >=8.3).
+`agentools/platform-laravel` is an additive, opt-in Laravel 12 adapter (PHP >=8.4).
 The lock pins Laravel 12.70.2; Octane 2.22.0 is a development-only lifecycle test
 dependency. Install does not register a provider, HTTP route, admin surface or
 scheduler. The dated `agentools/sdk`, PHP/Dart namespaces, `LlmPort::respond(array):array`,

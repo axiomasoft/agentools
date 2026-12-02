@@ -5,7 +5,7 @@ description: Proposal-only HTTP transports. The adapter does not call tools.
 
 # Model adapter
 
-`agentools/platform-model-adapter` speaks to a model over HTTP. It requires PHP 8.4 or 8.5 in these docs (Composer allows `>=8.3`), `ext-curl`, `ext-json`, and `agentools/platform-core`.
+`agentools/platform-model-adapter` speaks to a model over HTTP. It requires PHP 8.4 or 8.5 in these docs (Composer allows `>=8.4`), `ext-curl`, `ext-json`, and `agentools/platform-core`.
 
 The transport is proposal-only. `ModelTransport::generate` returns a `ModelResponse`. `stream` yields `ModelEvent` values. No callback executes tools or effects. The durable loop stays in runtime. The Composer extra on this package sets `loop_owner` to `AgenTools Runtime`.
 

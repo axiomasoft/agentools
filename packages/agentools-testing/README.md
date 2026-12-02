@@ -2,7 +2,7 @@
 
 `agentools/platform-core` owns `AgenToolsPlatform\Core\`; this development-only
 package owns `AgenToolsPlatform\Testing\`. Neither owns the SDK's `AgenTools\`.
-PHP 8.3 is the minimum. Production packages must never require this package;
+PHP >=8.4 is the minimum. Production packages must never require this package;
 consumers use `require-dev`. Nothing here implements a runtime loop or guards.
 
 Install each package from its lock, then run its Composer `test` and `analyse`
