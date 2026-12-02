@@ -1,0 +1,28 @@
+# Tooling configuration for the Python gate scripts in tools/, tests/tools/ and
+# conformance/platform/. This is not an installable package.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = ["conformance/mcp/node_modules", "**/vendor", "**/.dart_tool"]
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+ignore = [
+    "B905",  # zip(strict=) is not needed for the equal-length pairs used here
+    "E402",  # scripts extend sys.path before importing sibling modules
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/tools", "tools/tests", "conformance/platform"]
+python_files = ["test_*.py"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff.lint.per-file-ignores]
+# Dense table-style test registry; reformatting it would only churn the diff.
+"tools/tests/test_platform_gate.py" = ["E701", "E702"]
+"conformance/platform/**" = ["E701", "E702", "I001", "F401", "UP017", "UP035"]
