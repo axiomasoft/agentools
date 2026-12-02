@@ -137,8 +137,13 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
             );
       _executor.execute('COMMIT', const {});
       return result;
-    } catch (error) {
-      _executor.execute('ROLLBACK', const {});
+    } catch (_) {
+      try {
+        _executor.execute('ROLLBACK', const {});
+      } catch (_) {
+        // The append failure is what the caller must see; a ROLLBACK that
+        // fails too (for example on a dropped connection) must not hide it.
+      }
       rethrow;
     }
   }

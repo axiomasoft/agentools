@@ -183,6 +183,29 @@ void main() {
     expect(executor.calls.last.$1, 'ROLLBACK');
   });
 
+  test('a failing ROLLBACK does not hide the append failure', () {
+    final executor = _ScriptedExecutor([
+      const SqlQueryResult(rows: [], affectedRows: 0),
+      const SqlQueryResult(rows: [], affectedRows: 1),
+      const SqlQueryResult(
+        rows: [
+          {'current_seq': 1},
+        ],
+        affectedRows: 1,
+      ),
+      const SqlQueryResult(rows: [], affectedRows: 0),
+      // No scripted response for ROLLBACK: the executor throws StateError.
+    ]);
+    final store = SqlEventStore(executor);
+    expect(
+      () => store.append('tenant-a', 'action-1', 0, [
+        _event('dddddddddddddddddddddddddddddddd'),
+      ]),
+      throwsA(isA<VersionConflict>()),
+    );
+    expect(executor.calls.last.$1, 'ROLLBACK');
+  });
+
   test('payload collision refuses overwrite without INSERT', () async {
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
