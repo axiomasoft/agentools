@@ -39,7 +39,6 @@ void main() {
     );
   });
 
-  // SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation.
   // Expression schema §3: numbers compare by value, never across types.
   test('compares numbers by value and other types strictly', () {
     final evaluator = ExpressionEvaluator();
@@ -51,6 +50,21 @@ void main() {
     expect(evaluator.evaluate(r'$ctx.whole != "1"', context), isTrue);
   });
 
+  // An integer literal outside the 64-bit range is a syntax error, as in PHP.
+  test('rejects an out-of-range integer literal with a typed error', () {
+    final evaluator = ExpressionEvaluator();
+
+    expect(
+      () => evaluator.evaluate(r'$ctx.n == 9223372036854775808', {'n': 1}),
+      throwsA(isA<ExpressionException>()),
+    );
+    expect(
+      evaluator.evaluate(r'$ctx.n == -9223372036854775808', {'n': -1}),
+      isFalse,
+    );
+  });
+
+  // SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation.
   test('rejects host code syntax', () {
     expect(
       () => ExpressionEvaluator().evaluate(r'$ctx.today == exec("id")', {

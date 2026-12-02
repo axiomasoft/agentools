@@ -113,11 +113,17 @@ final class ExpressionParser {
         return LiteralNode(jsonDecode(token.value));
       case _TokenType.number:
         _position++;
-        return LiteralNode(
-          token.value.contains('.')
-              ? double.parse(token.value)
-              : int.parse(token.value),
-        );
+        if (token.value.contains('.')) {
+          return LiteralNode(double.parse(token.value));
+        }
+        final integer = int.tryParse(token.value);
+        if (integer == null) {
+          throw ExpressionException(
+            null,
+            'Integer literal is outside the supported range.',
+          );
+        }
+        return LiteralNode(integer);
       default:
         throw ExpressionException(null, 'Expected a primary expression.');
     }
