@@ -1,6 +1,6 @@
 {
   "name": "agentools/consumer-php-production",
-  "description": "P7.4 clean consumer: production install only (--no-dev).",
+  "description": "Clean consumer: production install only (--no-dev).",
   "type": "project",
   "license": "proprietary",
   "require": {

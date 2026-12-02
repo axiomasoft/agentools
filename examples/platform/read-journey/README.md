@@ -67,6 +67,6 @@ The SQL fixture in conformance/platform/read-journey/host.sql represents synthet
 external owners only. This is not a production adapter, accounting ledger, history-source
 qualification, full delivery cancellation/purge implementation, or rollout. Usage is
 a technical immutable fact/outbox; full UsageEvent export and settlement remain
-owner/P9 scope. General profile/session migration and provider fallback are outside
+outside this example. General profile/session migration and provider fallback are outside
 this example; changed immutable plans fail closed. No unlimited admission default
 or production testkit autoload is introduced.

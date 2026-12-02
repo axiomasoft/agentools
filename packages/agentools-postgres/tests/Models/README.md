@@ -48,5 +48,5 @@ is deliberately serial (`maxParallelReads=1`); parallel effect execution is abse
 Unknown reservations are retained. This slice emits a technical invocation.usage
 outbox entry pointing to immutable usage_versions, with full nullable model usage in
 the immutable response payload and checkpoint. Full UsageEvent export, settlement and
-operator reconciliation remain owner/P9 concerns. No business debit or automatic
+operator reconciliation remain host operator concerns. No business debit or automatic
 release/settle is performed here.

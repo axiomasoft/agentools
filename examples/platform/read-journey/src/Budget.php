@@ -31,7 +31,7 @@ final readonly class Budget implements BudgetPort
             ['tenant'=>$request->operationKey->tenant->value,'id'=>$request->operationKey->value,'hash'=>$request->hash->value]);
         return $this->status($request);
     }
-    public function settle(Ref $reservation, Ref $usageEvent): void { throw new \LogicException('Settlement is owner/P9 scope'); }
+    public function settle(Ref $reservation, Ref $usageEvent): void { throw new \LogicException('Settlement is outside the read-journey example'); }
     public function release(Ref $reservation, string $provenNotSentReason): void { throw new \LogicException('No automatic reservation release'); }
     public function renew(Ref $reservation, UtcInstant $deadline): Admission { return new Admission('unavailable'); }
 }

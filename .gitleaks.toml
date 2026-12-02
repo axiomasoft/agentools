@@ -1,4 +1,4 @@
-title = "agentools gitleaks policy (P9.1)"
+title = "agentools gitleaks policy"
 minVersion = "8.25.0"
 
 [extend]
