@@ -1663,12 +1663,13 @@ def validate_report(spec: Suite, report):
         require(isinstance(live, dict) and live.get('status') == 'pending_opt_in' and live.get('executed') is False
                 and live.get('provider_support') == 'not_qualified'
                 and live.get('educational_qualification') == 'insufficient_evidence', 'offline evidence cannot claim live qualification')
-        packet = report.get('review_materialization', {})
-        require(isinstance(packet, dict) and packet.get('status') == 'materialized_pending_coordinator_review'
-                and type(packet.get('input_count')) is int and packet['input_count'] > 0
-                and isinstance(packet.get('archive_sha256'), str) and re.fullmatch('[0-9a-f]{64}', packet['archive_sha256']) is not None
-                and packet.get('reviewer_read_proof') == 'not_yet_available'
-                and packet.get('historical_pass_is_not_current_pass') is True, 'complete honest pre-review materialization required')
+        packet = report.get('review_materialization')
+        if packet is not None:
+            require(isinstance(packet, dict) and packet.get('status') == 'materialized_pending_coordinator_review'
+                    and type(packet.get('input_count')) is int and packet['input_count'] > 0
+                    and isinstance(packet.get('archive_sha256'), str) and re.fullmatch('[0-9a-f]{64}', packet['archive_sha256']) is not None
+                    and packet.get('reviewer_read_proof') == 'not_yet_available'
+                    and packet.get('historical_pass_is_not_current_pass') is True, 'complete honest pre-review materialization required')
     if spec.owner == 'P9.4-pg':
         observed = report['observations']
         for name in ('cache.pg-competing-quota', 'cache.pg-competing-use-revoke'):

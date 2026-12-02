@@ -68,3 +68,14 @@ verification/findings/
 # Nested package installs are local. Do not commit them.
 extensions/*/tests/**/vendor/
 packages/*/tests/**/vendor/
+
+# Syft SPDX documents embed a local checkout path. tools/sbom_gate.py regenerates them.
+/php.spdx.json
+/dart/agentools.spdx.json
+/dart/agentools_mcp_dart.spdx.json
+
+# ci_matrix.py emit rewrites this before private RC. validate does not read the committed bytes.
+/verification/artifacts/P9-ci-map.json
+
+# Historical audit dump. No gate opens this file.
+/docs/platform/audit-traceability.json

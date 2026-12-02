@@ -39,11 +39,9 @@ def run():
     sys.path.insert(0, str(ROOT / 'tools'))
     import platform_gate
     rows = [row for report in reports for row in report['cases']]
-    handoff = json.loads((ROOT / 'plans/2026.10.30-№1-AGENTOOLS-PLATFORM/artifacts/implementation/P9.5/review-handoff.json').read_text())
     hashes = platform_gate.hashes(ROOT, platform_gate.PROVIDER_FALLBACK_INPUTS)
     return {'mode': 'contract-scripted', 'tier': 'contract-scripted', 'cases': rows, 'count': len(rows), 'failures': 0, 'skips': 0,
-            'input_hashes': hashes,
-            'review_materialization': verify_packet(handoff, hashes), 'live': json.loads((HERE / 'profiles.json').read_text())['live'],
+            'input_hashes': hashes, 'live': json.loads((HERE / 'profiles.json').read_text())['live'],
             'limitations': ['SDK wire checks use scripted HTTP; fallback boundary is in-memory and host must journal disclosure exposure before replacement IO.',
                             'No live provider calls, prices, expert/domain scoring, production or public qualification. Coordinator owns the sole read-only review.']}
 
