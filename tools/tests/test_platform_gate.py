@@ -292,15 +292,16 @@ class GateTests(unittest.TestCase):
         report = {'mode': contract.mode, 'tier': contract.tier, 'input_hashes': inputs,
                   'cases': [{'id': name, 'status': 'passed'} for name in contract.cases],
                   'live': {'status': 'pending_opt_in', 'executed': False, 'provider_support': 'not_qualified',
-                           'educational_qualification': 'insufficient_evidence'},
-                  'review_materialization': {'status': 'materialized_pending_coordinator_review', 'input_count': 100,
-                      'archive_sha256': '1' * 64, 'reviewer_read_proof': 'not_yet_available', 'historical_pass_is_not_current_pass': True}}
+                           'educational_qualification': 'insufficient_evidence'}}
         gate.validate_report(contract, report)
+        honest = dict(report, review_materialization={'status': 'materialized_pending_coordinator_review', 'input_count': 100,
+                      'archive_sha256': '1' * 64, 'reviewer_read_proof': 'not_yet_available', 'historical_pass_is_not_current_pass': True})
+        gate.validate_report(contract, honest)
         for change in (dict(report, cases=[]), dict(report, cases=report['cases'][:-1]), dict(report, input_hashes={}),
                        dict(report, cases=[dict(c, status='skipped') for c in report['cases']]),
                        dict(report, live={}), dict(report, live=dict(report['live'], executed=True)),
-                       dict(report, review_materialization={}),
-                       dict(report, review_materialization=dict(report['review_materialization'], reviewer_read_proof='claimed_verified'))):
+                       dict(honest, review_materialization={}),
+                       dict(honest, review_materialization=dict(honest['review_materialization'], reviewer_read_proof='claimed_verified'))):
             with self.assertRaises(gate.GateError): gate.validate_report(contract, change)
         args = gate.parser().parse_args(['test', '--suite', 'provider-fallback'])
         with patch.object(gate, 'run_suite', return_value={'ok': True}) as run:

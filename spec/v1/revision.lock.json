@@ -16,7 +16,7 @@
     "spec/v1/09_idempotency-errors.md": "d58288b2ef996116e66e8ce0ac58f8d934e670736f4987cea7c71bf19ded3f7f",
     "spec/v1/10_security.md": "e02c5710942982e2dbda2f9ce83e9f54d9a5545f1a1b0a8705deb78cf5d3adfd",
     "spec/v1/11_conformance-harness.md": "f60f7a620b7bae63599be9b88b49c8fe3ae03d68d7b43e2153304486e3ff9c2e",
-    "spec/v1/12_hardening-semantics.md": "b9e21ce7e689df38d8aa23b4caf2965b0e9fd61d7d49bf48b7c2fae212611eab",
+    "spec/v1/12_hardening-semantics.md": "79fb12b0ab0bc4181ba0d664da03d4e050d81ffa80282e175555170e4b254c40",
     "spec/v1/README.md": "a20426cbe38dc8a7a08deab8d263b5a52578b39c82a610ba22d8f5ea10a39839",
     "spec/v1/schema/audit-event.json": "368b91946ff099552df791ef61dc0777059a0ead703af71ec74d5acc6986f892",
     "spec/v1/schema/authoring/audit-event.json": "9670602a9f500d54fbabd26c8f0de51c95eeffe17bba08a970bb32a0e853540f",
@@ -407,5 +407,5 @@
     "rules.json": "fbdcefe2b6d62b080cee172f979d768abfc0d6588d8564ce862aa1b05a7c1c12",
     "semantic-manifest.json": "54f0fdf1eb0c8a17d6316b8f36f1834386713117813a209abc8697fb862e9b4c"
   },
-  "lock_digest": "860b60c74e845540f7d32e117923356d174680681950631914e0dedb8d4e6a1f"
+  "lock_digest": "4c608fd74d4f9f7350ebab4e32cf70d2f3b5da8e53fa22942e9f07b736eb5d25"
 }

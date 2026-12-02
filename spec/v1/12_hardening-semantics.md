@@ -99,5 +99,3 @@ mismatch и fold journal; журнал MUST NOT усечься snapshot.
 **HRD-28 (MUST, L1).** Реализация, декларирующая только `v1`, MUST NOT обязана
 реализовывать `HRD-*`; реализация `v1` MUST реализовать `HRD-*` и расширенную таблицу
 кодов `09`. Изменённые spellings кодов — migration entry, не alias в SDK.
-
-Инвентарь migration — `plans/2026.09.19-№1-AGENTOOLS-HARDENING/findings/P6-semantic-migration.md`.
