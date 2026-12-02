@@ -31,6 +31,11 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from tools import locked_cli
 
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_ascii_lf as canonical_json
+from tools.gate_common import sha256_file
+
 PLAN = REPO / "verification"
 COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
@@ -71,14 +76,6 @@ TIER_EVENTS = {
 SUPPORTED_PHP = ("8.4", "8.5")
 SUPPORTED_DART_SDK = ("3.13.7",)
 NODE_CI = "26.14.0"
-
-
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
 
 
 def load_yaml(text: str) -> Any:

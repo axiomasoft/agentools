@@ -4,10 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
-import subprocess
 import sys
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -21,6 +19,11 @@ if str(REPO) not in sys.path:
 from tools import release_acceptance as ra
 from tools import release_consumer_gate as consumers
 from tools import release_dossier as rd
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
+from tools.gate_common import git_head_sha as gate_git_head_sha
 
 PLAN = REPO / "verification"
 DOSSIER_ART = PLAN / "artifacts/P10-release-dossier.json"
@@ -58,22 +61,6 @@ class PrivateReleaseGateError(RuntimeError):
     pass
 
 
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def now_iso() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def expiry_iso(days: int = 90) -> str:
     return (
         datetime.now(UTC) + timedelta(days=days)
@@ -81,16 +68,7 @@ def expiry_iso(days: int = 90) -> str:
 
 
 def git_head_sha() -> str:
-    proc = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise PrivateReleaseGateError(proc.stderr.strip() or "git rev-parse failed")
-    return proc.stdout.strip()
+    return gate_git_head_sha(REPO, PrivateReleaseGateError)
 
 
 def load_json(path: Path) -> dict[str, Any]:

@@ -10,6 +10,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import threading
 import time
 import unittest
@@ -18,6 +19,11 @@ from pathlib import Path
 from queue import Empty, Queue
 from typing import Any
 from urllib.parse import unquote, urlparse
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_ascii_lf as canonical_json
+from tools.gate_common import sha256_bytes, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -39,18 +45,6 @@ SLEEP_RE = re.compile(r"sleep", re.I)
 DSN_ENV = "AGENTOOLS_TEST_PG_DSN"
 USER_ENV = "AGENTOOLS_TEST_PG_USER"
 PASS_ENV = "AGENTOOLS_TEST_PG_PASSWORD"
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
 
 
 def digest_of(token: str) -> str:

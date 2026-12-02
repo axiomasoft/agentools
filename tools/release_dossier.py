@@ -4,11 +4,9 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 import unittest
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +15,10 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from tools import release_acceptance as ra
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
 
 PLAN = REPO / "verification"
 MATRIX_ART = PLAN / "artifacts/P10-acceptance-matrix.json"
@@ -43,22 +45,6 @@ RESIDUAL_DISPOSITIONS = frozenset(
 
 class DossierError(RuntimeError):
     pass
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def now_iso() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def load_json(path: Path) -> dict[str, Any]:

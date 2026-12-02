@@ -2,27 +2,18 @@
 """Generate digest-qualified candidate revision lock for v1."""
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from pathlib import Path
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, sha256_file, sha256_text
 
 REPO = Path(__file__).resolve().parents[1]
 REVISION_DIR = REPO / "spec/v1"
 FIXTURES = REPO / "fixtures/v1"
 LOCK_PATH = REVISION_DIR / "revision.lock.json"
-
-
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def canonical_json(value: object) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def digest_paths(glob: str) -> dict[str, str]:

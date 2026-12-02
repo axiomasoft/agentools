@@ -2,11 +2,14 @@
 """Generate digest-qualified semantic-profile/v1 for revision v1."""
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
 from pathlib import Path
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, sha256_file, sha256_text
 
 REPO = Path(__file__).resolve().parents[1]
 REVISION = REPO / "spec/v1"
@@ -24,18 +27,6 @@ CATEGORY_DEFAULT_RETRYABLE = {
     "budget": False,
     "internal": False,
 }
-
-
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def canonical_json(value) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def parse_ide31_table(text: str) -> dict[str, dict]:

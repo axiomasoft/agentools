@@ -16,6 +16,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_ascii_lf as canonical_json
+from tools.gate_common import sha256_bytes, sha256_file
+
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
@@ -33,18 +38,6 @@ BOUNDED_SEED = 1
 BOUNDED_BUDGET = 64
 TOKEN_CANONICAL = '{"action_id":"act-1","alg":"HS256","args_fingerprint":"fp","aud":"confirmation","descriptor_digest":"dd","expires_at":"2026-09-20T12:00:00+00:00","iat":"2026-09-20T10:00:00+00:00","iss":"agentools","jti":"00000000000000000000000000000001","kid":"k1","nbf":"2026-09-20T10:00:00+00:00","principal":"user-a","proposal_id":"p-1","proposal_version":1,"purpose":"confirmation","tenant_id":"tenant-a","tool_name":"tool","v":1}'
 TOKEN_SECRET = b"k" * 32
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
 
 
 class CounterPrng:

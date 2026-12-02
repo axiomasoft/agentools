@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 import subprocess
@@ -21,6 +20,11 @@ except ImportError:
 from pathlib import Path
 from typing import Any
 
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_ascii_lf as canonical_json
+from tools.gate_common import sha256_bytes, sha256_file
+
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
@@ -31,18 +35,6 @@ INFECTION_CONFIG = REPO / "php/infection.json5"
 
 PHP_UNIT = ["php", "vendor/bin/phpunit", "--no-output"]
 # phpunit 12 may not support --no-output; commands below are explicit.
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
 
 
 def patches() -> list[dict[str, Any]]:

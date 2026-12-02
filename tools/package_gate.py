@@ -5,12 +5,11 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
-import hashlib
-import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -19,6 +18,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from unittest import mock
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, sha256_file, sha256_text
+from tools.gate_common import git_head_sha as gate_git_head_sha
 
 SCHEMA_VERSION = "package-gate/v1"
 REPO = Path(__file__).resolve().parents[1]
@@ -76,29 +80,8 @@ class GateError(RuntimeError):
     pass
 
 
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
 def git_head_sha(repo: Path) -> str:
-    proc = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise GateError(proc.stderr.strip() or "git rev-parse failed")
-    return proc.stdout.strip()
+    return gate_git_head_sha(repo, GateError)
 
 
 def matches_any(path: str, patterns: tuple[str, ...]) -> bool:
@@ -116,10 +99,6 @@ def matches_any(path: str, patterns: tuple[str, ...]) -> bool:
 
 def inventory_digest(files: list[dict[str, Any]]) -> str:
     return sha256_text(canonical_json(files))
-
-
-def sha256_text(text: str) -> str:
-    return sha256_bytes(text.encode("utf-8"))
 
 
 def copy_package_sources(repo: Path, staging: Path) -> dict[str, Path]:

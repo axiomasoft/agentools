@@ -18,7 +18,10 @@ ignore = [
 known-first-party = ["tools"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/tools", "tools/tests", "conformance/platform"]
+# conformance/platform/test_harness.py must run in its own pytest process: it
+# imports a top-level `harness` module that collides with the one loaded by
+# tools/tests/test_platform_gate.py from packages/agentools-testing.
+testpaths = ["tests/tools", "tools/tests"]
 python_files = ["test_*.py"]
 addopts = "-p no:cacheprovider"
 

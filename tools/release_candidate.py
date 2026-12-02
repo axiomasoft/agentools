@@ -24,6 +24,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools import package_gate as pg
+from tools.gate_common import canonical_json, sha256_file
 
 SCHEMA_VERSION = "release-candidate-receipt/v1"
 CONTRACT_REL = (
@@ -67,14 +68,6 @@ KNOWN_DIGEST_ENVELOPES = frozenset({"sha256"})
 
 class RcError(RuntimeError):
     pass
-
-
-def sha256_file(path: Path) -> str:
-    return pg.sha256_file(path)
-
-
-def canonical_json(value: Any) -> str:
-    return pg.canonical_json(value)
 
 
 def git_head_sha(repo: Path) -> str:
