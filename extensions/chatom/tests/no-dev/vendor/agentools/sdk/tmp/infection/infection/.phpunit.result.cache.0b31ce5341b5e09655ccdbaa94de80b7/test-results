@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItBuildsDistinctPrincipalTriple":8},"times":{"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItRejectsMergedUserAndAgentPrincipals":0,"AgenTools\\Tests\\Ops\\PrincipalTripleTest::testItBuildsDistinctPrincipalTriple":0.001}}

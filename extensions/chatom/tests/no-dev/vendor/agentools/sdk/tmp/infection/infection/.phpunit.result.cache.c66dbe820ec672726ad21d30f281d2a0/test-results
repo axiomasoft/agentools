@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Reference\\Persistence\\SqliteIdempotencyStoreTest::testCrossTenantIsolation":8},"times":{"AgenTools\\Tests\\Reference\\Scenario\\DayEndScenarioTest::testItCompletesDayEndFlowWithSingleConfirmation":0.007,"AgenTools\\Tests\\Reference\\Persistence\\SqliteIdempotencyStoreTest::testCrossTenantIsolation":0.002}}

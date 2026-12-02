@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Ops\\CredentialGuardTest::testItRejectsTokensEmbeddedInArguments":7},"times":{"AgenTools\\Tests\\Ops\\CredentialGuardTest::testItRejectsForeignAudienceTokens":0.001,"AgenTools\\Tests\\Ops\\CredentialGuardTest::testItAcceptsTokensIssuedForUs":0,"AgenTools\\Tests\\Ops\\CredentialGuardTest::testItRejectsTokensEmbeddedInArguments":0.001}}

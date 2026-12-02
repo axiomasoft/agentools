@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Idempotency\\LeaseFenceTest::testFiftyAcquiresYieldOneWinner":8},"times":{"AgenTools\\Tests\\Idempotency\\LeaseFenceTest::testProductionInterfaceIsFenced":0,"AgenTools\\Tests\\Idempotency\\LeaseFenceTest::testFiftyAcquiresYieldOneWinner":0.001}}

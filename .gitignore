@@ -64,3 +64,7 @@ bakeoff/
 
 conformance/reports/**/run-*/
 verification/findings/
+
+# Nested package installs are local. Do not commit them.
+extensions/*/tests/**/vendor/
+packages/*/tests/**/vendor/

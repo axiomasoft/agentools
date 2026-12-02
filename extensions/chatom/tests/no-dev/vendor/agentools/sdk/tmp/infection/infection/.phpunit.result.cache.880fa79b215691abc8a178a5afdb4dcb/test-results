@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Confirmation\\ConfirmationTokenStoreTest::testDigestJtiCollision":8},"times":{"AgenTools\\Tests\\Confirmation\\ConfirmationTokenStoreTest::testHappyPathConsumeAndSpent":0.001,"AgenTools\\Tests\\Confirmation\\ConfirmationTokenStoreTest::testDigestJtiCollision":0.001}}

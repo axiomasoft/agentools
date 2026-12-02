@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Confirmation\\DurableReplayGateTest::testNewProtocolInstanceSharesStoreAndDeniesReplay":8},"times":{"AgenTools\\Tests\\Reference\\Scenario\\DayEndScenarioTest::testItCompletesDayEndFlowWithSingleConfirmation":0.004,"AgenTools\\Tests\\Confirmation\\DurableReplayGateTest::testNewProtocolInstanceSharesStoreAndDeniesReplay":0.002}}

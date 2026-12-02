@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Scenario\\ClarificationSessionTest::testItRejectsAnUnrequestedAnswer":7},"times":{"AgenTools\\Tests\\Scenario\\ClarificationSessionTest::testItRecordsARequestAndAReplyWithADifferentCallId":0,"AgenTools\\Tests\\Scenario\\ClarificationSessionTest::testItRejectsAnUnrequestedAnswer":0.001}}

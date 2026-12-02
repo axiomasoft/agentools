@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Confirmation\\PdoPostgresConfirmationTokenStoreTest::testConcurrentConsumeYieldsOneWinner":7},"times":{"AgenTools\\Tests\\Confirmation\\PdoPostgresConfirmationTokenStoreTest::testConcurrentConsumeYieldsOneWinner":0.017}}

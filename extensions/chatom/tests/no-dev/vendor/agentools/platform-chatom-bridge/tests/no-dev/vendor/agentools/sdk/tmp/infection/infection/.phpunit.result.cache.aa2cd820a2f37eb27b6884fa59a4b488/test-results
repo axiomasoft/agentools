@@ -1,1 +1,0 @@
-{"version":2,"defects":{"AgenTools\\Tests\\Reference\\Scenario\\SliceConfirmationGatesTest::testItRejectsExpiredToken":8},"times":{"AgenTools\\Tests\\Reference\\Scenario\\SliceConfirmationGatesTest::testItRejectsArgsMismatchOnCommit":0.004,"AgenTools\\Tests\\Reference\\Scenario\\SliceConfirmationGatesTest::testItRejectsExpiredToken":0.007}}
