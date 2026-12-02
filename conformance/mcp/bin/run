@@ -4,8 +4,9 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 MCP_ROOT="$ROOT/conformance/mcp"
 MATRIX="$MCP_ROOT/applicability-2026-07-28.json"
 REPORTS="$ROOT/conformance/reports/mcp-official"
-CLIENT_CMD="dart run $ROOT/dart/agentools_mcp_dart/tool/conformance_client.dart"
+CLIENT_SOURCE="$ROOT/dart/agentools_mcp_dart/tool/conformance_client.dart"
 BINARY="$MCP_ROOT/node_modules/.bin/conformance"
+JOBS="${MCP_CONFORMANCE_JOBS:-4}"
 
 if [[ ! -x "$BINARY" ]]; then
   echo "mcp/run: missing local conformance binary; run npm ci --ignore-scripts --prefix conformance/mcp" >&2
@@ -27,19 +28,44 @@ mkdir -p "$REPORTS"
 SUMMARY="$REPORTS/summary.json"
 APPLICABLE="$(python3 -c "import json; m=json.load(open('$MATRIX')); print(' '.join(r['scenario_id'] for r in m['rows'] if r['applicability']=='applicable'))")"
 
-FAILED=0
-for scenario in $APPLICABLE; do
-  OUT="$REPORTS/run-$scenario"
-  rm -rf "$OUT"
-  if "$BINARY" client \
+# Compile the client once: `dart run` would recompile it for every scenario.
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+(cd "$ROOT/dart/agentools_mcp_dart" && dart compile kernel "$CLIENT_SOURCE" -o "$WORK/client.dill" >/dev/null)
+CLIENT_CMD="dart $WORK/client.dill"
+
+run_scenario() {
+  local scenario="$1" out="$REPORTS/run-$1"
+  rm -rf "$out"
+  local exit_code=0
+  "$BINARY" client \
     --command "$CLIENT_CMD" \
     --scenario "$scenario" \
     --spec-version 2026-07-28 \
-    --output-dir "$OUT" \
-    --timeout 60000; then
-    SCENARIO_EXIT=0
-  else
-    SCENARIO_EXIT=$?
+    --output-dir "$out" \
+    --timeout 60000 >"$WORK/$scenario.log" 2>&1 || exit_code=$?
+  echo "$exit_code" >"$WORK/$scenario.exit"
+}
+
+# Scenarios are independent (own output directory, ephemeral server port), so
+# run a bounded number at once and print each log whole to keep output readable.
+running=0
+for scenario in $APPLICABLE; do
+  run_scenario "$scenario" &
+  running=$((running + 1))
+  if [[ "$running" -ge "$JOBS" ]]; then
+    wait -n || true
+    running=$((running - 1))
+  fi
+done
+wait
+
+FAILED=0
+for scenario in $APPLICABLE; do
+  OUT="$REPORTS/run-$scenario"
+  cat "$WORK/$scenario.log"
+  SCENARIO_EXIT="$(cat "$WORK/$scenario.exit")"
+  if [[ "$SCENARIO_EXIT" -ne 0 ]]; then
     FAILED=1
   fi
   python3 - "$OUT" "$REPORTS/$scenario.json" "$scenario" "$SCENARIO_EXIT" <<'PY'
