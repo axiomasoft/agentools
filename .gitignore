@@ -60,6 +60,7 @@ plans/*/artifacts/**/*.jsonl
 
 # Local audit, bakeoff, and timestamped MCP evidence. Not source.
 audits/
-bakeoff/results/
+bakeoff/
+
 conformance/reports/**/run-*/
 verification/findings/
