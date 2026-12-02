@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../confirmation/sql_confirmation_token_store.dart';
 import '../contracts/event_store.dart';
 import '../journal/action_event.dart';
 import '../journal/actor.dart';
@@ -12,6 +11,7 @@ import 'append_result.dart';
 import 'event_store_failure.dart';
 import 'event_store_support.dart';
 import 'event_stream_page.dart';
+import 'sql_executor.dart';
 import 'uncommitted_event.dart';
 
 /// Injected-SQL EventStore. Production PDO assigns IDENTITY global_position.

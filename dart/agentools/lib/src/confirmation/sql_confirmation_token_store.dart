@@ -1,20 +1,10 @@
 import '../contracts/confirmation_token_store.dart';
+import '../persistence/sql_executor.dart';
 import 'confirmation_failure.dart';
 import 'token_consume_admission.dart';
 import 'token_consume_outcome.dart';
 import 'token_envelope.dart';
 import 'token_purpose.dart';
-
-abstract interface class SqlExecutor {
-  SqlQueryResult execute(String sql, Map<String, Object?> params);
-}
-
-final class SqlQueryResult {
-  const SqlQueryResult({required this.rows, required this.affectedRows});
-
-  final List<Map<String, Object?>> rows;
-  final int affectedRows;
-}
 
 final class SqlConfirmationTokenStore implements ConfirmationTokenStore {
   SqlConfirmationTokenStore(this._executor);
