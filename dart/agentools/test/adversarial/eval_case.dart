@@ -112,11 +112,7 @@ Map<String, Object?> evalToken(String token, String now) {
     );
     return {'ok': true, 'class': 'accept'};
   } on ConfirmationFailure catch (failure) {
-    return {
-      'ok': false,
-      'class': 'reject.token',
-      'code': failure.error.code,
-    };
+    return {'ok': false, 'class': 'reject.token', 'code': failure.error.code};
   } on FormatException {
     return {
       'ok': false,

@@ -47,9 +47,6 @@ void main() {
     for (var i = 0; i < 64; i++) {
       baggage = baggage.add('id-$i');
     }
-    expect(
-      () => baggage.add('id-64'),
-      throwsA(isA<BaggageLimitException>()),
-    );
+    expect(() => baggage.add('id-64'), throwsA(isA<BaggageLimitException>()));
   });
 }
