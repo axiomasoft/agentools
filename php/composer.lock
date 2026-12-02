@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0ec5da9878d1ddefd0a0f000b5da43f3",
+    "content-hash": "1a68f92d461aee7627dd71f72b939270",
     "packages": [
         {
             "name": "mmccook/php-json-canonicalization-scheme",
@@ -4648,11 +4648,11 @@
     "prefer-lowest": false,
     "platform": {
         "ext-mbstring": "*",
-        "php": ">=8.3"
+        "php": ">=8.4"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.0"
+        "php": "8.4.0"
     },
     "plugin-api-version": "2.6.0"
 }

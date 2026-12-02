@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dca7979165ffb2c1e63c68d2624951e7",
+    "content-hash": "e41fbfb704669a6004f260ae46e83a55",
     "packages": [
         {
             "name": "agentools/platform-core",
@@ -12,10 +12,10 @@
             "dist": {
                 "type": "path",
                 "url": "../agentools-core",
-                "reference": "81aba8f839b1e012058b72c75cfcd13067b0179d"
+                "reference": "754cbebd06c141a3edb08fa032341a6722dd2bdd"
             },
             "require": {
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2"
@@ -45,7 +45,8 @@
                     "@php tests/smoke.php",
                     "@php tests/Common/run.php",
                     "@php tests/Runtime/run.php",
-                    "@php tests/Models/run.php"
+                    "@php tests/Models/run.php",
+                    "@php tests/Runtime/advance.php"
                 ],
                 "analyse": [
                     "phpstan analyse -c phpstan.neon --no-progress"
@@ -258,11 +259,11 @@
             "dist": {
                 "type": "path",
                 "url": "../agentools-testing",
-                "reference": "f5717f717d8dfb452ad7cefad8cb6f97329fff24"
+                "reference": "a1f5769431216adcf6f06b16f97b0e90373e8ca6"
             },
             "require": {
                 "agentools/platform-core": "dev-main",
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2"
@@ -292,7 +293,10 @@
             "scripts": {
                 "test": [
                     "@php tests/smoke.php",
-                    "@php tests/run.php"
+                    "@php tests/run.php",
+                    "@php tests/Composition/ports.php",
+                    "@php ../agentools-core/tests/Context/compiler.php",
+                    "python3 ../../conformance/platform/read-journey/run.py"
                 ],
                 "analyse": [
                     "phpstan analyse -c phpstan.neon --no-progress"
@@ -301,7 +305,7 @@
             "license": [
                 "proprietary"
             ],
-            "description": "Private development-only platform test reporting and architecture fixtures.",
+            "description": "Private development-only platform doubles, fault injection, reporting and architecture fixtures.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -381,7 +385,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.3",
+        "php": ">=8.4",
         "ext-curl": "*",
         "ext-json": "*"
     },
@@ -389,7 +393,7 @@
         "ext-pdo_sqlite": "*"
     },
     "platform-overrides": {
-        "php": "8.3.0"
+        "php": "8.4.0"
     },
     "plugin-api-version": "2.6.0"
 }

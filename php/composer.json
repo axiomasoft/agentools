@@ -7,7 +7,7 @@
     "ext-mbstring": "*",
     "mmccook/php-json-canonicalization-scheme": "^1.0",
     "opis/json-schema": "^2.6",
-    "php": ">=8.3",
+    "php": ">=8.4",
     "symfony/uid": "^7.4"
   },
   "require-dev": {
@@ -50,7 +50,7 @@
       "infection/extension-installer": true
     },
     "platform": {
-      "php": "8.3.0"
+      "php": "8.4.0"
     }
   },
   "suggest": {

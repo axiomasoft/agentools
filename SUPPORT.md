@@ -8,8 +8,8 @@ evidence date)—not an open-ended compatibility promise.
 | Dimension | Declared |
 |:--|:--|
 | Legal | Proprietary (`LICENSE`) |
-| PHP package | `agentools/sdk`, PHP `>=8.3` |
-| Dart packages | `agentools`, `agentools_mcp_dart`, SDK `^3.11.0`, `publish_to: none` |
+| PHP package | `agentools/sdk`, PHP `>=8.4` (CI lanes 8.4 and 8.5) |
+| Dart packages | `agentools`, `agentools_mcp_dart`, SDK `^3.11.0`, CI lane `3.13.7`, `publish_to: none` |
 | Spec | Candidate `2026-09`; frozen `2026-08` for regression |
 | Publication | Private RC only; no Packagist/pub.dev URL |
 

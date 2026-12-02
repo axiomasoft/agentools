@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d246765b0509fba002f94cc8d06cc0dc",
+    "content-hash": "a49f4e9b79cd6c3270e34af287784de3",
     "packages": [
         {
             "name": "agentools/platform-core",
@@ -12,10 +12,10 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/agentools-core",
-                "reference": "e8167e4d36e9dcd12ebf1e51a60feebd6a6265e3"
+                "reference": "d490d723524f481dae90d10cfea6c94dcff5c02d"
             },
             "require": {
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2"
@@ -67,7 +67,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/agentools-laravel",
-                "reference": "eaf993ee2e38da03b0086a0a4776684d64e200fc"
+                "reference": "ee35349a7211cc016388f4c042eb5f1e8314f219"
             },
             "require": {
                 "agentools/platform-core": "dev-main",
@@ -75,7 +75,7 @@
                 "agentools/platform-postgres": "dev-main",
                 "agentools/sdk": "dev-main",
                 "laravel/framework": "^12.0",
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "laravel/octane": "^2.0",
@@ -132,14 +132,14 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/agentools-model-adapter",
-                "reference": "60dc4efe11631b6218a67869f75ed94f40565f94"
+                "reference": "3f0c9495dd7c824776c707399f5820492bd81a11"
             },
             "require": {
                 "agentools/platform-core": "dev-main",
                 "ext-curl": "*",
                 "ext-json": "*",
                 "opis/json-schema": "^2.6",
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "agentools/platform-testing": "dev-main",
@@ -192,14 +192,14 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/agentools-postgres",
-                "reference": "c5f9b43594bea23346b95fd114bada757fc216a0"
+                "reference": "4f25fcf1c93645755d1d9d71333e3cc6a085b284"
             },
             "require": {
                 "agentools/platform-core": "dev-main",
                 "agentools/sdk": "dev-main",
                 "ext-pdo": "*",
                 "ext-pdo_pgsql": "*",
-                "php": ">=8.3"
+                "php": ">=8.4"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2",
@@ -262,13 +262,13 @@
             "dist": {
                 "type": "path",
                 "url": "../../php",
-                "reference": "a415fdc8df5bfb6d4580ca71ed20f39dd1fba036"
+                "reference": "5d1ceca7f8d7f057b3f6cadb9b039770124c9377"
             },
             "require": {
                 "ext-mbstring": "*",
                 "mmccook/php-json-canonicalization-scheme": "^1.0",
                 "opis/json-schema": "^2.6",
-                "php": ">=8.3",
+                "php": ">=8.4",
                 "symfony/uid": "^7.4"
             },
             "require-dev": {
@@ -10686,11 +10686,11 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.3"
+        "php": ">=8.4"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.0"
+        "php": "8.4.0"
     },
     "plugin-api-version": "2.6.0"
 }

@@ -2230,8 +2230,8 @@ def check_boundaries(root=ROOT):
             if not is_testing and any(re.search(r"testing|testkit|reference|fake", dep, re.I) for dep in doc.get("require", {})):
                 errors.append(f"{name}: production requires testing/reference")
         if name == "agentools/platform-core":
-            if doc.get("require") != {"php": ">=8.3"}:
-                errors.append("core production dependencies must be PHP >=8.3 only")
+            if doc.get("require") != {"php": ">=8.4"}:
+                errors.append("core production dependencies must be PHP >=8.4 only")
             if doc.get("autoload") != {"psr-4": {"AgenToolsPlatform\\Core\\": "src/"}}:
                 errors.append("core namespace owner differs from ADR")
         if is_testing and doc.get("autoload") != {"psr-4": {"AgenToolsPlatform\\Testing\\": "src/"}}:

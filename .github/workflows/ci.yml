@@ -59,28 +59,20 @@ jobs:
         include:
           - name: spec-gates
             steps: focused-spec
-          - name: php-supported-8.3
-            steps: php-supported
-            php: "8.3"
           - name: php-supported-8.4
             steps: php-supported
             php: "8.4"
-          - name: dart-core-3.11.0
+          - name: php-supported-8.5
+            steps: php-supported
+            php: "8.5"
+          - name: dart-core-3.13.7
             steps: dart-supported
             dart_package: dart/agentools
-            sdk: "3.11.0"
-          - name: dart-core-3.13.4
-            steps: dart-supported
-            dart_package: dart/agentools
-            sdk: "3.13.4"
-          - name: dart-mcp-3.11.0
+            sdk: "3.13.7"
+          - name: dart-mcp-3.13.7
             steps: dart-supported
             dart_package: dart/agentools_mcp_dart
-            sdk: "3.11.0"
-          - name: dart-mcp-3.13.4
-            steps: dart-supported
-            dart_package: dart/agentools_mcp_dart
-            sdk: "3.13.4"
+            sdk: "3.13.7"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -104,6 +96,7 @@ jobs:
       - name: PHP supported lane
         if: matrix.steps == 'php-supported'
         run: |
+          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
           composer install --working-dir=php --no-interaction --prefer-dist
           composer validate --strict --working-dir=php
           composer test --working-dir=php
@@ -130,7 +123,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17.11-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+        image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: agentools
           POSTGRES_PASSWORD: agentools-test
@@ -156,6 +149,7 @@ jobs:
           coverage: none
       - name: PHP suite against PostgreSQL (skips are failures)
         run: |
+          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
           composer install --working-dir=php --no-interaction --prefer-dist
           composer test --working-dir=php
 
@@ -176,10 +170,10 @@ jobs:
           coverage: none
       - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
         with:
-          sdk: "3.13.4"
+          sdk: "3.13.7"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "24"
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: conformance/mcp/package-lock.json
       - name: Install MCP conformance dependency
@@ -189,6 +183,7 @@ jobs:
       - name: Bounded gates
         run: |
           composer install --working-dir=conformance --no-interaction --prefer-dist
+          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
           composer install --working-dir=php --no-interaction --prefer-dist
           python3 tools/ci_gate.py --layer 3
           python3 tools/ci_gate.py --layer 4
@@ -232,6 +227,6 @@ jobs:
       - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
         if: matrix.ecosystem != 'php'
         with:
-          sdk: "3.13.4"
+          sdk: "3.13.7"
       - name: Verify disposable resolution does not touch source locks
         run: python3 tools/ci_matrix.py disposable-${{ matrix.ecosystem }}-${{ matrix.resolution }}

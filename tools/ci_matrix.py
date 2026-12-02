@@ -68,9 +68,10 @@ TIER_EVENTS = {
     "release-candidate": ("workflow_dispatch", "push"),
 }
 
-# Executed P1 support tuple (compatibility-support-v1.md evidence 2026-09-20).
-SUPPORTED_PHP = ("8.3", "8.4")
-SUPPORTED_DART_SDK = ("3.11.0", "3.13.4")
+# Executed support tuple. Dart pubspec floor may be older than the single CI SDK.
+SUPPORTED_PHP = ("8.4", "8.5")
+SUPPORTED_DART_SDK = ("3.13.7",)
+NODE_CI = "26.14.0"
 
 
 def sha256_file(path: Path) -> str:
@@ -97,12 +98,16 @@ def parse_php_floor() -> str:
     return match.group(1)
 
 
-def parse_dart_sdk_floor() -> str:
-    text = DART_CORE.read_text(encoding="utf-8")
+def parse_dart_sdk_floor(path: Path = DART_CORE) -> str:
+    text = path.read_text(encoding="utf-8")
     match = re.search(r"sdk:\s*\^?(\d+\.\d+\.\d+)", text)
     if not match:
-        raise ValueError("dart/agentools/pubspec.yaml: cannot parse sdk constraint")
+        raise ValueError(f"{path.relative_to(REPO)}: cannot parse sdk constraint")
     return match.group(1)
+
+
+def _version_key(value: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in value.split("."))
 
 
 def expected_matrix_rows() -> list[dict[str, str]]:
@@ -262,14 +267,22 @@ def _tool_version(cmd: str, flag: str) -> str:
 
 def build_map() -> dict[str, Any]:
     php_floor = parse_php_floor()
-    dart_floor = parse_dart_sdk_floor()
+    dart_floor = parse_dart_sdk_floor(DART_CORE)
+    dart_mcp_floor = parse_dart_sdk_floor(DART_MCP)
     if php_floor != SUPPORTED_PHP[0]:
         raise ValueError(
             f"supported PHP floor {SUPPORTED_PHP[0]} must match composer.json ({php_floor})"
         )
-    if dart_floor != SUPPORTED_DART_SDK[0]:
+    if dart_floor != dart_mcp_floor:
         raise ValueError(
-            f"supported Dart floor {SUPPORTED_DART_SDK[0]} must match pubspec ({dart_floor})"
+            f"Dart SDK floors diverge: core {dart_floor}, mcp {dart_mcp_floor}"
+        )
+    if len(SUPPORTED_DART_SDK) != 1:
+        raise ValueError("Dart CI must execute a single current SDK lane")
+    executed = SUPPORTED_DART_SDK[0]
+    if _version_key(dart_floor) > _version_key(executed):
+        raise ValueError(
+            f"pubspec Dart floor {dart_floor} is newer than the CI SDK {executed}"
         )
     tiers: dict[str, Any] = {}
     for tier in TIERS:
@@ -338,6 +351,11 @@ def validate_workflows() -> list[str]:
     for version in SUPPORTED_PHP:
         if version not in ci_text:
             errors.append(f"ci.yml missing supported PHP {version}")
+    for sdk in SUPPORTED_DART_SDK:
+        if sdk not in ci_text:
+            errors.append(f"ci.yml missing supported Dart SDK {sdk}")
+    if NODE_CI not in ci_text:
+        errors.append(f"ci.yml missing Node.js {NODE_CI}")
     if "permissions: {}" not in ci_text:
         errors.append("ci.yml must declare permissions: {}")
     ext_text = ext.read_text(encoding="utf-8")
@@ -345,6 +363,11 @@ def validate_workflows() -> list[str]:
         errors.append("extended.yml must allow manual dispatch")
     if "8.4" not in ext_text:
         errors.append("extended.yml missing PHP 8.4 lane")
+    for sdk in SUPPORTED_DART_SDK:
+        if sdk not in ext_text:
+            errors.append(f"extended.yml missing supported Dart SDK {sdk}")
+    if NODE_CI not in ext_text:
+        errors.append(f"extended.yml missing Node.js {NODE_CI}")
     rc = WORKFLOWS / "private-rc.yml"
     if not rc.is_file():
         errors.append("private-rc.yml required for release-candidate tier")
@@ -356,6 +379,11 @@ def validate_workflows() -> list[str]:
             errors.append("private-rc.yml must allow manual dispatch")
         if "private_rc_gate.py" not in rc_text:
             errors.append("private-rc.yml must run private_rc_gate")
+        for sdk in SUPPORTED_DART_SDK:
+            if sdk not in rc_text:
+                errors.append(f"private-rc.yml missing supported Dart SDK {sdk}")
+        if NODE_CI not in rc_text:
+            errors.append(f"private-rc.yml missing Node.js {NODE_CI}")
     return errors
 
 
@@ -443,7 +471,13 @@ def _disposable_resolution(package: str, mode: str) -> tuple[int, str]:
             resolve = ["composer", "update", "--no-interaction", "--prefer-dist"]
             if mode == "lowest":
                 resolve += ["--prefer-lowest", "--prefer-stable"]
-            commands = [resolve, ["composer", "test"], ["composer", "analyse"]]
+            commands = [
+                ["composer", "install", "--working-dir=../packages/agentools-core",
+                 "--no-dev", "--no-interaction", "--prefer-dist"],
+                resolve,
+                ["composer", "test"],
+                ["composer", "analyse"],
+            ]
         else:
             cwd = workspace / DART_PACKAGES[package].relative_to(REPO)
             commands = [["dart", "pub", "downgrade" if mode == "lowest" else "upgrade"],
