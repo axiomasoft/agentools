@@ -144,6 +144,19 @@ final class ScenarioRunnerTest extends TestCase
         self::assertCount(1, $tools->calls);
     }
 
+    /** A spec_rev other than v1 is not a protocol this runner accepts. */
+    public function testItRejectsASpecificationRevisionOtherThanV1(): void
+    {
+        $scenario = ['scenario_id' => 'pay', 'spec_rev' => '2026-08', 'steps' => [
+            ['id' => 'one', 'tool' => 'one', 'input_map' => []],
+        ]];
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('A scenario must declare a supported specification revision.');
+
+        (new ScenarioRunner())->run($scenario, [], $this->recordingPort([]), self::runKey());
+    }
+
     private static function runKey(): IdempotencyKey
     {
         return new IdempotencyKey('at1:run-0001-abcdef');

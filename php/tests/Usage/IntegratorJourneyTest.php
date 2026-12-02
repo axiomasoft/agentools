@@ -303,7 +303,7 @@ final class IntegratorJourneyTest extends TestCase
             new Actor('system', 'worker-1'),
             $kind,
             1,
-            '2026-08',
+            'v1',
             $payload,
             $epoch,
         );
