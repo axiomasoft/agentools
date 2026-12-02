@@ -49,6 +49,21 @@ void main() {
       expect(mockLog.where((line) => line.contains('initialize')), isEmpty);
     });
 
+    test('oversized arguments fail before sending tools/call', () async {
+      final result = await transport.invokeTool(
+        McpToolInvocation(
+          toolName: 'agentools.smoke',
+          arguments: {'_meta': 'é' * 131072},
+        ),
+      );
+      expect(result.isError, isTrue);
+      expect(
+        result.structuredContent?['code'],
+        'agentools.budget.limit_exceeded',
+      );
+      expect(mockLog.where((line) => line.contains('tools/call')), isEmpty);
+    });
+
     test('invokeTool returns complete result', () async {
       final result = await transport.invokeTool(
         const McpToolInvocation(

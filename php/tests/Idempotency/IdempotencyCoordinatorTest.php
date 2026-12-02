@@ -67,7 +67,7 @@ final class IdempotencyCoordinatorTest extends TestCase
             $result = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
             $replay = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
             self::assertSame('agentools.budget.limit_exceeded', $result->error?->code);
-            self::assertSame($result->error?->toArray(), $replay->error?->toArray());
+            self::assertSame($result->error->toArray(), $replay->error?->toArray());
             self::assertSame(1, $calls);
         }
     }

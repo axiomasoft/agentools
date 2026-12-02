@@ -90,7 +90,7 @@ final class McpDartTransport implements McpTransport {
   Future<McpToolCallResult> _sendToolCall(CallToolRequest params) async {
     try {
       PayloadLimit.arguments.assertFits(
-        Canonicalizer().canonicalize(params.arguments ?? {}),
+        Canonicalizer().canonicalize(params.arguments),
       );
     } on ToolExecutionException catch (failure) {
       return payloadFailure(failure);

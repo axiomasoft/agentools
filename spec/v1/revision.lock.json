@@ -54,7 +54,7 @@
     "fixtures/v1/common/tool-irreversible.json": "f66e1552a4da4c2e6d7f7d6a33e5e836c502300e6b06b55908ae2e8c74efa01a",
     "fixtures/v1/common/tool-read.json": "f41b342ef4d87c90ac66bd555b9539022140f286b69f3a7fc1059f7f6a25aa44",
     "fixtures/v1/common/tool-write.json": "8a7d24460b7631affbf03aec5dbe7a6954c8f7a4b406438403d73c14d184ba3a",
-    "fixtures/v1/gate-b-remediation.json": "9aacf618ffb3f647f9090c8f44dc4ff6ff52504ae076cb3da0bb1887a3cc291f",
+    "fixtures/v1/gate-b-remediation.json": "4bc14c2f21bcc077ec178291170c27e77ba6235c7d958a3e80adeb459d3356a9",
     "fixtures/v1/golden/idempotency/key-composition-001.input.json": "b3fb3cdd6dcf04b968f6decdf80c61a01f3f741fbf8940ccc1171fe85bdee2d4",
     "fixtures/v1/golden/idempotency/key-composition-001.meta.json": "84432357fe54017dcd105d1771bf848b5a2d5aeccd303939097e63b1be87f685",
     "fixtures/v1/golden/idempotency/key-composition-002.input.json": "f51ed5256fe90ffbe56f9fb8aaa0a65a41b0be25a51d81c1a2500f99771c2947",
@@ -405,8 +405,8 @@
     "fixtures/v1/vectors/l3/profileuntrusted-101.json": "7a292695b5b32489e7620831620d1d7215afdc6a99a0ea9f60a0d332570336a7"
   },
   "generated_artifact_digests": {
-    "rules.json": "fbdcefe2b6d62b080cee172f979d768abfc0d6588d8564ce862aa1b05a7c1c12",
+    "rules.json": "0d86825941aec65190f5a86e2eb9d8bb51e9dd6cc13bda2bdfdcd86799336b87",
     "semantic-manifest.json": "cfd1d3e14e33c389020ba7a26b4d0782a900ccc1f073984e14cd035581f0e3aa"
   },
-  "lock_digest": "c608da9a5f9184df685064c6bbbeeb263733217dc3586c95205596335c0df55e"
+  "lock_digest": "87880bce91a6ee78c0d952ae5f3b4c41dd98e2617a44ea1a6c8fdc895b1369c0"
 }

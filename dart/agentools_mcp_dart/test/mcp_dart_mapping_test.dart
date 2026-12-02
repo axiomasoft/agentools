@@ -4,6 +4,24 @@ import 'package:mcp_dart/mcp_dart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('complete result counts both content and structuredContent', () {
+    final text = 'é' * 262144;
+    final mapped = mapToolCallResult(
+      CallToolResult.fromJson({
+        'content': [
+          {'type': 'text', 'text': text},
+        ],
+        'structuredContent': {'copy': text},
+      }),
+    );
+    expect(mapped.isError, isTrue);
+    expect(
+      mapped.structuredContent?['code'],
+      'agentools.budget.limit_exceeded',
+    );
+    expect(mapped.structuredContent?['retryable'], isFalse);
+  });
+
   test('input_required permits an omitted request state', () {
     final wire = InputRequiredResult.fromJson({
       'resultType': 'input_required',

@@ -86,7 +86,7 @@ final class RegistryToolPort implements ToolPort
             ));
         }
 
-        $failure = $this->principalTriple->validate($this->principals, $this->authorization)->bounded();
+        $failure = $this->principalTriple->validate($this->principals, $this->authorization);
         if ($failure !== null) {
             return ToolExecutionResult::failure(new ToolError(
                 'agentools.permission.invalid_subject',

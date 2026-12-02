@@ -152,17 +152,12 @@ def _yaml_jobs(text: str) -> list[tuple[str, dict[str, Any]]]:
 
 def verify_subject_exact_set(repro: dict[str, Any]) -> list[str]:
     errors: list[str] = []
-    builder = repro.get("builder_a") or {}
-    subjects = builder.get("subjects") or []
-    ids = [row.get("subject_id") for row in subjects if isinstance(row, dict)]
-    missing = sorted(set(SUBJECT_IDS) - set(ids))
-    extra = sorted(set(ids) - set(SUBJECT_IDS))
-    if missing:
-        errors.append(f"subjects missing: {missing}")
-    if extra:
-        errors.append(f"subjects extra: {extra}")
-    if len(ids) != len(set(ids)):
-        errors.append("duplicate subject identities")
+    for name in ("builder_a", "builder_b"):
+        builder = repro.get(name) or {}
+        subjects = builder.get("subjects") or []
+        ids = [row.get("subject_id") for row in subjects if isinstance(row, dict)]
+        if len(subjects) != len(SUBJECT_IDS) or sorted(str(i) for i in ids) != sorted(SUBJECT_IDS):
+            errors.append(f"{name} must contain exactly one entry per subject")
     return errors
 
 
@@ -170,46 +165,43 @@ def independent_subject_rehash(repro: dict[str, Any]) -> list[str]:
     from tools.release_candidate import (  # noqa: WPS433
         build_subject_archive,
         collect_inventories,
+        content_manifest_digest,
+        run_reproducibility,
     )
 
     errors: list[str] = []
     if repro.get("status") != "green" or not repro.get("reproducibility_match"):
         errors.append("reproducibility artifact not green")
         return errors
-    stored = repro["fingerprints"]["builder_a"]
+    errors.extend(verify_subject_exact_set(repro))
+    if errors:
+        return errors
     work = Path(tempfile.mkdtemp(prefix="p95-verify-"))
     try:
         _, _, inventories, roots = collect_inventories(work)
         epoch = int(repro["source_date_epoch"])
+        expected = {}
         for subject_id in SUBJECT_IDS:
-            subject_row = next(
-                s for s in repro["builder_a"]["subjects"] if s["subject_id"] == subject_id
-            )
-            _, digest = build_subject_archive(
-                inventories[subject_id], roots[subject_id], epoch
-            )
-            expected = subject_row["archive_digest"]["digest"]
-            if digest != expected:
-                errors.append(f"{subject_id} independent archive digest mismatch")
-            if digest != stored[subject_id]["archive_sha256"]:
-                errors.append(f"{subject_id} fingerprint drift vs receipt")
-        live = run_repro_fingerprints(epoch)
-        if live != stored:
-            errors.append("live dual-builder fingerprints differ from committed receipt")
+            inventory = inventories[subject_id]
+            _, digest = build_subject_archive(inventory, roots[subject_id], epoch)
+            manifest = content_manifest_digest(inventory)
+            expected[subject_id] = {"archive_sha256": digest, "content_manifest_digest": manifest}
+            for builder in ("builder_a", "builder_b"):
+                row = next(s for s in repro[builder]["subjects"] if s["subject_id"] == subject_id)
+                if (row.get("archive_digest") != {"algorithm": "sha256", "digest": digest}):
+                    errors.append(f"{builder} {subject_id} independent archive digest mismatch")
+                if (row.get("inventory") != inventory or row.get("file_count") != len(inventory)
+                        or row.get("content_manifest_digest") != manifest):
+                    errors.append(f"{builder} {subject_id} independent inventory mismatch")
+        fingerprints = {"builder_a": expected, "builder_b": expected}
+        if repro.get("fingerprints") != fingerprints:
+            errors.append("stored builder fingerprints differ from independently rebuilt subjects")
+        live = run_reproducibility(REPO, require_clean=False, source_date_epoch=epoch)
+        if live.get("status") != "green" or live.get("fingerprints") != fingerprints:
+            errors.append("live dual-builder fingerprints differ from independently rebuilt subjects")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return errors
-
-
-def run_repro_fingerprints(source_date_epoch: int) -> dict[str, dict[str, str]]:
-    from tools.release_candidate import run_reproducibility  # noqa: WPS433
-
-    # An evidence or merge commit can advance HEAD without changing product
-    # bytes. Rebuild with the receipt's tar timestamp, as the first rehash does.
-    payload = run_reproducibility(
-        REPO, require_clean=False, source_date_epoch=source_date_epoch,
-    )
-    return payload.get("fingerprints", {}).get("builder_a", {})
 
 
 def verify_supply_chain_link(repro: dict[str, Any], supply: dict[str, Any]) -> list[str]:
@@ -326,7 +318,6 @@ def build_aggregate(
         errors.append("reproducibility source_commit mismatch")
     errors.extend(verify_p8_release_candidate(p8))
     errors.extend(verify_ci_map(ci_map, repro))
-    errors.extend(verify_subject_exact_set(repro))
     errors.extend(verify_supply_chain_link(repro, supply))
     errors.extend(independent_subject_rehash(repro))
 
@@ -500,8 +491,14 @@ def cmd_verify(_: argparse.Namespace) -> int:
 
 
 class PrivateRcGateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        from tools.release_candidate import run_reproducibility
+
+        cls.repro = run_reproducibility(REPO, require_clean=False, source_date_epoch=1700000000)
+
     def test_rehash_preserves_receipt_epoch_after_later_commit(self) -> None:
-        repro = load_json(REPRO)
+        repro = self.repro
         later_epoch = int(repro["source_date_epoch"]) + 3600
         with mock.patch("tools.release_candidate.git_commit_epoch", return_value=later_epoch):
             self.assertEqual(independent_subject_rehash(repro), [])
@@ -529,9 +526,9 @@ class PrivateRcGateTests(unittest.TestCase):
         self.assertIn("SC-EVT-001", rules)
 
     def test_aggregate_turns_red_on_subject_mutation(self) -> None:
-        repro = load_json(REPRO)
+        repro = self.repro
         mutated = json.loads(json.dumps(repro))
-        subj = mutated["builder_a"]["subjects"][0]
+        subj = mutated["builder_b"]["subjects"][0]
         subj["archive_digest"]["digest"] = "0" * 64
         errors = verify_supply_chain_link(
             repro,

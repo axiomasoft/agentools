@@ -302,18 +302,19 @@ Map<String, Object?> evalPayloadLimit(Map<String, dynamic> request) {
       case 'RL-010':
         ArgumentsFingerprint.fromArguments(payload, Canonicalizer());
       case 'RL-011':
+        final actor = envelope['actor'] as Map<String, dynamic>;
         final event = UncommittedEvent(
-          eventId: envelope['event_id'],
-          kind: envelope['kind'],
-          eventVersion: envelope['event_version'],
-          specRevision: envelope['spec_rev'],
+          eventId: envelope['event_id'] as String,
+          kind: envelope['kind'] as String,
+          eventVersion: envelope['event_version'] as int,
+          specRevision: envelope['spec_rev'] as String,
           actor: Actor(
-            type: envelope['actor']['type'],
-            id: envelope['actor']['id'],
+            type: actor['type'] as String,
+            id: actor['id'] as String,
           ),
-          timestamp: envelope['ts'],
+          timestamp: envelope['ts'] as String,
           payload: payload,
-          epoch: envelope['epoch'],
+          epoch: envelope['epoch'] as int?,
         );
         store.append(tenant, action, 0, [benchmarkEvents(1).first, event]);
       case 'RL-022':

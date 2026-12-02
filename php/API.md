@@ -12,6 +12,16 @@ Composer production autoload maps `AgenTools\\` → `src/`. Consumers should dep
 
 Exact identities and tiers live in `api/package-surface-v1.json`. Reachability is not a stability promise; `stable` requires a production consumer and a behavioural test.
 
+## Payload sizes
+
+Both SDKs admit up to 262144 UTF-8 bytes for the complete tool arguments object,
+1048576 for the result or structured error, and 2097152 for a single event
+envelope. These sizes include JSON quoting and escaping in canonical form.
+An audit field name or string value may contain up to 1024 decoded UTF-8 bytes.
+A budget failure includes the limit and observed size. If the result exceeds
+the limit after execution, the idempotency coordinator stores that failure
+and replays it on subsequent calls with the same key.
+
 ## Development contours (root-only)
 
 These namespaces are `autoload-dev` and are excluded from the production archive:
