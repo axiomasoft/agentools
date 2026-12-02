@@ -878,47 +878,6 @@ class CiMatrixTests(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
-    def test_cursor_registers_only_fail_closed_safe_dirs(self) -> None:
-        document = json.loads((REPO / ".cursor/hooks.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(document["hooks"]), {"beforeShellExecution"})
-        self.assertEqual(len(document["hooks"]["beforeShellExecution"]), 1)
-        hook = document["hooks"]["beforeShellExecution"][0]
-        self.assertIn("--surface security.safe-dirs", hook["command"])
-        self.assertIs(hook["failClosed"], True)
-
-    def test_cursor_memory_scope_uses_versioned_project_metadata(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="agentools-audit-") as tmp:
-            root = Path(tmp)
-            (root / ".cursor").mkdir()
-            (root / ".serena").mkdir()
-            (root / ".cursor" / "memory.env.ini").write_text(
-                "MODE=maind\nBRAIN=core\n", encoding="utf-8"
-            )
-            (root / ".serena" / "project.yml").write_text(
-                'project_name: "agentools"\n', encoding="utf-8"
-            )
-            payload = {
-                "hook_event_name": "sessionStart",
-                "conversation_id": "test-conversation",
-                "session_id": "test-session",
-                "cwd": str(root),
-            }
-            proc = subprocess.run(
-                [
-                    sys.executable, str(REPO / ".cursor/hooks/lifecycle.py"),
-                    "--surface", "lifecycle.memory",
-                ],
-                input=json.dumps(payload),
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            result = json.loads(proc.stdout)
-            self.assertEqual(
-                result["env"]["SWISSKNIFEMAN_MEMORY_SCOPE"], "project:agentools"
-            )
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="CI matrix and P8 tier map (P9.2)")

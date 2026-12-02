@@ -35,7 +35,6 @@
       "/tests",
       "/vendor",
       "/tmp",
-      "/.cursor",
       "/.phpunit.result.cache"
     ]
   },
