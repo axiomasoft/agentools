@@ -63,6 +63,24 @@ final class EventStoreSupport
         return 'sha-256:' . hash('sha256', $this->canonicalizer->canonicalize($envelope));
     }
 
+    /** @return array<string, mixed> */
+    public function decodePayload(string $json): array
+    {
+        $decoded = $this->canonicalizer->decodePreserving($json);
+        if (!is_array($decoded)) {
+            throw new \RuntimeException('Stored event payload is not an object.');
+        }
+        $payload = [];
+        foreach ($decoded as $key => $value) {
+            if (!is_string($key)) {
+                throw new \RuntimeException('Stored event payload is not an object.');
+            }
+            $payload[$key] = $value;
+        }
+
+        return $payload;
+    }
+
     private function isSeqDerived(string $eventId, string $actionId): bool
     {
         return (bool) preg_match('/^ev-.+-\d+$/', $eventId)

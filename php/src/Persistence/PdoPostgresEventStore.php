@@ -313,11 +313,7 @@ SQL;
     /** @param array<string, mixed> $row */
     private function hydrate(array $row): ActionEvent
     {
-        $decoded = json_decode($this->stringField($row, 'payload_json'), true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($decoded)) {
-            throw new \RuntimeException('Stored event payload is not an object.');
-        }
-        $payload = $this->assoc($decoded);
+        $payload = (new EventStoreSupport($this->canonicalizer))->decodePayload($this->stringField($row, 'payload_json'));
         $epochRaw = $row['epoch'] ?? null;
         $prev = $row['prev_hash'] ?? null;
 

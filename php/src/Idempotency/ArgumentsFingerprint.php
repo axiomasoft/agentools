@@ -24,6 +24,28 @@ final readonly class ArgumentsFingerprint
     /** The only SDK path from domain arguments to their idempotency fingerprint. */
     public static function fromArguments(mixed $arguments, Canonicalizer $canonicalizer): self
     {
-        return self::fromJcs($canonicalizer->canonicalize($arguments));
+        return self::fromJcs($canonicalizer->canonicalize(self::domainArguments($arguments)));
+    }
+
+    /**
+     * IDE-6, IDE-7: the confirmation token is an ordinary commit argument, and
+     * _meta is not a domain argument. Both phases must ignore them or the
+     * prepare and commit fingerprints can never match.
+     */
+    private static function domainArguments(mixed $arguments): mixed
+    {
+        if (is_array($arguments) && !array_is_list($arguments)) {
+            unset($arguments['confirmation_token'], $arguments['_meta']);
+
+            return $arguments;
+        }
+        if ($arguments instanceof \stdClass) {
+            $copy = clone $arguments;
+            unset($copy->confirmation_token, $copy->_meta);
+
+            return $copy;
+        }
+
+        return $arguments;
     }
 }
