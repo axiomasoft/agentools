@@ -13,7 +13,7 @@ use AgenToolsPlatform\Core\Security\BoundaryClock;
 final readonly class ReportAdapter implements OwnerPort
 {
     public function __construct(private Boundary $boundary, private Envelope $envelope,
-        private EducationApi $owner, private ReportEvidence $evidence, private CanonicalHasher $hasher,
+        private ReportOwner $owner, private ReportEvidence $evidence, private CanonicalHasher $hasher,
         private BoundaryClock $clock) {}
 
     public function namespace(): string { return 'host.official-report'; }

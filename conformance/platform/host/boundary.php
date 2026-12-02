@@ -19,11 +19,11 @@ H::run([
     },
     'host.envelope-required-fields' => static function (): void {
         $f = new Fixture(); $e = $f->envelope; $id = $e->input->context->identity; $s = $e->state->toArray();
-        H::check($id->tenant->value === 'school-a' && $id->actorRef->value === 'teacher-1' && $id->actingAs === null
-            && $id->subjectRef?->value === 'student-1' && $id->consentRef?->value === 'consent-1'
-            && $id->authorizationRef->value === 'authorization-1' && $e->input->context->purpose === 'education.report');
+        H::check($id->tenant->value === 'tenant-a' && $id->actorRef->value === 'actor-1' && $id->actingAs === null
+            && $id->subjectRef?->value === 'subject-1' && $id->consentRef?->value === 'consent-1'
+            && $id->authorizationRef->value === 'authorization-1' && $e->input->context->purpose === 'official-report');
         H::check($s['context']['revision'] === 1 && $s['context']['snapshot_ref']['id'] === 'snapshot-1'
-            && $s['education_session_ref']['id'] === 'education-session-1' && $s['realtime_session_ref'] === null
+            && $s['education_session_ref']['id'] === 'owner-session-1' && $s['realtime_session_ref'] === null
             && $s['traceparent'] === null && $s['locale'] === 'en' && $s['capability'] === ['report.read', 'report.amend']
             && $s['policy_versions'] === ['host' => 'policy-1'] && isset($s['retention_policy_ref'], $s['residency_policy_ref']));
         H::check($e->input->payload->utteranceRef === null && $e->input->payload->conversationRef?->value === 'conversation-1'
@@ -31,34 +31,34 @@ H::run([
         foreach ([0, -1] as $revision) {
             H::rejects(fn () => new ContextState($f->host->ref('s'), $revision, 'en', $f->host->ref('r'), $f->host->ref('p'), ['host'=>'v1'], ['read']), InvalidArgumentException::class);
         }
-        H::rejects(fn () => new ContextState($f->host->ref('s'), 1, 'en', new Ref(new TenantId('school-b'),'r'), $f->host->ref('p'), ['host'=>'v1'], ['read']), ContractViolation::class);
+        H::rejects(fn () => new ContextState($f->host->ref('s'), 1, 'en', new Ref(new TenantId('tenant-b'),'r'), $f->host->ref('p'), ['host'=>'v1'], ['read']), ContractViolation::class);
     },
     'host.worker-tenant-reset' => static function (): void {
         $f = new Fixture(); $a = $f->envelope;
-        try { H::check($f->reports->read($f->host->ref('report-1'))->rawResultRef->tenant->value === 'school-a'); }
+        try { H::check($f->reports->read($f->host->ref('report-1'))->rawResultRef->tenant->value === 'tenant-a'); }
         finally { $f->boundary->reset(); }
         H::check($f->host->active === null);
         $b = $f->boundary->open(new Input('input-b'));
-        H::check($f->adapter($b)->read($f->host->ref('report-1'))->rawResultRef->tenant->value === 'school-b');
+        H::check($f->adapter($b)->read($f->host->ref('report-1'))->rawResultRef->tenant->value === 'tenant-b');
         H::rejects(fn () => $f->adapter($b)->read(new Ref($a->input->context->identity->tenant, 'report-1')), ContractViolation::class);
         $f->boundary->reset(); H::check($f->host->resets === 2 && $f->host->active === null);
     },
     'host.slice-tenant-purpose-expiry-revoke' => static function (): void {
-        foreach (['sliceTenant' => 'school-b', 'slicePurpose' => 'billing.write', 'expiry' => '2026-11-03T07:00:00Z', 'sliceAllowed' => false] as $field => $value) {
+        foreach (['sliceTenant' => 'tenant-b', 'slicePurpose' => 'billing.write', 'expiry' => '2026-11-03T07:00:00Z', 'sliceAllowed' => false] as $field => $value) {
             $f = new Fixture(); $f->host->$field = $value;
             H::rejects(fn () => $f->boundary->open(new Input('input-a')), ContractViolation::class);
             H::rejects(fn () => $f->boundary->assertCurrent($f->envelope), ContractViolation::class);
         }
     },
     'host.current-context-revision-and-identity' => static function (): void {
-        foreach (['actor'=>'teacher-2','subject'=>'student-2','consent'=>'consent-2','policy'=>'policy-2','revision'=>2,'emergency'=>true,'allowed'=>false] as $field => $value) {
+        foreach (['actor'=>'actor-2','subject'=>'subject-2','consent'=>'consent-2','policy'=>'policy-2','revision'=>2,'emergency'=>true,'allowed'=>false] as $field => $value) {
             $f = new Fixture(); $f->host->$field = $value;
             H::rejects(fn () => $f->reports->read($f->host->ref('report-1')), ContractViolation::class);
             H::check($f->api->writes === 0);
         }
         $f = new Fixture(); $f->host->fixture['requests']['input-a']['purpose'] = 'money.write';
         H::rejects(fn () => $f->boundary->assertCurrent($f->envelope), ContractViolation::class);
-        $f = new Fixture(); $f->host->fixture['requests']['input-a']['tenant'] = 'school-b';
+        $f = new Fixture(); $f->host->fixture['requests']['input-a']['tenant'] = 'tenant-b';
         H::rejects(fn () => $f->boundary->assertCurrent($f->envelope), ContractViolation::class);
     },
     'host.forged-envelope-refused' => static function (): void {

@@ -11,12 +11,12 @@ are under `artifacts/implementation/P10.4/` in the plan's evidence bundle;
 
 | Boundary | Executed here | Not established |
 | --- | --- | --- |
-| School-shaped support | Real core read runtime, intake/outbox, action and delivery on isolated PostgreSQL; scripted school context and destination | A product API, education report mutation, real child data or remote host E2E. The host implements this. |
+| Host context on support read | Real core read runtime, intake/outbox, action and delivery on isolated PostgreSQL; scripted host context and destination | A product API, official report mutation, personal data or remote host E2E. The host implements this. |
 | Support-shaped | Same real runtime and PostgreSQL with a different scripted context provider; native destination ACK lookup | Remote support integration, production messenger, live provider |
-| Confirmation/effect | P10.3 independent direct-action evidence; separate path | An education or support assistant write in this suite |
+| Confirmation/effect | P10.3 independent direct-action evidence; separate path | An official-report or support assistant write in this suite |
 
-The school example is an education-helpdesk context attached to the existing
-support read tool. It is not the `EducationApi.readReport` implementation and
+The host example is a scripted context owner attached to the existing
+support read tool. It is not the `ReportOwner.readReport` implementation and
 is not a replacement for the P10.1 host boundary contract. Tests inject a
 pre-dispatch destination outage, then retry the saved delivery; lost ACK is a
 separate scenario after destination acceptance. The two cases are not claims

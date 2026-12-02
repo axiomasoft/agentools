@@ -16,7 +16,7 @@ final class SavedEvidence implements ReportEvidence
     public bool $cancelled = false;
     public int $epoch = 1;
     public int $checks = 0;
-    public function __construct(private SchoolHost $host) {}
+    public function __construct(private HostDouble $host) {}
     /** Trusted fixture simulates a saved affirmative UI event from the existing Actions gateway. */
     public function affirmative(Envelope $envelope, Request $request, Ref $actor, Ref $event, string $channel, UtcInstant $expiry): void
     {

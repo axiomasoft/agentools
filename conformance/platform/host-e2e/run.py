@@ -19,8 +19,8 @@ def run():
     report.update(mode='local-host-e2e',tier='local-host-e2e', evidence_kind='host_contract_harness',
         input_hashes=gate.hashes(ROOT,gate.HOST_E2E_INPUTS),handoff_verified=True,
         external_host_e2e='not_executed',live_provider='not_executed',production_readiness='not_claimed',
-        limitations=['School helpdesk and support owners are scripted; no remote host or provider exercised.',
-                     'School helpdesk read is not an EducationApi report or confirmation/effect proof.'])
+        limitations=['Host context and support owners are scripted; no remote host or provider exercised.',
+                     'Host context read is not a ReportOwner report or confirmation/effect proof.'])
     gate.validate_report(gate.SUITES[('host-e2e','e2e')],report)
     return report
 if __name__=='__main__':

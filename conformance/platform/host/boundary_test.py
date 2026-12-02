@@ -17,7 +17,7 @@ class BoundaryTest(unittest.TestCase):
         public_owner_api = r"<?php namespace AgenToolsPlatform\Laravel\Host; use Host\Contracts\HistorySource;"
         self.assertEqual(gate.host_source_errors(ROOT, public_owner_api, 'public-owner-api.php'), [])
         denied = (
-            r"<?php namespace AgenToolsPlatform\Laravel\Host; use Owner\Models\EducationSession as Record;",
+            r"<?php namespace AgenToolsPlatform\Laravel\Host; use Owner\Models\ReportRecord as Record;",
             r"<?php namespace AgenToolsPlatform\Laravel\Host; use Owner\Models\Message;",
             r"<?php namespace AgenToolsPlatform\Laravel\Host; use Illuminate\Database\Eloquent\Model as Record;",
             r"<?php namespace AgenToolsPlatform\Laravel\Host; use Illuminate\Support\Facades\DB as Store;",
@@ -30,7 +30,7 @@ class BoundaryTest(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertTrue(gate.host_source_errors(ROOT, source, 'denied.php'))
         sources = sorted((ROOT / 'packages/agentools-laravel/src/Host').glob('*.php'))
-        self.assertTrue({'Boundary.php', 'ContextState.php', 'EducationApi.php', 'Envelope.php',
+        self.assertTrue({'Boundary.php', 'ContextState.php', 'ReportOwner.php', 'Envelope.php',
                          'HostOwner.php', 'HostRequest.php', 'ReportAdapter.php', 'ReportEvidence.php'}
                         .issubset({path.name for path in sources}))
         for path in sources:

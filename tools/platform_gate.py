@@ -1223,7 +1223,7 @@ SUITES[('second-host', 'test')] = Suite('P10.3', 'contract-scripted', 'contract-
     (sys.executable, '-B', 'conformance/platform/second-host/run.py'), SECOND_HOST_INPUTS)
 
 
-HOST_E2E_CASES = ('host-e2e.school-duplicate', 'host-e2e.school-revoke', 'host-e2e.school-revoke-preflight', 'host-e2e.support-conflict',
+HOST_E2E_CASES = ('host-e2e.host-duplicate', 'host-e2e.host-revoke', 'host-e2e.host-revoke-preflight', 'host-e2e.support-conflict',
                   'host-e2e.lost-receipt', 'host-e2e.delivery-outage')
 HOST_E2E_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (

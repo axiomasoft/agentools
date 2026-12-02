@@ -5,7 +5,7 @@ contract-scripted tier, host_contract_harness evidence. run.py hashes actual inp
 and combines identity.php, boundary.php, report.php, ownership.php and boundary_test.py.
 Missing/extra/duplicate/failed/skipped cases and mismatched tiers are rejected by the gate.
 
-The synthetic SchoolApi owner exercises report read, confirmation lookup, current ACL
+The synthetic HostApi owner exercises report read, confirmation lookup, current ACL
 inside mutation, expected revision, native key/hash, lost ACK and same-key lookup.
 Negative architecture fixtures assert that Host production adapters cannot import owner
 models, database APIs or a container. Existing global architecture checks remain required.

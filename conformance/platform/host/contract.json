@@ -4,9 +4,9 @@
   "implementation": "pending_external_owner",
   "api": {
     "trusted_host": "HostOwner",
-    "read": "EducationApi.readReport(Envelope, Ref): ToolResultView",
-    "write": "EducationApi.amendReport(Envelope, Request): LookupResult",
-    "lookup": "EducationApi.lookupReport(Envelope, Request): LookupResult",
+    "read": "ReportOwner.readReport(Envelope, Ref): ToolResultView",
+    "write": "ReportOwner.amendReport(Envelope, Request): LookupResult",
+    "lookup": "ReportOwner.lookupReport(Envelope, Request): LookupResult",
     "confirmation": "ReportEvidence.assertCurrent(Envelope, Request): void"
   },
   "owners": {

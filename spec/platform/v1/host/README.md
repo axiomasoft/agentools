@@ -28,7 +28,7 @@ child, consent, tenant, role policy, purpose, snapshot revision or emergency pol
 new authorization/snapshot. The compiler still owns planning, token counting and finalization;
 this adapter never promotes text into trusted policy or treats a pinned snapshot as authority.
 
-`EducationApi.readReport` returns ToolResultView with minimal model text and separate raw,
+`ReportOwner.readReport` returns ToolResultView with minimal model text and separate raw,
 user and audit refs. `ReportAdapter` is an OwnerPort for the existing Actions effect service,
 not another effect-capable loop. Execute requires `ReportEvidence.assertCurrent`: load the
 saved approved Actions binding, authenticated affirmative event, actor, request/input hash,
