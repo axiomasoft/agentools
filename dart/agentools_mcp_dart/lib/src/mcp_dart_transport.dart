@@ -132,12 +132,19 @@ final class _DefaultCompleteTransport
         ToolParameterHeaderAwareTransport,
         RequestCancellationAwareTransport {
   _DefaultCompleteTransport(this._inner) {
-    _inner.onclose = () => onclose?.call();
+    _inner.onclose = () {
+      _toolCallIds.clear();
+      onclose?.call();
+    };
     _inner.onerror = (error) => onerror?.call(error);
     _inner.onmessage = _receive;
   }
 
   final StreamableHttpClientTransport _inner;
+
+  /// tools/call requests still waiting for a response. Entries leave on
+  /// response, error, cancellation or close, so abandoned calls do not pile
+  /// up for the lifetime of a long-lived client.
   final Set<RequestId> _toolCallIds = {};
 
   @override
@@ -162,7 +169,10 @@ final class _DefaultCompleteTransport
   Future<void> start() => _inner.start();
 
   @override
-  Future<void> close() => _inner.close();
+  Future<void> close() {
+    _toolCallIds.clear();
+    return _inner.close();
+  }
 
   @override
   Future<void> send(JsonRpcMessage message, {int? relatedRequestId}) {
@@ -200,6 +210,8 @@ final class _DefaultCompleteTransport
       _inner.canCancelRequest(requestId);
 
   @override
-  Future<void> cancelRequest(RequestId requestId) =>
-      _inner.cancelRequest(requestId);
+  Future<void> cancelRequest(RequestId requestId) {
+    _toolCallIds.remove(requestId);
+    return _inner.cancelRequest(requestId);
+  }
 }
