@@ -14,7 +14,7 @@ final readonly class Doctor
     public function inspect(Command $c): array
     {
         $this->environment->authorize($c->context); $this->host->authority()->authorize($c);
-        $findings=[new Finding('php',version_compare(PHP_VERSION,'8.3.0','>=')?'ready':'not_ready','installed_version',PHP_VERSION)];
+        $findings=[new Finding('php',version_compare(PHP_VERSION,'8.4.0','>=')?'ready':'not_ready','installed_version',PHP_VERSION)];
         foreach (['pdo_pgsql','sodium','json'] as $extension) {
             $findings[]=new Finding($extension,extension_loaded($extension)?'ready':'not_ready',extension_loaded($extension)?'loaded':'missing_extension');
         }
@@ -27,11 +27,10 @@ final readonly class Doctor
             $db=$this->environment->db;
             $row=$db->row('SELECT current_setting(\'transaction_isolation\') AS isolation,version() AS version');
             $findings[]=new Finding('postgres',$row===null?'unknown':'ready',$row===null?'unavailable':'connected');
-            $ok=true;
-            $files=glob(dirname(__DIR__,3).'/agentools-postgres/schema/v1.sql')?:[];
+            $schemaFile=dirname((string) (new \ReflectionClass(\AgenToolsPlatform\Postgres\Migrator::class))->getFileName(),2).'/schema/v1.sql';
             $history=$db->execute('SELECT version,checksum FROM '.$db->table('platform_migrations').' ORDER BY version')->fetchAll(\PDO::FETCH_KEY_PAIR);
-            foreach ($files as $file) { if (($history[basename($file)]??null)!==hash_file('sha256',$file)) { $ok=false; } }
-            $ok=$ok && $files!==[] && count($history)===count($files);
+            $checksum=is_file($schemaFile)?hash_file('sha256',$schemaFile):false;
+            $ok=$checksum!==false && ($history['v1']??null)===$checksum && array_keys($history)===['v1'];
             foreach (['ops_facade_intents','ops_facade_receipts'] as $name) {
                 $exists=$db->row('SELECT to_regclass(:table_name) IS NOT NULL AS present',['table_name'=>$db->table($name)]);
                 $ok=$ok && ($exists['present']??false)===true;
