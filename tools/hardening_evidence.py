@@ -19,11 +19,19 @@ from tools.storage_chaos import preflight_dsn
 REPORT = "verification/findings/P1-P5-execution.json"
 CHECKS = {
     "P1": ("threat_model_v1", "hardening_guarantees_v1", "resource_envelope_v1"),
-    "P2": ("confirmation_security_v1", "confirmation_boundary"),
-    "P3": ("token_replay_v1",),
-    "P4": ("idempotency_lease_v1",),
-    "P5": ("event_store_v1",),
+    "P2": ("confirmation_security", "confirmation_boundary"),
+    "P3": ("token_replay",),
+    "P4": ("idempotency_lease",),
+    "P5": ("event_store",),
 }
+# Validators that are cases of tools/validate_hardening_manifests.py.
+MANIFEST_VALIDATORS = frozenset({"confirmation_security", "token_replay", "idempotency_lease", "event_store"})
+
+
+def validator_command(check: str) -> list[str]:
+    if check in MANIFEST_VALIDATORS:
+        return [sys.executable, "-E", "tools/validate_hardening_manifests.py", "--only", check]
+    return [sys.executable, "-E", f"tools/validate_{check}.py"]
 # Each required file must contribute at least one passing, non-skipped test.
 SUITES = {
     "P2": (("ConfirmationServiceTest", "ConfirmationSecurityModelTest", "GatePolicyTest",
@@ -148,7 +156,7 @@ def capture() -> None:
     phases = {}
     for phase, checks in CHECKS.items():
         for check in checks:
-            subprocess.run([sys.executable, "-E", f"tools/validate_{check}.py"], cwd=ROOT, check=True)
+            subprocess.run(validator_command(check), cwd=ROOT, check=True)
         phases[phase] = {"validators": list(checks)}
     with tempfile.TemporaryDirectory() as tmp:
         xml = Path(tmp) / "phpunit.xml"
