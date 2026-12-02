@@ -4,7 +4,7 @@
   "provider": "contract-scripted",
   "deployment_ref": "deployment-1",
   "model_revision": "fixture-model-revision-1",
-  "api_mode": "fixture-api-v1",
+  "api_mode": "test",
   "credential_ref": "credential-binding-1",
   "project_scope": "project-1",
   "region": "fixture-region",

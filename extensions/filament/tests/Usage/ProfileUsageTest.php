@@ -64,6 +64,7 @@ final class ProfileUsageTest extends TestCase
                 $page->publish();
                 $data = (new \ReflectionMethod($page, 'getViewData'))->invoke($page);
                 self::assertIsArray($data);
+                self::assertInstanceOf(\AgenToolsPlatform\Filament\Profiles\Result::class, $data['result']);
                 self::assertSame('unavailable', $data['result']->code);
                 self::assertSame([], $data['result']->fields);
                 self::assertSame('unavailable', $data['feedback']);

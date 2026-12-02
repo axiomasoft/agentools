@@ -12,7 +12,7 @@ final class CanonicalizationException extends \InvalidArgumentException
 {
     public readonly ToolError $error;
 
-    public function __construct(string $message = '', ?\Throwable $previous = null)
+    public function __construct(string $message = '', int $code = 0, ?\Throwable $previous = null)
     {
         $this->error = new ToolError(
             ToolErrorCode::CanonicalizationFailed->value,
@@ -21,6 +21,6 @@ final class CanonicalizationException extends \InvalidArgumentException
             'Canonicalization failed.',
             $message !== '' ? $message : null,
         );
-        parent::__construct($message, previous: $previous);
+        parent::__construct($message, $code, $previous);
     }
 }

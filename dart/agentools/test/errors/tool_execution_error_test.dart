@@ -35,8 +35,10 @@ void main() {
       'category': ErrorCategory.validation,
       'retryable': false,
       'title': 'Период закрыт',
+      'vendor_trace': {'message': 'keep me'},
     });
 
+    expect(error.toMap()['vendor_trace'], {'message': 'keep me'});
     expect(error.code, 'fina.validation.period_closed');
     expect(error.category, ErrorCategory.validation);
   });

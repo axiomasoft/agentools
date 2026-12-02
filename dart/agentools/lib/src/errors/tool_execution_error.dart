@@ -10,7 +10,11 @@ final class ToolExecutionError {
     this.detail,
     this.context,
     this.exampleOfValidCall,
-  }) {
+    Map<String, dynamic> additionalMembers = const {},
+  }) : _additionalMembers = Map.unmodifiable(
+         Map.of(additionalMembers)
+           ..removeWhere((key, _) => _knownMembers.contains(key)),
+       ) {
     if (title.isEmpty) {
       throw ArgumentError('A tool error title must not be empty.');
     }
@@ -32,6 +36,17 @@ final class ToolExecutionError {
   final Map<String, dynamic>? context;
   final Map<String, dynamic>? exampleOfValidCall;
 
+  final Map<String, dynamic> _additionalMembers;
+  static const _knownMembers = {
+    'code',
+    'category',
+    'retryable',
+    'title',
+    'detail',
+    'context',
+    'example_of_valid_call',
+  };
+
   factory ToolExecutionError.fromMap(Map<String, dynamic> payload) {
     for (final required in ['code', 'category', 'title']) {
       final value = payload[required];
@@ -47,6 +62,7 @@ final class ToolExecutionError {
     ErrorCategoryOpenEnum.parse(payload['category'] as String);
 
     return ToolExecutionError(
+      additionalMembers: payload,
       code: payload['code'] as String,
       category: payload['category'] as String,
       retryable: retryable,
@@ -59,6 +75,7 @@ final class ToolExecutionError {
 
   Map<String, dynamic> toMap() {
     return {
+      ..._additionalMembers,
       'code': code,
       'category': category,
       'retryable': retryable,

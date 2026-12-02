@@ -268,7 +268,7 @@ SQL;
                 'actor_id' => $event->actor->id,
                 'ts' => $event->timestamp,
                 'ts_text' => $event->timestamp,
-                'payload_json' => json_encode($event->payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'payload_json' => json_encode((object) $event->payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'epoch' => $event->epoch,
                 'prev_hash' => $committed->previousHash,
                 'content_hash' => $hashes[$index],

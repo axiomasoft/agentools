@@ -26,7 +26,7 @@ NEGATIVE_CASES = tuple('CompatibilityTests.test_' + name for name in (
     'case_set', 'missing_consumer', 'tiers', 'observed', 'drift', 'applicability',
 ))
 CASES = TESTKIT_CASES + PORTABLE_CASES + NEGATIVE_CASES + (
-    'compatibility.current-semantic-parity',
+    'compatibility.current-semantic-parity', 'compatibility.current-revision-lock',
 )
 CONSUMERS = ('reference', 'php', 'dart')
 
@@ -152,6 +152,8 @@ def main():
             run(['php', 'conformance/platform/compare.php'], input=json.dumps({'expected': normative, 'actual': profile}))
         run(['php', 'conformance/platform/compare.php'], input=json.dumps({'expected': profiles[0], 'actual': profiles[1]}))
         cases.append({'id': 'compatibility.current-semantic-parity', 'status': 'passed', 'tier': 'contract-scripted'})
+        run([sys.executable, 'tools/revision_lock.py', '--check'], json_output=False)
+        cases.append({'id': 'compatibility.current-revision-lock', 'status': 'passed', 'tier': 'unit'})
         gate.validate_report(gate.Suite('P2.4', 'contract-scripted', 'contract-scripted', CASES, (), ()), report)
         report.update(count=len(cases), failures=0, skips=0)
     except Exception as error:

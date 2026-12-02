@@ -24,6 +24,11 @@ final class ArgumentsFingerprint {
     Object? arguments,
     Canonicalizer canonicalizer,
   ) {
-    return fromJcs(canonicalizer.canonicalize(arguments));
+    final domain = arguments is Map
+        ? (Map.of(arguments)
+            ..remove('confirmation_token')
+            ..remove('_meta'))
+        : arguments;
+    return fromJcs(canonicalizer.canonicalize(domain));
   }
 }

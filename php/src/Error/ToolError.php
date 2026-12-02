@@ -7,6 +7,11 @@ namespace AgenTools\Error;
 /** A structured tool-execution error; protocol errors deliberately use another channel. */
 final readonly class ToolError
 {
+    private const KNOWN_MEMBERS = [
+        'code' => true, 'category' => true, 'retryable' => true, 'title' => true,
+        'detail' => true, 'context' => true, 'example_of_valid_call' => true,
+    ];
+
     /**
      * @param array<string, mixed>|\stdClass|null $context
      * @param array<string, mixed>|\stdClass|null $exampleOfValidCall
@@ -52,16 +57,6 @@ final readonly class ToolError
         $context = self::optionalObject($payload, 'context');
         $example = self::optionalObject($payload, 'example_of_valid_call');
         ErrorCategoryOpenEnum::parse($payload['category']);
-        $known = ['code', 'category', 'retryable', 'title', 'detail', 'context', 'example_of_valid_call'];
-        $additional = [];
-        foreach ($payload as $member => $value) {
-            $name = (string) $member;
-            if (in_array($name, $known, true)) {
-                continue;
-            }
-            $additional[$name] = $value;
-        }
-
         return new self(
             $payload['code'],
             $payload['category'],
@@ -70,7 +65,7 @@ final readonly class ToolError
             $detail,
             $context,
             $example,
-            $additional,
+            array_diff_key($payload, self::KNOWN_MEMBERS),
         );
     }
 
@@ -112,12 +107,6 @@ final readonly class ToolError
             'context' => $this->context,
             'example_of_valid_call' => $this->exampleOfValidCall,
         ], static fn (mixed $value): bool => $value !== null);
-        foreach ($this->additionalMembers as $member => $value) {
-            if (!array_key_exists($member, $document)) {
-                $document[$member] = $value;
-            }
-        }
-
-        return $document;
+        return $document + array_diff_key($this->additionalMembers, self::KNOWN_MEMBERS);
     }
 }

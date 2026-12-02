@@ -82,7 +82,7 @@ final class ActionEvent {
       'spec_rev': specRevision,
       'epoch': epoch,
       'prev_hash': previousHash,
-      'payload': _encodedPayload(),
+      'payload': payload,
     };
     if (includeNulls) {
       return Map.unmodifiable(map);
@@ -106,13 +106,5 @@ final class ActionEvent {
       epoch: epoch,
       previousHash: previousHash,
     );
-  }
-
-  Object _encodedPayload() {
-    if (payload.isEmpty) {
-      // PHP stores an empty payload as `[]`; hash-chain bytes depend on that shape.
-      return const <dynamic>[];
-    }
-    return payload;
   }
 }

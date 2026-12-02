@@ -96,6 +96,7 @@ $candidateRuns = [
     ['Dart SDK v1', 'out/ci/dart-v1.json', 'dart run dart/agentools/conformance/adapter.dart'],
 ];
 $candidateDigests = [];
+$referenceIds = null;
 foreach ($candidateRuns as [$label, $relativeReport, $adapter]) {
     if (run($label, [
         'php', 'conformance/bin/run', '--adapter', $adapter,
@@ -105,32 +106,34 @@ foreach ($candidateRuns as [$label, $relativeReport, $adapter]) {
         exit(EXIT_FAIL);
     }
     $reportPath = $root . '/' . $relativeReport;
-    if (requireConformanceReport($label, $reportPath, 'v1') === null) {
+    $report = requireConformanceReport($label, $reportPath, 'v1');
+    if ($report === null) {
         exit(EXIT_FAIL);
     }
+    $ids = array_column($report['vectors'] ?? [], 'id');
+    sort($ids, SORT_STRING);
+    if (count(array_unique($ids)) !== 213 || count($ids) !== 213
+        || ($referenceIds !== null && $ids !== $referenceIds)) {
+        fwrite(STDERR, "p6-gate: FAIL: {$label}: candidate vector IDs differ\n");
+        exit(EXIT_FAIL);
+    }
+    $referenceIds ??= $ids;
     $candidateDigests[$relativeReport] = digest($reportPath);
 }
 
-$regressionReport = $root . '/out/ci/reference-v1.json';
-if (requireConformanceReport('reference v1 regression', $regressionReport, 'v1') === null) {
-    exit(EXIT_FAIL);
-}
-
 $integrated = [
-    'schema_version' => 'p6-integrated-receipt/v1',
+    'schema_version' => 'p6-integrated-receipt/v2',
     'spec_revision' => 'v1',
     'summary_phrase' => 'P6 integrated gate (namespaces are not merged into one pass rate)',
     'generated_by' => 'conformance/bin/p6-gate',
     'namespaces' => [
         'agentools' => [
-            'reference_report_2026_08_regression' => 'out/ci/reference-v1.json',
-            'reference_digest_sha256' => digest($root . '/out/ci/reference-v1.json'),
-            'reference_report_2026_09' => 'out/ci/reference-v1.json',
-            'reference_2026_09_digest_sha256' => $candidateDigests['out/ci/reference-v1.json'],
-            'php_report_2026_09' => 'out/ci/php-v1.json',
-            'php_2026_09_digest_sha256' => $candidateDigests['out/ci/php-v1.json'],
-            'dart_report_2026_09' => 'out/ci/dart-v1.json',
-            'dart_2026_09_digest_sha256' => $candidateDigests['out/ci/dart-v1.json'],
+            'reference_report' => 'out/ci/reference-v1.json',
+            'reference_digest_sha256' => $candidateDigests['out/ci/reference-v1.json'],
+            'php_report' => 'out/ci/php-v1.json',
+            'php_digest_sha256' => $candidateDigests['out/ci/php-v1.json'],
+            'dart_report' => 'out/ci/dart-v1.json',
+            'dart_digest_sha256' => $candidateDigests['out/ci/dart-v1.json'],
         ],
         'jcs_oracle' => [
             'report' => 'conformance/reports/jcs-parity.json',
@@ -155,10 +158,9 @@ $integrated = [
 $out = $reports . '/p6-integrated.json';
 file_put_contents($out, json_encode($integrated, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
 foreach ([
-    ['reference v1', $regressionReport, $integrated['namespaces']['agentools']['reference_digest_sha256']],
-    ['reference v1', $root . '/out/ci/reference-v1.json', $integrated['namespaces']['agentools']['reference_2026_09_digest_sha256']],
-    ['PHP SDK v1', $root . '/out/ci/php-v1.json', $integrated['namespaces']['agentools']['php_2026_09_digest_sha256']],
-    ['Dart SDK v1', $root . '/out/ci/dart-v1.json', $integrated['namespaces']['agentools']['dart_2026_09_digest_sha256']],
+    ['reference v1', $root . '/out/ci/reference-v1.json', $integrated['namespaces']['agentools']['reference_digest_sha256']],
+    ['PHP SDK v1', $root . '/out/ci/php-v1.json', $integrated['namespaces']['agentools']['php_digest_sha256']],
+    ['Dart SDK v1', $root . '/out/ci/dart-v1.json', $integrated['namespaces']['agentools']['dart_digest_sha256']],
 ] as [$label, $path, $expected]) {
     if (!requireDigest($label, $path, $expected)) {
         exit(EXIT_FAIL);

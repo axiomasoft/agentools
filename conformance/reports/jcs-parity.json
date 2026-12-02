@@ -1,6 +1,6 @@
 {
     "generated_by": "conformance\/bin\/jcs-differential",
-    "oracle": "\/home\/vostrikov\/projects\/packages\/agentools\/conformance\/oracles\/jcs",
+    "oracle": "conformance\/oracles\/jcs",
     "php_rows": [
         {
             "case_id": "arrays",

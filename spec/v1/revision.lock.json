@@ -54,8 +54,8 @@
     "fixtures/v1/common/tool-irreversible.json": "f66e1552a4da4c2e6d7f7d6a33e5e836c502300e6b06b55908ae2e8c74efa01a",
     "fixtures/v1/common/tool-read.json": "f41b342ef4d87c90ac66bd555b9539022140f286b69f3a7fc1059f7f6a25aa44",
     "fixtures/v1/common/tool-write.json": "8a7d24460b7631affbf03aec5dbe7a6954c8f7a4b406438403d73c14d184ba3a",
-    "fixtures/v1/gate-b-remediation.json": "325f2ea1eaf60b8691be5afbb48d2570285541463ba17cf4eb312ce72af74248",
-    "fixtures/v1/golden/idempotency/key-composition-001.input.json": "a40a041420cbf20892d6d9770895ddfa292509a07c7fd46c1c294fd3fd807bb3",
+    "fixtures/v1/gate-b-remediation.json": "e5c29938816fdbfa546698e97747087a2f4ddc2d1be400ab92554faff7274628",
+    "fixtures/v1/golden/idempotency/key-composition-001.input.json": "b3fb3cdd6dcf04b968f6decdf80c61a01f3f741fbf8940ccc1171fe85bdee2d4",
     "fixtures/v1/golden/idempotency/key-composition-001.meta.json": "84432357fe54017dcd105d1771bf848b5a2d5aeccd303939097e63b1be87f685",
     "fixtures/v1/golden/idempotency/key-composition-002.input.json": "f51ed5256fe90ffbe56f9fb8aaa0a65a41b0be25a51d81c1a2500f99771c2947",
     "fixtures/v1/golden/idempotency/key-composition-002.meta.json": "25818e98be39f448f625d7395086cef5d05e868b0a802995f29de97e6eb19fcc",
@@ -390,7 +390,7 @@
     "fixtures/v1/vectors/l3/lifecycleintegrity-004.json": "66862b5e8aa63cc318f96d16777f2acf2e8496ceed3f02fb0fb4b7e850efd3d3",
     "fixtures/v1/vectors/l3/lifecycleintegrity-005.json": "9d8953256e8f9203908270e4d2ca707a13711b892a6b1ad0edebd30edbe10072",
     "fixtures/v1/vectors/l3/lifecycleintegrity-006.json": "bd1465729c6f568bb57dbb27335c255163411892125a58671186f52e7b0294e0",
-    "fixtures/v1/vectors/l3/lifecycleintegrity-007.json": "e5315cce79a8121953581901651a35328fd3635f87c615c47dd00e06755f0792",
+    "fixtures/v1/vectors/l3/lifecycleintegrity-007.json": "5557a2323f52dcf4b0576519abdd31779558a081d69be095ed2e6e5ee943a375",
     "fixtures/v1/vectors/l3/lifecycleintegrity-008.json": "cc00b3e0ed76259f3b5aa14af926d02b25d9bdd939d48f66e93f37fd1d5ebdeb",
     "fixtures/v1/vectors/l3/lifecycleintegrity-101.json": "ff1c211481add75269ca78df184319bc1794f8dba7887115f130561babe2a3a1",
     "fixtures/v1/vectors/l3/lifecycleintegrity-102.json": "c37e63f617741723804842aaa4a127de9185dc7913800622f1bf3bcb71785e8c",
@@ -398,8 +398,8 @@
     "fixtures/v1/vectors/l3/lifecycleintegrity-104.json": "a27eff84ef98bce29b1d3ed94937d1e1ee22d9f103e346daf700e3623b329d41",
     "fixtures/v1/vectors/l3/lifecycleintegrity-105.json": "06bee26e7baac717414052e7bc8f16ad3bcd5c8e995e8e2854eacd7766266ec7",
     "fixtures/v1/vectors/l3/lifecycleintegrity-106.json": "7d4ecdbf5c2b239e77b8eb94622a0df777d39dae275855ddd12f61c0cc07f92a",
-    "fixtures/v1/vectors/l3/lifecycleintegrity-107.json": "875a74edfb569d484712378e907d62ca0aea628daa58f12aaae72cf968482490",
-    "fixtures/v1/vectors/l3/lifecycleintegrity-108.json": "45a73f47d1544dd2729ef89ae0f939127e10babb8d38cc558ad972f13268fb93",
+    "fixtures/v1/vectors/l3/lifecycleintegrity-107.json": "c5cf8ecda983b5a1da9a29af3d762e7c57924ca2070f1ce90c230d065df92e2d",
+    "fixtures/v1/vectors/l3/lifecycleintegrity-108.json": "9b1993885824cb652ce167cfc180c50533112e9e2f38ceac8b5498c0bd894eb8",
     "fixtures/v1/vectors/l3/profileuntrusted-001.json": "5d691b88d5c0220ca7e0dca8b859b750f5cab04ef6f43006110a832f6361b043",
     "fixtures/v1/vectors/l3/profileuntrusted-101.json": "7a292695b5b32489e7620831620d1d7215afdc6a99a0ea9f60a0d332570336a7"
   },
@@ -407,5 +407,5 @@
     "rules.json": "fbdcefe2b6d62b080cee172f979d768abfc0d6588d8564ce862aa1b05a7c1c12",
     "semantic-manifest.json": "54f0fdf1eb0c8a17d6316b8f36f1834386713117813a209abc8697fb862e9b4c"
   },
-  "lock_digest": "4c608fd74d4f9f7350ebab4e32cf70d2f3b5da8e53fa22942e9f07b736eb5d25"
+  "lock_digest": "8698faa433b13660652cb88e1c8b63dfb7875eebca296461b25ee11ef71471bb"
 }

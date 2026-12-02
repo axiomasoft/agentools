@@ -14,7 +14,7 @@ $data=json_decode($json,true,512,JSON_THROW_ON_ERROR);
 $expected=['recipient','document','amount','caller-flags','scope','definition','policy','actor','tenant','expired','replay','missing-proof','forged-voice'];
 if (array_column($data['cases'],'id')!==$expected) { throw new RuntimeException('Required confirmation case set changed'); }
 $only=null;
-foreach ($argv as $arg) { if (str_starts_with($arg,'--only=')) { $only=explode(',',substr($arg,7)); } }
+foreach ($argv ?? [] as $arg) { if (str_starts_with($arg,'--only=')) { $only=explode(',',substr($arg,7)); } }
 $cases=[];
 foreach ($data['cases'] as $case) {
     if ($only!==null && !in_array($case['id'],$only,true)) { continue; }

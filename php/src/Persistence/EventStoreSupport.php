@@ -51,7 +51,7 @@ final class EventStoreSupport
             'event_id' => $event->eventId,
             'event_version' => $event->eventVersion,
             'kind' => $event->kind,
-            'payload' => $event->payload,
+            'payload' => (object) $event->payload,
             'spec_rev' => $event->specRevision,
             'tenant_id' => $tenantId,
             'ts' => $event->timestamp,
@@ -67,6 +67,9 @@ final class EventStoreSupport
     public function decodePayload(string $json): array
     {
         $decoded = $this->canonicalizer->decodePreserving($json);
+        if ($decoded instanceof \stdClass) {
+            $decoded = get_object_vars($decoded);
+        }
         if (!is_array($decoded)) {
             throw new \RuntimeException('Stored event payload is not an object.');
         }

@@ -61,7 +61,7 @@
           "event_version": 1,
           "spec_rev": "v1",
           "payload": {},
-          "prev_hash": "sha-256:296e61177b2772410e56765268495ae7c9eb81d0cc7e02c6383dd3ce5d3c8a00"
+          "prev_hash": "sha-256:71d48ed175687c594c281091584084aa72592be63c225e48f738bbd2c91a0b86"
         },
         {
           "event_id": "ev-3",
@@ -79,7 +79,7 @@
           "payload": {
             "input": "hash-probe"
           },
-          "prev_hash": "sha-256:d2d489b3cefd3b33921ec9a05e0ffc110b7c751d7b577474488e7e9c0abdc088"
+          "prev_hash": "sha-256:92d4b31076d0b5dcadfd031175be1efc3a5751d00b6243dbaf8a26de11ddd2ae"
         }
       ]
     }

@@ -58,6 +58,7 @@ final readonly class ActionEvent
     {
         $input = $this->toArray();
         unset($input['prev_hash']);
+        $input['payload'] = (object) $this->payload;
         return $input;
     }
 

@@ -660,28 +660,6 @@ CREATE TABLE payload_access_audit (
 CREATE INDEX payload_access_audit_parent ON payload_access_audit(tenant_id,payload_id);
 CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON payload_access_audit FOR EACH ROW EXECUTE FUNCTION platform_append_only_guard();
 
-CREATE FUNCTION platform_payload_unresolved(tenant text, payload text) RETURNS boolean LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
-    SELECT EXISTS (SELECT 1 FROM outbox WHERE tenant_id=tenant AND payload_ref_id=payload AND status<>'dispatched')
-    OR EXISTS (SELECT 1 FROM delivery_intents d JOIN responses r ON r.tenant_id=d.tenant_id AND r.id=d.response_id
-        JOIN payload_refs p ON p.tenant_id=r.tenant_id AND p.id=r.payload_ref_id
-        WHERE r.tenant_id=tenant AND r.payload_ref_id=payload AND (
-            d.payload_hash<>r.payload_hash OR d.payload_hash<>p.content_hash
-            OR platform_delivery_resolved(d.tenant_id,d.id,d.outcome,d.receipt_ref,d.payload_hash) IS NOT TRUE))
-    OR EXISTS (SELECT 1 FROM effect_intents WHERE tenant_id=tenant AND request_ref=payload AND outcome IN ('pending','unknown'))
-    OR EXISTS (SELECT 1 FROM invocation_intents i LEFT JOIN invocation_results x ON x.tenant_id=i.tenant_id AND x.invocation_id=i.id
-        WHERE i.tenant_id=tenant AND i.request_ref=payload AND (x.outcome IS NULL OR x.outcome='unknown'))
-    OR EXISTS (SELECT 1 FROM turns t JOIN runs r ON r.tenant_id=t.tenant_id AND r.turn_id=t.id
-        WHERE t.tenant_id=tenant AND t.input_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
-    OR EXISTS (SELECT 1 FROM run_steps s JOIN runs r ON r.tenant_id=s.tenant_id AND r.id=s.run_id
-        WHERE s.tenant_id=tenant AND s.state_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
-    OR EXISTS (SELECT 1 FROM proposal_map p JOIN runs r ON r.tenant_id=p.tenant_id AND r.id=p.run_id
-        WHERE p.tenant_id=tenant AND p.proposal_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
-    OR EXISTS (SELECT 1 FROM invocation_results x JOIN invocation_intents i ON i.tenant_id=x.tenant_id AND i.id=x.invocation_id
-        JOIN runs r ON r.tenant_id=i.tenant_id AND r.id=i.run_id
-        WHERE x.tenant_id=tenant AND x.result_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
-    OR EXISTS (SELECT 1 FROM action_submissions WHERE tenant_id=tenant AND input_ref=payload);
-$$;
-
 
 CREATE FUNCTION platform_payload_state_guard() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 BEGIN
@@ -1250,3 +1228,25 @@ BEGIN
     RETURN NEW;
 END $$;
 CREATE TRIGGER completed_guard BEFORE INSERT OR UPDATE OR DELETE ON derived_cleanup_receipts FOR EACH ROW EXECUTE FUNCTION platform_derived_completed_guard();
+
+CREATE FUNCTION platform_payload_unresolved(tenant text, payload text) RETURNS boolean LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
+    SELECT EXISTS (SELECT 1 FROM outbox WHERE tenant_id=tenant AND payload_ref_id=payload AND status<>'dispatched')
+    OR EXISTS (SELECT 1 FROM delivery_intents d JOIN responses r ON r.tenant_id=d.tenant_id AND r.id=d.response_id
+        JOIN payload_refs p ON p.tenant_id=r.tenant_id AND p.id=r.payload_ref_id
+        WHERE r.tenant_id=tenant AND r.payload_ref_id=payload AND (
+            d.payload_hash<>r.payload_hash OR d.payload_hash<>p.content_hash
+            OR platform_delivery_resolved(d.tenant_id,d.id,d.outcome,d.receipt_ref,d.payload_hash) IS NOT TRUE))
+    OR EXISTS (SELECT 1 FROM effect_intents WHERE tenant_id=tenant AND request_ref=payload AND outcome IN ('pending','unknown'))
+    OR EXISTS (SELECT 1 FROM invocation_intents i LEFT JOIN invocation_results x ON x.tenant_id=i.tenant_id AND x.invocation_id=i.id
+        WHERE i.tenant_id=tenant AND i.request_ref=payload AND (x.outcome IS NULL OR x.outcome='unknown'))
+    OR EXISTS (SELECT 1 FROM turns t JOIN runs r ON r.tenant_id=t.tenant_id AND r.turn_id=t.id
+        WHERE t.tenant_id=tenant AND t.input_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
+    OR EXISTS (SELECT 1 FROM run_steps s JOIN runs r ON r.tenant_id=s.tenant_id AND r.id=s.run_id
+        WHERE s.tenant_id=tenant AND s.state_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
+    OR EXISTS (SELECT 1 FROM proposal_map p JOIN runs r ON r.tenant_id=p.tenant_id AND r.id=p.run_id
+        WHERE p.tenant_id=tenant AND p.proposal_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
+    OR EXISTS (SELECT 1 FROM invocation_results x JOIN invocation_intents i ON i.tenant_id=x.tenant_id AND i.id=x.invocation_id
+        JOIN runs r ON r.tenant_id=i.tenant_id AND r.id=i.run_id
+        WHERE x.tenant_id=tenant AND x.result_ref=payload AND r.status NOT IN ('completed','failed','cancelled'))
+    OR EXISTS (SELECT 1 FROM action_submissions WHERE tenant_id=tenant AND input_ref=payload);
+$$;

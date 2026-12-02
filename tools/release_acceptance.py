@@ -25,7 +25,7 @@ GUARANTEES = PLAN / "root/contracts/hardening-guarantees-v1.md"
 RESOURCE = PLAN / "root/contracts/resource-envelope-v1.md"
 THREAT = PLAN / "root/contracts/threat-model-v1.md"
 COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
-MIGRATION_EVIDENCE = "verification/root/contracts/hardening-guarantees-v1.md"
+MIGRATION_EVIDENCE = "verification/root/contracts/migration-inventory-v1.md"
 FINDING_EVIDENCE = "verification/root/contracts/threat-model-v1.md"
 PUBLIC_MIGRATION_IDS = frozenset({"M-014", "M-015", "M-016", "M-017"})
 P6_INTEGRATED = REPO / "conformance/reports/p6-integrated.json"
@@ -65,6 +65,16 @@ PHASE_EVIDENCE: dict[str, str] = {
     "P10": "verification/root/contracts/release-acceptance-v1.md",
     "phase design": "verification/root/contracts/hardening-guarantees-v1.md",
     "owner": "LICENSE",
+}
+
+# Contracts define the claims. Their owning execution reports establish closure.
+CLOSURE_REPORTS = {
+    PHASE_EVIDENCE["P1"]: "verification/findings/P1-contract-coverage.md",
+    PHASE_EVIDENCE["P2"]: "verification/findings/P2-confirmation-parity.md",
+    PHASE_EVIDENCE["P3"]: "verification/findings/P3-replay-parity.md",
+    PHASE_EVIDENCE["P4"]: "verification/findings/P4-fencing-parity.md",
+    PHASE_EVIDENCE["P5"]: "verification/findings/P5-event-parity.md",
+    FINDING_EVIDENCE: "verification/findings/P1-contract-coverage.md",
 }
 
 G_ID_RE = re.compile(r"^\| (G-[A-Z]+-\d{3}) \|", re.MULTILINE)
@@ -154,6 +164,13 @@ def row(
 ) -> dict[str, Any]:
     if state not in CLOSED_STATES:
         raise AcceptanceError(f"invalid closed_state: {state}")
+    if state == "verified" and (report := CLOSURE_REPORTS.get(rel_path)):
+        if (REPO / report).is_file():
+            rel_path = report
+        else:
+            state = "baseline_pending"
+            private_blocking = public_blocking = True
+            note = f"Execution evidence required: {report}"
     ev = evidence_ref(rel_path)
     if note:
         ev["note"] = note
@@ -182,7 +199,8 @@ def build_rows() -> list[dict[str, Any]]:
     g_text = GUARANTEES.read_text(encoding="utf-8")
     r_text = RESOURCE.read_text(encoding="utf-8")
     t_text = THREAT.read_text(encoding="utf-8")
-    migration_ids = set(re.findall(r"M-\d{3}", g_text)) | set(PUBLIC_MIGRATION_IDS)
+    inventory = (REPO / MIGRATION_EVIDENCE).read_text(encoding="utf-8")
+    migration_ids = set(re.findall(r"^\| (M-\d{3}) \|", inventory, re.MULTILINE))
     owners = parse_owner_map(g_text)
     rl_owners = parse_rl_owners(r_text)
 
@@ -462,7 +480,8 @@ def validate_matrix(doc: dict[str, Any], *, recompute_digests: bool = True) -> l
         if sha256_file(SCHEMA) != doc.get("schema_digest"):
             errors.append("schema_digest stale")
     live_rows = build_rows()
-    live_ids = required_ids(live_rows)
+    expected_rows = {row['id']: row for row in live_rows}
+    live_ids = set(expected_rows)
     doc_ids = {str(r["id"]) for r in doc.get("rows", [])}
     missing = sorted(live_ids - doc_ids)
     extra = sorted(doc_ids - live_ids)
@@ -484,6 +503,8 @@ def validate_matrix(doc: dict[str, Any], *, recompute_digests: bool = True) -> l
         digest = sha256_file(path)
         if digest != ev.get("digest"):
             errors.append(f"stale digest: {rid}")
+        if rid in expected_rows and r != expected_rows[rid]:
+            errors.append(f"row differs from current evidence: {rid}")
         state = r.get("closed_state")
         if state == "capability_unavailable" and rid == "CAP-HOSTED-ATTEST":
             if r.get("private_blocking"):
@@ -562,17 +583,12 @@ class ReleaseAcceptanceTests(unittest.TestCase):
 
     def test_closed_guarantees_use_their_owning_phase_evidence(self) -> None:
         rows = {r["id"]: r for r in build_rows()}
-        expected = {
-            "G-OBS-001": PHASE_EVIDENCE["P5"],
-            "G-REL-001": PHASE_EVIDENCE["P10"],
-        }
-        for guarantee_id, evidence_path in expected.items():
-            with self.subTest(guarantee_id=guarantee_id):
-                row = rows[guarantee_id]
-                self.assertEqual("verified", row["closed_state"])
-                self.assertEqual(evidence_path, row["evidence"]["path"])
-                self.assertFalse(row["private_blocking"])
-
+        observation = rows["G-OBS-001"]
+        report = CLOSURE_REPORTS[PHASE_EVIDENCE["P5"]]
+        present = (REPO / report).is_file()
+        self.assertEqual("verified" if present else "baseline_pending", observation["closed_state"])
+        self.assertEqual(report if present else PHASE_EVIDENCE["P5"], observation["evidence"]["path"])
+        self.assertEqual(not present, observation["private_blocking"])
         self.assertTrue(rows["G-REL-001"]["public_blocking"])
 
     def test_stale_digest_detected(self) -> None:

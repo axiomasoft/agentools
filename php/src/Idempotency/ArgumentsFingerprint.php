@@ -34,10 +34,10 @@ final readonly class ArgumentsFingerprint
      */
     private static function domainArguments(mixed $arguments): mixed
     {
-        if (is_array($arguments) && !array_is_list($arguments)) {
+        if (is_array($arguments) && ($arguments === [] || !array_is_list($arguments))) {
             unset($arguments['confirmation_token'], $arguments['_meta']);
 
-            return $arguments;
+            return (object) $arguments;
         }
         if ($arguments instanceof \stdClass) {
             $copy = clone $arguments;

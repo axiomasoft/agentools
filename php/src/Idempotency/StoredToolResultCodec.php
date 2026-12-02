@@ -37,6 +37,9 @@ final class StoredToolResultCodec
                 'digest' => new StoredResultDigest($digest),
             ];
         }
+        if (($payload['value'] ?? null) instanceof \stdClass) {
+            $payload['value'] = get_object_vars($payload['value']);
+        }
         if (array_key_exists('value', $payload) && is_array($payload['value'])) {
             /** @var array<string, mixed> $value */
             $value = $payload['value'];
@@ -57,6 +60,6 @@ final class StoredToolResultCodec
             return ['error' => $result->error->toArray()];
         }
 
-        return ['value' => $result->value];
+        return ['value' => (object) $result->value];
     }
 }

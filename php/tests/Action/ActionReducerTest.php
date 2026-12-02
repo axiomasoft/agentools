@@ -143,6 +143,7 @@ final class ActionReducerTest extends TestCase
         $chain = new JournalHashChain(new Canonicalizer());
         $reducer = new ActionReducer(specRevision: 'v1', hashChain: $chain);
         $first = $this->event(1, 0, 'action_created');
+        self::assertStringContainsString('"payload":{}', (new Canonicalizer())->canonicalize($first->hashInput()));
         $state = $reducer->fold([$first]);
         $second = $this->event(2, 1, 'action_started')->withPreviousHash($state->previousHash);
         self::assertSame(ActionStatus::Running, $reducer->fold([$first, $second])->status);

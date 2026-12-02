@@ -6,7 +6,7 @@
       "name": "NoNetworkRefDereference",
       "description": "Client did not dereference the network-URI $ref in the tool inputSchema",
       "status": "SUCCESS",
-      "timestamp": "2026-10-08T14:15:37.508Z",
+      "timestamp": "2026-12-02T10:13:21.721Z",
       "specReferences": [
         {
           "id": "SEP-2106",

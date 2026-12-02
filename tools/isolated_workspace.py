@@ -9,12 +9,13 @@ ROOTS = ("php", "dart", "conformance", "tools", "scripts", "api", "fixtures", "s
 EXCLUDED = {".git", "node_modules", ".dart_tool", "build", "tmp", "__pycache__", ".phpunit.result.cache"}
 
 
-def copy_workspace(source: Path, target: Path) -> None:
-    """Copy vendors, never symlink them: Composer resolves sources via vendorDir."""
+def copy_workspace(source: Path, target: Path, *, include_vendors: bool = True) -> None:
+    """Keep mutation workers' dependencies, or resolve fresh in compatibility workers."""
+    excluded = EXCLUDED if include_vendors else EXCLUDED | {"vendor"}
     for name in ROOTS:
         if (source / name).exists():
             shutil.copytree(source / name, target / name, symlinks=True,
-                            ignore=lambda _dir, names: set(names) & EXCLUDED)
+                            ignore=lambda _dir, names: set(names) & excluded)
     for name in ("README.md", "DEVELOPMENT.md", "LICENSE", ".gitleaks.toml"):
         if (source / name).is_file():
             shutil.copy2(source / name, target / name)

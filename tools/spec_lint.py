@@ -2651,7 +2651,8 @@ def _observational_finding(rule_id):
 def _spec_source_digest(repo_root):
     root = repo_root / "spec/v1"
     digest = hashlib.sha256()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+    # The revision lock includes this manifest's hash and is generated after it.
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and p != root / "revision.lock.json"):
         digest.update(path.relative_to(repo_root).as_posix().encode("utf-8"))
         digest.update(b"\0")
         digest.update(path.read_bytes())
@@ -3481,33 +3482,13 @@ def run_driver_state_selftest(fixtures_root):
     if not fixtures_root.is_dir():
         print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
         return 2
+    errors = []
     try:
-        from jsonschema import Draft202012Validator, RefResolver
+        validator = _fixture_vector_validator(fixtures_root)
+        tool = json.loads((fixtures_root / "common" / "tool-read.json").read_text(encoding="utf-8"))
     except ImportError:
         print("Ошибка: prerequisite python-jsonschema (Draft202012Validator) недоступен", file=sys.stderr)
         return 2
-
-    schema_path = fixtures_root / "schema" / "vector.json"
-    tool_path = fixtures_root / "common" / "tool-read.json"
-    repo_root = fixtures_root.resolve().parents[1]
-    errors = []
-    try:
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        tool = json.loads(tool_path.read_text(encoding="utf-8"))
-        # Контрольная проба использует ровно committed bytes канонического descriptor:
-        # подмена description в памяти скрыла бы расхождение common-фрагмента с корпусом.
-        store = {}
-        for path in sorted((fixtures_root / "schema").glob("*.json")):
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data.get("$id"), str):
-                store[data["$id"]] = data
-        for path in sorted((repo_root / "spec" / "v1" / "schema").glob("*.json")):
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data.get("$id"), str):
-                store[data["$id"]] = data
-        Draft202012Validator.check_schema(schema)
-        resolver = RefResolver(base_uri=schema["$id"], referrer=schema, store=store)
-        validator = Draft202012Validator(schema, resolver=resolver)
     except Exception as exc:
         return report([f"driver-state selftest: не удалось собрать offline validator ({exc})"])
 
@@ -3622,7 +3603,8 @@ def run_driver_state_selftest(fixtures_root):
 
 def _fixture_vector_validator(fixtures_root):
     """Build the committed offline Draft 2020-12 validator for behavior vectors."""
-    from jsonschema import Draft202012Validator, RefResolver
+    from jsonschema import Draft202012Validator
+    from referencing import Registry, Resource
 
     schema_path = fixtures_root / "schema" / "vector.json"
     repo_root = fixtures_root.resolve().parents[1]
@@ -3637,10 +3619,10 @@ def _fixture_vector_validator(fixtures_root):
         if isinstance(data.get("$id"), str):
             store[data["$id"]] = data
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(
-        schema,
-        resolver=RefResolver(base_uri=schema["$id"], referrer=schema, store=store),
+    registry = Registry().with_resources(
+        (uri, Resource.from_contents(document)) for uri, document in store.items()
     )
+    return Draft202012Validator(schema, registry=registry)
 
 
 def _walk_observational_shortcuts(value, path="$"):

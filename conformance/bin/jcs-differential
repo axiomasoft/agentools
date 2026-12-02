@@ -34,7 +34,7 @@ chdir($cwd);
 
 $report = [
     'generated_by' => 'conformance/bin/jcs-differential',
-    'oracle' => $oracle,
+    'oracle' => 'conformance/oracles/jcs',
     'php_rows' => $rows,
     'dart_exit' => $dartCode,
 ];

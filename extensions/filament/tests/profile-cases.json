@@ -14,7 +14,8 @@
     "testAuditFailureAndUnknownOutcome": "profile-admin.audit-unknown",
     "testScopedCleanupAndProductionBindings": "profile-admin.scope-production",
     "testPageDelegatesAndRefreshesAuthorization": "profile-admin.page-current-rights",
-    "testUntrustedFormEnvelopeAndRequiredReason": "profile-admin.untrusted-form"
+    "testUntrustedFormEnvelopeAndRequiredReason": "profile-admin.untrusted-form",
+    "testBoundReadAndMissingBindingDoesNotWrite": "profile-admin.host-bindings"
   },
   "shell": {
     "testProfilePluginSeparateOptIn": "profile-admin.route-opt-in",

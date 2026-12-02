@@ -14,6 +14,7 @@ final class ArgumentsFingerprintGapTest extends TestCase
     public function testConfirmationTokenAndMetaDoNotChangeTheFingerprint(): void
     {
         $canonicalizer = new Canonicalizer();
+        self::assertSame(ArgumentsFingerprint::fromJcs('{}')->value, ArgumentsFingerprint::fromArguments([], $canonicalizer)->value);
         $domain = [
             'counterparty_id' => 'cp-3391',
             'amount_minor' => 1450000,

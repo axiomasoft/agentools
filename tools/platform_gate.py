@@ -230,7 +230,7 @@ TESTKIT_PARITY_CASES = (
     'CompatibilityTests.test_case_set', 'CompatibilityTests.test_missing_consumer',
     'CompatibilityTests.test_tiers', 'CompatibilityTests.test_observed',
     'CompatibilityTests.test_drift', 'CompatibilityTests.test_applicability',
-    'compatibility.current-semantic-parity',
+    'compatibility.current-semantic-parity', 'compatibility.current-revision-lock',
 )
 TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / TESTING / 'src', ROOT / TESTING / 'tests', ROOT / 'conformance/platform',
@@ -247,7 +247,7 @@ TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
         'conformance/composer.lock', 'conformance/src/Conformance/SemanticParity.php',
         'php/conformance/semantic_profile.php', 'dart/agentools/conformance/semantic_profile.dart',
         'dart/agentools/pubspec.lock', 'dart/agentools/.dart_tool/package_config.json',
-        'spec/v1/semantic-manifest.json',
+        'spec/v1/semantic-manifest.json', 'spec/v1/revision.lock.json', 'tools/revision_lock.py',
         'fixtures/platform/v1/compatibility/vectors.json',
         'fixtures/platform/v1/compatibility/applicability.json',
     )
@@ -335,7 +335,7 @@ PG_PAYLOAD_CASES = (
     'pg-isolation-retention.testRetentionProtectsUnresolvedAndPurgesCopies',
     'pg-isolation-retention.testResolverFailuresAuditAndRevoke',
     'pg-isolation-retention.testReadPurgeDisclosureFence',
-    'pg-isolation-retention.testLegacyPurgeReservationRequiresReceiptResolution',
+    'pg-isolation-retention.testPurgeRequiresDeliveryReceiptBoundToIntent',
     'pg-isolation-retention.testBoundsDoNotReplaceCurrentSourceAuthority',
     'pg-isolation-retention.testHoldAuthorityCannotCrossSessionsOrEraseItsHistory',
     'pg-isolation-retention.testHoldsSurviveRestartAndPurgeAllRegisteredCopies',
@@ -902,12 +902,13 @@ PROFILE_ADMIN_PG_CASES = ('profile-admin.lifecycle', 'profile-admin.immutable',
     'profile-admin.conflict-provenance', 'profile-admin.cross-tenant-actor', 'profile-admin.current-revocation',
     'profile-admin.assignment-pins-migration', 'profile-admin.command-cas', 'profile-admin.emergency-compatibility',
     'profile-admin.deprecate-retire', 'profile-admin.audit-unknown', 'profile-admin.scope-production',
-    'profile-admin.page-current-rights', 'profile-admin.untrusted-form')
+    'profile-admin.page-current-rights', 'profile-admin.untrusted-form', 'profile-admin.host-bindings')
 PROFILE_ADMIN_SHELL_CASES = ('profile-admin.route-opt-in', 'profile-admin.escaped-conflict')
 PROFILE_ADMIN_CASES = PROFILE_ADMIN_PG_CASES + PROFILE_ADMIN_SHELL_CASES + (
     'profile-admin.composer-valid', 'profile-admin.static-analysis', 'profile-admin.production-no-dev')
 PROFILE_ADMIN_INPUTS = tuple(dict.fromkeys(FILAMENT_INPUTS + PROFILE_INPUTS + PROFILE_MERGE_INPUTS + (
     'extensions/filament/tests/ProfilePublishTest.php', 'extensions/filament/tests/ProfileShellTest.php',
+    'extensions/filament/tests/Usage/ProfileUsageTest.php',
     'extensions/filament/tests/ProfileFixture.php', 'extensions/filament/tests/profile-publish.xml',
     'extensions/filament/tests/profile-shell.xml', 'extensions/filament/tests/profile-cases.json',
     'extensions/filament/tests/profile-run.py', 'extensions/filament/tests/profile-shell.py',

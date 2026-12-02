@@ -459,14 +459,14 @@ def _disposable_resolution(package: str, mode: str) -> tuple[int, str]:
     before = {key: sha256_file(path) for key, path in LOCKFILES.items()}
     with tempfile.TemporaryDirectory(prefix="agentools-compat-") as tmp:
         workspace = Path(tmp) / "tree"
-        copy_workspace(REPO, workspace)
+        copy_workspace(REPO, workspace, include_vendors=False)
         if package == "php":
             # The SDK platform regression loads the core model fixtures and their
             # Composer autoloader from the same isolated source snapshot.
             core = REPO / "packages" / "agentools-core"
             if core.is_dir():
                 shutil.copytree(core, workspace / "packages" / "agentools-core",
-                                symlinks=True, ignore=shutil.ignore_patterns("__pycache__", ".phpunit.result.cache"))
+                                symlinks=True, ignore=shutil.ignore_patterns("vendor", "__pycache__", ".phpunit.result.cache"))
             cwd = workspace / "php"
             resolve = ["composer", "update", "--no-interaction", "--prefer-dist"]
             if mode == "lowest":
@@ -482,6 +482,9 @@ def _disposable_resolution(package: str, mode: str) -> tuple[int, str]:
             cwd = workspace / DART_PACKAGES[package].relative_to(REPO)
             commands = [["dart", "pub", "downgrade" if mode == "lowest" else "upgrade"],
                         ["dart", "analyze", "--fatal-infos"], ["dart", "test"]]
+            if package == "dart_core":
+                commands.insert(0, ["composer", "install", "--working-dir=../../php",
+                                    "--no-dev", "--no-interaction", "--prefer-dist"])
         executed = []
         try:
             for command in commands:

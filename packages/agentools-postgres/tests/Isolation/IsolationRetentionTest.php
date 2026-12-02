@@ -348,7 +348,7 @@ final class IsolationRetentionTest extends TestCase
         self::assertSame('purged', $ownerRepo->status($action->context, $request->ref));
     }
 
-    public function testLegacyPurgeReservationRequiresReceiptResolution(): void
+    public function testPurgeRequiresDeliveryReceiptBoundToIntent(): void
     {
         $original = $this->schema;
         $this->schema = 'p3_' . bin2hex(random_bytes(12));
@@ -365,9 +365,11 @@ final class IsolationRetentionTest extends TestCase
             $db->execute('INSERT INTO ' . $db->table('responses') . '(tenant_id,id,run_id,response_key,payload_hash,payload_ref_id)
                 VALUES (:tenant,\'response\',:run,\'response\',:hash,\'legacy\')', [
                     'tenant' => $f->tenant->value, 'run' => $accepted->runId->value, 'hash' => substr($payload->contentHash->value,8)]);
-            $db->execute('INSERT INTO ' . $db->table('delivery_intents') . '(tenant_id,id,run_id,response_id,destination,delivery_key,payload_hash,outcome,receipt_ref)
-                VALUES (:tenant,\'delivery\',:run,\'response\',\'chat\',\'delivery\',:hash,\'success\',NULL)', [
-                    'tenant' => $f->tenant->value, 'run' => $accepted->runId->value, 'hash' => substr($payload->contentHash->value,8)]);
+            $intentSql = 'INSERT INTO ' . $db->table('delivery_intents') . '(tenant_id,id,run_id,response_id,destination,delivery_key,payload_hash,outcome)
+                VALUES (:tenant,\'delivery\',:run,\'response\',\'chat\',\'delivery\',:hash,:outcome)';
+            $intent = ['tenant' => $f->tenant->value, 'run' => $accepted->runId->value, 'hash' => substr($payload->contentHash->value, 8)];
+            $this->fails(ContractViolation::class, fn () => $db->execute($intentSql, $intent + ['outcome' => 'success']));
+            $db->execute($intentSql, $intent + ['outcome' => 'unknown']);
             $db->execute('INSERT INTO ' . $db->table('delivery_receipts') . '(tenant_id,id,delivery_id,receipt_version,payload_hash,outcome)
                 VALUES (:tenant,\'unknown-receipt\',\'delivery\',0,:hash,\'unknown\')', [
                     'tenant' => $f->tenant->value, 'hash' => substr($payload->contentHash->value,8)]);
@@ -383,7 +385,7 @@ final class IsolationRetentionTest extends TestCase
             $db->execute($receiptSql, $receiptParams);
             $this->fails(ContractViolation::class, fn () => $repo->purge($ctx, $payload->ref));
             self::assertCount(0, $this->vault->deletions, 'Receipt must also be bound to the intent');
-            $db->execute('UPDATE ' . $db->table('delivery_intents') . ' SET version=version+1,receipt_ref=\'owner:receipt\'');
+            $db->execute('UPDATE ' . $db->table('delivery_intents') . ' SET version=version+1,outcome=\'success\',receipt_ref=\'owner:receipt\'');
             $repo->purge($ctx, $payload->ref);
             self::assertSame('purged', $repo->status($ctx, $payload->ref));
             self::assertSame([], $this->vault->backend);

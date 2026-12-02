@@ -61,7 +61,7 @@ update unrelated baselines.
 
 ## Full acceptance
 
-Run from a clean dependency state:
+Run from a clean dependency state with Python `jsonschema` 4.18 or newer and an isolated PostgreSQL test database configured as described below.
 
 ```bash
 bash scripts/build-agent-docs.sh
@@ -75,6 +75,7 @@ python3 tools/ci_matrix.py osv-scan
 python3 tools/ci_matrix.py gitleaks-scan
 
 composer install --working-dir=php --no-interaction --prefer-dist
+composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
 composer install --working-dir=conformance --no-interaction --prefer-dist
 (cd dart/agentools && dart pub get)
 (cd dart/agentools_mcp_dart && dart pub get)
@@ -86,6 +87,7 @@ composer analyse --working-dir=php
 (cd dart/agentools && dart analyze --fatal-infos && dart test)
 (cd dart/agentools_mcp_dart && dart analyze --fatal-infos && dart test)
 
+python3 tools/spec_lint.py --gate-b-remediation-check fixtures/v1
 python3 tools/semantic_manifest.py --check
 php conformance/bin/semantic-parity
 python3 tools/mcp_applicability.py --check
@@ -93,7 +95,9 @@ conformance/mcp/bin/run
 python3 tools/ci_gate.py --all
 python3 tools/adversarial_corpus.py run
 python3 tools/mutation_gate.py run
+python3 tools/storage_chaos.py run
 python3 tools/resource_gate.py run
+python3 tools/ci_matrix.py emit
 
 python3 tools/release_candidate.py run
 python3 tools/sbom_gate.py run

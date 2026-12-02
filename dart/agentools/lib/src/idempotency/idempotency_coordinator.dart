@@ -195,6 +195,14 @@ final class IdempotencyCoordinator implements ToolPort {
     if (stored == null) {
       throw StateError('A completed duplicate must carry a stored result.');
     }
+    final digest = StoredResultDigest.fromJcs(
+      _canonicalizer.canonicalize(stored.error?.toMap() ?? stored.value ?? {}),
+    );
+    if (digest.value != acquisition.storedResultDigest?.value) {
+      throw StateError(
+        'The stored idempotency result does not match its digest.',
+      );
+    }
     if (stored.error != null) {
       return ToolExecutionResult.failure(stored.error!);
     }

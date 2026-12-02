@@ -6,6 +6,7 @@ namespace AgenTools\Reference\Persistence;
 
 use AgenTools\Action\ActionEvent;
 use AgenTools\Action\Actor;
+use AgenTools\Persistence\EventStoreSupport;
 
 /** Serializes action journal events for SQLite storage. */
 final class ActionEventCodec
@@ -26,18 +27,14 @@ final class ActionEventCodec
             'spec_rev' => $event->specRevision,
             'epoch' => $event->epoch,
             'prev_hash' => $event->previousHash,
-            'payload_json' => json_encode($event->payload, JSON_THROW_ON_ERROR),
+            'payload_json' => json_encode((object) $event->payload, JSON_THROW_ON_ERROR),
         ];
     }
 
     /** @param array<mixed, mixed> $row */
     public static function fromRow(array $row): ActionEvent
     {
-        $payload = json_decode(RowCodec::string($row, 'payload_json'), true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($payload)) {
-            throw new \InvalidArgumentException('Stored journal payload must decode to an object.');
-        }
-        /** @var array<string, mixed> $payload */
+        $payload = (new EventStoreSupport())->decodePayload(RowCodec::string($row, 'payload_json'));
 
         return new ActionEvent(
             eventId: RowCodec::string($row, 'event_id'),

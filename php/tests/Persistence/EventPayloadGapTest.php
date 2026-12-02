@@ -14,6 +14,7 @@ final class EventPayloadGapTest extends TestCase
     public function testReloadedPayloadKeepsEmptyObjectCanonicalForm(): void
     {
         $canonicalizer = new Canonicalizer();
+        self::assertSame([], (new EventStoreSupport())->decodePayload('{}'));
         $payload = ['meta' => new \stdClass(), 'n' => 1];
         $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $decoded = (new EventStoreSupport($canonicalizer))->decodePayload($json);

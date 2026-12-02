@@ -1188,8 +1188,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract = gate.SUITES[('profile-publish-admin', 'test')]
         durable = gate.SUITES[('profile-publish-admin', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P7.7', 'contract-scripted', 18))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P7.7-pg', 'isolated-postgres', 13))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P7.7', 'contract-scripted', 19))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P7.7-pg', 'isolated-postgres', 14))
         self.assertTrue(durable.requires_pg)
         matrix = json.loads((ROOT / 'extensions/filament/tests/profile-cases.json').read_text())
         self.assertEqual(tuple(matrix['postgres'].values()), gate.PROFILE_ADMIN_PG_CASES)
@@ -1780,7 +1780,7 @@ class GateTests(unittest.TestCase):
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 65)
         self.assertEqual(len(set(spec.cases)), 65)
-        self.assertIn('pg-isolation-retention.testLegacyPurgeReservationRequiresReceiptResolution', spec.cases)
+        self.assertIn('pg-isolation-retention.testPurgeRequiresDeliveryReceiptBoundToIntent', spec.cases)
         for family in (gate.PG_SCHEMA_CASES, gate.PG_INTAKE_CASES, gate.PG_CLAIMS_OUTBOX_CASES, gate.PG_ACTION_JOURNAL_CASES):
             self.assertTrue(set(family).issubset(spec.cases))
         self.assertTrue({'TEN-001', 'V2-P3-5-TENANT-POS', 'V2-P3-5-TENANT-FAULT',

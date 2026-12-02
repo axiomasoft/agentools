@@ -214,7 +214,7 @@
             "journal_projection",
             "tool_boundary"
           ],
-          "oracle_sha256": "d94556452ac881cae0a31ded03e67d5b3366259f0dcb28abb31bba854ca87d88"
+          "oracle_sha256": "58e590639e5411e52c1f2a278999c7a648dbc955ea0eb64dfb68217a2149a28b"
         },
         {
           "carrier_id": "lifecyclefold-101",
@@ -222,7 +222,7 @@
             "journal_projection",
             "tool_boundary"
           ],
-          "oracle_sha256": "d94556452ac881cae0a31ded03e67d5b3366259f0dcb28abb31bba854ca87d88"
+          "oracle_sha256": "58e590639e5411e52c1f2a278999c7a648dbc955ea0eb64dfb68217a2149a28b"
         }
       ],
       "rule_id": "ALC-2",
@@ -234,7 +234,7 @@
               "event_kinds": [],
               "final_state": "completed"
             },
-            "value_hash": "0016b0bd88d722a96d24af3ba567a5944de8d629da87579f061c96f79353519d"
+            "value_hash": "4790e32a10b795738af0be7ced6d3704de1ddc14d8c2812eb4517a35f759a2e5"
           },
           {
             "id": "lifecyclefold-101",
@@ -242,7 +242,7 @@
               "event_kinds": [],
               "final_state": "completed"
             },
-            "value_hash": "6bde135a41691052e974613772804a5984fecf27e64aa834b091b65a11be0c74"
+            "value_hash": "fb53890f63cb08b66ca549c0a717c671b3581a32d145414d61f48311f50cc36c"
           }
         ],
         "pointer": "/script/1/llm_stub/toolCall/args/value",
@@ -556,7 +556,7 @@
               "event_kinds": [],
               "final_state": "created"
             },
-            "value_hash": "6bde135a41691052e974613772804a5984fecf27e64aa834b091b65a11be0c74"
+            "value_hash": "fb53890f63cb08b66ca549c0a717c671b3581a32d145414d61f48311f50cc36c"
           },
           {
             "id": "lifecyclefold-102",
@@ -564,7 +564,7 @@
               "event_kinds": [],
               "final_state": "created"
             },
-            "value_hash": "61e1f62c126c294a53deecaa64824c4850b7a8ea3666d75329a63c671b5cb6f2"
+            "value_hash": "c11ed4f063313c1a0272e3ac222facfb6cc5d5122c64fef6218cf7ccec39183b"
           }
         ],
         "pointer": "/given/now",
@@ -723,7 +723,7 @@
               "event_kinds": [],
               "final_state": "created"
             },
-            "value_hash": "d2a00a915410343ecba384bac1af54d644df8219f1f0f437bb010693afed50f6"
+            "value_hash": "17860995ca253954adcde4bc02188e505396df45a193f832d0a88a61e39bc777"
           }
         ],
         "pointer": "/given/driver_state/snapshot/spec_rev",
@@ -875,7 +875,7 @@
               "event_kinds": [],
               "final_state": "failed"
             },
-            "value_hash": "8cbb253bf1b20be0a507b6521cb472eccc6648b3f4ef278e49992e56046e47da"
+            "value_hash": "f7f96049542a0b50037d6688dbc208630ba454d5bdd4e62ed5aa46fdd5c2bbea"
           },
           {
             "id": "lifecycleintegrity-107",
@@ -883,7 +883,7 @@
               "event_kinds": [],
               "final_state": "running"
             },
-            "value_hash": "74f276ca3f840c8d7c528abe4c42775cb1b1485a1ae58147a6f477802a17288c"
+            "value_hash": "28e4a09e99bd83cf9cab7efb2355601d0f641809dac24957ab93f2384355fd02"
           }
         ],
         "pointer": "/given/driver_state/journal/2/prev_hash",
@@ -936,7 +936,7 @@
               "event_kinds": [],
               "final_state": "running"
             },
-            "value_hash": "22991a1f4351ff736faa65ff4082d73e7eafe29fdf991f2cd3e8fb87b6b2eba5"
+            "value_hash": "176619a7248cc59205f3e31d5cd427987336165abcaa4fcd313121b99eb50d29"
           }
         ],
         "pointer": "/given/driver_state/journal/1/prev_hash",
@@ -1034,7 +1034,7 @@
               "event_kinds": [],
               "final_state": "failed"
             },
-            "value_hash": "b983beca6fd51a7bec9535e5180375b7eccddc76c0bd4e5c708f1c0c27c60d41"
+            "value_hash": "bb43e3e1e663b1e13504254db5c9c5100db815b33e507b0059ca0d199e726b2a"
           },
           {
             "id": "audit-104",
@@ -1952,7 +1952,7 @@
               "final_state": "failed"
             },
             "present": true,
-            "value_hash": "0ea526703c801f37d4dabd89acf5dbb7e422fda35b6a3a0a10591c1abc15c6d9"
+            "value_hash": "12e4b0f1a02e71f9a50a12f41bed7531cd4337f8309b6e41c3cb10f349a1746c"
           },
           {
             "id": "security-118",
@@ -2520,5 +2520,5 @@
     "mutation_reject_count": 11,
     "passed": 11
   },
-  "source_tree_sha256": "7a10395bf59c187db67ee7972b5147c31d6e0722f9896cc862fca338ad4ce4c6"
+  "source_tree_sha256": "d7987bf27057dfd023666babab0ce75331ae458739de2e2f5f13037854c71082"
 }

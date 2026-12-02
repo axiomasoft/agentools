@@ -170,7 +170,7 @@ final class IdempotencyCoordinator implements ToolPort
 
     private function digestOf(StoredToolResult $stored): StoredResultDigest
     {
-        return StoredResultDigest::fromJcs($this->canonicalizer->canonicalize($stored->error?->toArray() ?? $stored->value ?? []));
+        return StoredResultDigest::fromJcs($this->canonicalizer->canonicalize($stored->error?->toArray() ?? (object) $stored->value));
     }
 
     private function stored(ToolExecutionResult $result): StoredToolResult

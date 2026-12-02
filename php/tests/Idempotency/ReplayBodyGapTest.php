@@ -46,6 +46,10 @@ final class ReplayBodyGapTest extends TestCase
     public function testStoredSuccessReplayKeepsEmptyObjects(): void
     {
         $canonicalizer = new Canonicalizer();
+        $emptyDigest = StoredResultDigest::fromJcs('{}');
+        $empty = StoredToolResultCodec::encode(new StoredToolResult(value: []), $emptyDigest);
+        self::assertSame('{"value":{}}', $empty['result_json']);
+        self::assertSame([], StoredToolResultCodec::decode($empty['result_json'], $empty['digest'])['result']->value);
         $original = ['meta' => new \stdClass()];
         $digest = StoredResultDigest::fromJcs($canonicalizer->canonicalize($original));
         $encoded = StoredToolResultCodec::encode(new StoredToolResult(value: $original), $digest);
