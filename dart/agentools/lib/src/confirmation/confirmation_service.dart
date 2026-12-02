@@ -16,6 +16,7 @@ import '../schema/canonicalizer.dart';
 import '../tool/descriptor_digest.dart';
 import '../tool/descriptor_drift.dart';
 import 'authorization_request.dart';
+import 'confirmation_error_codes.dart';
 import 'confirmation_failure.dart';
 import 'confirmation_protocol.dart';
 import 'confirmation_record.dart';
@@ -23,6 +24,7 @@ import 'confirmation_token.dart';
 import 'proposal.dart';
 import 'token_envelope.dart';
 import 'token_key_provider.dart';
+import 'token_consume_outcome.dart';
 import 'token_purpose.dart';
 
 /// Supported confirmation boundary.
@@ -191,7 +193,7 @@ final class ConfirmationService {
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
       tokenDigestHex: _digestTokenHex(token),
-      purpose: TokenPurpose.confirmation.wire,
+      purpose: TokenPurpose.confirmation,
       expiresAt: parsed.expiresAt,
       now: now,
     );
@@ -257,7 +259,7 @@ final class ConfirmationService {
       _store.refineOutcome(
         tenantId: envelope.tenantId,
         tokenId: envelope.jti,
-        outcome: 'authorized',
+        outcome: TokenConsumeOutcome.authorized,
       );
       return parsed;
     } on ConfirmationFailure catch (failure) {
@@ -271,21 +273,16 @@ final class ConfirmationService {
     String jti,
     ConfirmationFailure failure,
   ) {
-    final code = failure.error.code;
-    if (code.contains('policy')) {
-      _store.refineOutcome(
-        tenantId: tenantId,
-        tokenId: jti,
-        outcome: 'policy_denied',
-      );
-      return;
-    }
-    if (code.contains('authorization')) {
-      _store.refineOutcome(
-        tenantId: tenantId,
-        tokenId: jti,
-        outcome: 'authorization_denied',
-      );
+    // Other failures leave the token presented: it is spent either way.
+    final outcome = switch (failure.error.code) {
+      ConfirmationErrorCodes.policyDenied ||
+      ConfirmationErrorCodes.policyChanged => TokenConsumeOutcome.policyDenied,
+      ConfirmationErrorCodes.authorizationDenied =>
+        TokenConsumeOutcome.authorizationDenied,
+      _ => null,
+    };
+    if (outcome != null) {
+      _store.refineOutcome(tenantId: tenantId, tokenId: jti, outcome: outcome);
     }
   }
 

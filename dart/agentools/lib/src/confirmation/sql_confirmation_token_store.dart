@@ -1,7 +1,9 @@
 import '../contracts/confirmation_token_store.dart';
 import 'confirmation_failure.dart';
 import 'token_consume_admission.dart';
+import 'token_consume_outcome.dart';
 import 'token_envelope.dart';
+import 'token_purpose.dart';
 
 abstract interface class SqlExecutor {
   SqlQueryResult execute(String sql, Map<String, Object?> params);
@@ -51,7 +53,7 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
     required String tenantId,
     required String tokenId,
     required String tokenDigestHex,
-    required String purpose,
+    required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
   }) {
@@ -59,7 +61,7 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
       'tenant_id': tenantId,
       'token_id': tokenId,
       'token_digest': tokenDigestHex,
-      'purpose': purpose,
+      'purpose': purpose.wire,
       'expires_at': expiresAt.toUtc().toIso8601String(),
       'now': now.toUtc().toIso8601String(),
     });
@@ -86,19 +88,12 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
   void refineOutcome({
     required String tenantId,
     required String tokenId,
-    required String outcome,
+    required TokenConsumeOutcome outcome,
   }) {
-    if (!{
-      'authorized',
-      'authorization_denied',
-      'policy_denied',
-    }.contains(outcome)) {
-      throw ArgumentError('Invalid consume outcome.');
-    }
     _executor.execute(refineSql, {
       'tenant_id': tenantId,
       'token_id': tokenId,
-      'outcome': outcome,
+      'outcome': outcome.wireValue,
     });
   }
 
