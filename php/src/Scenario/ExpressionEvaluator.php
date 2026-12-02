@@ -202,10 +202,25 @@ final class ExpressionEvaluator
         return match ($this->nodeString($node, 'operator')) {
             '&&' => $this->boolean($left) ? $this->boolean($right()) : false,
             '||' => $this->boolean($left) ? true : $this->boolean($right()),
-            '==' => $left === $right(),
-            '!=' => $left !== $right(),
+            '==' => self::valuesEqual($left, $right()),
+            '!=' => !self::valuesEqual($left, $right()),
             default => throw new \LogicException('Unknown expression operator.'),
         };
+    }
+
+
+    /**
+     * Numbers compare by value, so the language type "number" includes both int and float
+     * (spec/v1/schema/expression.md: 0.9 == 0.90). Other types still use identity, with no
+     * bool/string coercion.
+     */
+    private static function valuesEqual(mixed $left, mixed $right): bool
+    {
+        if ((is_int($left) || is_float($left)) && (is_int($right) || is_float($right))) {
+            return (float) $left === (float) $right;
+        }
+
+        return $left === $right;
     }
 
     private function boolean(mixed $value): bool

@@ -43,6 +43,20 @@ final class ExpressionEvaluatorTest extends TestCase
         }
     }
 
+    public function testNumbersCompareByValueWithoutCoercingOtherTypes(): void
+    {
+        $evaluator = new ExpressionEvaluator();
+
+        self::assertTrue($evaluator->evaluate('$ctx.whole == 1.0', ['whole' => 1]));
+        self::assertTrue($evaluator->evaluate('$ctx.one == 1', ['one' => 1.0]));
+        self::assertTrue($evaluator->evaluate('$ctx.n == 0.90', ['n' => 0.9]));
+        self::assertFalse($evaluator->evaluate('$ctx.whole != 1.0', ['whole' => 1]));
+        self::assertFalse($evaluator->evaluate('$ctx.flag == 1', ['flag' => true]));
+        self::assertFalse($evaluator->evaluate('$ctx.text == 1', ['text' => '1']));
+        self::assertFalse($evaluator->evaluate('$ctx.zero == false', ['zero' => 0]));
+        self::assertFalse($evaluator->evaluate('$ctx.zero == null', ['zero' => 0]));
+    }
+
     /** SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation. */
     public function testItRejectsHostCodeSyntax(): void
     {
