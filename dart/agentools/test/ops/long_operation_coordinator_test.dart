@@ -30,7 +30,7 @@ void main() {
     );
 
     coordinator.bindTask(journal, binding);
-    coordinator.observeTaskStatus(journal, 'working');
+    coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
 
     final kinds = journal.journal().events.map((event) => event.kind).toList();
     expect(kinds, ['action_created', 'action_started', 'task_bound']);
@@ -40,7 +40,7 @@ void main() {
   test('rejects late task binding', () {
     final journal = _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
-    coordinator.observeTaskStatus(journal, 'working');
+    coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
 
     expect(
       () => coordinator.bindTask(
@@ -107,6 +107,97 @@ void main() {
     final state = journal.journal().state();
     expect(state.status, ActionStatus.applying);
     expect(state.cancellationRequested, isTrue);
+  });
+
+  // LOP-12; a terminal task status finishes the bound action.
+  test('completed task status completes the action', () {
+    final journal = _baseJournal(actor);
+    final coordinator = LongOperationCoordinator();
+    coordinator.bindTask(
+      journal,
+      TaskBinding(actionId: 'act-1', taskId: 'task-1'),
+    );
+    coordinator.observeTaskStatus(journal, RemoteTaskStatus.completed);
+
+    expect(journal.journal().state().status, ActionStatus.completed);
+  });
+
+  // LOP-12; a status outside the known set appends nothing.
+  test('unknown task status leaves the journal unchanged', () {
+    final journal = _baseJournal(actor);
+    final coordinator = LongOperationCoordinator();
+    coordinator.bindTask(
+      journal,
+      TaskBinding(actionId: 'act-1', taskId: 'task-1'),
+    );
+    final before = journal.journal().events.length;
+
+    coordinator.observeTaskStatus(
+      journal,
+      RemoteTaskStatus.tryParse('paused_by_vendor'),
+    );
+
+    expect(journal.journal().events, hasLength(before));
+  });
+
+  // LOP-10; only `working` may be observed before the task is bound.
+  test('unbound non-working status is rejected', () {
+    final journal = _baseJournal(actor);
+    final coordinator = LongOperationCoordinator();
+
+    expect(
+      () => coordinator.observeTaskStatus(journal, RemoteTaskStatus.failed),
+      throwsStateError,
+    );
+  });
+
+  // LOP-14; input_required while an effect is unresolved is a typed error.
+  test('input_required while applying is a typed mapping failure', () {
+    final journal = _baseJournal(actor);
+    journal.append(
+      'effect_requested',
+      payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
+      eventEpoch: 1,
+    );
+
+    expect(
+      () => TaskStatusMapper().map(
+        RemoteTaskStatus.inputRequired,
+        journal.journal().state(),
+      ),
+      throwsA(
+        isA<TaskStatusMappingException>().having(
+          (failure) => failure.result.error?.code,
+          'code',
+          OpsErrorCodes.taskInputRequiredWhileApplying,
+        ),
+      ),
+    );
+  });
+
+  // LOP-25; a cancelled task does not cancel an action with an open effect.
+  test('cancelled task status waits for an unresolved effect', () {
+    final journal = _baseJournal(actor);
+    journal.append(
+      'effect_requested',
+      payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
+      eventEpoch: 1,
+    );
+
+    expect(
+      TaskStatusMapper().map(
+        RemoteTaskStatus.cancelled,
+        journal.journal().state(),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('task status wire values round-trip', () {
+    for (final status in RemoteTaskStatus.values) {
+      expect(RemoteTaskStatus.tryParse(status.wireValue), status);
+    }
+    expect(RemoteTaskStatus.tryParse('inputRequired'), isNull);
   });
 
   // LOP-7; fractional progress fields are forbidden in long-operation payloads.

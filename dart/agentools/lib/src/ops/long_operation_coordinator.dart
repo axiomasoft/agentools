@@ -3,6 +3,7 @@ import '../journal/folded_action.dart';
 import 'cooperative_cancellation.dart';
 import 'journal_appender.dart';
 import 'long_operation_path.dart';
+import 'remote_task_status.dart';
 import 'task_binding.dart';
 import 'task_status_mapper.dart';
 
@@ -39,18 +40,23 @@ final class LongOperationCoordinator {
     return journal;
   }
 
+  /// LOP-12; maps a counterparty status to journal events. A status outside
+  /// [RemoteTaskStatus] is passed as `null` and appends nothing.
   JournalAppender observeTaskStatus(
     JournalAppender journal,
-    String status, {
+    RemoteTaskStatus? status, {
     Map<String, dynamic>? inputPayload,
   }) {
     _firstObservationMade = true;
-    if (!_taskBoundRecorded && status != 'working') {
+    if (!_taskBoundRecorded && status != RemoteTaskStatus.working) {
       throw StateError(
         'Task binding must be recorded before observing a non-working status.',
       );
     }
 
+    if (status == null) {
+      return journal;
+    }
     final state = journal.journal().state();
     final events = _statusMapper.map(status, state, inputPayload: inputPayload);
     for (final event in events) {

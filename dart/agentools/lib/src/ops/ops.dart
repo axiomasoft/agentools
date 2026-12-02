@@ -9,6 +9,7 @@ export 'long_operation_coordinator.dart';
 export 'long_operation_path.dart';
 export 'ops_error_codes.dart';
 export 'principal_triple.dart';
+export 'remote_task_status.dart';
 export 'task_binding.dart';
 export 'task_status_mapper.dart';
 export 'trace_correlation.dart';

@@ -57,9 +57,10 @@ void main() {
           arguments: {'_meta': 'é' * 131072},
         ),
       );
-      expect(result.isError, isTrue);
+      final completed = result as McpToolCompleted;
+      expect(completed.isError, isTrue);
       expect(
-        result.structuredContent?['code'],
+        completed.structuredContent?['code'],
         'agentools.budget.limit_exceeded',
       );
       expect(mockLog.where((line) => line.contains('tools/call')), isEmpty);
@@ -72,9 +73,9 @@ void main() {
           arguments: {'probe': 'p8.12'},
         ),
       );
-      expect(result.kind, McpToolOutcomeKind.complete);
-      expect(result.isError, isFalse);
-      expect(result.content.first['text'], contains('tools/call ok'));
+      final completed = result as McpToolCompleted;
+      expect(completed.isError, isFalse);
+      expect(completed.content.first['text'], contains('tools/call ok'));
     });
 
     test('retries a supported version after an explicit rejection', () async {
@@ -162,8 +163,8 @@ void main() {
         const McpToolInvocation(toolName: 'agentools.smoke', arguments: {}),
       );
 
-      expect(result.kind, McpToolOutcomeKind.complete);
-      expect(result.content.first['text'], 'default complete');
+      final completed = result as McpToolCompleted;
+      expect(completed.content.first['text'], 'default complete');
     });
   });
 }

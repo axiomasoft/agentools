@@ -130,13 +130,18 @@ final class McpDartTransport implements McpTransport {
   }
 
   BaseResultData _parseToolCallResult(Map<String, dynamic> json) {
-    switch (json['resultType']) {
+    final resultType = json['resultType'];
+    switch (resultType) {
       case resultTypeInputRequired:
         return InputRequiredResult.fromJson(json);
       case resultTypeTask:
         return CreateTaskExtensionResult.fromJson(json);
-      default:
+      case resultTypeComplete:
         return CallToolResult.fromJson(json);
+      default:
+        // mcp_dart validates resultType first; this guards against a future
+        // result kind being read as a completed call.
+        throw FormatException('Unsupported tools/call resultType: $resultType');
     }
   }
 }

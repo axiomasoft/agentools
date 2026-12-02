@@ -18,6 +18,21 @@ Exact identities and tiers live in `api/package-surface-v1.json`. Reachability
 is not a stability promise; `stable` requires a production consumer and a
 behavioural test.
 
+## MCP results and remote tasks
+
+`McpTransport.invokeTool` returns the sealed `McpToolCallResult`. An
+exhaustive switch handles three outcomes.
+
+| Type | How to handle it |
+| --- | --- |
+| `McpToolCompleted` | Read `isError`, `content` and optional `structuredContent`. |
+| `McpToolInputRequired` | Answer `inputRequests` and pass the supplied `requestState` to the retry. |
+| `McpToolTaskCreated` | Keep `taskId` and poll the task for its current status. |
+
+Task snapshots and task ports use `RemoteTaskStatus`. Use
+`RemoteTaskStatus.tryParse` at a wire boundary. An unknown value returns
+`null`, which `LongOperationCoordinator.observeTaskStatus` ignores.
+
 ## Payload sizes
 
 Both SDKs admit up to 262144 UTF-8 bytes for the complete tool arguments object,

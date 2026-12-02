@@ -3,21 +3,25 @@ import '../errors/tool_execution_result.dart';
 import '../journal/action_status.dart';
 import '../journal/folded_action.dart';
 import 'ops_error_codes.dart';
+import 'remote_task_status.dart';
 
 /// Maps counterparty task status to journal append instructions (LOP-12).
 final class TaskStatusMapper {
   List<({String kind, Map<String, dynamic> payload})> map(
-    String status,
+    RemoteTaskStatus status,
     FoldedAction state, {
     Map<String, dynamic>? inputPayload,
   }) {
     return switch (status) {
-      'working' => const [],
-      'input_required' => _mapInputRequired(state, inputPayload),
-      'completed' => [(kind: 'action_completed', payload: <String, dynamic>{})],
-      'failed' => [(kind: 'action_failed', payload: <String, dynamic>{})],
-      'cancelled' => _mapCancelled(state),
-      _ => const [],
+      RemoteTaskStatus.working => const [],
+      RemoteTaskStatus.inputRequired => _mapInputRequired(state, inputPayload),
+      RemoteTaskStatus.completed => [
+        (kind: 'action_completed', payload: <String, dynamic>{}),
+      ],
+      RemoteTaskStatus.failed => [
+        (kind: 'action_failed', payload: <String, dynamic>{}),
+      ],
+      RemoteTaskStatus.cancelled => _mapCancelled(state),
     };
   }
 

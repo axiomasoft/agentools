@@ -339,7 +339,7 @@ final class SdkConformanceEngine {
       );
       coordinator.observeTaskStatus(
         journal,
-        task['state']?.toString() ?? 'working',
+        RemoteTaskStatus.tryParse(task['state']?.toString() ?? 'working'),
       );
       for (final event in journal.journal().events) {
         _emitJournalEvent(emit, id, event);
