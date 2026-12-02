@@ -115,12 +115,18 @@ jobs:
           dart test
 
   postgres:
-    name: postgres adapters (php 8.4)
+    name: postgres adapters (php ${{ matrix.php }})
     needs: supply-chain
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php:
+          - "8.4"
+          - "8.5"
     services:
       postgres:
         image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
@@ -144,7 +150,7 @@ jobs:
           persist-credentials: false
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php }}
           extensions: mbstring, pdo_pgsql
           coverage: none
       - name: PHP suite against PostgreSQL (skips are failures)
@@ -193,7 +199,6 @@ jobs:
 
   disposable-resolution:
     name: disposable ${{ matrix.resolution }} (${{ matrix.ecosystem }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: supply-chain
     runs-on: ubuntu-latest
     timeout-minutes: 30
