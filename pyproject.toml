@@ -29,3 +29,11 @@ addopts = "-p no:cacheprovider"
 # Dense table-style test registry; reformatting it would only churn the diff.
 "tools/tests/test_platform_gate.py" = ["E701", "E702"]
 "conformance/platform/**" = ["E701", "E702", "I001", "F401", "UP017", "UP035"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "."
+namespace_packages = true
+explicit_package_bases = true
+ignore_missing_imports = true
+warn_unused_ignores = true
