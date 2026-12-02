@@ -41,6 +41,47 @@ final class Canonicalizer
         return $this->canonicalize($value);
     }
 
+    /**
+     * Decodes JSON without collapsing {} into [] or numeric-key objects into
+     * arrays. Those collapses make a later canonicalize() differ from the
+     * stored bytes, so an idempotent replay would return a different body.
+     */
+    public function decodePreserving(string $json): mixed
+    {
+        $value = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+
+        return $this->preserveJsonValue($value);
+    }
+
+    private function preserveJsonValue(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $converted = [];
+            foreach (get_object_vars($value) as $key => $item) {
+                $converted[(string) $key] = $this->preserveJsonValue($item);
+            }
+            if ($converted !== [] && !array_is_list($converted)) {
+                return $converted;
+            }
+            $object = new \stdClass();
+            foreach ($converted as $key => $item) {
+                $object->{(string) $key} = $item;
+            }
+
+            return $object;
+        }
+        if (is_array($value)) {
+            $items = [];
+            foreach ($value as $item) {
+                $items[] = $this->preserveJsonValue($item);
+            }
+
+            return $items;
+        }
+
+        return $value;
+    }
+
     private function serialize(mixed $value): string
     {
         return match (true) {

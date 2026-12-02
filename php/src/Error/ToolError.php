@@ -8,8 +8,9 @@ namespace AgenTools\Error;
 final readonly class ToolError
 {
     /**
-     * @param array<string, mixed>|null $context
-     * @param array<string, mixed>|null $exampleOfValidCall
+     * @param array<string, mixed>|\stdClass|null $context
+     * @param array<string, mixed>|\stdClass|null $exampleOfValidCall
+     * @param array<string, mixed> $additionalMembers
      */
     public function __construct(
         public string $code,
@@ -17,8 +18,9 @@ final readonly class ToolError
         public bool $retryable,
         public string $title,
         public ?string $detail = null,
-        public ?array $context = null,
-        public ?array $exampleOfValidCall = null,
+        public array|\stdClass|null $context = null,
+        public array|\stdClass|null $exampleOfValidCall = null,
+        public array $additionalMembers = [],
     ) {
         if ($title === '') {
             throw new \InvalidArgumentException('A tool error title must not be empty.');
@@ -50,6 +52,15 @@ final readonly class ToolError
         $context = self::optionalObject($payload, 'context');
         $example = self::optionalObject($payload, 'example_of_valid_call');
         ErrorCategoryOpenEnum::parse($payload['category']);
+        $known = ['code', 'category', 'retryable', 'title', 'detail', 'context', 'example_of_valid_call'];
+        $additional = [];
+        foreach ($payload as $member => $value) {
+            $name = (string) $member;
+            if (in_array($name, $known, true)) {
+                continue;
+            }
+            $additional[$name] = $value;
+        }
 
         return new self(
             $payload['code'],
@@ -59,17 +70,21 @@ final readonly class ToolError
             $detail,
             $context,
             $example,
+            $additional,
         );
     }
 
     /**
      * @param array<string, mixed> $payload
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>|\stdClass|null
      */
-    private static function optionalObject(array $payload, string $key): ?array
+    private static function optionalObject(array $payload, string $key): array|\stdClass|null
     {
         if (!array_key_exists($key, $payload)) {
             return null;
+        }
+        if ($payload[$key] instanceof \stdClass) {
+            return $payload[$key];
         }
         if (!is_array($payload[$key]) || array_is_list($payload[$key])) {
             throw new \InvalidArgumentException(sprintf('%s must be an object.', $key));
@@ -88,7 +103,7 @@ final readonly class ToolError
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return array_filter([
+        $document = array_filter([
             'code' => $this->code,
             'category' => $this->category,
             'retryable' => $this->retryable,
@@ -97,5 +112,12 @@ final readonly class ToolError
             'context' => $this->context,
             'example_of_valid_call' => $this->exampleOfValidCall,
         ], static fn (mixed $value): bool => $value !== null);
+        foreach ($this->additionalMembers as $member => $value) {
+            if (!array_key_exists($member, $document)) {
+                $document[$member] = $value;
+            }
+        }
+
+        return $document;
     }
 }

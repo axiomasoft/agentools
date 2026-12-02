@@ -7,6 +7,7 @@ namespace AgenTools\Idempotency;
 use AgenTools\Error\ToolError;
 use AgenTools\Idempotency\StoredResultDigest;
 use AgenTools\Idempotency\StoredToolResult;
+use AgenTools\Schema\Canonicalizer;
 
 /** JSON codec for durable stored tool results. */
 final class StoredToolResultCodec
@@ -23,8 +24,8 @@ final class StoredToolResultCodec
     /** @return array{result: StoredToolResult, digest: StoredResultDigest} */
     public static function decode(string $resultJson, string $digest): array
     {
-        $payload = json_decode($resultJson, true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($payload)) {
+        $payload = (new Canonicalizer())->decodePreserving($resultJson);
+        if (!is_array($payload) || array_is_list($payload)) {
             throw new \InvalidArgumentException('Stored tool result must decode to an object.');
         }
         if (isset($payload['error']) && is_array($payload['error'])) {

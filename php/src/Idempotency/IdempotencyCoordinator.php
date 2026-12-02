@@ -75,7 +75,7 @@ final class IdempotencyCoordinator implements ToolPort
         $this->store->heartbeat($lease, $now, $this->leaseDuration);
         $result = $this->invokeTool($tool, $arguments, $idempotencyKey);
         $stored = $this->stored($result);
-        $digest = StoredResultDigest::fromJcs($this->canonicalizer->canonicalize($stored->error?->toArray() ?? $stored->value ?? []));
+        $digest = $this->digestOf($stored);
         try {
             if ($result->isError()) {
                 $this->store->fail($lease, $stored, $digest, $this->now());
@@ -129,7 +129,7 @@ final class IdempotencyCoordinator implements ToolPort
             if ($found === null) {
                 return null;
             }
-            $digest = StoredResultDigest::fromJcs($this->canonicalizer->canonicalize($found->error?->toArray() ?? $found->value ?? []));
+            $digest = $this->digestOf($found);
             $this->store->complete($lease, $found, $digest, $now);
             if ($found->error !== null) {
                 return ToolExecutionResult::failure($found->error);
@@ -145,7 +145,7 @@ final class IdempotencyCoordinator implements ToolPort
     {
         $error = IdempotencyFailure::ambiguousEffect()->error;
         $stored = new StoredToolResult(error: $error);
-        $digest = StoredResultDigest::fromJcs($this->canonicalizer->canonicalize($error->toArray()));
+        $digest = $this->digestOf($stored);
         $this->store->fail($lease, $stored, $digest, $now);
 
         return ToolExecutionResult::failure($error);
@@ -154,14 +154,23 @@ final class IdempotencyCoordinator implements ToolPort
     private function replay(IdempotencyAcquisition $acquisition): ToolExecutionResult
     {
         $stored = $acquisition->storedResult;
-        if ($stored === null) {
+        $digest = $acquisition->storedResultDigest;
+        if ($stored === null || $digest === null) {
             throw new \LogicException('A completed duplicate must carry a stored result.');
+        }
+        if (!hash_equals($digest->value, $this->digestOf($stored)->value)) {
+            throw new \LogicException('The stored idempotency result does not match its digest.');
         }
         if ($stored->error !== null) {
             return ToolExecutionResult::failure($stored->error);
         }
 
         return ToolExecutionResult::success($stored->value ?? []);
+    }
+
+    private function digestOf(StoredToolResult $stored): StoredResultDigest
+    {
+        return StoredResultDigest::fromJcs($this->canonicalizer->canonicalize($stored->error?->toArray() ?? $stored->value ?? []));
     }
 
     private function stored(ToolExecutionResult $result): StoredToolResult
