@@ -89,6 +89,9 @@ jobs:
         run: |
           python3 tools/hardening_evidence.py
           python3 tools/release_acceptance.py capture
+          python3 tools/docs_gate.py run
+          python3 tools/release_consumer_gate.py capture
+          python3 tools/private_release_gate.py capture
       - name: Upload RC evidence bundle (transport only)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -98,8 +101,10 @@ jobs:
             verification/artifacts/P9-reproducibility.json
             verification/artifacts/P9-supply-chain-evidence.json
             verification/findings/P1-P5-execution.json
-            verification/artifacts/P10-acceptance-matrix.json
+            verification/artifacts/P10-*.json
           retention-days: 7
           if-no-files-found: error
       - name: Require private readiness
-        run: python3 tools/release_acceptance.py validate --require-private-ready
+        run: |
+          python3 tools/release_acceptance.py validate --require-private-ready
+          python3 tools/private_release_gate.py validate --require-private-ready

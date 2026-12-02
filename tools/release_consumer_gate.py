@@ -49,6 +49,14 @@ SCHEMA_VERSION = "release-consumer-acceptance/v1"
 # Reuse P8 disposable namespace pattern so storage_chaos psql helpers accept the schema.
 SCHEMA_RE = re.compile(r"^p8r_[0-9a-f]{12}$")
 
+CONSUMER_STEPS = {
+    "php": ["composer-install-no-dev", "php-scenario"],
+    "dart_core": ["dart-pub-get", "dart-analyze", "dart-smoke"],
+    "dart_mcp": ["dart-mcp-pub-get", "dart-mcp-analyze", "dart-mcp-test"],
+}
+DRILL_STEPS = ["create-schema", "apply-hardening-sql", "count-tables", "idempotent-reapply",
+               "token-revocation-row", "recovery-drop-schema", "recovery-reinstall"]
+
 WORKSPACE_PATH_RE = pg.WORKSPACE_PATH_RE
 
 
@@ -90,121 +98,8 @@ def extract_gzip_tar(archive_bytes: bytes, dest: Path) -> Path:
     raw = gzip.decompress(archive_bytes)
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as handle:
         handle.extractall(dest, filter="data")
-    children = [p for p in dest.iterdir() if p.is_dir()]
-    if len(children) == 1:
-        return children[0]
+    # P9 writes package-relative tar members, including the root manifest.
     return dest
-
-
-def git_commit_epoch(commit: str) -> int:
-    proc = subprocess.run(
-        ["git", "show", "-s", "--format=%ct", commit],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise ConsumerGateError(proc.stderr.strip() or "git show failed")
-    return int(proc.stdout.strip())
-
-
-def materialize_clean_product_tree(commit: str, dest: Path) -> Path:
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True)
-    for prefix in ("php", "dart/agentools", "dart/agentools_mcp_dart"):
-        proc = subprocess.run(
-            ["git", "archive", commit, prefix],
-            cwd=REPO,
-            capture_output=True,
-            check=False,
-        )
-        if proc.returncode != 0:
-            raise ConsumerGateError(
-                proc.stderr.strip() or f"git archive failed for {prefix}@{commit}"
-            )
-        with tarfile.open(fileobj=io.BytesIO(proc.stdout), mode="r:") as handle:
-            handle.extractall(dest, filter="data")
-    return dest
-
-
-def collect_inventories_from_root(work: Path, repo_root: Path) -> tuple[
-    dict[str, Path],
-    Path,
-    dict[str, list[dict[str, Any]]],
-    dict[str, Path],
-]:
-    packages = pg.copy_package_sources(repo_root, work / "source")
-    php_archive, php_members = pg.build_php_archive(packages["php"], work)
-    extracted = pg.extract_tar(php_archive, work / "php-extract")
-    php_inventory = pg.file_inventory(extracted, php_members)
-    dart_core_paths, _ = pg.build_dart_publish_inventory(packages["dart_agentools"])
-    dart_core_inventory = pg.file_inventory(packages["dart_agentools"], dart_core_paths)
-    dart_mcp_paths, _ = pg.build_dart_publish_inventory(packages["dart_mcp"])
-    dart_mcp_inventory = pg.file_inventory(packages["dart_mcp"], dart_mcp_paths)
-    inventories = {
-        "php-sdk": php_inventory,
-        "dart-core": dart_core_inventory,
-        "dart-mcp-companion": dart_mcp_inventory,
-    }
-    roots = {
-        "php-sdk": extracted,
-        "dart-core": packages["dart_agentools"],
-        "dart-mcp-companion": packages["dart_mcp"],
-    }
-    return packages, extracted, inventories, roots
-
-
-def build_subjects_from_commit(work: Path, commit: str) -> dict[str, rc.BuiltSubject]:
-    clean_repo = materialize_clean_product_tree(commit, work / "clean-product")
-    epoch = git_commit_epoch(commit)
-    _, _, inventories, roots = collect_inventories_from_root(work / "build", clean_repo)
-    oracle = {sid: {str(row["path"]) for row in inv} for sid, inv in inventories.items()}
-    built: list[rc.BuiltSubject] = []
-    for subject_id, spec in rc.SUBJECT_SPECS.items():
-        inventory = inventories[subject_id]
-        allow_errors = rc.compare_p7_allowlist(subject_id, inventory, oracle)
-        if allow_errors:
-            raise ConsumerGateError("; ".join(allow_errors))
-        archive_bytes, archive_sha256 = rc.build_subject_archive(
-            inventory, roots[subject_id], epoch
-        )
-        built.append(
-            rc.BuiltSubject(
-                subject_id=subject_id,
-                inventory=inventory,
-                content_manifest_digest=rc.content_manifest_digest(inventory),
-                archive_bytes=archive_bytes,
-                archive_sha256=archive_sha256,
-                public_release_blocked=subject_id == "dart-mcp-companion",
-            )
-        )
-    return {item.subject_id: item for item in built}
-
-
-def patch_mcp_core_dependency(mcp_dir: Path, core_dir: Path) -> None:
-    pubspec = mcp_dir / "pubspec.yaml"
-    if not pubspec.is_file():
-        raise ConsumerGateError("missing MCP pubspec in staged subject")
-    rel = os.path.relpath(core_dir.resolve(), mcp_dir.resolve()).replace("\\", "/")
-    lines: list[str] = []
-    replaced = False
-    skip_next = False
-    for line in pubspec.read_text(encoding="utf-8").splitlines():
-        if skip_next:
-            skip_next = False
-            lines.append(f"    path: {rel}")
-            replaced = True
-            continue
-        if line.strip() == "agentools:":
-            lines.append(line)
-            skip_next = True
-            continue
-        lines.append(line)
-    if not replaced:
-        raise ConsumerGateError("could not patch MCP pubspec agentools path")
-    pubspec.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def expected_subjects_from_p9() -> dict[str, dict[str, str]]:
@@ -212,6 +107,8 @@ def expected_subjects_from_p9() -> dict[str, dict[str, str]]:
     out: dict[str, dict[str, str]] = {}
     for row in p9.get("subjects", []):
         sid = str(row["subject_id"])
+        if sid in out:
+            raise ConsumerGateError(f"duplicate P9 subject {sid}")
         out[sid] = {
             "archive_digest": str(row["archive_digest"]["digest"]),
             "content_manifest_digest": str(row["content_manifest_digest"]),
@@ -225,26 +122,9 @@ def rebuild_subjects(work: Path) -> dict[str, rc.BuiltSubject]:
     """Rebuild exact P9 subjects from the current product tree and P9.3 epoch pin."""
     repro = load_json(P9_REPRO)
     epoch = int(repro["source_date_epoch"])
-    _, _, inventories, roots = collect_inventories_from_root(work / "build", REPO)
-    oracle = {sid: {str(row["path"]) for row in inv} for sid, inv in inventories.items()}
-    built: dict[str, rc.BuiltSubject] = {}
-    for subject_id, spec in rc.SUBJECT_SPECS.items():
-        inventory = inventories[subject_id]
-        allow_errors = rc.compare_p7_allowlist(subject_id, inventory, oracle)
-        if allow_errors:
-            raise ConsumerGateError("; ".join(allow_errors))
-        archive_bytes, archive_sha256 = rc.build_subject_archive(
-            inventory, roots[subject_id], epoch
-        )
-        built[subject_id] = rc.BuiltSubject(
-            subject_id=subject_id,
-            inventory=inventory,
-            content_manifest_digest=rc.content_manifest_digest(inventory),
-            archive_bytes=archive_bytes,
-            archive_sha256=archive_sha256,
-            public_release_blocked=subject_id == "dart-mcp-companion",
-        )
-    return built
+    oracle = rc.p7_oracle_paths(REPO, work / "oracle")
+    subjects = rc.build_all_subjects(work / "build", source_date_epoch=epoch, oracle=oracle)
+    return {item.subject_id: item for item in subjects}
 
 
 def verify_subject_digests(
@@ -390,7 +270,7 @@ def run_dart_mcp_consumer(
     ]
 
 
-def run_postgres_drill(_php_root: Path) -> dict[str, Any]:
+def run_postgres_drill() -> dict[str, Any]:
     manifest = json.loads(DRILL_MANIFEST.read_text(encoding="utf-8"))
     dsn = os.environ.get(DSN_ENV)
     if not dsn:
@@ -418,6 +298,8 @@ def run_postgres_drill(_php_root: Path) -> dict[str, Any]:
             "SELECT COUNT(*)::text AS tables FROM information_schema.tables "
             f"WHERE table_schema = '{schema}'",
         )
+        if count.get("tables") != "4":
+            raise ConsumerGateError("hardening SQL must install four tables")
         steps.append({"name": "count-tables", "exit_code": 0, "tables": count.get("tables")})
         psql_exec(info, sql_bundle, schema=schema)
         steps.append({"name": "idempotent-reapply", "exit_code": 0})
@@ -441,6 +323,8 @@ def run_postgres_drill(_php_root: Path) -> dict[str, Any]:
             "WHERE token_id = 'tok1'",
             schema=schema,
         )
+        if revoked.get("outcome") != "policy_denied":
+            raise ConsumerGateError("token row failed to retain its updated outcome")
         steps.append(
             {
                 "name": "token-revocation-row",
@@ -482,47 +366,8 @@ def environment_fingerprint() -> dict[str, str]:
 
 
 def sync_p9_reproducibility_from_product_tree() -> dict[str, Any]:
-    """Re-pin P9.3 reproducibility receipt to the current product tree (single builder)."""
-    work = Path(tempfile.mkdtemp(prefix="p103-sync-"))
-    try:
-        built = rebuild_subjects(work)
-        ordered = [built[sid] for sid in rc.SUBJECT_SPECS]
-        commit = git_head_sha()
-        repro = load_json(P9_REPRO)
-        epoch = int(repro.get("source_date_epoch") or git_commit_epoch(commit))
-        receipt_a = rc.build_receipt(
-            builder_label="clean-root-a",
-            subjects=ordered,
-            source_commit=commit,
-            source_date_epoch=epoch,
-        )
-        receipt_b = rc.build_receipt(
-            builder_label="clean-root-b",
-            subjects=ordered,
-            source_commit=commit,
-            source_date_epoch=epoch,
-        )
-        fp = rc.subject_fingerprints(ordered)
-        payload: dict[str, Any] = {
-            "schema_version": rc.SCHEMA_VERSION,
-            "status": "green",
-            "source_commit": commit,
-            "source_date_epoch": epoch,
-            "reproducibility_match": True,
-            "builder_a": receipt_a,
-            "builder_b": receipt_b,
-            "fingerprints": {"builder_a": fp, "builder_b": fp},
-            "errors": [],
-            "verdict": "private-rc-subjects-reproducible",
-        }
-        P9_REPRO.parent.mkdir(parents=True, exist_ok=True)
-        P9_REPRO.write_text(canonical_json(payload) + "\n", encoding="utf-8")
-        repro_finding = PLAN / "findings/P9-reproducibility.md"
-        repro_finding.parent.mkdir(parents=True, exist_ok=True)
-        repro_finding.write_text(rc.render_finding(payload), encoding="utf-8")
-        return payload
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    """Refresh P9 through the same independent builds used by the RC workflow."""
+    return rc.capture_reproducibility(require_clean=True)
 
 
 def cmd_sync_p9(_: argparse.Namespace) -> int:
@@ -553,14 +398,13 @@ def build_receipt(*, allow_dirty: bool = False) -> dict[str, Any]:
         built = rebuild_subjects(work)
         errors.extend(verify_subject_digests(built, expected))
         php_extract = extract_gzip_tar(built["php-sdk"].archive_bytes, staging / "php")
-        dart_core = extract_gzip_tar(built["dart-core"].archive_bytes, staging / "dart-core")
-        dart_mcp = extract_gzip_tar(built["dart-mcp-companion"].archive_bytes, staging / "dart-mcp")
-        patch_mcp_core_dependency(dart_mcp, dart_core)
+        dart_core = extract_gzip_tar(built["dart-core"].archive_bytes, staging / "agentools")
+        dart_mcp = extract_gzip_tar(built["dart-mcp-companion"].archive_bytes, staging / "agentools_mcp_dart")
 
         php_steps = run_php_consumer(php_extract, consumer_root)
         dart_steps = run_dart_core_consumer(dart_core, consumer_root)
         mcp_steps = run_dart_mcp_consumer(dart_core, dart_mcp, consumer_root)
-        postgres = run_postgres_drill(php_extract)
+        postgres = run_postgres_drill()
 
         leaks = scan_workspace_leaks(consumer_root, REPO)
         if leaks:
@@ -622,13 +466,31 @@ def validate_receipt(doc: dict[str, Any], *, rehash_subjects: bool = False) -> l
     p9_digest = doc.get("p9_rc_digest")
     if P9_RC.is_file() and p9_digest != sha256_file(P9_RC):
         errors.append("stale p9_rc_digest")
-    for key in ("php", "dart_core", "dart_mcp"):
-        for step in doc.get("consumers", {}).get(key, []):
-            if doc.get("verdict") == "green" and step.get("exit_code") != 0:
-                errors.append(f"consumer step failed: {key}/{step.get('name')}")
-    pg_block = doc.get("postgres_drill") or {}
-    if doc.get("verdict") == "green" and pg_block.get("status") != "green":
-        errors.append("postgres drill not green")
+    if doc.get("source_commit") != git_head_sha():
+        errors.append("consumer source_commit stale")
+    if not P10_DOCS.is_file() or doc.get("p10_docs_digest") != sha256_file(P10_DOCS):
+        errors.append("stale P10 docs digest")
+    if doc.get("verdict") == "green":
+        consumers = doc.get("consumers", {})
+        if set(consumers) != set(CONSUMER_STEPS):
+            errors.append("consumer groups incomplete")
+        for group, names in CONSUMER_STEPS.items():
+            steps = consumers.get(group, [])
+            if [step.get("name") for step in steps] != names or any(step.get("exit_code") != 0 for step in steps):
+                errors.append(f"missing or failed consumer step: {group}")
+        drill = doc.get("postgres_drill", {})
+        steps = drill.get("steps", [])
+        if (drill.get("status") != "green" or [s.get("name") for s in steps] != DRILL_STEPS
+                or any(s.get("exit_code") != 0 for s in steps)):
+            errors.append("incomplete postgres drill")
+        else:
+            observed = {s["name"]: s for s in steps}
+            if (observed["count-tables"].get("tables") != "4"
+                    or observed["token-revocation-row"].get("outcome") != "policy_denied"):
+                errors.append("postgres drill outcome mismatch")
+    ids = [row.get("subject_id") for row in doc.get("subjects", [])]
+    if set(ids) != set(rc.SUBJECT_SPECS) or len(ids) != len(rc.SUBJECT_SPECS):
+        errors.append("consumer subjects must match the complete P9 set")
     if doc.get("workspace_leaks"):
         errors.append("workspace leaks present")
     if rehash_subjects:
@@ -641,6 +503,8 @@ def validate_receipt(doc: dict[str, Any], *, rehash_subjects: bool = False) -> l
                 continue
             if row.get("archive_digest") != exp["archive_digest"]:
                 errors.append(f"stale archive digest: {sid}")
+            if row.get("content_manifest_digest") != exp["content_manifest_digest"]:
+                errors.append(f"stale content manifest digest: {sid}")
     manifest = doc.get("manifest_sha256")
     body = dict(doc)
     body.pop("manifest_sha256", None)
@@ -707,11 +571,12 @@ class ReleaseConsumerGateTests(unittest.TestCase):
         expected = expected_subjects_from_p9()
         self.assertEqual(3, len(expected))
 
-    def test_validate_fixture_green_minimal(self) -> None:
+    def test_complete_execution_receipt_and_missing_evidence(self) -> None:
         doc = {
             "schema_version": SCHEMA_VERSION,
             "generated_at": now_iso(),
-            "source_commit": "0" * 40,
+            "source_commit": git_head_sha(),
+            "p10_docs_digest": sha256_file(P10_DOCS),
             "p9_rc_digest": sha256_file(P9_RC),
             "subjects": [
                 {
@@ -722,12 +587,12 @@ class ReleaseConsumerGateTests(unittest.TestCase):
                 }
                 for sid, row in expected_subjects_from_p9().items()
             ],
-            "consumers": {
-                "php": [{"name": "php-scenario", "exit_code": 0}],
-                "dart_core": [{"name": "dart-smoke", "exit_code": 0}],
-                "dart_mcp": [{"name": "dart-mcp-test", "exit_code": 0}],
-            },
-            "postgres_drill": {"status": "green"},
+            "consumers": {key: [{"name": n, "exit_code": 0} for n in names]
+                          for key, names in CONSUMER_STEPS.items()},
+            "postgres_drill": {"status": "green", "steps": [
+                {"name": n, "exit_code": 0, **({"tables": "4"} if n == "count-tables" else {}),
+                 **({"outcome": "policy_denied"} if n == "token-revocation-row" else {})}
+                for n in DRILL_STEPS]},
             "workspace_leaks": [],
             "public_release_blocked_mcp": True,
             "errors": [],
@@ -739,6 +604,14 @@ class ReleaseConsumerGateTests(unittest.TestCase):
             )
         )
         self.assertEqual([], validate_receipt(doc, rehash_subjects=True))
+
+        doc["subjects"].pop()
+        doc["consumers"]["php"].clear()
+        doc["postgres_drill"]["steps"].pop()
+        errors = validate_receipt(doc, rehash_subjects=True)
+        self.assertIn("consumer subjects must match the complete P9 set", errors)
+        self.assertIn("missing or failed consumer step: php", errors)
+        self.assertIn("incomplete postgres drill", errors)
 
     def test_wrong_digest_fails(self) -> None:
         doc = {

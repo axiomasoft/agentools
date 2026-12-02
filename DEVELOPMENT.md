@@ -105,7 +105,11 @@ python3 tools/sbom_gate.py run
 python3 tools/private_rc_gate.py run
 python3 tools/hardening_evidence.py
 python3 tools/release_acceptance.py capture
+python3 tools/docs_gate.py run
+python3 tools/release_consumer_gate.py capture
+python3 tools/private_release_gate.py capture
 python3 tools/release_acceptance.py validate --require-private-ready
+python3 tools/private_release_gate.py validate --require-private-ready
 ```
 
 ## Definition of done

@@ -335,14 +335,16 @@ def run_reproducibility(
     try:
         oracle = p7_oracle_paths(repo, oracle_work)
         old_umask = os.umask(0o022)
-        subjects_a = build_all_subjects(
-            work_a, source_date_epoch=source_date_epoch, oracle=oracle
-        )
-        os.umask(0o027)
-        subjects_b = build_all_subjects(
-            work_b, source_date_epoch=source_date_epoch, oracle=oracle
-        )
-        os.umask(old_umask)
+        try:
+            subjects_a = build_all_subjects(
+                work_a, source_date_epoch=source_date_epoch, oracle=oracle
+            )
+            os.umask(0o027)
+            subjects_b = build_all_subjects(
+                work_b, source_date_epoch=source_date_epoch, oracle=oracle
+            )
+        finally:
+            os.umask(old_umask)
         fp_a = subject_fingerprints(subjects_a)
         fp_b = subject_fingerprints(subjects_b)
         match = fp_a == fp_b
@@ -435,16 +437,8 @@ def render_finding(payload: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def cmd_run(args: argparse.Namespace) -> int:
-    # Local direct-development acceptance must be able to attest the exact
-    # worktree bytes before a commit exists. Hosted CI remains fail-closed on a
-    # dirty product tree; subject manifests and archive digests bind the local
-    # bytes, and every public release path remains blocked separately.
-    hosted_ci = os.environ.get("CI", "").lower() == "true"
-    payload = run_reproducibility(
-        pg.REPO,
-        require_clean=hosted_ci and not args.allow_dirty,
-    )
+def capture_reproducibility(*, require_clean: bool) -> dict[str, Any]:
+    payload = run_reproducibility(pg.REPO, require_clean=require_clean)
     schema_errors = validate_receipt_schema(payload)
     if schema_errors:
         payload["status"] = "red"
@@ -453,6 +447,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     ARTIFACT_PATH.write_text(canonical_json(payload) + "\n", encoding="utf-8")
     FINDING_PATH.parent.mkdir(parents=True, exist_ok=True)
     FINDING_PATH.write_text(render_finding(payload), encoding="utf-8")
+    return payload
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    hosted_ci = os.environ.get("CI", "").lower() == "true"
+    payload = capture_reproducibility(require_clean=hosted_ci and not args.allow_dirty)
     print(canonical_json({"status": payload["status"], "errors": payload.get("errors", [])}))
     return 0 if payload["status"] == "green" else 1
 

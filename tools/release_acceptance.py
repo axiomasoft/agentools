@@ -180,11 +180,14 @@ def phase_carrier(owner: str) -> str:
 
 
 def current_private_rc(p9: dict[str, Any]) -> bool:
+    ids = [row.get("subject_id") for row in p9.get("subjects", [])]
     if (p9.get("source_commit") != git_head_sha() or p9.get("verdict") != "green" or p9.get("errors") != []
-            or {s.get("subject_id") for s in p9.get("subjects", [])} != {"php-sdk", "dart-core", "dart-mcp-companion"}):
+            or sorted(ids) != ["dart-core", "dart-mcp-companion", "php-sdk"]):
         return False
     children = p9.get("children", {})
-    if not {"ci_map", "reproducibility", "supply_chain", "p8_gate"}.issubset(children):
+    expected = {"ci_map", "reproducibility", "supply_chain", "p8_gate", "ci_supply_chain_contract",
+                "release_candidate_contract", "supply_chain_lock", "private_rc_workflow"}
+    if set(children) != expected or children["p8_gate"].get("path") != PHASE_EVIDENCE["P8"]:
         return False
     for child in children.values():
         path = REPO / child["path"]

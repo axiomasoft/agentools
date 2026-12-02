@@ -13,10 +13,6 @@ THREAT = ROOT / "verification/root/contracts/threat-model-v1.md"
 
 STATUSES = {"baseline-red", "baseline-partial", "designed", "proved"}
 OWNER_PHASES = {"P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10"}
-OWNER_CELL = re.compile(
-    r"^\| (?:G-|NG-)[^|]+\|(?:[^|]+\|){4} (P\d+(?:/P\d+)?|phase design) \|",
-    re.MULTILINE,
-)
 OPEN_THREATS = tuple(f"TM-{n:03d}" for n in range(1, 13))
 
 
@@ -36,9 +32,20 @@ def main() -> int:
         print("missing guarantee or non-guarantee rows", file=sys.stderr)
         return 1
 
-    for status in re.findall(r"\| (baseline-red|baseline-partial|designed|proved) \|", text):
-        if status not in STATUSES:
-            print(f"invalid status: {status}", file=sys.stderr)
+    for line in text.splitlines():
+        if not line.startswith(("| G-", "| NG-")):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        guarantee = cells[0].startswith("G-")
+        if len(cells) != (9 if guarantee else 5) or any(not cell for cell in cells):
+            print(f"incomplete contract row: {cells[0]}", file=sys.stderr)
+            return 1
+        if guarantee and cells[4] not in STATUSES:
+            print(f"invalid guarantee status: {cells[0]} -> {cells[4]}", file=sys.stderr)
+            return 1
+        owner = cells[5 if guarantee else 3]
+        if owner not in OWNER_PHASES and owner != "phase design":
+            print(f"invalid or ambiguous owner: {cells[0]} -> {owner}", file=sys.stderr)
             return 1
 
     if "| proved |" in text:
@@ -68,15 +75,6 @@ def main() -> int:
     if "partially trusted" not in threat.lower():
         print("threat-model prerequisite missing trust classes", file=sys.stderr)
         return 1
-
-    for match in OWNER_CELL.finditer(text):
-        owner = match.group(1)
-        if "/" in owner:
-            print(f"composite owner forbidden: {owner}", file=sys.stderr)
-            return 1
-        if owner != "phase design" and owner not in OWNER_PHASES:
-            print(f"invalid owner phase: {owner}", file=sys.stderr)
-            return 1
 
     print(f"hardening-guarantees v1 checks ok ({len(g_ids)} G, {len(ng_ids)} NG)")
     return 0

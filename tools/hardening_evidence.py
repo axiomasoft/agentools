@@ -39,10 +39,25 @@ SUITES = {
             "audit_redaction", "sql_event_store")),
 }
 
+# A suite containing unrelated passing tests does not establish these guarantees.
+REQUIRED_CASES = {
+    "PlatformBindingTest": {"testSharedPlatformBindingsDenySubstitutionAndForgedProof"},
+    "platform_binding": {"dart.confirmation.expired", "dart.confirmation.tenant", "dart.confirmation.replay"},
+    "TokenEnvelopeTest": {"testManifestParseAndVerifyCases"},
+    "token_envelope": {"manifest parse and verify cases"},
+    "PdoPostgresConfirmationTokenStoreTest": {"testRestartDeniesPreviouslyPresentedToken"},
+    "durable_replay_gate": {"new protocol instance shares store and denies replay"},
+    "FencingGateTest": {"testPostgresTakeoverDoesNotLetStaleWorkerComplete"},
+    "lease_fence": {"takeover fences stale complete fail and heartbeat"},
+    "PdoPostgresEventStoreTest": {"testAtomicTwoEventBatchRollback", "testPagesAbutWithoutGaps"},
+    "event_store_collision": {"atomic two-event batch rolls back on conflict", "payload collision"},
+    "sql_event_store": {"keyset load uses seq greater than after and limit plus one"},
+}
+
 # Generated reports can legitimately change during the run. Only versioned gate inputs
 # and new source files affect the identity of the code being exercised.
 INPUTS = ("tools", "php", "dart", "fixtures", "verification/root", "benchmarks", "spec",
-          "scripts", "conformance/src", "conformance/bin", "conformance/adapters")
+          "scripts", "packages/agentools-core", "conformance/src", "conformance/bin", "conformance/adapters")
 
 
 def source_commit() -> str:
@@ -108,7 +123,8 @@ def checked_phases(doc: dict, commit: str) -> set[str]:
             results = phase_data.get(language, {})
             if set(results) != set(names) or not all(
                 isinstance(tests, list) and tests and all(isinstance(t, str) and t for t in tests)
-                for tests in results.values()
+                and REQUIRED_CASES.get(name, set()).issubset(tests)
+                for name, tests in results.items()
             ):
                 break
         else:

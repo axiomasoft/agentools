@@ -19,6 +19,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from tools import release_acceptance as ra  # noqa: E402
+from tools import release_consumer_gate as consumers
 from tools import release_dossier as rd  # noqa: E402
 
 PLAN = REPO / "verification"
@@ -115,20 +116,6 @@ def subjects_from_p9(p9: dict[str, Any]) -> dict[str, dict[str, str]]:
     return out
 
 
-def consumer_subjects_match(p9: dict[str, Any], consumer: dict[str, Any]) -> list[str]:
-    errors: list[str] = []
-    p9_subj = subjects_from_p9(p9)
-    for row in consumer.get("subjects", []):
-        sid = str(row.get("subject_id"))
-        live = p9_subj.get(sid)
-        if not live:
-            errors.append(f"unknown consumer subject {sid}")
-            continue
-        if row.get("archive_digest") != live["archive_digest"]:
-            errors.append(f"consumer subject digest mismatch: {sid}")
-    return errors
-
-
 def compute_acceptance_verdict(
     dossier: dict[str, Any],
     consumer: dict[str, Any],
@@ -140,7 +127,11 @@ def compute_acceptance_verdict(
         reasons.append("P10.3 consumer verdict not green")
     if p9.get("verdict") != "green":
         reasons.append("P9 private RC verdict not green")
-    reasons.extend(consumer_subjects_match(p9, consumer))
+    reasons.extend(consumers.validate_receipt(consumer, rehash_subjects=True))
+    docs = load_json(DOCS_ART)
+    if (docs.get("verdict") != "green" or not ra.ARTIFACT.is_file()
+            or docs.get("matrix_digest") != sha256_file(ra.ARTIFACT)):
+        reasons.append("documentation evidence missing, failed or stale")
     if dossier_errors:
         reasons.append("dossier validation failed")
     if dossier.get("verdicts", {}).get("private_ready") != "green":
@@ -149,7 +140,10 @@ def compute_acceptance_verdict(
     if matrix.get("recompute_errors"):
         reasons.append("acceptance matrix recompute errors")
     if ra.ARTIFACT.is_file():
-        matrix_errors = ra.validate_matrix(load_json(ra.ARTIFACT))
+        current_matrix = load_json(ra.ARTIFACT)
+        matrix_errors = ra.validate_matrix(current_matrix)
+        if current_matrix.get("verdicts", {}).get("private_ready") != "green":
+            reasons.append("matrix private_ready not green")
         if matrix_errors:
             reasons.append("committed acceptance matrix invalid")
     verdict = "green" if not reasons else "red"
@@ -366,17 +360,16 @@ def validate_acceptance(doc: dict[str, Any], *, live_dossier: dict[str, Any] | N
         expected, reasons = compute_acceptance_verdict(dossier, consumer, p9, dossier_errors)
         if expected != "green":
             errors.append(f"acceptance verdict green but rules say red: {reasons[:2]}")
-    stored_dossier_digest = doc.get("dossier", {}).get("digest")
-    if DOSSIER_ART.is_file() and stored_dossier_digest != sha256_file(DOSSIER_ART):
+    if doc.get("source_commit") != git_head_sha():
+        errors.append("acceptance source_commit stale")
+    if not DOSSIER_ART.is_file() or doc.get("dossier", {}).get("digest") != sha256_file(DOSSIER_ART):
         errors.append("acceptance dossier digest stale")
-    p9 = load_json(P9_RC)
-    for sid, row in (doc.get("subjects") or {}).items():
-        live = next((s for s in p9.get("subjects", []) if s["subject_id"] == sid), None)
-        if not live:
-            errors.append(f"unknown subject {sid}")
-            continue
-        if row.get("archive_digest") != live["archive_digest"]["digest"]:
-            errors.append(f"subject digest incoherent: {sid}")
+    if doc.get("subjects") != subjects_from_p9(load_json(P9_RC)):
+        errors.append("accepted subjects do not match complete P9 archive and manifest digests")
+    for child, path in (("P10_consumer", CONSUMER_ART), ("P10_docs", DOCS_ART), ("P9_private_rc", P9_RC)):
+        record = doc.get("child_receipts", {}).get(child, {})
+        if record.get("path") != path.relative_to(REPO).as_posix() or not path.is_file() or record.get("digest") != sha256_file(path):
+            errors.append(f"acceptance child receipt stale: {child}")
     return errors
 
 
@@ -512,7 +505,7 @@ def cmd_capture(_: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_validate(_: argparse.Namespace) -> int:
+def cmd_validate(args: argparse.Namespace) -> int:
     errors: list[str] = []
     if not ACCEPTANCE_ART.is_file():
         errors.append("missing acceptance artifact")
@@ -522,6 +515,8 @@ def cmd_validate(_: argparse.Namespace) -> int:
     packet = load_json(GRELEASE_ART) if GRELEASE_ART.is_file() else {}
     errors.extend(validate_acceptance(acceptance))
     errors.extend(validate_g_release(packet, acceptance))
+    if args.require_private_ready and acceptance.get("verdict") != "green":
+        errors.append("private acceptance blocked")
     print(canonical_json({"errors": errors, "acceptance_verdict": acceptance.get("verdict")}))
     return 0 if not errors else 1
 
@@ -588,7 +583,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("capture", help="refresh dossier and write acceptance + G-RELEASE packet")
-    sub.add_parser("validate", help="validate committed P10.5 artifacts")
+    validate = sub.add_parser("validate", help="validate private acceptance and owner packet")
+    validate.add_argument("--require-private-ready", action="store_true")
     sub.add_parser("fixtures", help="run offline negative fixtures")
     sub.add_parser("test", help="run unit tests")
     args = parser.parse_args(argv)
