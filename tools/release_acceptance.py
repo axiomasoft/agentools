@@ -190,6 +190,9 @@ def current_private_rc(p9: dict[str, Any]) -> bool:
         path = REPO / child["path"]
         if not path.is_file() or sha256_file(path) != child.get("digest"):
             return False
+    package = json.loads(P7_GATE.read_text())
+    if package.get("source_commit") != p9["source_commit"] or package.get("status") != "green":
+        return False
     aggregate = json.loads(P8_GATE.read_text())
     for name in ("schedule", "resource", "conformance", "package", "property", "mutation"):
         child = aggregate.get("namespaces", {}).get(name, {})

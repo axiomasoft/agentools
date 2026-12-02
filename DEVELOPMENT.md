@@ -93,6 +93,7 @@ php conformance/bin/semantic-parity
 python3 tools/mcp_applicability.py --check
 conformance/mcp/bin/run
 python3 tools/ci_gate.py --all
+python3 tools/package_gate.py run
 python3 tools/adversarial_corpus.py run
 python3 tools/mutation_gate.py run
 python3 tools/storage_chaos.py run
