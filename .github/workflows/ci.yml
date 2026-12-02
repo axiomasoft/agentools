@@ -70,6 +70,13 @@ jobs:
           python3 tools/ci_gate.py --layer 2
           python3 tools/validate_adversarial_contract.py
           python3 tools/package_surface.py validate-contract
+      - name: Generated artifacts are fresh
+        run: |
+          python3 tools/package_surface.py freeze --output api/package-surface-v1.json
+          python3 tools/validate_adversarial_contract.py emit
+          python3 tools/mutation_gate.py emit
+          git diff --exit-code -- api/package-surface-v1.json fixtures/hardening/adversarial/ \
+            || { echo "::error::regenerate with the commands above and commit the result"; exit 1; }
       - name: Python syntax
         run: python3 -m compileall -q tools tests conformance docs/platform scripts
       - name: Documentation links
@@ -311,11 +318,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Gate self-tests drive the platform suites, package builds and the Dart
+      # SDK, so they need the same dependencies as those jobs.
       - uses: ./.github/actions/setup
         with:
           php: ${{ env.PHP_VERSION }}
-          composer-no-dev: packages/agentools-core
-          composer: php
+          php-extensions: mbstring, curl, pdo_pgsql, pdo_sqlite, sodium
+          composer: >-
+            php conformance packages/agentools-core packages/agentools-testing
+            packages/agentools-postgres packages/agentools-model-adapter
+            packages/agentools-laravel extensions/knowledge extensions/scheduler
+            extensions/filament
+          dart: ${{ env.DART_SDK }}
+          dart-packages: dart/agentools dart/agentools_mcp_dart
           python-deps: "true"
       - name: Gate self-tests
         run: |
