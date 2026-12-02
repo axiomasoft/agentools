@@ -9,7 +9,7 @@ final class ExtensionIdentity
     public const VENDOR_PREFIX = 'dev.agentools';
     public const DATA_KEY = 'dev.agentools/action';
     public const IDENTIFIER = 'dev.agentools/core';
-    public const SPEC_REVISION = '2026-08';
+    public const SPEC_REVISION = 'v1';
 
     private function __construct()
     {

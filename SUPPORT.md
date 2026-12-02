@@ -10,7 +10,7 @@ evidence date)—not an open-ended compatibility promise.
 | Legal | Proprietary (`LICENSE`) |
 | PHP package | `agentools/sdk`, PHP `>=8.3` |
 | Dart packages | `agentools`, `agentools_mcp_dart`, SDK `^3.11.0`, `publish_to: none` |
-| Spec | Candidate `2026-09`; frozen `2026-08` for regression |
+| Spec | `v1` only; no upgrade path |
 | Publication | Private RC only; no Packagist/pub.dev URL |
 
 There is **no** public support SLA. Enterprise response expectations are negotiated

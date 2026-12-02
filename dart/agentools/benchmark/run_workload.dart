@@ -250,7 +250,7 @@ Map<String, Object?> evalScenarioSteps(int count) {
   ];
   try {
     ScenarioRunner().run(
-      {'spec_rev': '2026-09', 'scenario_id': 'bench', 'steps': steps},
+      {'spec_rev': 'v1', 'scenario_id': 'bench', 'steps': steps},
       <String, dynamic>{},
       _DummyTools(),
       IdempotencyKey('at1:benchmark-run'),
@@ -286,7 +286,7 @@ Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
           eventId: 'benchid-${index.toString().padLeft(8, '0')}',
           kind: index == 1 ? 'action_created' : 'benchmark_tick',
           eventVersion: 1,
-          specRevision: '2026-09',
+          specRevision: 'v1',
           actor: actor,
           timestamp: '2026-09-22T00:00:00+00:00',
           payload: index == 1 ? {} : {'index': index},
@@ -332,7 +332,7 @@ Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
     loadWatch.stop();
 
     final foldWatch = Stopwatch()..start();
-    final state = ActionReducer(specRevision: '2026-09').fold(loaded);
+    final state = ActionReducer(specRevision: 'v1').fold(loaded);
     foldWatch.stop();
     final stateDocument = <String, Object?>{
       'action_id': state.actionId,

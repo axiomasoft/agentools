@@ -20,7 +20,7 @@ final class JournalAppender {
     required this.actor,
     required this.clock,
     this.epoch = 1,
-    this.specRevision = '2026-09',
+    this.specRevision = 'v1',
     ActionReducer? reducer,
     AuditSink? auditSink,
     AuditRedaction? redaction,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate digest-qualified semantic-profile/v1 for revision 2026-09."""
+"""Generate digest-qualified semantic-profile/v1 for revision v1."""
 from __future__ import annotations
 
 import hashlib
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-REVISION = REPO / "spec/revisions/2026-09"
+REVISION = REPO / "spec/v1"
 MANIFEST_PATH = REVISION / "semantic-manifest.json"
 ERROR_TABLE_HEADER = "**IDE-31 (MUST, L1).**"
 CASE_GLOB = "fixtures/hardening/*-v1.json"
@@ -144,7 +144,7 @@ def load_bounds() -> list[dict]:
             raise SystemExit(f"normative bound not found: {bound}")
         rows.append({"bound": bound, "value": int(match.group(1))})
     # HRD-22 delegates the exact append limit to the candidate case manifest.
-    event_cases = json.loads((REVISION.parents[2] / "fixtures/2026-09/hardening/event-store-v1.json").read_text(encoding="utf-8"))
+    event_cases = json.loads((REPO / "fixtures/v1/hardening/event-store-v1.json").read_text(encoding="utf-8"))
     if not any(case.get("scenario") == "batch_over_64" for case in event_cases["cases"]):
         raise SystemExit("event-store batch bound case missing")
     rows.append({"bound": "event_store.max_batch", "value": 64})
@@ -160,7 +160,7 @@ def load_outcomes() -> list[dict]:
 
 
 def load_capabilities() -> list[dict]:
-    path = REPO / "fixtures/2026-09/hardening/idempotency-lease-v1.json"
+    path = REPO / "fixtures/v1/hardening/idempotency-lease-v1.json"
     cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
     mapping = {
         "native_key": "native_key",
@@ -203,14 +203,14 @@ def build_manifest() -> dict:
                 "default_retryable": CATEGORY_DEFAULT_RETRYABLE[category],
                 "producer_rules": meta["producer_rules"],
                 "safe_context_keys": [],
-                "source": "spec/revisions/2026-09/09_idempotency-errors.md#IDE-31",
+                "source": "spec/v1/09_idempotency-errors.md#IDE-31",
                 "source_digest": sha256_text(canonical_json({"code": code, **meta})),
             }
         )
 
     manifest = {
         "schema_version": "semantic-profile/v1",
-        "spec_revision": "2026-09",
+        "spec_revision": "v1",
         "generated_by": "tools/semantic_manifest.py",
         "source_digests": {
             "error_schema_sha256": sha256_file(schema_path),

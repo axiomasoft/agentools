@@ -20,7 +20,7 @@ void main() {
       actor: Actor(type: 'system', id: 'worker-1'),
       kind: kind,
       eventVersion: 1,
-      specRevision: '2026-08',
+      specRevision: 'v1',
       payload: payload,
       epoch: epoch,
     );
@@ -87,7 +87,7 @@ void main() {
   });
 
   test('preserves unknown events without changing state', () {
-    final reducer = ActionReducer(specRevision: '2026-08');
+    final reducer = ActionReducer(specRevision: 'v1');
     final state = reducer.fold([
       event(1, 0, 'action_created'),
       event(
@@ -121,7 +121,7 @@ void main() {
   test('guard order reports version conflict before invalid transition', () {
     expect(
       () => ActionReducer(
-        specRevision: '2026-08',
+        specRevision: 'v1',
       ).fold([event(1, 0, 'action_created'), event(2, 0, 'action_completed')]),
       throwsA(
         isA<VersionConflict>().having(
@@ -157,7 +157,7 @@ void main() {
       ),
       event(5, 4, 'action_completed'),
     ];
-    final reducer = ActionReducer(specRevision: '2026-08');
+    final reducer = ActionReducer(specRevision: 'v1');
 
     final first = serializeFoldedState(reducer.fold(events));
     final second = serializeFoldedState(reducer.fold(events));
@@ -167,7 +167,7 @@ void main() {
 
   test('rejects event after terminal action', () {
     expect(
-      () => ActionReducer(specRevision: '2026-08').fold([
+      () => ActionReducer(specRevision: 'v1').fold([
         event(1, 0, 'action_created'),
         event(2, 1, 'action_started'),
         event(3, 2, 'action_completed'),
@@ -187,7 +187,7 @@ void main() {
     final recorded = event(1, 0, 'action_created');
     final upcaster = _TestUpcaster();
     final state = ActionReducer(
-      specRevision: '2026-08',
+      specRevision: 'v1',
       upcasters: EventUpcasterChain([upcaster]),
     ).fold([recorded]);
 
@@ -198,7 +198,7 @@ void main() {
   // ALC-35, ALC-36, ALC-37; a changed record breaks the separate integrity failure.
   test('rejects a tampered hash chain', () {
     final chain = JournalHashChain(Canonicalizer());
-    final reducer = ActionReducer(specRevision: '2026-08', hashChain: chain);
+    final reducer = ActionReducer(specRevision: 'v1', hashChain: chain);
     final first = event(1, 0, 'action_created');
     final state = reducer.fold([first]);
     final second = event(
@@ -219,14 +219,14 @@ void main() {
 
   // ALC-32, ALC-33; projection plus journal tail restores the same folded state.
   test('restores from snapshot and journal tail', () {
-    final reducer = ActionReducer(specRevision: '2026-08');
+    final reducer = ActionReducer(specRevision: 'v1');
     final firstTwo = [
       event(1, 0, 'action_created'),
       event(2, 1, 'action_started'),
     ];
     final snapshot = ActionSnapshot(
       state: reducer.fold(firstTwo),
-      specRevision: '2026-08',
+      specRevision: 'v1',
     );
     final tail = [event(3, 2, 'action_completed')];
 

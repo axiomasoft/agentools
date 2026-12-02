@@ -4,7 +4,7 @@
 The lock pins Laravel 12.70.2; Octane 2.22.0 is a development-only lifecycle test
 dependency. Install does not register a provider, HTTP route, admin surface or
 scheduler. The dated `agentools/sdk`, PHP/Dart namespaces, `LlmPort::respond(array):array`,
-`ScenarioRunner` and closed 2026-09 ActionStatus remain unchanged. Existing dated
+`ScenarioRunner` and closed v1 ActionStatus remain unchanged. Existing dated
 consumers continue to use their existing SDK directly.
 
 Register `AgenToolsPlatform\Laravel\AgenToolsServiceProvider` explicitly in the host,

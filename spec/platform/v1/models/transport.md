@@ -1,6 +1,6 @@
 # Additive ModelTransport v1
 
-This is a private platform API, separate from dated 2026-09 wire enums. The PHP
+This is a private platform API, separate from dated v1 wire enums. The PHP
 port is `AgenToolsPlatform\Core\Models\ModelTransport`:
 `generate(ModelRequest, Deployment): ModelResponse` and
 `stream(ModelRequest, Deployment): iterable<ModelEvent>`. Dart mirrors the values

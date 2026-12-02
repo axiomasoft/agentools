@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rules_index.py — детерминированный генератор индекса правил ревизии `2026-08`.
+"""rules_index.py — детерминированный генератор индекса правил ревизии `v1`.
 
 Использование:
     python3 tools/rules_index.py --write <revision_dir>
@@ -23,7 +23,7 @@
 (включая перевод строки внутри абзаца) схлопнуты в один пробел. Абзац, а не одна
 строка — единица дайджеста, потому что список условий правила (нумерованный список
 после ведущего предложения) переносится на следующие строки и является частью
-нормативного текста (`research/02-…-2026-08.md` §3).
+нормативного текста (`research/02-…-v1.md` §3).
 
 Порядок записей детерминирован: сперва по документу (порядок `DOCS_2026_08` —
 позиция в ревизии, не алфавит), затем по ЧИСЛОВОЙ части маркера (`int`, не
@@ -74,15 +74,11 @@ def build_index(revision_dir):
     """Строит индекс в памяти — без побочных эффектов на диске (нужно и `--write`,
     и `--check`, различается только запись результата)."""
     rev = revision_dir.resolve().name
-    docs = spec_lint.DOCS_2026_09 if rev == "2026-09" else spec_lint.DOCS_2026_08
-    candidate_re = (
-        spec_lint.RULE_CANDIDATE_RE_2026_09
-        if rev == "2026-09"
-        else spec_lint.RULE_CANDIDATE_RE_2026_08
-    )
-    rule_line_re = (
-        spec_lint.RULE_LINE_RE_2026_09 if rev == "2026-09" else spec_lint.RULE_LINE_RE_2026_08
-    )
+    if rev != "v1":
+        raise SystemExit(f"unknown revision {rev}")
+    docs = spec_lint.DOCS_2026_09
+    candidate_re = spec_lint.RULE_CANDIDATE_RE_2026_09
+    rule_line_re = spec_lint.RULE_LINE_RE_2026_09
     entries = []
     for name in docs:
         doc_path = revision_dir / name

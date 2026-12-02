@@ -276,8 +276,8 @@ def proposed_actions(subjects: dict[str, dict[str, str]]) -> list[dict[str, Any]
             "action_id": "github.release.spec-tag",
             "channel": "github.com/axiomasoft/agentools",
             "registry_identity": "github-release",
-            "version": "spec-2026-09",
-            "tag": "spec-2026-09",
+            "version": "spec-v1",
+            "tag": "spec-v1",
             "subject_id": "all-p9-subjects",
             "subject_archive_digest": sha256_bytes(
                 canonical_json(

@@ -24,7 +24,6 @@ and inject `Sql*` adapters or your own port implementations.
 
 `lib/src` imports remain unsupported.
 
-## Spec 2026-09
+## Spec revision
 
-Regenerate locks and run `dart test` after fixture bumps. Pair with PHP SDK via
-conformance reports, not shared runtime state.
+The package is v1 and has no upgrade path.

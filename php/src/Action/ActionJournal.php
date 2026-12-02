@@ -27,7 +27,7 @@ final readonly class ActionJournal
 
     public function state(?ActionReducer $reducer = null): FoldedAction
     {
-        return ($reducer ?? new ActionReducer($this->events[0]->specRevision ?? '2026-09'))->fold($this->events);
+        return ($reducer ?? new ActionReducer($this->events[0]->specRevision ?? 'v1'))->fold($this->events);
     }
 
     /** @param list<ActionEvent> $tail */

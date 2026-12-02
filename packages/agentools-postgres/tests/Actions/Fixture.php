@@ -95,7 +95,7 @@ final readonly class Fixture
     /** @param array<string, mixed> $payload */
     public function event(string $id, string $kind, array $payload = [], ?int $epoch = null): UncommittedEvent
     {
-        return new UncommittedEvent($id, $kind, 1, '2026-09', new Actor('user', 'actor'),
+        return new UncommittedEvent($id, $kind, 1, 'v1', new Actor('user', 'actor'),
             '2026-10-31T14:00:00.1234567+03:00', $payload, $epoch);
     }
 }

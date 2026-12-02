@@ -3,10 +3,9 @@
 Pre-1.0 (`0.0.1`) releases may change candidate API until stable entries are frozen
 in `api/package-surface-v1.json`.
 
-## Spec revision 2026-09
+## Spec revision
 
-- Align `composer.json` lockstep pins with the `2026-09` semantic manifest.
-- Run `composer test` and conformance layers after updating fixtures.
+The package is v1 and has no upgrade path.
 
 ## Confirmation and tokens
 

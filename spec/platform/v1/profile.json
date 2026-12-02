@@ -1,6 +1,6 @@
 {
   "revision": "platform/v1",
-  "dated_protocol_revision": "2026-09",
+  "dated_protocol_revision": "v1",
   "schema": "urn:agentools:platform:v1:contracts",
   "scope_rules": [
     "Every nested typed reference has the outer tenant; IDs never grant access.",

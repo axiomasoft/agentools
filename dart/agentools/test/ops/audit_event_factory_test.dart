@@ -45,7 +45,7 @@ void main() {
         actor: actor,
         kind: 'action_created',
         eventVersion: 1,
-        specRevision: '2026-08',
+        specRevision: 'v1',
         payload: const {},
       ),
     ]);
@@ -59,7 +59,7 @@ void main() {
         actor: actor,
         kind: 'audit.policy_evaluated',
         eventVersion: 1,
-        specRevision: '2026-08',
+        specRevision: 'v1',
         payload: {
           'tool_name': 'demo',
           'side_effect': 'read',
@@ -76,7 +76,7 @@ void main() {
     final factory = AuditEventFactory(
       clock: FixedClock(DateTime.parse('2026-08-05T12:00:00Z')),
     );
-    final payload = CostRecorder().costPayload(100, 50, 'USD', 'pt-2026-08', {
+    final payload = CostRecorder().costPayload(100, 50, 'USD', 'pt-v1', {
       'input_minor': 2,
       'output_minor': 3,
     });
@@ -112,12 +112,12 @@ void main() {
 
 String _repoSchemaDirectory() {
   final candidates = <String>[
-    '../../spec/revisions/2026-08/schema',
-    '../../../spec/revisions/2026-08/schema',
+    '../../spec/v1/schema',
+    '../../../spec/v1/schema',
   ];
   if (Platform.script.isScheme('file')) {
     final testDir = File(Platform.script.toFilePath()).parent.path;
-    candidates.insert(0, '$testDir/../../../../spec/revisions/2026-08/schema');
+    candidates.insert(0, '$testDir/../../../../spec/v1/schema');
   }
   for (final candidate in candidates) {
     if (Directory(candidate).existsSync()) {

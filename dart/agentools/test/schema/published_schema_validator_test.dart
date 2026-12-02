@@ -6,7 +6,7 @@ import 'package:json_schema/json_schema.dart';
 import 'package:test/test.dart';
 
 void main() {
-  const schemaDirectory = '../../spec/revisions/2026-08/schema';
+  const schemaDirectory = '../../spec/v1/schema';
 
   group('PublishedSchemaValidator', () {
     late PublishedSchemaValidator validator;
@@ -28,7 +28,7 @@ void main() {
         },
         'created_at': '2026-08-03T09:15:01.118Z',
         'expires_at': '2026-08-10T09:15:01.118Z',
-      }, 'https://agentools.dev/schema/2026-08/idempotency.json');
+      }, 'https://agentools.dev/schema/v1/idempotency.json');
     });
 
     test('reports path and rule for invalid published data', () {

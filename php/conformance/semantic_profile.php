@@ -114,7 +114,7 @@ function agentools_semantic_profile(): array
 
     return [
         'schema_version' => 'semantic-profile/v1',
-        'spec_revision' => '2026-09',
+        'spec_revision' => 'v1',
         'implementation' => 'php',
         'error_codes' => $rows,
         'case_retryability' => $caseRetryability,

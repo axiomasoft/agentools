@@ -46,7 +46,7 @@ void main() {
         eventId: first.eventId,
         kind: first.kind,
         eventVersion: 1,
-        specRevision: '2026-08',
+        specRevision: 'v1',
         actor: Actor(type: 'user', id: 'u-1'),
         timestamp: '2026-09-20T10:00:00+00:00',
         payload: const {},
@@ -54,7 +54,7 @@ void main() {
     );
     final snapshot = ActionSnapshot(
       state: journal.state(),
-      specRevision: '2026-08',
+      specRevision: 'v1',
       contentHash: hash,
     );
     final mutated =

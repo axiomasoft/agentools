@@ -33,7 +33,7 @@ void main(List<String> args) {
           protocol = message['harness_protocol_version']?.toString();
           revision = message['spec_rev']?.toString();
           if (protocol != '1.1' ||
-              (revision != '2026-08' && revision != '2026-09')) {
+              (revision != 'v1')) {
             throw StateError('unsupported harness protocol or revision');
           }
           engine.bindSpecRevision(revision!);

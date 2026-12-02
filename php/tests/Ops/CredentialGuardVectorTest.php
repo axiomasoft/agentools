@@ -17,7 +17,7 @@ final class CredentialGuardVectorTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function credentialVectors(): iterable
     {
-        foreach (['2026-08', '2026-09'] as $revision) {
+        foreach (['v1'] as $revision) {
             foreach (['001', '002', '003', '005', '006', '101', '102', '103', '105', '106'] as $number) {
                 yield $revision . '/security-' . $number => [$revision, 'security-' . $number];
             }

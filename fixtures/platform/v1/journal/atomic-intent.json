@@ -1,5 +1,5 @@
 {
-  "spec_revision": "2026-09",
+  "spec_revision": "v1",
   "events": [
     {"event_id": "a1000000000000000000000000000001", "kind": "action_created", "payload": {}},
     {"event_id": "a1000000000000000000000000000002", "kind": "action_started", "payload": {}},

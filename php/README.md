@@ -1,7 +1,7 @@
 # AgenTools PHP SDK
 
 `agentools/sdk` implements the AgenTools protocol for PHP 8.3+. The candidate spec
-revision is **2026-09** (frozen **2026-08** remains for regression vectors only).
+revision is **v1**. There is no predecessor revision.
 
 Thin contracts library: not a Laravel integration or second agent runtime.
 

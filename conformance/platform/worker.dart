@@ -51,7 +51,7 @@ void main(List<String> args) {
           actor: Actor(type: 'host', id: 'owner-1'),
           kind: raw['kind'] as String,
           eventVersion: 1,
-          specRevision: '2026-09',
+          specRevision: 'v1',
           payload:
               raw['payload'] as Map<String, dynamic>? ?? <String, dynamic>{},
           epoch: raw['epoch'] as int?,

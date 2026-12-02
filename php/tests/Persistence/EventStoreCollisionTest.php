@@ -225,7 +225,7 @@ final class EventStoreCollisionTest extends TestCase
             eventId: $eventId,
             kind: $kind,
             eventVersion: 1,
-            specRevision: '2026-08',
+            specRevision: 'v1',
             actor: new Actor('user', 'u-1'),
             timestamp: '2026-09-20T10:00:00+00:00',
             payload: $payload,

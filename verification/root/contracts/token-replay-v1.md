@@ -16,7 +16,7 @@ cannot choose `alg`, `kid`, replay storage or skip consume.
 JWT/JWS compact serialization is not a requirement. [RAG:✅]
 [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html) algorithm, `iss`/`aud`/`kid`
 and `"none"` controls apply as security properties, not as a JOSE product claim
-(`research/P3-design-rag.md`). Frozen `spec/revisions/2026-08/**` stays byte-identical. Exactly-once
+(`research/P3-design-rag.md`). Frozen `spec/v1/**` stays byte-identical. Exactly-once
 external tool effect is a non-guarantee.
 
 ## Envelope

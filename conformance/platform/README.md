@@ -22,8 +22,8 @@ explicit Dart N/A rationales. The absent Laravel adapter stays planned with no
 evidence tier. N/A is never converted into a skipped portable test or success.
 
 The harness compares both production semantic exporters with the current
-2026-09 manifest using the existing SemanticParity implementation, then checks
-2026-08 against HEAD including untracked additions. It writes no generated
+v1 manifest using the existing SemanticParity implementation, then checks
+v1 against HEAD including untracked additions. It writes no generated
 manifest, lock or conformance baseline. The outer platform gate owns receipts.
 Per-case tiers preserve unit and schema-only results inside this scripted suite.
 

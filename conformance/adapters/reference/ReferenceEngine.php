@@ -11,11 +11,11 @@ final class ReferenceEngine
 {
     private string $clock = '2000-01-01T00:00:00Z';
     private string $seed = 'agentools-conformance';
-    private string $specRevision = '2026-08';
+    private string $specRevision = 'v1';
 
     public function bindSpecRevision(string $revision): void
     {
-        if (!in_array($revision, ['2026-08', '2026-09'], true)) {
+        if (!in_array($revision, ['v1'], true)) {
             throw new RuntimeException('unsupported spec revision: ' . $revision);
         }
         $this->specRevision = $revision;

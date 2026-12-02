@@ -1,6 +1,6 @@
 {
   "revision": "platform-compatibility/v1",
-  "dated_revision": "2026-09",
+  "dated_revision": "v1",
   "cases": [
     {
       "id": "portable.action.complete",

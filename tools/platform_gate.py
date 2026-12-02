@@ -182,7 +182,7 @@ PLATFORM_INPUTS = tuple(str(p.relative_to(ROOT)) for base in
         "php/composer.json", "php/composer.lock", "php/vendor/autoload.php",
         "php/src/Schema/Canonicalizer.php", "php/src/Schema/PublishedSchemaValidator.php",
         "php/src/Action/ActionStatus.php", "php/src/Error/ToolErrorCode.php",
-        "spec/revisions/2026-09/schema/lifecycle-event.json", "spec/revisions/2026-09/schema/effect-registry.json",
+        "spec/v1/schema/lifecycle-event.json", "spec/v1/schema/effect-registry.json",
         "spec/platform/v1/schema/contracts.json", "fixtures/platform/v1/contracts/manifest.json",
         "spec/platform/v1/fixture-cases.json")
 SUITES.update({
@@ -230,7 +230,7 @@ TESTKIT_PARITY_CASES = (
     'CompatibilityTests.test_case_set', 'CompatibilityTests.test_missing_consumer',
     'CompatibilityTests.test_tiers', 'CompatibilityTests.test_observed',
     'CompatibilityTests.test_drift', 'CompatibilityTests.test_applicability',
-    'compatibility.current-semantic-parity', 'compatibility.frozen-predecessor',
+    'compatibility.current-semantic-parity',
 )
 TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / TESTING / 'src', ROOT / TESTING / 'tests', ROOT / 'conformance/platform',
@@ -247,7 +247,7 @@ TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
         'conformance/composer.lock', 'conformance/src/Conformance/SemanticParity.php',
         'php/conformance/semantic_profile.php', 'dart/agentools/conformance/semantic_profile.dart',
         'dart/agentools/pubspec.lock', 'dart/agentools/.dart_tool/package_config.json',
-        'spec/revisions/2026-09/semantic-manifest.json',
+        'spec/v1/semantic-manifest.json',
         'fixtures/platform/v1/compatibility/vectors.json',
         'fixtures/platform/v1/compatibility/applicability.json',
     )
@@ -1548,8 +1548,8 @@ SDK_FULL_PARITY_INPUTS = tuple(dict.fromkeys((
     'tools/private_rc_gate.py','php/composer.lock','dart/agentools/pubspec.lock',
     'php/src/Scenario/ScenarioRunner.php',
     'dart/agentools/lib/src/scenario/scenario_runner.dart',
-    'spec/revisions/2026-09/semantic-manifest.json',
-    'spec/revisions/2026-09/revision.lock.json',
+    'spec/v1/semantic-manifest.json',
+    'spec/v1/revision.lock.json',
     'conformance/bin/semantic-parity',
 )))
 SUITES[('sdk-full-parity','test')] = Suite('P13.2','contract-scripted','contract-scripted',
@@ -2245,7 +2245,7 @@ def validate_report(spec: Suite, report):
                 and zombie['facts'].get('stale_effect') is True and zombie['facts'].get('owner_writes') == 1
                 and zombie.get('accepted_epoch', 0) > zombie.get('original_epoch', 0), 'live zombie proof missing')
         rollback = observations.get('rollback', {})
-        require(rollback.get('reader_revision') == '2026-09' and rollback.get('owner_writes') == 1
+        require(rollback.get('reader_revision') == 'v1' and rollback.get('owner_writes') == 1
                 and re.fullmatch(r'sha-256:[0-9a-f]{64}', rollback.get('projection_digest', '')) is not None, 'compatible reader rollback proof missing')
         validate_report(SUITES[('write-recovery', 'test')], report.get('portable'))
     return {"count": len(cases), "failures": 0, "skips": 0, "case_ids": ids}
@@ -2597,7 +2597,7 @@ def main(argv=None):
             for p in sorted(base.rglob("*")) if p.is_file() and "vendor" not in p.parts
             and (p.suffix in {".json", ".lock", ".php", ".neon"})])
         report["input_hashes"].update(hashes(ROOT, (
-            "spec/revisions/2026-09/revision.lock.json", "php/composer.json", "php/composer.lock",
+            "spec/v1/revision.lock.json", "php/composer.json", "php/composer.lock",
             "docs/platform/architecture.json", "docs/platform/package-map.json",
             "docs/platform/bootstrap.json", "docs/platform/release-boundaries.json")))
         report["results"] = execute(args)

@@ -15,13 +15,13 @@ final class SemanticParityTest extends TestCase
         $root = dirname(__DIR__, 2);
 
         $manifest = json_decode(
-            (string) file_get_contents($root . '/spec/revisions/2026-09/semantic-manifest.json'),
+            (string) file_get_contents($root . '/spec/v1/semantic-manifest.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );
         $normative = [
             'schema_version' => 'semantic-profile/v1',
-            'spec_revision' => '2026-09',
+            'spec_revision' => 'v1',
         ];
         foreach (SemanticParity::FAMILIES as $family) {
             $normative[$family] = $manifest[$family];

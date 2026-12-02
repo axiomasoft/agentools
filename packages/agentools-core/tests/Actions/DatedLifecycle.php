@@ -70,7 +70,7 @@ final class DatedLifecycle implements ActionLifecycle
         $state = $this->journal->state($this->reducer);
         $seq = $state->seq + 1;
         $this->journal = $this->journal->append(new ActionEvent('event-' . $seq, $id->value, $seq, $seq - 1,
-            '2026-10-31T12:00:00Z', new Actor('host', 'owner-1'), $kind, 1, '2026-09', $payload, $epoch,
+            '2026-10-31T12:00:00Z', new Actor('host', 'owner-1'), $kind, 1, 'v1', $payload, $epoch,
             $state->previousHash), $this->reducer);
     }
 

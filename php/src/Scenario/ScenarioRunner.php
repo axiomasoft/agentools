@@ -36,7 +36,7 @@ final class ScenarioRunner
         if ($runId === '') {
             throw new \InvalidArgumentException('A scenario run identity must not be empty.');
         }
-        if (!in_array($scenario['spec_rev'] ?? null, ['2026-08', '2026-09'], true)) {
+        if (!in_array($scenario['spec_rev'] ?? null, ['v1'], true)) {
             throw new \InvalidArgumentException('A scenario must declare a supported specification revision.');
         }
         $scenarioId = $this->stringField($scenario, 'scenario_id');

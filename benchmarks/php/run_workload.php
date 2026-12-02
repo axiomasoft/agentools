@@ -235,7 +235,7 @@ function eval_scenario_steps(int $count): array
     }
     try {
         (new ScenarioRunner())->run(
-            ['spec_rev' => '2026-09', 'scenario_id' => 'bench', 'steps' => $steps],
+            ['spec_rev' => 'v1', 'scenario_id' => 'bench', 'steps' => $steps],
             [],
             dummy_tools(),
             new IdempotencyKey('at1:benchmark-run'),
@@ -268,7 +268,7 @@ function eval_event_fold(int $events, bool $injectInternal = false): array
                 eventId: sprintf('benchid-%08d', $index),
                 kind: $index === 1 ? 'action_created' : 'benchmark_tick',
                 eventVersion: 1,
-                specRevision: '2026-09',
+                specRevision: 'v1',
                 actor: $actor,
                 timestamp: '2026-09-22T00:00:00+00:00',
                 payload: $index === 1 ? [] : ['index' => $index],
@@ -294,7 +294,7 @@ function eval_event_fold(int $events, bool $injectInternal = false): array
         $loadNs = hrtime(true) - $loadStarted;
 
         $foldStarted = hrtime(true);
-        $state = (new ActionReducer('2026-09'))->fold($loaded);
+        $state = (new ActionReducer('v1'))->fold($loaded);
         $foldNs = hrtime(true) - $foldStarted;
         $stateDocument = [
             'action_id' => $state->actionId,

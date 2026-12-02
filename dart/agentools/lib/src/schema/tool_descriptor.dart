@@ -25,7 +25,7 @@ final class ToolDescriptor {
   final RawDocument? _rawDocument;
 
   static const schemaId =
-      'https://agentools.dev/schema/2026-08/tool-descriptor.json';
+      'https://agentools.dev/schema/v1/tool-descriptor.json';
 
   factory ToolDescriptor.fromJson(
     Map<String, dynamic> json,

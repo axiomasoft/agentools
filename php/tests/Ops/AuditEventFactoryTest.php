@@ -32,7 +32,7 @@ final class AuditEventFactoryTest extends TestCase
         };
         $factory = new AuditEventFactory(
             new FixedClock(new \DateTimeImmutable('2026-08-05T12:00:00+00:00')),
-            new PublishedSchemaValidator(__DIR__ . '/../../../spec/revisions/2026-08/schema'),
+            new PublishedSchemaValidator(__DIR__ . '/../../../spec/v1/schema'),
             $sink,
         );
 
@@ -55,7 +55,7 @@ final class AuditEventFactoryTest extends TestCase
     public function testAuditEventsDoNotChangeReducerProjection(): void
     {
         $journal = new \AgenTools\Action\ActionJournal([
-            new \AgenTools\Action\ActionEvent('ev-1', 'act-1', 1, 0, '2026-08-05T10:00:00+00:00', new Actor('agent', 'a1'), 'action_created', 1, '2026-08', []),
+            new \AgenTools\Action\ActionEvent('ev-1', 'act-1', 1, 0, '2026-08-05T10:00:00+00:00', new Actor('agent', 'a1'), 'action_created', 1, 'v1', []),
         ]);
         $journal = $journal->append(new \AgenTools\Action\ActionEvent(
             'ev-2',
@@ -66,7 +66,7 @@ final class AuditEventFactoryTest extends TestCase
             new Actor('agent', 'a1'),
             'audit.policy_evaluated',
             1,
-            '2026-08',
+            'v1',
             ['tool_name' => 'demo', 'side_effect' => 'read', 'verdict' => 'allow'],
         ));
 
@@ -77,7 +77,7 @@ final class AuditEventFactoryTest extends TestCase
     public function testItBuildsCostRecordedAuditEvent(): void
     {
         $factory = new AuditEventFactory(new FixedClock(new \DateTimeImmutable('2026-08-05T12:00:00+00:00')));
-        $payload = (new \AgenTools\Ops\CostRecorder())->costPayload(100, 50, 'USD', 'pt-2026-08', ['input_minor' => 2, 'output_minor' => 3]);
+        $payload = (new \AgenTools\Ops\CostRecorder())->costPayload(100, 50, 'USD', 'pt-v1', ['input_minor' => 2, 'output_minor' => 3]);
         $event = $factory->costRecorded('act-1', 3, 2, new Actor('agent', 'a1'), $payload);
 
         self::assertSame('audit.cost_recorded', $event->kind);

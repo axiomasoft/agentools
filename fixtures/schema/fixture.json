@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://agentools.dev/schema/2026-07-draft/fixture.json",
+  "$id": "https://agentools.dev/schema/v1/fixture.json",
   "title": "AgenTools Fixture Vector",
   "description": "Формат языконезависимого тест-вектора AgenTools (P0.9 плана AGENTOOLS). Вектор — самодостаточный файл (никаких include между векторами, Implementation Rules P0.9): given описывает стартовые условия (инструменты, опциональный сценарий, policy, виртуальное 'now'), script — детерминированный драйвер входа (пошаговые события со стороны пользователя/LLM-заглушки/хоста), expect — ожидаемое поведение SUT (System Under Test — конкретный PHP/Dart SDK) в терминах частичных матчей событий, финального состояния FSM (02_action-lifecycle.md) и вызовов инструментов. Алгоритм частичного матча expect.events и семантика '!field' — README.md этой папки (нормативная часть контракта, не JSON Schema: рекурсивное сравнение подмножества полей не выражается в JSON Schema 2020-12 без чрезмерного разрастания схемы). Прогон векторов через runner — вне скоупа P0.9 (P1).",
   "type": "object",
@@ -59,7 +59,7 @@
         "tools": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "../../spec/revisions/2026-07-draft/schema/tool-descriptor.json" },
+          "items": { "$ref": "../../spec/v1/schema/tool-descriptor.json" },
           "description": "Полные дескрипторы MCP-tool, доступные в этом векторе (01_tool-contract-profile.md). Инлайнятся целиком — без внешних include (Implementation Rules)."
         },
         "scenario": {
@@ -129,7 +129,7 @@
           "description": "Заскриптованный (не реальный) ответ модели на текущий llm-шаг (D8 плана: реальных LLM в conformance нет). MUST присутствовать для каждого исполняемого шага kind=llm сценария (Implementation Rules)."
         },
         "clarification_answer": {
-          "$ref": "../../spec/revisions/2026-07-draft/schema/clarification.json#/$defs/ClarificationAnswer",
+          "$ref": "../../spec/v1/schema/clarification.json#/$defs/ClarificationAnswer",
           "description": "Ответ на открытый ClarificationRequest (03/CP-26)."
         },
         "approval": {

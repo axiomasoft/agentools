@@ -1,5 +1,5 @@
 {
-  "protocol_revision": "2026-09",
+  "protocol_revision": "v1",
   "wire_statuses": [
     "created",
     "running",

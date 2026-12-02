@@ -8,7 +8,7 @@ use AgenTools\Tool\ActionProfile;
 use AgenTools\Tool\ToolDescriptor;
 use PHPUnit\Framework\TestCase;
 
-/** GREASE vectors from fixtures/2026-08/vectors/l1/grease-*.json — unit replay, not conformance runner. */
+/** GREASE vectors from fixtures/v1/vectors/l1/grease-*.json — unit replay, not conformance runner. */
 final class GreaseVectorTest extends TestCase
 {
     /** grease-001, IDE-38, IDE-39, IDE-43, OVR-19, TLP-13; unknown side_effect keeps the conservative gate. */
@@ -104,7 +104,7 @@ final class GreaseVectorTest extends TestCase
     /** @return array<string, mixed> */
     private function vector(string $vectorId): array
     {
-        $path = dirname(__DIR__, 3) . '/fixtures/2026-08/vectors/l1/' . $vectorId . '.json';
+        $path = dirname(__DIR__, 3) . '/fixtures/v1/vectors/l1/' . $vectorId . '.json';
         $vector = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($vector)) {
             throw new \RuntimeException('Vector fixture must decode to an object.');

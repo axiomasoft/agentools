@@ -11,7 +11,7 @@
   "bootstrap_steps": [
     {
       "id": "B01-scaffold",
-      "operation": "Create P2 scaffold/testing and fail-closed platform gate, then actual platform schemas/fixtures and dated Action mapping. Consume P1.4 package map; new namespace child prefixes have one owner; preserve current SDK and frozen 2026-08. All names here remain planned until owning tasks create them.",
+      "operation": "Create P2 scaffold/testing and fail-closed platform gate, then actual platform schemas/fixtures and dated Action mapping. Consume P1.4 package map; new namespace child prefixes have one owner; preserve current SDK and frozen v1. All names here remain planned until owning tasks create them.",
       "verification": "Verify schema/fixture positive and negative controls, exact suite registry and missing-suite/zero-test/required-skip nonzero behavior; core source and production dependency checks must inspect real source, not absent directories.",
       "owner": "P2.1 / P2.2 / P2.3 / P2.4"
     },
@@ -553,7 +553,7 @@
     {
       "id": "compatibility",
       "title": "Existing AgenTools obligations",
-      "text": "{\"contract_ref\": \"docs/platform/compatibility.json\", \"handoff\": [\"P2 schema/Action mapping and fail-closed boundary tests\", \"P3 target schema/keys/transactions and isolated-PG proof\", \"P13 recovery, SDK regression, packaging and final acceptance\"], \"preserve\": [\"spec/revisions/2026-09 closed ActionStatus; Run state stays separate\", \"frozen spec/fixtures 2026-08\", \"agentools/sdk and AgenTools\\\\ namespace; PHP APIs\", \"Dart core and optional private-paired MCP; offline/direct Actions\", \"native LlmPort.respond and ScenarioRunner including both persisted retry key schemes\", \"ConfirmationService and token replay; IdempotencyCoordinator and current guards\"], \"public_break_policy\": \"Concrete owner question with API/wire example, impact and proposed revision before any material public change; lack of Botkit users does not authorize a break.\"}"
+      "text": "{\"contract_ref\": \"docs/platform/compatibility.json\", \"handoff\": [\"P2 schema/Action mapping and fail-closed boundary tests\", \"P3 target schema/keys/transactions and isolated-PG proof\", \"P13 recovery, SDK regression, packaging and final acceptance\"], \"preserve\": [\"spec/v1 closed ActionStatus; Run state stays separate\", \"frozen spec/fixtures v1\", \"agentools/sdk and AgenTools\\\\ namespace; PHP APIs\", \"Dart core and optional private-paired MCP; offline/direct Actions\", \"native LlmPort.respond and ScenarioRunner including both persisted retry key schemes\", \"ConfirmationService and token replay; IdempotencyCoordinator and current guards\"], \"public_break_policy\": \"Concrete owner question with API/wire example, impact and proposed revision before any material public change; lack of Botkit users does not authorize a break.\"}"
     },
     {
       "id": "evidence-boundary",

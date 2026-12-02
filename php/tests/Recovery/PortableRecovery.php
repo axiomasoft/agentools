@@ -52,7 +52,7 @@ final class PortableRecovery
         foreach ($events as $event) {
             try {
                 $state=$reducer->apply($state,new ActionEvent('event-'.($state->seq+1),'action',$event['seq']??$state->seq+1,$event['expected_prev_seq']??$state->seq,
-                    '2026-11-01T00:00:00Z',new Actor('host','owner'),$event['kind'],1,'2026-09',$event['payload']??[],$event['epoch']??null,$state->previousHash));
+                    '2026-11-01T00:00:00Z',new Actor('host','owner'),$event['kind'],1,'v1',$event['payload']??[],$event['epoch']??null,$state->previousHash));
             } catch (\AgenTools\Action\LifecycleException) { $accepted=false; break; }
         }
         $effects=[]; foreach ($state->effects as $id=>$effect) { $effects[]=['id'=>$id,'status'=>$effect->status->value,'epoch'=>$effect->epoch]; }

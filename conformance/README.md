@@ -1,6 +1,6 @@
 # Conformance runner
 
-`conformance/bin/run` исполняет векторы класса `behavior` ревизии `2026-08` против отдельного
+`conformance/bin/run` исполняет векторы класса `behavior` ревизии `v1` против отдельного
 процесса-адаптера. Диалог определён в `11_conformance-harness.md` и использует протокол `1.1`:
 `start → config → run × N → stop`. Фикстуры и ожидания принадлежат раннеру; адаптер реализует
 поведение и пишет в stdout только протокольные JSON-строки.
@@ -9,7 +9,7 @@
 
 ```sh
 composer install --working-dir=conformance
-php conformance/bin/run --adapter 'php conformance/tests/fixtures/adapters/probe.php' --vectors conformance/tests/fixtures/probe-corpus --spec-rev 2026-08 --report out/conformance-report.json
+php conformance/bin/run --adapter 'php conformance/tests/fixtures/adapters/probe.php' --vectors conformance/tests/fixtures/probe-corpus --spec-rev v1 --report out/conformance-report.json
 ```
 
 Опциональный `--rules` выбирает срез по `spec_rule_ids`: точные идентификаторы и шаблоны
@@ -49,8 +49,8 @@ Remote `origin` настроен, но запуск CI и merge protection не 
 
 ## Lockstep ревизии SDK
 
-`conformance/bin/lockstep` сначала сверяет имя каталога корпуса `spec/revisions/2026-08` с
-аннотированным тегом `spec-2026-08`, затем проверяет каждый SDK из `conformance/sdks.json`.
+`conformance/bin/lockstep` сначала сверяет имя каталога корпуса `spec/v1` с
+аннотированным тегом `spec-v1`, затем проверяет каждый SDK из `conformance/sdks.json`.
 Реестр содержит только `id`, `language`, `manifest_path`, `adapter_command` и `test_command`;
 он намеренно не содержит revision. PHP SDK объявляет её единственным носителем в
 `composer.json` по пути `extra.agentools.spec_rev`; Dart SDK — в расширенном ключе

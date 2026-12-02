@@ -34,7 +34,7 @@ def expected():
         'donor_source_transfer':False,'donor_license':'not applicable: zero donor code copied',
         'target_license':'proprietary (packages/agentools-laravel/composer.json)',
         'reused_in_place':['AgenToolsPlatform Core AdvanceRun/Actions','Postgres InvocationRepository/SubmissionLifecycle/Confirmation Service',
-            'AgenTools SDK 2026-09 Actions/confirmation; no FQN or wire changes'], 'rows':rows}
+            'AgenTools SDK v1 Actions/confirmation; no FQN or wire changes'], 'rows':rows}
 
 def check():
     actual=json.loads((HERE/'reuse-map.json').read_text())

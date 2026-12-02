@@ -17,8 +17,7 @@ subject digest are unsupported.
 | Dart core | `agentools` (`publish_to: none`) |
 | Dart MCP companion | `agentools_mcp_dart` (paired private subject) |
 
-Spec revision **2026-09** is the candidate normative revision; **2026-08** remains
-frozen for regression only.
+Spec revision **v1** is the only protocol revision. There is no predecessor.
 
 ## Reporting
 

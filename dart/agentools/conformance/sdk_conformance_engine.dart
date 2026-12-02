@@ -20,10 +20,10 @@ final class SdkConformanceEngine {
 
   String _clockIso = '2000-01-01T00:00:00Z';
   String _seed = 'agentools-conformance';
-  String _specRevision = '2026-08';
+  String _specRevision = 'v1';
 
   void bindSpecRevision(String revision) {
-    if (revision != '2026-08' && revision != '2026-09') {
+    if (revision != 'v1') {
       throw StateError('unsupported spec revision: $revision');
     }
     _specRevision = revision;
@@ -235,7 +235,7 @@ final class SdkConformanceEngine {
 
     try {
       final folded = ActionReducer(
-        specRevision: events.isEmpty ? '2026-09' : events.first.specRevision,
+        specRevision: events.isEmpty ? 'v1' : events.first.specRevision,
       ).fold(events);
       final actionState = _stateFromFolded(folded, last, terminal);
       _journalProbe(probe, id, actionState, journal);

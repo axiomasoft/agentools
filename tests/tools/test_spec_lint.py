@@ -11,17 +11,17 @@ from tools import spec_lint
 
 
 class CoverageCarrierTests(unittest.TestCase):
-    def test_coverage_write_targets_requested_revision(self) -> None:
+    def test_coverage_write_targets_v1(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            revision = root / "spec" / "revisions" / "2026-09"
-            current_fixtures = root / "fixtures" / "2026-09"
-            frozen_fixtures = root / "fixtures" / "2026-08"
+            revision = root / "spec" / "v1"
+            current_fixtures = root / "fixtures" / "v1"
+            other = root / "fixtures" / "other"
             revision.mkdir(parents=True)
             current_fixtures.mkdir(parents=True)
-            frozen_fixtures.mkdir(parents=True)
-            frozen_coverage = frozen_fixtures / "coverage.md"
-            frozen_coverage.write_text("frozen\n", encoding="utf-8")
+            other.mkdir(parents=True)
+            untouched = other / "coverage.md"
+            untouched.write_text("untouched\n", encoding="utf-8")
 
             errors: list[str] = []
             spec_lint.apply_coverage_mode(
@@ -34,10 +34,10 @@ class CoverageCarrierTests(unittest.TestCase):
             )
 
             self.assertEqual([], errors)
-            self.assertEqual("frozen\n", frozen_coverage.read_text(encoding="utf-8"))
+            self.assertEqual("untouched\n", untouched.read_text(encoding="utf-8"))
             rendered = (current_fixtures / "coverage.md").read_text(encoding="utf-8")
-            self.assertIn("ревизии `2026-09`", rendered)
-            self.assertIn("spec/revisions/2026-09 --coverage --write", rendered)
+            self.assertIn("ревизии `v1`", rendered)
+            self.assertIn("spec/v1 --coverage --write", rendered)
 
 
 if __name__ == "__main__":

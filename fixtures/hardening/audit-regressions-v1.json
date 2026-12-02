@@ -1,6 +1,6 @@
 {
   "schema": "audit-regressions/v1",
-  "revision": "2026-09",
+  "revision": "v1",
   "audit_valid": [
     {
       "tool_name": "reserve",
@@ -169,7 +169,7 @@
     "2026-10-08T10:00:00+00:00"
   ],
   "scenario": {
-    "spec_rev": "2026-09",
+    "spec_rev": "v1",
     "scenario_id": "audit-regression",
     "steps": [
       {

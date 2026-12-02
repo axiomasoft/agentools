@@ -1,5 +1,5 @@
 {
-    "spec_rev": "2026-08",
+    "spec_rev": "v1",
     "harness_protocol_version": "1.1",
     "selection": {
         "rules": [
@@ -17,7 +17,7 @@
     "adapter": {
         "type": "ready",
         "sdk": "agentools/reference",
-        "spec_rev": "2026-08",
+        "spec_rev": "v1",
         "declared_level": "L3"
     },
     "summary": {

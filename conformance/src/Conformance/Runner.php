@@ -35,7 +35,7 @@ final class Runner
         }
         $catalog = RuleCatalog::fromFile(
             $options['rules_index']
-                ?? dirname(__DIR__, 3) . '/spec/revisions/' . $options['spec_rev'] . '/rules.json',
+                ?? dirname(__DIR__, 3) . '/spec/' . $options['spec_rev'] . '/rules.json',
         );
         $baseline = Baseline::fromFile($options['baseline'] ?? null);
         $report = [
@@ -115,7 +115,7 @@ final class Runner
             $input = json_decode((string) file_get_contents($inputPath), true, 512, JSON_THROW_ON_ERROR);
             $golden = (string) file_get_contents($goldenPath);
             $adapter->send(['type' => 'golden_pair', 'vector_id' => $id, 'fixture_version' => '1.0.0', 'input' => $input, 'golden' => $golden]);
-            $adapter->send(['type' => 'run', 'vector_id' => $id, 'vector' => ['spec_rev' => '2026-08', 'spec_rule_ids' => ['CFH-38']]]);
+            $adapter->send(['type' => 'run', 'vector_id' => $id, 'vector' => ['spec_rev' => 'v1', 'spec_rule_ids' => ['CFH-38']]]);
             $result = $adapter->receive($timeout);
             $this->requireType($result, 'result');
             $signals = GoldenComparator::compare((string) ($result['canonical'] ?? ''), $golden, (string) ($result['canonical_golden'] ?? ''));

@@ -5,7 +5,7 @@ import 'package:agentools/src/schema/tool_descriptor.dart' as schema_dto;
 import 'package:test/test.dart';
 
 void main() {
-  const schemaDirectory = '../../spec/revisions/2026-08/schema';
+  const schemaDirectory = '../../spec/v1/schema';
   late PublishedSchemaValidator validator;
 
   setUp(() {

@@ -30,7 +30,7 @@ if ($mode === 'negative-superseded') {
     exit(0);
 }
 
-$vectorPath = dirname(__DIR__, 2) . '/fixtures/product-slice/vectors/l2/product-slice-001.json';
+$vectorPath = dirname(__DIR__, 2) . '/fixtures/scenarios/day-report/vectors/l2/product-slice-001.json';
 $loaded = $session->loadProductVector($vectorPath);
 $identity = is_array($loaded['given']['identity'] ?? null) ? JsonGuard::stringKeyedMap($loaded['given']['identity']) : [];
 $tenantId = JsonGuard::string($identity['tenant_id'] ?? null, 'tenant-a');

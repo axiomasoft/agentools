@@ -277,7 +277,7 @@ def archive_inventory(worktree: Path, probes: list[dict[str, Any]]) -> dict[str,
 
 
 def vector_counts(worktree: Path) -> dict[str, int]:
-    fixtures = worktree / "fixtures" / "2026-08"
+    fixtures = worktree / "fixtures" / "v1"
     count = 0
     if fixtures.exists():
         count = sum(1 for path in fixtures.rglob("*.json") if path.is_file())

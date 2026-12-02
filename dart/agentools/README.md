@@ -1,6 +1,6 @@
 # agentools (Dart core)
 
-Dart implementation of the AgenTools candidate spec **2026-09**.
+Dart implementation of the AgenTools spec **v1**.
 
 ## Usage
 

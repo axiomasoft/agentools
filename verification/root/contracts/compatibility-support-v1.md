@@ -13,8 +13,8 @@ never a bare version list. No migration writes occur in P1.
 | Dimension | declared | observed | tested | release-supported | unsupported |
 |:--|:--|:--|:--|:--|:--|
 | Package identity | `agentools/sdk` (PHP), `agentools`, `agentools_mcp_dart` (Dart) | Private/proprietary manifests (`publish_to: none`, proprietary license) | Baseline capture 2026-09-20 | — | Public Packagist/pub.dev until owner decision (D5) |
-| Spec revision | `2026-08` frozen | Lockstep anchor in SDK manifests | CI layers 1–2 green in baseline | — | Ad-hoc spec edits without new dated revision |
-| MCP protocol pin | `2026-07-28` (vendor PIN) | Distinct from Agentools spec `2026-08` | Not official MCP conformance | — | Claiming upstream MCP compliance without P6 receipts |
+| Spec revision | `v1` frozen | Lockstep anchor in SDK manifests | CI layers 1–2 green in baseline | — | Ad-hoc spec edits without new dated revision |
+| MCP protocol pin | `2026-07-28` (vendor PIN) | Distinct from Agentools spec `v1` | Not official MCP conformance | — | Claiming upstream MCP compliance without P6 receipts |
 
 ## 2. Platform and dependency matrix
 

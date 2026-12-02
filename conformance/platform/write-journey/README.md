@@ -49,7 +49,7 @@ Drain records Run cancellation separately, reconciles the accepted effect, and
 does not generate an extra response or automatic compensation.
 
 The rollback rehearsal starts at migrations 0001–0010, completes a write,
-applies additive 0011 once, reads the unchanged journal with the dated 2026-09
+applies additive 0011 once, reads the unchanged journal with the dated v1
 SDK reducer, and rebuilds the projection with its verified digest. This proves
 the compatible reader route on the additive schema. It is not a deployment,
 backup restore or destructive down migration rehearsal.

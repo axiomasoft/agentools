@@ -35,8 +35,7 @@ A production `composer install --no-dev --classmap-authoritative` consumer canno
 
 `ScenarioRunner.run` accepts an optional persisted run identity (`runId`; named in
 Dart, fourth argument in PHP). Reusing it preserves step/compensation keys; omitting
-it creates a fresh run. `ActionReducer` and `JournalAppender` default to `2026-09`;
-use an explicit `2026-08` reducer for predecessor records. `ActionJournal` infers
+it creates a fresh run. `ActionReducer` and `JournalAppender` default to `v1`. `ActionJournal` infers
 revision from its first event. Audit persistence rejects nested arbitrary data and
 unsafe numeric amounts; Dart value-object validation also runs without assertions.
 

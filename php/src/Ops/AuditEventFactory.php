@@ -17,7 +17,7 @@ final class AuditEventFactory
         private readonly Clock $clock,
         private readonly ?PublishedSchemaValidator $validator = null,
         private readonly ?AuditSink $auditSink = null,
-        private readonly string $specRevision = '2026-08',
+        private readonly string $specRevision = 'v1',
         private readonly AuditRedaction $redaction = new AuditRedaction(),
     ) {
     }
@@ -104,7 +104,7 @@ final class AuditEventFactory
             payload: $payload,
         );
         $document = $this->redaction->redactDocument($event->toArray());
-        $this->validator?->assertValid($document, 'https://agentools.dev/schema/2026-08/audit-event.json');
+        $this->validator?->assertValid($document, 'https://agentools.dev/schema/v1/audit-event.json');
         try {
             $this->auditSink?->export($document);
         } catch (\Throwable) {

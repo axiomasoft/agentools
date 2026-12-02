@@ -24,7 +24,7 @@ final class ToolError {
   final Map<String, dynamic>? exampleOfValidCall;
   final RawDocument? _rawDocument;
 
-  static const schemaId = 'https://agentools.dev/schema/2026-08/error.json';
+  static const schemaId = 'https://agentools.dev/schema/v1/error.json';
 
   factory ToolError.fromJson(
     Map<String, dynamic> json,
