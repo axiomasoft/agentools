@@ -1,19 +1,18 @@
 """Regression tests for audit findings in verification infrastructure."""
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-try:
-    from . import mutation_gate as mutation
-    from . import private_release_gate as release
-except ImportError:
-    import mutation_gate as mutation
-    import private_release_gate as release
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-ROOT = Path(__file__).resolve().parents[1]
+from tools import mutation_gate as mutation  # noqa: E402
+from tools import private_release_gate as release  # noqa: E402
 
 
 class AuditInfrastructureTests(unittest.TestCase):
