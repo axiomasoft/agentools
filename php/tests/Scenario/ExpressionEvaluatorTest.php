@@ -25,6 +25,24 @@ final class ExpressionEvaluatorTest extends TestCase
         self::assertFalse($evaluator->evaluate('missing($ctx.draft.parent)', $context, $steps));
     }
 
+    public function testIntegerLiteralsOutsideTheInt64RangeAreRejectedInsteadOfClamped(): void
+    {
+        $evaluator = new ExpressionEvaluator();
+        $context = ['max' => PHP_INT_MAX, 'min' => PHP_INT_MIN, 'seven' => 7];
+
+        self::assertTrue($evaluator->evaluate('$ctx.max == 9223372036854775807', $context));
+        self::assertTrue($evaluator->evaluate('$ctx.min == -9223372036854775808', $context));
+        self::assertTrue($evaluator->evaluate('$ctx.seven == 007', $context));
+        foreach (['9223372036854775808', '-9223372036854775809', '99999999999999999999'] as $literal) {
+            try {
+                $evaluator->evaluate('$ctx.max == ' . $literal, $context);
+                self::fail($literal . ' was accepted');
+            } catch (ExpressionException $exception) {
+                self::assertNull($exception->limitName);
+            }
+        }
+    }
+
     /** SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation. */
     public function testItRejectsHostCodeSyntax(): void
     {

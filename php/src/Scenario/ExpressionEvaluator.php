@@ -160,7 +160,7 @@ final class ExpressionEvaluator
         }
         if ($token['type'] === 'number') {
             ++$this->position;
-            return ['kind' => 'literal', 'value' => str_contains($token['value'], '.') ? (float) $token['value'] : (int) $token['value']];
+            return ['kind' => 'literal', 'value' => str_contains($token['value'], '.') ? (float) $token['value'] : self::integerLiteral($token['value'])];
         }
         if ($token['type'] === 'word' && in_array($token['value'], ['true', 'false', 'null'], true)) {
             ++$this->position;
@@ -298,4 +298,16 @@ final class ExpressionEvaluator
     private function peek(): array { return $this->tokens[$this->position]; }
     private function take(string $value): bool { if ($this->peek()['value'] !== $value) { return false; } ++$this->position; return true; }
     private function expect(string $value): void { if (!$this->take($value)) { throw new ExpressionException(null, "Expected {$value}."); } }
+
+    /** An integer literal outside the 64-bit range is a syntax error, not a silently clamped value. */
+    private static function integerLiteral(string $literal): int
+    {
+        $negative = str_starts_with($literal, '-');
+        $digits = ltrim($negative ? substr($literal, 1) : $literal, '0');
+        $value = filter_var(($negative ? '-' : '') . ($digits === '' ? '0' : $digits), FILTER_VALIDATE_INT);
+        if (!is_int($value)) {
+            throw new ExpressionException(null, 'Integer literal is outside the supported range.');
+        }
+        return $value;
+    }
 }
