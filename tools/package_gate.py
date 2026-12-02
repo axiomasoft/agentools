@@ -133,24 +133,12 @@ def copy_package_sources(repo: Path, staging: Path) -> dict[str, Path]:
     for key, src in roots.items():
         if not src.is_dir():
             raise GateError(f"missing package source: {src}")
-        dest = staging / key
+        dest = staging / src.name
         if dest.exists():
             shutil.rmtree(dest)
         shutil.copytree(src, dest, ignore=COPY_IGNORE)
         out[key] = dest
-    patch_staged_mcp_pubspec(out["dart_mcp"], out["dart_agentools"])
     return out
-
-
-def patch_staged_mcp_pubspec(mcp_dir: Path, agentools_dir: Path) -> None:
-    """Keep paired MCP artifact resolvable inside the disposable staging root only."""
-    pubspec = mcp_dir / "pubspec.yaml"
-    rel = os.path.relpath(agentools_dir, mcp_dir).replace("\\", "/")
-    text = pubspec.read_text(encoding="utf-8")
-    if "../agentools" not in text:
-        raise GateError("unexpected MCP pubspec path dependency")
-    text = text.replace("../agentools", rel)
-    pubspec.write_text(text, encoding="utf-8")
 
 
 @dataclass(frozen=True)

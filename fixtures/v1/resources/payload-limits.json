@@ -1,0 +1,21 @@
+{
+  "prefix": "\"\n\u2028",
+  "event": {
+    "tenant_id": "tenant",
+    "action_id": "payload-limit",
+    "actor": {"type": "system", "id": "resource-gate"},
+    "event_id": "payload-event",
+    "event_version": 1,
+    "kind": "benchmark_tick",
+    "payload": {"text": ""},
+    "spec_rev": "v1",
+    "ts": "2026-09-22T00:00:00Z",
+    "epoch": 1
+  },
+  "limits": [
+    {"id": "RL-010", "name": "tool.max_arguments_bytes", "maximum": 262144, "member": "_meta"},
+    {"id": "RL-011", "name": "event_store.max_event_bytes", "maximum": 2097152, "member": "text"},
+    {"id": "RL-022", "name": "tool.max_result_bytes", "maximum": 1048576, "member": "text"},
+    {"id": "RL-023", "name": "audit.max_field_bytes", "maximum": 1024, "member": "tool_name"}
+  ]
+}

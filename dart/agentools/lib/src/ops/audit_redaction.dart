@@ -1,3 +1,4 @@
+import '../schema/payload_limit.dart';
 import '../persistence/event_store_failure.dart';
 
 /// Redacts audit documents before AuditSink export. Tokens and PII never leave.
@@ -34,6 +35,7 @@ final class AuditRedaction {
   void assertPayload(Map<String, dynamic> payload, [String? kind]) {
     for (final entry in payload.entries) {
       final name = entry.key;
+      PayloadLimit.auditText.assertFits(name);
       final allowed =
           _allow.contains(name) ||
           name.endsWith('_id') ||
@@ -42,6 +44,7 @@ final class AuditRedaction {
         throw EventStoreFailure.auditForbiddenField(name);
       }
       final value = entry.value;
+      if (value is String) PayloadLimit.auditText.assertFits(value);
       if (name == 'trace') {
         if (value is! Map ||
             !value.containsKey('trace_id') ||

@@ -27,6 +27,17 @@ Map<String, dynamic> mapInputRequests(InputRequests requests) {
   return InputRequest.mapToJson(requests);
 }
 
+McpToolCallResult payloadFailure(ToolExecutionException failure) {
+  final error = failure.error.toMap();
+  return McpToolCallResult.complete(
+    isError: true,
+    content: [
+      {'type': 'text', 'text': failure.error.title},
+    ],
+    structuredContent: error,
+  );
+}
+
 McpToolCallResult mapToolCallResult(BaseResultData result) {
   if (result is InputRequiredResult) {
     final requests = result.inputRequests;
@@ -48,9 +59,21 @@ McpToolCallResult mapToolCallResult(BaseResultData result) {
   }
 
   if (result is CallToolResult) {
+    final content = mapContent(result.content);
+    try {
+      PayloadLimit.result.assertFits(
+        Canonicalizer().canonicalize({
+          'content': content,
+          if (result.structuredContent != null)
+            'structuredContent': result.structuredContent,
+        }),
+      );
+    } on ToolExecutionException catch (failure) {
+      return payloadFailure(failure);
+    }
     return McpToolCallResult.complete(
       isError: result.isError,
-      content: mapContent(result.content),
+      content: content,
       structuredContent: result.structuredContent,
     );
   }

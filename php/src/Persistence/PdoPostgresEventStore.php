@@ -114,17 +114,16 @@ SQL;
         }
         $rules = new EventStoreSupport($this->canonicalizer);
         $rules->assertAppendable($tenantId, $actionId, $events);
+        $hashes = [];
+        foreach ($events as $event) {
+            $hashes[] = $rules->contentHash($tenantId, $actionId, $event);
+        }
         $insertHeader = $this->pdo->prepare($this->sql(self::LOCK_HEADER_SQL));
         $insertHeader->execute(['tenant_id' => $tenantId, 'action_id' => $actionId]);
         $header = $this->pdo->prepare($this->sql(self::SELECT_HEADER_SQL));
         $header->execute(['tenant_id' => $tenantId, 'action_id' => $actionId]);
         $headerSeq = $header->fetchColumn();
         $actual = $headerSeq === false ? 0 : $this->intValue($headerSeq, 'current_seq');
-
-        $hashes = [];
-        foreach ($events as $event) {
-            $hashes[] = $rules->contentHash($tenantId, $actionId, $event);
-        }
 
         /** @var array<int, array<string, mixed>> $existing */
         $existing = [];

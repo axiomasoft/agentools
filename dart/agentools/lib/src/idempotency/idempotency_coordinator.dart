@@ -111,7 +111,7 @@ final class IdempotencyCoordinator implements ToolPort {
       }
     }
     _store.heartbeat(lease, now, leaseDuration);
-    final result = _invokeTool(tool, arguments, idempotencyKey);
+    final result = _invokeTool(tool, arguments, idempotencyKey).bounded();
     final stored = _stored(result);
     final digest = StoredResultDigest.fromJcs(
       _canonicalizer.canonicalize(stored.error?.toMap() ?? stored.value ?? {}),
@@ -168,14 +168,19 @@ final class IdempotencyCoordinator implements ToolPort {
       if (found == null) {
         return null;
       }
+      final result = _outcome(found);
+      final stored = _stored(result);
       final digest = StoredResultDigest.fromJcs(
-        _canonicalizer.canonicalize(found.error?.toMap() ?? found.value ?? {}),
+        _canonicalizer.canonicalize(
+          stored.error?.toMap() ?? stored.value ?? {},
+        ),
       );
-      _store.complete(lease, found, digest, now);
-      if (found.error != null) {
-        return ToolExecutionResult.failure(found.error!);
+      if (result.isError) {
+        _store.fail(lease, stored, digest, now);
+      } else {
+        _store.complete(lease, stored, digest, now);
       }
-      return ToolExecutionResult.success(found.value ?? {});
+      return result;
     }
     return _storeAmbiguous(lease, now);
   }
@@ -203,10 +208,14 @@ final class IdempotencyCoordinator implements ToolPort {
         'The stored idempotency result does not match its digest.',
       );
     }
-    if (stored.error != null) {
-      return ToolExecutionResult.failure(stored.error!);
-    }
-    return ToolExecutionResult.success(stored.value ?? {});
+    return _outcome(stored);
+  }
+
+  ToolExecutionResult _outcome(StoredToolResult stored) {
+    return (stored.error != null
+            ? ToolExecutionResult.failure(stored.error!)
+            : ToolExecutionResult.success(stored.value ?? {}))
+        .bounded();
   }
 
   StoredToolResult _stored(ToolExecutionResult result) {

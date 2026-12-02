@@ -11,6 +11,10 @@ use AgenTools\Contracts\ToolPort;
 use AgenTools\Action\ActionReducer;
 use AgenTools\Action\Actor;
 use AgenTools\Error\EventStoreFailure;
+use AgenTools\Error\ToolExecutionException;
+use AgenTools\Idempotency\ArgumentsFingerprint;
+use AgenTools\Ops\AuditRedaction;
+use AgenTools\Schema\PayloadLimit;
 use AgenTools\Error\ToolExecutionResult;
 use AgenTools\Idempotency\LeaseDuration;
 use AgenTools\Idempotency\IdempotencyKey;
@@ -268,6 +272,46 @@ function benchmark_events(int $events): array
     return $pending;
 }
 
+function eval_payload_limit(array $request): array
+{
+    $padding = $request['padding_bytes'];
+    $text = $request['prefix'] . str_repeat('é', intdiv($padding, 2)) . str_repeat('x', $padding % 2);
+    $payload = [$request['member'] => $text];
+    $store = new InMemoryEventStore();
+    $envelope = $request['event'];
+    try {
+        switch ($request['limit']) {
+            case 'RL-010':
+                ArgumentsFingerprint::fromArguments($payload, new Canonicalizer());
+                break;
+            case 'RL-011':
+                $event = new UncommittedEvent(
+                    $envelope['event_id'], $envelope['kind'], $envelope['event_version'], $envelope['spec_rev'],
+                    new Actor($envelope['actor']['type'], $envelope['actor']['id']), $envelope['ts'], $payload, $envelope['epoch'],
+                );
+                $store->append($envelope['tenant_id'], $envelope['action_id'], 0, [benchmark_events(1)[0], $event]);
+                break;
+            case 'RL-022':
+                $result = ToolExecutionResult::success($payload)->bounded();
+                if ($result->error !== null) {
+                    throw new ToolExecutionException($result->error);
+                }
+                break;
+            case 'RL-023':
+                (new AuditRedaction())->redactDocument(['kind' => 'audit.policy_evaluated',
+                    'payload' => $payload + ['side_effect' => 'read', 'verdict' => 'allow']]);
+                break;
+            default:
+                throw new LogicException('Unknown payload limit.');
+        }
+        return ['ok' => true, 'class' => 'accept'];
+    } catch (ToolExecutionException $failure) {
+        return ['ok' => false, 'class' => 'reject.limit', 'code' => $failure->error->code,
+            'retryable' => $failure->error->retryable, 'context' => $failure->error->context,
+            'stored_events' => count($store->load($envelope['tenant_id'], $envelope['action_id'], 0, 10)->events)];
+    }
+}
+
 function eval_event_batch(int $count): array
 {
     try {
@@ -359,6 +403,7 @@ function constants(): array
             'token.max_skew_seconds' => TokenEnvelope::MAX_SKEW_SECONDS,
             'token.json_decode_depth' => 2,
             'canonicalizer.json_decode_depth' => 512,
+            ...array_column(array_map(static fn (PayloadLimit $limit): array => [$limit->value, $limit->maximum()], PayloadLimit::cases()), 1, 0),
             'event.default_page' => EventStoreSupport::DEFAULT_PAGE,
             'event.max_page' => EventStoreSupport::MAX_PAGE,
             'event.max_batch' => EventStoreSupport::MAX_BATCH,
@@ -378,6 +423,7 @@ function dispatch(array $request): array
         'token_parse' => eval_token((string) ($request['token'] ?? '')),
         'jcs' => eval_jcs((string) ($request['json'] ?? '')),
         'descriptor' => eval_descriptor(),
+        'payload_limit' => eval_payload_limit($request),
         'event_batch' => eval_event_batch((int) ($request['count'] ?? 0)),
         'event_page' => eval_event_page((int) ($request['limit'] ?? EventStoreSupport::DEFAULT_PAGE)),
         'lease' => eval_lease((int) ($request['seconds'] ?? LeaseDuration::DEFAULT_SECONDS)),

@@ -258,6 +258,8 @@ Map<String, dynamic> buildSemanticProfile() {
       },
     ],
     'bounds': [
+      for (final limit in PayloadLimit.values)
+        {'bound': limit.wireName, 'value': limit.maximum},
       {'bound': 'baggage.max_bytes', 'value': BaggageRefs.maxBytes},
       {'bound': 'baggage.max_items', 'value': BaggageRefs.maxItems},
       {'bound': 'event_store.max_batch', 'value': EventStoreSupport.maxBatch},

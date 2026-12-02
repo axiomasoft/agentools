@@ -137,6 +137,8 @@ def load_bounds() -> list[dict]:
         "baggage.max_items": (audit, r"AOB-31[\s\S]*?(\d+) элементов"),
         "baggage.max_bytes": (audit, r"AOB-31[\s\S]*?(\d+) байт"),
     }
+    for bound in ("tool.max_arguments_bytes", "event_store.max_event_bytes", "tool.max_result_bytes", "audit.max_field_bytes"):
+        required[bound] = (hardening, rf"`{re.escape(bound)}`\s+\*\*(\d+)\*\*")
     rows = []
     for bound, (text, pattern) in required.items():
         match = re.search(pattern, text)

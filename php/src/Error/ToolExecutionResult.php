@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace AgenTools\Error;
 
+use AgenTools\Schema\Canonicalizer;
+use AgenTools\Schema\PayloadLimit;
+
 /** A completed tool call; business failures are returned as data for model recovery. */
 final readonly class ToolExecutionResult
 {
@@ -24,6 +27,16 @@ final readonly class ToolExecutionResult
     public static function failure(ToolError $error): self
     {
         return new self(null, $error);
+    }
+
+    public function bounded(): self
+    {
+        try {
+            PayloadLimit::Result->assertFits((new Canonicalizer())->canonicalize($this->error?->toArray() ?? (object) $this->value));
+            return $this;
+        } catch (ToolExecutionException $exception) {
+            return self::failure($exception->error);
+        }
     }
 
     public function isError(): bool

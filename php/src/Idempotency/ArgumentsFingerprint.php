@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenTools\Idempotency;
 
 use AgenTools\Schema\Canonicalizer;
+use AgenTools\Schema\PayloadLimit;
 
 /** SHA-256 fingerprint of JCS canonicalized domain arguments. */
 final readonly class ArgumentsFingerprint
@@ -24,7 +25,14 @@ final readonly class ArgumentsFingerprint
     /** The only SDK path from domain arguments to their idempotency fingerprint. */
     public static function fromArguments(mixed $arguments, Canonicalizer $canonicalizer): self
     {
-        return self::fromJcs($canonicalizer->canonicalize(self::domainArguments($arguments)));
+        $full = $arguments === [] ? (object) [] : $arguments;
+        $canonical = $canonicalizer->canonicalize($full);
+        PayloadLimit::Arguments->assertFits($canonical);
+        $members = $full instanceof \stdClass ? get_object_vars($full) : $full;
+        if (is_array($members) && (array_key_exists('_meta', $members) || array_key_exists('confirmation_token', $members))) {
+            $canonical = $canonicalizer->canonicalize(self::domainArguments($arguments));
+        }
+        return self::fromJcs($canonical);
     }
 
     /**

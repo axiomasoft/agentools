@@ -6,6 +6,7 @@ namespace AgenTools\Persistence;
 
 use AgenTools\Error\EventStoreFailure;
 use AgenTools\Schema\Canonicalizer;
+use AgenTools\Schema\PayloadLimit;
 
 /** Shared append/load bounds and classify-before-insert checks for EventStore adapters. */
 final class EventStoreSupport
@@ -60,7 +61,9 @@ final class EventStoreSupport
             $envelope['epoch'] = $event->epoch;
         }
 
-        return 'sha-256:' . hash('sha256', $this->canonicalizer->canonicalize($envelope));
+        $canonical = $this->canonicalizer->canonicalize($envelope);
+        PayloadLimit::Event->assertFits($canonical);
+        return 'sha-256:' . hash('sha256', $canonical);
     }
 
     /** @return array<string, mixed> */

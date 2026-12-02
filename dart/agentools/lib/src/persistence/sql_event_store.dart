@@ -91,6 +91,9 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
   ) {
     final rules = EventStoreSupport(canonicalizer: _canonicalizer);
     rules.assertAppendable(tenantId, actionId, events);
+    final hashes = [
+      for (final event in events) rules.contentHash(tenantId, actionId, event),
+    ];
     _executor.execute('BEGIN', const {});
     try {
       _executor.execute(lockHeaderSql, {
@@ -104,10 +107,6 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
       final actual = header.rows.isEmpty
           ? 0
           : (header.rows.first['current_seq'] as num?)?.toInt() ?? 0;
-      final hashes = [
-        for (final event in events)
-          rules.contentHash(tenantId, actionId, event),
-      ];
       final existing = <int, Map<String, Object?>>{};
       for (var index = 0; index < events.length; index++) {
         final found = _executor.execute(lookupSql, {

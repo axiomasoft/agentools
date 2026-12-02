@@ -269,7 +269,7 @@ MUST быть авторитетнее умолчания его категор�
 | `agentools.precondition.extension_unsupported` | `precondition` | `EXT-15` | расширение обязательно для операции, а контрагент его не объявил |
 | `agentools.budget.clarification_rounds_exhausted` | `budget` | `CLR-12` | исчерпан бюджет раундов уточнения, назначенный рантаймом |
 | `agentools.validation.unknown_result_type` | `validation` | `CLR-18` | признак вида результата неизвестен, и форма результата не определена |
-| `agentools.budget.limit_exceeded` | `budget` | `SCN-21` | превышен лимит вычислителя выражений либо прогона сценария |
+| `agentools.budget.limit_exceeded` | `budget` | `SCN-21` | превышен лимит вычислителя выражений, прогона сценария или размера данных по документу `12` |
 | `agentools.precondition.task_input_required_while_applying` | `precondition` | `LOP-14` | задача просит ввод у действия, уже запросившего внешний эффект |
 | `agentools.budget.baggage_limit_exceeded` | `budget` | `AOB-31` | превышен лимит числа элементов либо суммарного размера baggage |
 | `agentools.validation.canonicalization_failed` | `validation` | `AOB-36`, `AOB-37` | вход канонизации несёт `NaN`, бесконечность либо дублирующиеся ключи |

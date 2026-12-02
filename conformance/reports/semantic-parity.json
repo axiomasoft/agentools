@@ -1,7 +1,7 @@
 {
     "generated_by": "conformance\/bin\/semantic-parity",
     "manifest_path": "spec\/v1\/semantic-manifest.json",
-    "manifest_digest": "da3d1ca302c1bdf6b4e684cc796d2e373635467fc982a5cf32674d74671e8a24",
+    "manifest_digest": "4f3723fb468213a1becaad6ead39dbdca3d7607773cffe05c12bdbe8bed4e8ba",
     "families": [
         "error_codes",
         "case_retryability",

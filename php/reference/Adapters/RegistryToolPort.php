@@ -10,6 +10,8 @@ use AgenTools\Error\ToolError;
 use AgenTools\Error\ToolExecutionException;
 use AgenTools\Error\ToolExecutionResult;
 use AgenTools\Ops\PrincipalTriple;
+use AgenTools\Schema\Canonicalizer;
+use AgenTools\Schema\PayloadLimit;
 use AgenTools\Tool\ToolDescriptor;
 
 /**
@@ -84,7 +86,7 @@ final class RegistryToolPort implements ToolPort
             ));
         }
 
-        $failure = $this->principalTriple->validate($this->principals, $this->authorization);
+        $failure = $this->principalTriple->validate($this->principals, $this->authorization)->bounded();
         if ($failure !== null) {
             return ToolExecutionResult::failure(new ToolError(
                 'agentools.permission.invalid_subject',
@@ -114,7 +116,7 @@ final class RegistryToolPort implements ToolPort
             ));
         }
 
-        return $this->invoke($entry['handler'], $arguments, $idempotencyKey, $this->principals, $this->authorization);
+        return $this->invoke($entry['handler'], $arguments, $idempotencyKey, $this->principals, $this->authorization)->bounded();
     }
 
     /**
@@ -136,7 +138,7 @@ final class RegistryToolPort implements ToolPort
         array $authorization,
     ): ToolExecutionResult {
         try {
-            // The native return type turns a handler result of any other type into a TypeError.
+            PayloadLimit::Arguments->assertFits((new Canonicalizer())->canonicalize((object) $arguments));
             return $handler($arguments, $idempotencyKey, $principals, $authorization);
         } catch (ToolExecutionException $exception) {
             return ToolExecutionResult::failure($exception->error);

@@ -73,7 +73,7 @@ final class IdempotencyCoordinator implements ToolPort
             }
         }
         $this->store->heartbeat($lease, $now, $this->leaseDuration);
-        $result = $this->invokeTool($tool, $arguments, $idempotencyKey);
+        $result = $this->invokeTool($tool, $arguments, $idempotencyKey)->bounded();
         $stored = $this->stored($result);
         $digest = $this->digestOf($stored);
         try {
@@ -129,13 +129,15 @@ final class IdempotencyCoordinator implements ToolPort
             if ($found === null) {
                 return null;
             }
-            $digest = $this->digestOf($found);
-            $this->store->complete($lease, $found, $digest, $now);
-            if ($found->error !== null) {
-                return ToolExecutionResult::failure($found->error);
+            $result = $this->outcome($found);
+            $stored = $this->stored($result);
+            $digest = $this->digestOf($stored);
+            if ($result->isError()) {
+                $this->store->fail($lease, $stored, $digest, $now);
+            } else {
+                $this->store->complete($lease, $stored, $digest, $now);
             }
-
-            return ToolExecutionResult::success($found->value ?? []);
+            return $result;
         }
 
         return $this->storeAmbiguous($lease, $now);
@@ -161,11 +163,14 @@ final class IdempotencyCoordinator implements ToolPort
         if (!hash_equals($digest->value, $this->digestOf($stored)->value)) {
             throw new \LogicException('The stored idempotency result does not match its digest.');
         }
-        if ($stored->error !== null) {
-            return ToolExecutionResult::failure($stored->error);
-        }
+        return $this->outcome($stored);
+    }
 
-        return ToolExecutionResult::success($stored->value ?? []);
+    private function outcome(StoredToolResult $stored): ToolExecutionResult
+    {
+        return ($stored->error !== null
+            ? ToolExecutionResult::failure($stored->error)
+            : ToolExecutionResult::success($stored->value ?? []))->bounded();
     }
 
     private function digestOf(StoredToolResult $stored): StoredResultDigest

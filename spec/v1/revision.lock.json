@@ -13,10 +13,10 @@
     "spec/v1/06_scenarios.md": "cd32328bca874b7e980b887cf164ae4735081b1818aea6e696c1c9d0540c57fe",
     "spec/v1/07_long-operations.md": "8cb08685e093c62c69a8bd09bf970ef88489f4de10e431a4a74f8c5fa4f480aa",
     "spec/v1/08_audit-observability.md": "1ab0ddd8f585917905584fb7fa6ee104acab8b4a6bfb02d1a3c256efd59b163b",
-    "spec/v1/09_idempotency-errors.md": "d58288b2ef996116e66e8ce0ac58f8d934e670736f4987cea7c71bf19ded3f7f",
+    "spec/v1/09_idempotency-errors.md": "05576be4e91365725ec9e8547551a6351bbf5fca823780ca2d955a21aa7413e4",
     "spec/v1/10_security.md": "e02c5710942982e2dbda2f9ce83e9f54d9a5545f1a1b0a8705deb78cf5d3adfd",
     "spec/v1/11_conformance-harness.md": "f60f7a620b7bae63599be9b88b49c8fe3ae03d68d7b43e2153304486e3ff9c2e",
-    "spec/v1/12_hardening-semantics.md": "79fb12b0ab0bc4181ba0d664da03d4e050d81ffa80282e175555170e4b254c40",
+    "spec/v1/12_hardening-semantics.md": "3b2f6311d4348265b0a96241fc3f690f674f5d3169a0ec6e5379522a336b3e48",
     "spec/v1/README.md": "a20426cbe38dc8a7a08deab8d263b5a52578b39c82a610ba22d8f5ea10a39839",
     "spec/v1/schema/audit-event.json": "368b91946ff099552df791ef61dc0777059a0ead703af71ec74d5acc6986f892",
     "spec/v1/schema/authoring/audit-event.json": "9670602a9f500d54fbabd26c8f0de51c95eeffe17bba08a970bb32a0e853540f",
@@ -54,7 +54,7 @@
     "fixtures/v1/common/tool-irreversible.json": "f66e1552a4da4c2e6d7f7d6a33e5e836c502300e6b06b55908ae2e8c74efa01a",
     "fixtures/v1/common/tool-read.json": "f41b342ef4d87c90ac66bd555b9539022140f286b69f3a7fc1059f7f6a25aa44",
     "fixtures/v1/common/tool-write.json": "8a7d24460b7631affbf03aec5dbe7a6954c8f7a4b406438403d73c14d184ba3a",
-    "fixtures/v1/gate-b-remediation.json": "e5c29938816fdbfa546698e97747087a2f4ddc2d1be400ab92554faff7274628",
+    "fixtures/v1/gate-b-remediation.json": "9aacf618ffb3f647f9090c8f44dc4ff6ff52504ae076cb3da0bb1887a3cc291f",
     "fixtures/v1/golden/idempotency/key-composition-001.input.json": "b3fb3cdd6dcf04b968f6decdf80c61a01f3f741fbf8940ccc1171fe85bdee2d4",
     "fixtures/v1/golden/idempotency/key-composition-001.meta.json": "84432357fe54017dcd105d1771bf848b5a2d5aeccd303939097e63b1be87f685",
     "fixtures/v1/golden/idempotency/key-composition-002.input.json": "f51ed5256fe90ffbe56f9fb8aaa0a65a41b0be25a51d81c1a2500f99771c2947",
@@ -93,6 +93,7 @@
     "fixtures/v1/harness/hseq-001.json": "c4e857676e9497fdf4a48deaceff34aa5ff50d3c7d7c77fd598e92bc7f0c9268",
     "fixtures/v1/harness/hunknown-001.json": "d20934a33ca8893412342dc32f854138c39c40ee273af097aed3defba6f4cde1",
     "fixtures/v1/harness/hverbad-001.json": "4759673253fcab740eb923918f3d3d3e5bc7ec79ecc5dd94ef2e9d0a1d53d053",
+    "fixtures/v1/resources/payload-limits.json": "243eb6a4a3f5bdaad43f2ba76050a49f29f2c583211e46b14d12c5647c2cc15d",
     "fixtures/v1/schema/harness-case.json": "1bf693591df698d1d09e63dd268e9d0613574b146f1d900b849d2d2ed8a304e7",
     "fixtures/v1/schema/static-check.json": "e118c05029cb6993cbb7127eba90994e838415ae0285280cfab9bbbb903a981a",
     "fixtures/v1/schema/vector.json": "6a9e02e1d23fc1723920af3dc10a01256627040a861375bbd1900089dcf3f5cf",
@@ -405,7 +406,7 @@
   },
   "generated_artifact_digests": {
     "rules.json": "fbdcefe2b6d62b080cee172f979d768abfc0d6588d8564ce862aa1b05a7c1c12",
-    "semantic-manifest.json": "54f0fdf1eb0c8a17d6316b8f36f1834386713117813a209abc8697fb862e9b4c"
+    "semantic-manifest.json": "cfd1d3e14e33c389020ba7a26b4d0782a900ccc1f073984e14cd035581f0e3aa"
   },
-  "lock_digest": "8698faa433b13660652cb88e1c8b63dfb7875eebca296461b25ee11ef71471bb"
+  "lock_digest": "c608da9a5f9184df685064c6bbbeeb263733217dc3586c95205596335c0df55e"
 }

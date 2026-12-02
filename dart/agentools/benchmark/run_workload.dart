@@ -101,6 +101,7 @@ Map<String, Object?> constants() {
       'token.max_skew_seconds': TokenEnvelope.maxSkewSeconds,
       'token.json_decode_depth': null,
       'canonicalizer.json_decode_depth': null,
+      for (final limit in PayloadLimit.values) limit.wireName: limit.maximum,
       'event.default_page': InMemoryEventStore.defaultPage,
       'event.max_page': InMemoryEventStore.maxPage,
       'event.max_batch': InMemoryEventStore.maxBatch,
@@ -285,6 +286,60 @@ List<UncommittedEvent> benchmarkEvents(int events) {
   ];
 }
 
+Map<String, Object?> evalPayloadLimit(Map<String, dynamic> request) {
+  final padding = request['padding_bytes'] as int;
+  final text =
+      (request['prefix'] as String) +
+      'é' * (padding ~/ 2) +
+      'x' * (padding % 2);
+  final payload = {request['member'] as String: text};
+  final store = InMemoryEventStore();
+  final envelope = request['event'] as Map<String, dynamic>;
+  final tenant = envelope['tenant_id'] as String;
+  final action = envelope['action_id'] as String;
+  try {
+    switch (request['limit']) {
+      case 'RL-010':
+        ArgumentsFingerprint.fromArguments(payload, Canonicalizer());
+      case 'RL-011':
+        final event = UncommittedEvent(
+          eventId: envelope['event_id'],
+          kind: envelope['kind'],
+          eventVersion: envelope['event_version'],
+          specRevision: envelope['spec_rev'],
+          actor: Actor(
+            type: envelope['actor']['type'],
+            id: envelope['actor']['id'],
+          ),
+          timestamp: envelope['ts'],
+          payload: payload,
+          epoch: envelope['epoch'],
+        );
+        store.append(tenant, action, 0, [benchmarkEvents(1).first, event]);
+      case 'RL-022':
+        final result = ToolExecutionResult.success(payload).bounded();
+        if (result.error != null) throw ToolExecutionException(result.error!);
+      case 'RL-023':
+        AuditRedaction().redactDocument({
+          'kind': 'audit.policy_evaluated',
+          'payload': {...payload, 'side_effect': 'read', 'verdict': 'allow'},
+        });
+      default:
+        throw StateError('Unknown payload limit.');
+    }
+    return {'ok': true, 'class': 'accept'};
+  } on ToolExecutionException catch (failure) {
+    return {
+      'ok': false,
+      'class': 'reject.limit',
+      'code': failure.error.code,
+      'retryable': failure.error.retryable,
+      'context': failure.error.context,
+      'stored_events': store.load(tenant, action, limit: 10).events.length,
+    };
+  }
+}
+
 Map<String, Object?> evalEventBatch(int count) {
   try {
     final result = InMemoryEventStore().append(
@@ -405,6 +460,8 @@ Map<String, Object?> dispatch(Map<String, dynamic> request) {
       return evalJcs(request['json'] as String? ?? '');
     case 'descriptor':
       return evalDescriptor();
+    case 'payload_limit':
+      return evalPayloadLimit(request);
     case 'event_batch':
       return evalEventBatch(request['count'] as int? ?? 0);
     case 'event_page':

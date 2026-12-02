@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../schema/payload_limit.dart';
 import '../schema/canonicalizer.dart';
 
 /// SHA-256 fingerprint of JCS canonicalized domain arguments.
@@ -24,11 +25,16 @@ final class ArgumentsFingerprint {
     Object? arguments,
     Canonicalizer canonicalizer,
   ) {
-    final domain = arguments is Map
-        ? (Map.of(arguments)
-            ..remove('confirmation_token')
-            ..remove('_meta'))
-        : arguments;
-    return fromJcs(canonicalizer.canonicalize(domain));
+    var canonical = canonicalizer.canonicalize(arguments);
+    PayloadLimit.arguments.assertFits(canonical);
+    if (arguments is Map &&
+        (arguments.containsKey('_meta') ||
+            arguments.containsKey('confirmation_token'))) {
+      final domain = Map.of(arguments)
+        ..remove('confirmation_token')
+        ..remove('_meta');
+      canonical = canonicalizer.canonicalize(domain);
+    }
+    return fromJcs(canonical);
   }
 }

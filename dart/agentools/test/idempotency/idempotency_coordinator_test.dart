@@ -76,6 +76,47 @@ IdempotencyCoordinator _coordinator({
 }
 
 void main() {
+  for (final outcome in ['success', 'failure']) {
+    test(
+      'oversized arguments leave the key free and oversized $outcome replays',
+      () {
+        final port = _HandlerPort((tool, arguments, key) {
+          final large = 'é' * 524288;
+          if (outcome == 'failure') {
+            throw ToolExecutionException(
+              ToolExecutionError(
+                code: 'demo.validation.large',
+                category: 'validation',
+                retryable: false,
+                title: 'large',
+                detail: large,
+              ),
+            );
+          }
+          return ToolExecutionResult.success({'text': large});
+        });
+        final coordinator = _coordinator(
+          store: InMemoryDeduplicationStore(_policy()),
+          catalog: ToolIdempotencyCatalog(
+            {'pay': ToolIdempotencyCapability.nativeKey},
+            {'pay': 'write'},
+          ),
+          port: port,
+        );
+        final denied = coordinator.call('pay', {
+          '_meta': 'é' * 131072,
+        }, 'at1:abcdefgh');
+        expect(denied.error?.code, 'agentools.budget.limit_exceeded');
+        expect(port.calls, 0);
+        final result = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
+        final replay = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
+        expect(result.error?.code, 'agentools.budget.limit_exceeded');
+        expect(replay.error?.toMap(), result.error?.toMap());
+        expect(port.calls, 1);
+      },
+    );
+  }
+
   test('unknown high-risk denies before insert', () {
     final store = InMemoryDeduplicationStore(_policy());
     final port = _HandlerPort(

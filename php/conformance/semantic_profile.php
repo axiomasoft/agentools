@@ -126,6 +126,9 @@ function agentools_semantic_profile(): array
             'prefix' => \AgenTools\Confirmation\TokenEnvelope::PREFIX,
         ]],
         'bounds' => [
+            ...array_map(static fn (\AgenTools\Schema\PayloadLimit $limit): array => [
+                'bound' => $limit->value, 'value' => $limit->maximum(),
+            ], \AgenTools\Schema\PayloadLimit::cases()),
             ['bound' => 'baggage.max_bytes', 'value' => \AgenTools\Ops\BaggageRefs::MAX_BYTES],
             ['bound' => 'baggage.max_items', 'value' => \AgenTools\Ops\BaggageRefs::MAX_ITEMS],
             ['bound' => 'event_store.max_batch', 'value' => \AgenTools\Persistence\EventStoreSupport::MAX_BATCH],

@@ -399,6 +399,36 @@ def dart_tree(mutant: tuple[str, str, str] | None = None) -> tempfile.TemporaryD
     return tmp
 
 
+def payload_limits_fixture() -> dict[str, Any]:
+    return json.loads((REPO / "fixtures/v1/resources/payload-limits.json").read_text(encoding="utf-8"))
+
+
+def probe_payload_limits(sdk: str, env: dict[str, str] | None, cwd: Path | None) -> dict[str, Any]:
+    fixture = payload_limits_fixture()
+    rows = {}
+    for case in fixture["limits"]:
+        limit_id, member, maximum = case["id"], case["member"], case["maximum"]
+        prefix = fixture["prefix"]
+        document = {member: prefix}
+        if limit_id == "RL-011":
+            document = {**fixture["event"], "payload": document}
+        sample = prefix if limit_id == "RL-023" else json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+        overhead = len(sample.encode("utf-8"))
+        requests = [
+            {"op": "payload_limit", "limit": limit_id, "member": member, "padding_bytes": size - overhead,
+             "prefix": prefix, "event": fixture["event"]}
+            for size in (maximum - 1, maximum, maximum + 1)
+        ]
+        row = probe_bound(sdk, *requests, env=env, cwd=cwd)
+        over = row["over"]
+        expected = {"limit_name": case["name"], "limit_value": maximum, "observed": maximum + 1}
+        if (over.get("code") != "agentools.budget.limit_exceeded" or over.get("retryable") is not False
+                or over.get("context") != expected or over.get("stored_events") != 0):
+            row["verdict"] = "red"
+        rows[f"{sdk}.{limit_id}"] = row
+    return rows
+
+
 def collect_portable(php_env: dict[str, str] | None = None, php_cwd: Path | None = None,
                      dart_cwd: Path | None = None) -> dict[str, Any]:
     rows: dict[str, Any] = {}
@@ -476,6 +506,7 @@ def collect_portable(php_env: dict[str, str] | None = None, php_cwd: Path | None
             {"op": "token_parse", "token": issue_token(TOKEN_CANONICAL.replace('"fp"', '{"nested":"fp"}'))},
             env=env, cwd=cwd,
         )
+        rows.update(probe_payload_limits(sdk, env, cwd))
         rows[f"{sdk}.RL-014"] = probe_bound(
             sdk, *({"op": "event_batch", "count": n} for n in (63, 64, 65)), env=env, cwd=cwd,
         )
@@ -621,6 +652,9 @@ def rl_status(portable: dict[str, Any]) -> list[dict[str, Any]]:
         ("RL-019", "seconds", constants_php["token.min_retention_seconds"], constants_dart["token.min_retention_seconds"], "P3"),
     ]
     rows = []
+    for case in payload_limits_fixture()["limits"]:
+        name = case["name"]
+        implemented.append((case["id"], "bytes", constants_php[name], constants_dart[name], "P8"))
     probes = portable["probes"]
     for rl_id, unit, php_value, dart_value, owner in implemented:
         probe_key = rl_id
@@ -642,12 +676,8 @@ def rl_status(portable: dict[str, Any]) -> list[dict[str, Any]]:
             "verdict": "green" if verdicts == {"green"} else "red",
         })
     pending = [
-        ("RL-010", "bytes", None, None, "P2/P6", "tool argument payload size is unpublished"),
-        ("RL-011", "bytes", None, None, "P5", "single event serialized size is unpublished"),
         ("RL-020", "callers", None, None, "P5/P8.4", "concurrent append proof is the schedule receipt, not a portable byte cap"),
         ("RL-021", "callers", None, None, "P4/P8.4", "concurrent acquire proof is the schedule receipt"),
-        ("RL-022", "bytes", None, None, "P6/P8", "tool result payload size is unpublished"),
-        ("RL-023", "units", None, None, "P5", "audit allow-list is closed in EventStoreSupport; numeric budget unpublished"),
         ("RL-024", "entries", None, None, "P3", "durable consume replaced process-local spent maps; unbounded in-memory growth remains a non-claim"),
         ("RL-025", "events", None, None, "P5", "unbounded readFrom scan remains unpublished"),
     ]

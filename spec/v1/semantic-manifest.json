@@ -4,7 +4,7 @@
   "generated_by": "tools/semantic_manifest.py",
   "source_digests": {
     "error_schema_sha256": "bd2c3ec03a0b4192e12ff88853c15a1a0a4beaac5c3a165635d6170cdb0acbbf",
-    "error_table_doc_sha256": "d58288b2ef996116e66e8ce0ac58f8d934e670736f4987cea7c71bf19ded3f7f",
+    "error_table_doc_sha256": "05576be4e91365725ec9e8547551a6351bbf5fca823780ca2d955a21aa7413e4",
     "hardening_glob": "fixtures/hardening/*-v1.json"
   },
   "canonicalization_profile": "RFC8785",
@@ -52,7 +52,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "d56c30da34779b65a515b02e5e18008c99776855ccfc7061358c7e8b0d7e277d"
+      "source_digest": "3909987538f60e042b7fc5cc9c81ef471fd82fcba4eeb43d72703f294b7a7056"
     },
     {
       "code": "agentools.conflict.confirmation_token_collision",
@@ -1599,6 +1599,10 @@
   ],
   "bounds": [
     {
+      "bound": "audit.max_field_bytes",
+      "value": 1024
+    },
+    {
       "bound": "baggage.max_bytes",
       "value": 8192
     },
@@ -1609,6 +1613,10 @@
     {
       "bound": "event_store.max_batch",
       "value": 64
+    },
+    {
+      "bound": "event_store.max_event_bytes",
+      "value": 2097152
     },
     {
       "bound": "event_store.max_page",
@@ -1629,6 +1637,14 @@
     {
       "bound": "expression.max_visited_nodes",
       "value": 10000
+    },
+    {
+      "bound": "tool.max_arguments_bytes",
+      "value": 262144
+    },
+    {
+      "bound": "tool.max_result_bytes",
+      "value": 1048576
     }
   ],
   "outcomes": [
@@ -1670,5 +1686,5 @@
       "capability": "unknown"
     }
   ],
-  "manifest_digest": "da3d1ca302c1bdf6b4e684cc796d2e373635467fc982a5cf32674d74671e8a24"
+  "manifest_digest": "4f3723fb468213a1becaad6ead39dbdca3d7607773cffe05c12bdbe8bed4e8ba"
 }

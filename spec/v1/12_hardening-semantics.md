@@ -1,13 +1,7 @@
 # 12 — Hardening semantics: P2–P5 successor delta
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базовая frozen-ревизия —
-> `v1`. Исполняемые контракты PLAN1 P2–P5 транскрибированы сюда с новыми
-> маркерами `HRD-`; таблица кодов расширена в документе `09`. Кейсы —
-> `fixtures/hardening/*-v1.json` и зеркала в `fixtures/v1/hardening/`.
-
-Документ — **единственный носитель** норм hardening, не входивших в frozen `v1`.
-Реализация MUST NOT трактовать plan-only markdown как норму; нормативны строки правил
-ниже и таблица кодов `09`.
+> Ревизия спеки — `v1`. Коды ошибок определены в документе `09`, исполняемые
+> примеры — в `fixtures/v1/hardening/` и `fixtures/v1/resources/`.
 
 ## Покрытие решений DR-01 (PLAN1)
 
@@ -43,6 +37,12 @@ journal-backed approval → явное allow авторизации → legacy p
 **HRD-5 (MUST NOT, L1).** Неизвестное решение авторизации, необработанное исключение или
 пустой allow MUST NOT трактоваться как разрешение (`HRD-3`, кейсы `CNF-ADV-*`).
 
+Для `HRD-3` полный объект аргументов инструмента, включая `_meta` и
+`confirmation_token`, MUST укладываться в `tool.max_arguments_bytes` **262144**.
+Размер равен длине JCS-представления в байтах UTF-8. Проверка предшествует
+погашению токена, захвату lease и вызову обработчика. Исключения из отпечатка
+аргументов по `IDE-6` и `IDE-7` действуют только при вычислении отпечатка.
+
 ## 2. Token envelope и durable consume (P3)
 
 **HRD-9 (MUST, L1).** Токен подтверждения MUST использовать bounded codec `at1` без
@@ -75,6 +75,14 @@ lost lease; эффект MUST NOT исполняться (`agentools.conflict.id
 re-invoke; ambiguous external effect MUST `fail(lease, ambiguous)`
 (`agentools.precondition.idempotency_ambiguous_effect`).
 
+Для `HRD-17` результат инструмента (объект значения или полный объект ошибки)
+MUST укладываться в `tool.max_result_bytes` **1048576** байт JCS в UTF-8.
+Для завершённого вызова MCP измеряется объект с `content` и, при наличии,
+`structuredContent`. Превышение после внешнего эффекта превращается в терминальную
+ошибку. Координатор сохраняет её под тем же ключом и возвращает при повторе.
+Это правило применяется также к найденному через probe результату.
+Маршрут retry сценария MUST завершить попытки при ошибке лимита.
+
 ## 4. EventStore, audit и observability (P5)
 
 **HRD-21 (MUST, L1).** Поддерживаемый journal port MUST быть `EventStore.append/load`;
@@ -84,6 +92,11 @@ caller MUST NOT поставлять `seq`/`global_position`; dual uncommitted+c
 **HRD-22 (MUST, L1).** Append MUST классифицировать batch до INSERT по правилам P5 contract
 (collision, partial overlap, version conflict, validation codes таблицы `09`).
 
+Для `HRD-22` каждый элемент batch MUST укладываться в `event_store.max_event_bytes`
+**2097152** байт JCS в UTF-8. Измеряется конверт для content hash со всеми его
+полями, включая `actor`, `tenant_id`, `action_id` и опциональный `epoch`.
+Превышение в любом элементе отклоняет весь batch до записи.
+
 **HRD-23 (MUST, L1).** Pagination MUST быть keyset-only; `OFFSET` запрещён; limit вне
 [1,1000] MUST `agentools.budget.event_page_limit`.
 
@@ -91,11 +104,18 @@ caller MUST NOT поставлять `seq`/`global_position`; dual uncommitted+c
 → `agentools.validation.audit_forbidden_field`; forbidden label →
 `agentools.validation.metric_label_forbidden`.
 
+Для `HRD-24` каждое имя поля аудита и каждое строковое значение MUST укладываться
+в `audit.max_field_bytes` **1024** байта UTF-8 декодированной строки перед
+записью или экспортом. Для `trace` продолжают действовать точные длины идентификаторов.
+
+Для всех четырёх лимитов значение на границе допустимо. Превышение возвращает
+`agentools.budget.limit_exceeded`, `category=budget`, `retryable=false`.
+Объект `context` содержит `limit_name`, `limit_value` и фактическую длину `observed` в байтах.
+
 **HRD-25 (MUST, L1).** `ActionSnapshot` restore MUST отбрасывать snapshot при hash/spec_rev
 mismatch и fold journal; журнал MUST NOT усечься snapshot.
 
 ## 5. Совместимость с `v1`
 
-**HRD-28 (MUST, L1).** Реализация, декларирующая только `v1`, MUST NOT обязана
-реализовывать `HRD-*`; реализация `v1` MUST реализовать `HRD-*` и расширенную таблицу
-кодов `09`. Изменённые spellings кодов — migration entry, не alias в SDK.
+**HRD-28 (MUST, L1).** Реализация `v1` MUST реализовать правила `HRD-*` и
+коды ошибок документа `09`.

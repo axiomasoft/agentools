@@ -45,6 +45,33 @@ final class IdempotencyCoordinatorTest extends TestCase
         self::assertSame(1, $calls);
     }
 
+    public function testPayloadRejectionPrecedesAcquisitionAndOversizedOutcomesReplay(): void
+    {
+        foreach (['success', 'failure'] as $outcome) {
+            $calls = 0;
+            $coordinator = $this->coordinator(
+                new InMemoryDeduplicationStore($this->policy()),
+                new ToolIdempotencyCatalog(['pay' => ToolIdempotencyCapability::NativeKey], ['pay' => 'write']),
+                function () use (&$calls, $outcome): ToolExecutionResult {
+                    ++$calls;
+                    $large = str_repeat('é', 524288);
+                    if ($outcome === 'failure') {
+                        throw new ToolExecutionException(new ToolError('demo.validation.large', 'validation', false, 'large', $large));
+                    }
+                    return ToolExecutionResult::success(['text' => $large]);
+                },
+            );
+            $denied = $coordinator->call('pay', ['_meta' => str_repeat('é', 131072)], 'at1:abcdefgh');
+            self::assertSame('agentools.budget.limit_exceeded', $denied->error?->code);
+            self::assertSame(0, $calls);
+            $result = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
+            $replay = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
+            self::assertSame('agentools.budget.limit_exceeded', $result->error?->code);
+            self::assertSame($result->error?->toArray(), $replay->error?->toArray());
+            self::assertSame(1, $calls);
+        }
+    }
+
     public function testNativeKeyForwardsTheDurableKey(): void
     {
         $store = new InMemoryDeduplicationStore($this->policy());

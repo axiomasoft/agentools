@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../schema/payload_limit.dart';
 import '../schema/canonicalizer.dart';
 import '../ops/audit_redaction.dart';
 import 'event_store_failure.dart';
@@ -57,8 +58,9 @@ final class EventStoreSupport {
       'ts': event.timestamp,
       if (event.epoch != null) 'epoch': event.epoch,
     };
-    final digest = _canonicalizer.canonicalize(envelope);
-    return 'sha-256:${sha256.convert(utf8.encode(digest))}';
+    final canonical = _canonicalizer.canonicalize(envelope);
+    PayloadLimit.event.assertFits(canonical);
+    return 'sha-256:${sha256.convert(utf8.encode(canonical))}';
   }
 
   bool _isSeqDerived(String eventId, String actionId) {

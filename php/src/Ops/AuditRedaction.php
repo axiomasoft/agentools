@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenTools\Ops;
 
 use AgenTools\Error\EventStoreFailure;
+use AgenTools\Schema\PayloadLimit;
 
 /** Redacts audit documents before AuditSink export. Tokens and PII never leave. */
 final class AuditRedaction
@@ -26,11 +27,15 @@ final class AuditRedaction
     {
         foreach ($payload as $key => $value) {
             $name = (string) $key;
+            PayloadLimit::AuditText->assertFits($name);
             $allowed = isset(self::ALLOW[$name])
                 || str_ends_with($name, '_id')
                 || str_ends_with($name, '_digest');
             if (!$allowed || in_array($name, self::DENY, true)) {
                 throw EventStoreFailure::auditForbiddenField($name);
+            }
+            if (is_string($value)) {
+                PayloadLimit::AuditText->assertFits($value);
             }
             if ($name === 'trace') {
                 if (!is_array($value) || !isset($value['trace_id']) || array_diff(array_keys($value), ['trace_id', 'span_id']) !== []) {

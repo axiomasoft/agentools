@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import '../ops/journal_appender.dart';
+import '../schema/payload_limit.dart';
+import '../errors/tool_execution_exception.dart';
 import '../schema/canonicalizer.dart';
 import '../contracts/tool_port.dart';
 import '../errors/tool_execution_result.dart';
@@ -274,6 +276,7 @@ final class ScenarioRunner {
 
     var result = _call(tools, tool, arguments, key);
     for (var attempt = 1; result.isError && attempt < attempts; attempt++) {
+      if (result.error?.code == PayloadLimit.errorCode) break;
       result = _call(tools, tool, arguments, key);
     }
     return result;
@@ -332,7 +335,14 @@ final class ScenarioRunner {
         'Scenario step limit scenario.max_steps (64) was exceeded.',
       );
     }
-    return tools.call(tool, arguments, idempotencyKey);
+    try {
+      PayloadLimit.arguments.assertFits(
+        Canonicalizer().canonicalize(arguments),
+      );
+      return tools.call(tool, arguments, idempotencyKey).bounded();
+    } on ToolExecutionException catch (exception) {
+      return ToolExecutionResult.failure(exception.error).bounded();
+    }
   }
 }
 

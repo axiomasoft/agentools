@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace AgenTools\Scenario;
 
 use AgenTools\Contracts\ToolPort;
+use AgenTools\Error\ToolErrorCode;
+use AgenTools\Error\ToolExecutionException;
 use AgenTools\Error\ToolExecutionResult;
 use AgenTools\Idempotency\IdempotencyKey;
+use AgenTools\Schema\Canonicalizer;
+use AgenTools\Schema\PayloadLimit;
 
 /**
  * SCN-1–SCN-11 and SCN-20–SCN-29: a linear interpreter with no goto, loops,
@@ -159,6 +163,9 @@ final class ScenarioRunner
         }
         $result = $this->call($tools, $tool, $arguments, $key);
         for ($attempt = 1; $result->isError() && $attempt < $attempts; ++$attempt) {
+            if ($result->error?->code === ToolErrorCode::LimitExceeded->value) {
+                break;
+            }
             $result = $this->call($tools, $tool, $arguments, $key);
         }
         return $result;
@@ -205,6 +212,11 @@ final class ScenarioRunner
         if (++$this->executedSteps > 64) {
             throw new ExpressionException('scenario.max_steps', 'Scenario step limit scenario.max_steps (64) was exceeded.');
         }
-        return $tools->call($tool, $arguments, $idempotencyKey);
+        try {
+            PayloadLimit::Arguments->assertFits((new Canonicalizer())->canonicalize((object) $arguments));
+            return $tools->call($tool, $arguments, $idempotencyKey)->bounded();
+        } catch (ToolExecutionException $exception) {
+            return ToolExecutionResult::failure($exception->error)->bounded();
+        }
     }
 }
