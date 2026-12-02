@@ -38,7 +38,7 @@ final class PackageSmokeTest extends TestCase
     /** @return list<string> */
     private static function declaredTypes(string $source): array
     {
-        $tokens = \PhpToken::tokenize($source);
+        $tokens = array_values(\PhpToken::tokenize($source));
         $namespace = '';
         $declared = [];
         foreach ($tokens as $index => $token) {
@@ -63,7 +63,7 @@ final class PackageSmokeTest extends TestCase
         return $declared;
     }
 
-    /** @param array<int, \PhpToken> $tokens */
+    /** @param list<\PhpToken> $tokens */
     private static function nextSignificant(array $tokens, int $index): ?\PhpToken
     {
         for ($i = $index + 1, $n = count($tokens); $i < $n; $i++) {
