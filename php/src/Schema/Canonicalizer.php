@@ -56,9 +56,11 @@ final class Canonicalizer
     private function preserveJsonValue(mixed $value): mixed
     {
         if ($value instanceof \stdClass) {
+            // Numeric strings become int keys in PHP, so {"0":...} is a list at runtime.
+            /** @var array<int|string, mixed> $converted */
             $converted = [];
             foreach (get_object_vars($value) as $key => $item) {
-                $converted[(string) $key] = $this->preserveJsonValue($item);
+                $converted[$key] = $this->preserveJsonValue($item);
             }
             if ($converted !== [] && !array_is_list($converted)) {
                 return $converted;

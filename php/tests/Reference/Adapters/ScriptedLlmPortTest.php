@@ -40,7 +40,9 @@ final class ScriptedLlmPortTest extends TestCase
 
         self::assertTrue($result->isError());
         self::assertSame(ToolErrorCode::LimitExceeded->value, $result->error?->code);
-        self::assertSame(ScriptedLlmPort::QUOTA_STRUCTURAL_CODE, $result->error?->context['structural_code'] ?? null);
+        $context = $result->error->context;
+        self::assertIsArray($context);
+        self::assertSame(ScriptedLlmPort::QUOTA_STRUCTURAL_CODE, $context['structural_code'] ?? null);
     }
 
     /** Negative 1/4 variant: quota fixture also maps to tool execution error. */

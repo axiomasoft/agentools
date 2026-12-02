@@ -115,7 +115,9 @@ final class CredentialGuardTest extends TestCase
     {
         $result = $this->guard()->rejectTokensInArguments(['a/b' => ['c~d' => ['kind' => 'access_token']]]);
 
-        self::assertSame('/a~1b/c~0d', $result?->error?->context['argument_pointer'] ?? null);
+        $context = $result?->error?->context;
+        self::assertIsArray($context);
+        self::assertSame('/a~1b/c~0d', $context['argument_pointer'] ?? null);
     }
 
     /** SEC-5; structures deeper than the inspection limit fail closed. */
@@ -128,8 +130,10 @@ final class CredentialGuardTest extends TestCase
 
         $result = $this->guard()->rejectTokensInArguments($arguments);
 
-        self::assertSame('argument_depth_exceeded', $result?->error?->context['reason'] ?? null);
-        self::assertSame(str_repeat('/n', 64), $result->error->context['argument_pointer'] ?? null);
+        $context = $result->error->context ?? null;
+        self::assertIsArray($context);
+        self::assertSame('argument_depth_exceeded', $context['reason'] ?? null);
+        self::assertSame(str_repeat('/n', 64), $context['argument_pointer'] ?? null);
     }
 
     public function testItAcceptsArgumentsAtTheInspectionLimit(): void
