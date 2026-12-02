@@ -72,21 +72,17 @@ final class IdempotencyCoordinator implements ToolPort
                 return $takeover;
             }
         }
-        $this->store->heartbeat($lease, $now, $this->leaseDuration);
+        // The takeover probe may have taken a while: extend the lease from the current time, not
+        // from the acquisition time, so that it cannot expire under the tool call that follows.
+        $this->store->heartbeat($lease, $this->now(), $this->leaseDuration);
         $result = $this->invokeTool($tool, $arguments, $idempotencyKey)->bounded();
         $stored = $this->stored($result);
         $digest = $this->digestOf($stored);
-        try {
-            if ($result->isError()) {
-                $this->store->fail($lease, $stored, $digest, $this->now());
-            } else {
-                $this->store->complete($lease, $stored, $digest, $this->now());
-            }
-        } catch (IdempotencyFailure $failure) {
-            if ($failure->error->code === IdempotencyFailure::lostLease()->error->code) {
-                return ToolExecutionResult::failure($failure->error);
-            }
-            throw $failure;
+        // A lost lease surfaces as IdempotencyFailure, which call() turns into a failure result.
+        if ($result->isError()) {
+            $this->store->fail($lease, $stored, $digest, $this->now());
+        } else {
+            $this->store->complete($lease, $stored, $digest, $this->now());
         }
 
         return $result;
