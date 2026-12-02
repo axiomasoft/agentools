@@ -21,23 +21,44 @@ final readonly class ActionJournal
     public function append(ActionEvent $event, ?ActionReducer $reducer = null): self
     {
         $events = [...$this->events, $event];
-        ($reducer ?? new ActionReducer($events[0]->specRevision))->fold($events);
+        self::fold($events, $reducer);
+
         return new self($events);
     }
 
     public function state(?ActionReducer $reducer = null): FoldedAction
     {
-        return ($reducer ?? new ActionReducer($this->events[0]->specRevision ?? 'v1'))->fold($this->events);
+        return self::fold($this->events, $reducer);
     }
 
     /** @param list<ActionEvent> $tail */
     public static function restore(ActionSnapshot $snapshot, array $tail, ?ActionReducer $reducer = null): FoldedAction
     {
-        $reducer ??= new ActionReducer($snapshot->specRevision);
+        self::assertSupportedRevision($snapshot->specRevision);
+        $reducer ??= new ActionReducer('v1');
         $state = $snapshot->state;
         foreach ($tail as $event) {
+            self::assertSupportedRevision($event->specRevision);
             $state = $reducer->apply($state, $event);
         }
+
         return $state;
+    }
+
+    /** @param list<ActionEvent> $events */
+    private static function fold(array $events, ?ActionReducer $reducer): FoldedAction
+    {
+        foreach ($events as $event) {
+            self::assertSupportedRevision($event->specRevision);
+        }
+
+        return ($reducer ?? new ActionReducer('v1'))->fold($events);
+    }
+
+    private static function assertSupportedRevision(string $specRevision): void
+    {
+        if (!in_array($specRevision, ['v1'], true)) {
+            throw new \InvalidArgumentException('An action journal must declare a supported specification revision.');
+        }
     }
 }
