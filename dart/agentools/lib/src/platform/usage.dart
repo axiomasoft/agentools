@@ -114,6 +114,57 @@ Map<String, Object?> _unknown(int? count) => {
 
 enum UsageProducer { transport, sdkHook }
 
+/// Wire status of a usage admission decision.
+enum UsageAdmissionStatus {
+  admitted('admitted'),
+  denied('denied'),
+  unavailable('unavailable'),
+  unknown('unknown'),
+  notFound('not_found');
+
+  const UsageAdmissionStatus(this.wireValue);
+  final String wireValue;
+
+  static UsageAdmissionStatus parse(String value) {
+    for (final status in values) {
+      if (status.wireValue == value) return status;
+    }
+    throw ArgumentError('Unknown admission status');
+  }
+}
+
+/// How a mapping treats cache-write tokens relative to uncached input.
+enum UsageCacheWriteRelation {
+  subsetOfUncached('subset_of_uncached'),
+  separate('separate');
+
+  const UsageCacheWriteRelation(this.wireValue);
+  final String wireValue;
+
+  static UsageCacheWriteRelation parse(String value) {
+    for (final relation in values) {
+      if (relation.wireValue == value) return relation;
+    }
+    throw ArgumentError('Explicit overlap required');
+  }
+}
+
+/// How a mapping treats reasoning tokens relative to output tokens.
+enum UsageReasoningRelation {
+  subsetOfOutput('subset_of_output'),
+  separate('separate');
+
+  const UsageReasoningRelation(this.wireValue);
+  final String wireValue;
+
+  static UsageReasoningRelation parse(String value) {
+    for (final relation in values) {
+      if (relation.wireValue == value) return relation;
+    }
+    throw ArgumentError('Explicit overlap required');
+  }
+}
+
 String _producer(UsageProducer producer) =>
     producer == UsageProducer.transport ? 'transport' : 'sdk_hook';
 
@@ -121,8 +172,8 @@ final class UsageMapping {
   final String ref;
   final Map<String, String> fields;
   final bool inputIncludesCacheRead;
-  final String cacheWriteRelation;
-  final String reasoningRelation;
+  final UsageCacheWriteRelation cacheWriteRelation;
+  final UsageReasoningRelation reasoningRelation;
   UsageMapping(
     this.ref,
     Map<String, String> fields,
@@ -131,10 +182,6 @@ final class UsageMapping {
     this.reasoningRelation,
   ) : fields = Map.unmodifiable(fields) {
     _text(ref);
-    if (!['subset_of_uncached', 'separate'].contains(cacheWriteRelation) ||
-        !['subset_of_output', 'separate'].contains(reasoningRelation)) {
-      throw ArgumentError('Explicit overlap required');
-    }
     for (final field in fields.entries) {
       if (![
         'input',
@@ -162,8 +209,8 @@ final class UsageMapping {
       _text(data['ref']),
       fields,
       includes,
-      _text(data['cache_write_relation']),
-      _text(data['reasoning_relation']),
+      UsageCacheWriteRelation.parse(_text(data['cache_write_relation'])),
+      UsageReasoningRelation.parse(_text(data['reasoning_relation'])),
     );
   }
 }
@@ -323,13 +370,14 @@ final class UsageNormalizer {
         }
         input = input == null || read == null ? null : input - read;
       }
-      if (mapping.cacheWriteRelation == 'subset_of_uncached' &&
+      if (mapping.cacheWriteRelation ==
+              UsageCacheWriteRelation.subsetOfUncached &&
           input != null &&
           write != null &&
           write > input) {
         throw ArgumentError('Cache write subset exceeds input');
       }
-      if (mapping.reasoningRelation == 'subset_of_output' &&
+      if (mapping.reasoningRelation == UsageReasoningRelation.subsetOfOutput &&
           output != null &&
           reasoning != null &&
           reasoning > output) {
@@ -443,24 +491,18 @@ final class UsageAdmissionResult {
       'reason',
       'retry_after',
     ]);
-    if (![
-      'admitted',
-      'denied',
-      'unavailable',
-      'unknown',
-      'not_found',
-    ].contains(data['status'])) {
-      throw ArgumentError('Unknown admission status');
-    }
+    final status = UsageAdmissionStatus.parse(_text(data['status']));
     if (data['owner_revision'] is! String) {
       throw ArgumentError('Owner revision required');
     }
-    if (data['status'] == 'admitted') {
+    if (status == UsageAdmissionStatus.admitted) {
       _text(data['admission_ref']);
       _instant(data['expires_at']);
       _text(data['owner_revision']);
     }
-    if (['denied', 'unavailable', 'unknown'].contains(data['status'])) {
+    if (status == UsageAdmissionStatus.denied ||
+        status == UsageAdmissionStatus.unavailable ||
+        status == UsageAdmissionStatus.unknown) {
       _text(data['reason']);
     }
     for (final key in ['admission_ref', 'reservation_ref', 'reason']) {
@@ -475,8 +517,11 @@ final class UsageAdmissionResult {
     }
     return UsageAdmissionResult._(data);
   }
+  UsageAdmissionStatus get status =>
+      UsageAdmissionStatus.parse(_text(_data['status']));
+
   bool permits(String now) =>
-      _data['status'] == 'admitted' &&
+      status == UsageAdmissionStatus.admitted &&
       DateTime.parse(
         _instant(now),
       ).isBefore(DateTime.parse(_text(_data['expires_at'])));

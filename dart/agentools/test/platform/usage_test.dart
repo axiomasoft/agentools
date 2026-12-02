@@ -50,6 +50,33 @@ void main() {
     );
     expect(() => UsageFold.fold([orphan]), throwsArgumentError);
   });
+  test('admission and mapping wire values are closed enums', () {
+    final admission = UsageAdmissionResult.fromJson(
+      fixture('admission-result'),
+    );
+    expect(admission.status, UsageAdmissionStatus.admitted);
+    expect(
+      () => UsageAdmissionResult.fromJson({
+        ...fixture('admission-result'),
+        'status': 'admittted',
+      }),
+      throwsArgumentError,
+    );
+    final mapping = UsageMapping.fromJson(fixture('mapping'));
+    expect(
+      mapping.cacheWriteRelation,
+      UsageCacheWriteRelation.subsetOfUncached,
+    );
+    expect(mapping.reasoningRelation, UsageReasoningRelation.subsetOfOutput);
+    expect(
+      () => UsageMapping.fromJson({
+        ...fixture('mapping'),
+        'cache_write_relation': 'included_in_input',
+      }),
+      throwsArgumentError,
+    );
+  });
+
   test('admission fails closed and expires at microsecond boundary', () {
     final data = fixture('admission-result');
     final a = UsageAdmissionResult.fromJson(data);
