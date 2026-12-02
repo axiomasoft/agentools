@@ -104,6 +104,7 @@ jobs:
       - name: PHP supported lane
         if: matrix.steps == 'php-supported'
         run: |
+          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
           composer install --working-dir=php --no-interaction --prefer-dist
           composer validate --strict --working-dir=php
           composer test --working-dir=php
@@ -156,6 +157,7 @@ jobs:
           coverage: none
       - name: PHP suite against PostgreSQL (skips are failures)
         run: |
+          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
           composer install --working-dir=php --no-interaction --prefer-dist
           composer test --working-dir=php
 
@@ -189,6 +191,7 @@ jobs:
       - name: Bounded gates
         run: |
           composer install --working-dir=conformance --no-interaction --prefer-dist
+          composer install --working-dir=packages/agentools-core --no-dev --no-interaction --prefer-dist
           composer install --working-dir=php --no-interaction --prefer-dist
           python3 tools/ci_gate.py --layer 3
           python3 tools/ci_gate.py --layer 4

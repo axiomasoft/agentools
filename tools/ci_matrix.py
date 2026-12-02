@@ -442,7 +442,13 @@ def _disposable_resolution(package: str, mode: str) -> tuple[int, str]:
             resolve = ["composer", "update", "--no-interaction", "--prefer-dist"]
             if mode == "lowest":
                 resolve += ["--prefer-lowest", "--prefer-stable"]
-            commands = [resolve, ["composer", "test"], ["composer", "analyse"]]
+            commands = [
+                ["composer", "install", "--working-dir=../packages/agentools-core",
+                 "--no-dev", "--no-interaction", "--prefer-dist"],
+                resolve,
+                ["composer", "test"],
+                ["composer", "analyse"],
+            ]
         else:
             cwd = workspace / DART_PACKAGES[package].relative_to(REPO)
             commands = [["dart", "pub", "downgrade" if mode == "lowest" else "upgrade"],
