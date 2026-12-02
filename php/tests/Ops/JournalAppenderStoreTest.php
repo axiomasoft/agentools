@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace AgenTools\Tests\Ops;
 
+use AgenTools\Action\ActionJournal;
+use AgenTools\Action\ActionReducer;
 use AgenTools\Action\Actor;
+use AgenTools\Action\LifecycleException;
 use AgenTools\Action\EventIdCollision;
 use AgenTools\Action\VersionConflict;
 use AgenTools\Contracts\AuditSink;
@@ -93,6 +96,47 @@ final class JournalAppenderStoreTest extends TestCase
             'verdict' => 'allow',
         ]);
         self::assertCount(1, $store->load('tenant-a', 'action-1')->events);
+    }
+
+    public function testIncrementalStateMatchesAFullFoldAndSurvivesARestart(): void
+    {
+        $store = new InMemoryEventStore();
+        $first = $this->appender($store);
+        $first->append('action_created')->append('action_started');
+        for ($i = 0; $i < 20; $i++) {
+            $first->append('input_recorded', ['name' => 'n' . $i, 'value' => $i]);
+        }
+        $events = $store->load('tenant-a', 'action-1')->events;
+        self::assertEquals($first->journal()->events(), $events);
+        self::assertEquals((new ActionReducer('v1'))->fold($events), $first->journal()->state());
+
+        $resumed = new JournalAppender(
+            $store,
+            'tenant-a',
+            'action-1',
+            new Actor('user', 'u-1'),
+            new FixedClock(new \DateTimeImmutable('2026-09-20T10:00:00+00:00')),
+            journal: new ActionJournal($events),
+        );
+        $resumed->append('input_recorded', ['name' => 'after-restart', 'value' => 1]);
+        self::assertSame(23, $resumed->journal()->state()->seq);
+        self::assertCount(23, $store->load('tenant-a', 'action-1')->events);
+    }
+
+    public function testLifecycleViolationNeverReachesTheStore(): void
+    {
+        $store = new InMemoryEventStore();
+        $appender = $this->appender($store);
+        $appender->append('action_created');
+        try {
+            $appender->append('input_recorded', ['value' => 1]);
+            self::fail('An input without a name must be refused.');
+        } catch (LifecycleException) {
+            self::addToAssertionCount(1);
+        }
+        self::assertCount(1, $store->load('tenant-a', 'action-1')->events);
+        $appender->append('action_started');
+        self::assertSame(2, $appender->journal()->state()->seq);
     }
 
     public function testMigratedConsumersDoNotCallEventLogAppend(): void

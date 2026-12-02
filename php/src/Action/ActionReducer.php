@@ -30,10 +30,16 @@ final class ActionReducer
     {
         $state = new FoldedAction();
         foreach ($events as $event) {
-            $state = $this->apply($state, $this->upcasters->upcast($event));
+            $state = $this->next($state, $event);
         }
 
         return $state;
+    }
+
+    /** Folds one more stored event into an already folded state; fold() is a loop over this. */
+    public function next(FoldedAction $state, ActionEvent $event): FoldedAction
+    {
+        return $this->apply($state, $this->upcasters->upcast($event));
     }
 
     public function apply(FoldedAction $state, ActionEvent $event): FoldedAction
