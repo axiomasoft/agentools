@@ -50,6 +50,12 @@ See [Installation](docs/getting-started/installation.md) for a path or VCS insta
 Production deployments require durable PostgreSQL adapters for token replay, idempotency fencing, and event storage where those guarantees apply.
 In-memory stores are testkit-only.
 
+A copyable host is [examples/toolkit](examples/toolkit/README.md). It owns one tool and the confirmation ports, then asks the SDK to run a scenario, accept the confirmation, and replay the same idempotency key:
+
+```bash
+php examples/toolkit/run.php
+```
+
 For the private platform, start with the [platform quickstart](docs/platform/quickstart.md):
 it links a runnable headless read, direct Action submission and the managed Laravel
 entrypoint. The [downstream contract handoff](docs/platform/downstream-handoff.md)
