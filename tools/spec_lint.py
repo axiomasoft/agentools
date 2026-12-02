@@ -2308,35 +2308,10 @@ GATE_B_CARRIERS = (
     "scnorder-002", "security-001", "security-002", "security-003", "security-004",
     "toolauthoring-001", "toolcontract-001", "tooldigest-001",
 )
-GATE_B_MATRIX_PATH = Path("plans/AGENTOOLS/artifacts/P5-gate-b.md")
-GATE_B_FINDING_RE = re.compile(r"FAIL F[1-6]")
-
-
 def _gate_b_matrix_rows(repo_root):
-    """Извлекает только historical FAIL F1–F6 rows из immutable round-1 matrix.
-
-    Matrix, а не headline «32», является единственным источником точного набора
-    правил; schema/checker subjects не являются fixture carriers и поэтому сюда не
-    попадают (D154)."""
-    path = repo_root / GATE_B_MATRIX_PATH
-    rows = []
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
-        return [], [f"gate-b remediation: не прочитана round-1 matrix {path}: {exc}"]
-    for line in lines:
-        cells = [cell.strip() for cell in line.split("|")]
-        if len(cells) < 6 or not re.fullmatch(
-            r"(?:OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH)-\d+", cells[1]
-        ):
-            continue
-        if not GATE_B_FINDING_RE.fullmatch(cells[5]):
-            continue
-        rows.append({"rule_id": cells[1], "source_carrier": cells[3], "finding": cells[5]})
-    errors = []
-    if len(rows) != 116 or len({row["rule_id"] for row in rows}) != 116:
-        errors.append(f"gate-b remediation: round-1 matrix должна дать exact 116 FAIL rule ids, получено {len(rows)}")
-    return rows, errors
+    """The round-1 matrix was removed with plans/. The live check does not call this."""
+    del repo_root
+    return [], ["gate-b remediation: historical round-1 matrix was removed; use fixtures/v1/gate-b-remediation.json"]
 
 
 _MISSING = object()

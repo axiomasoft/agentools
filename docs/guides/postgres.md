@@ -37,7 +37,7 @@ A checksum mismatch is a stop. It is not a migration ladder and it is not a repa
 
 `migrate` uses `pg_advisory_xact_lock` and `SET LOCAL search_path` for the duration of its own transaction. It records versions in `platform_migrations` inside that schema.
 
-The SDK store tables are part of the same install when you use the platform schema. The standalone contracts for the three SDK adapters are the v1 fixture SQL under `fixtures/v1`:
+The SDK store tables are part of the same install when you use the platform schema. The standalone contracts for the three SDK adapters are `fixtures/hardening/sql/confirmation-consumed-tokens.v1.sql`, `fixtures/hardening/sql/idempotency-lease.v1.sql`, and `fixtures/hardening/sql/event-store.v1.sql`:
 
 | Table | Adapter |
 | --- | --- |
