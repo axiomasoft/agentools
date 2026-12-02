@@ -382,7 +382,11 @@ SQL;
         if ($this->schema === null) {
             return $sql;
         }
-        return str_replace(['agentools_event_streams', 'agentools_events'],
-            ['"' . $this->schema . '"."agentools_event_streams"', '"' . $this->schema . '"."agentools_events"'], $sql);
+        // strtr() replaces in a single pass, so a schema name containing a table name is not
+        // rewritten again by the next replacement.
+        return strtr($sql, [
+            'agentools_event_streams' => '"' . $this->schema . '"."agentools_event_streams"',
+            'agentools_events' => '"' . $this->schema . '"."agentools_events"',
+        ]);
     }
 }

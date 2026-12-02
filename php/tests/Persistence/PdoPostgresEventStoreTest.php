@@ -204,6 +204,31 @@ final class PdoPostgresEventStoreTest extends TestCase
         self::assertSame(AppendResult::IDEMPOTENT_REPLAY, $replay->outcome);
     }
 
+    /** A schema whose name contains a table name must not be rewritten a second time. */
+    public function testSchemaNamedLikeATableQualifiesEveryStatement(): void
+    {
+        $pdo = $this->storePdo();
+        $sql = file_get_contents(dirname(__DIR__, 3) . '/fixtures/hardening/sql/event-store.v1.sql');
+        self::assertIsString($sql);
+        $pdo->exec('DROP SCHEMA IF EXISTS agentools_events CASCADE');
+        $pdo->exec('CREATE SCHEMA agentools_events');
+        try {
+            $pdo->exec('SET search_path TO agentools_events');
+            $pdo->exec($sql);
+            $pdo->exec('SET search_path TO DEFAULT');
+            $store = new PdoPostgresEventStore($pdo, schema: 'agentools_events');
+            $store->append('tenant-a', 'action-1', 0, [$this->event(sprintf('ad%030d', 1))]);
+
+            self::assertCount(1, $store->load('tenant-a', 'action-1')->events);
+            $count = $pdo->query('SELECT count(*) FROM agentools_events.agentools_events');
+            self::assertNotFalse($count);
+            self::assertSame(1, (int) $count->fetchColumn());
+        } finally {
+            $pdo->exec('SET search_path TO DEFAULT');
+            $pdo->exec('DROP SCHEMA agentools_events CASCADE');
+        }
+    }
+
     private function store(): PdoPostgresEventStore
     {
         return new PdoPostgresEventStore(self::connect());
