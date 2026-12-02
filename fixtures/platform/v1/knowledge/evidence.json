@@ -3,9 +3,9 @@
     "run_ref": "run:example",
     "tenant": "tenant:a",
     "release_ref": {
-        "corpus": "corpus:school",
+        "corpus": "corpus:reference",
         "id": "release:1",
-        "hash": "82a77cae95da75edce93bc7d336fe863249fd51befaccd11ec5ec0b6b186a4c9"
+        "hash": "b75fffc4481526d8499db335cce14733c10c1807881f1839931efef5e08e0c1b"
     },
     "fragment": {
         "id": "fragment:1",

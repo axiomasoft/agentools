@@ -6,7 +6,7 @@
     {
       "case_id": "golden.teacher",
       "path": "fixtures/platform/v1/evaluation/teacher-case.json",
-      "case_hash": "sha-256:3efb537e8b271c2c624c7c776115fd5f258f92fd42bf99fe052204177fda793f"
+      "case_hash": "sha-256:ebe1c09f61bec5576ad8f627f2325f41ed610c2c563f23c9d37a6e74eb70faff"
     }
   ],
   "required_scorers": [

@@ -13,13 +13,13 @@ final class IngestTest extends TestCase
 {
     public function testOwnerProjectionAndProvenance(): void
     {
-        $f = new Fixture(); $release = $f->pipeline()->ingest($f->scope, 'corpus:school', 'release:1', $f->material);
+        $f = new Fixture(); $release = $f->pipeline()->ingest($f->scope, 'corpus:reference', 'release:1', $f->material);
         self::assertCount(1, $f->capture->published);
         self::assertSame(['extract', 'publish'], $f->owner->operations);
         $p = $release->projection();
         self::assertSame('library:algebra', $p['material']['ownerRef']);
-        self::assertSame('license:school', $p['material']['licenseRef']);
-        self::assertSame('policy:school', $p['material']['accessPolicyRef']);
+        self::assertSame('license:reference', $p['material']['licenseRef']);
+        self::assertSame('policy:reference', $p['material']['accessPolicyRef']);
         self::assertArrayNotHasKey('bytes', $p['material']);
         self::assertSame('validated', $p['artifacts'][1]['validation_status']);
         self::assertSame($f->material->sourceHash, $p['artifacts'][1]['sourceHash']);

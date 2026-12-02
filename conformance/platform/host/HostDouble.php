@@ -63,7 +63,7 @@ final class HostDouble implements HostOwner, BoundaryClock
     {
         $context->identity->tenant->assertSame($this->ref('snapshot-1')->tenant);
         return new ContextState($this->ref('snapshot-1'), $this->revision, 'en', $this->ref('retention-1'),
-            $this->ref('residency-1'), ['host' => $this->policy], $this->capability, $this->ref('owner-session-1'));
+            $this->ref('residency-1'), ['host' => $this->policy], $this->capability);
     }
     public function slices(ExecutionContext $context, ContextState $state): array
     {

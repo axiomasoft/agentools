@@ -17,8 +17,8 @@ H::run([
         H::check(!str_contains($technical, 'Synthetic approved fact') && !str_contains($technical, 'report_private_fact')
             && !str_contains($technical, 'explain the report') && $owner->receipt !== null);
         $contract = json_decode(file_get_contents(__DIR__.'/contract.json'), true, 512, JSON_THROW_ON_ERROR);
-        H::check($contract['owners']['the host implements this'] === ['EducationSession','task_orchestration','pedagogical_packs_providers_scorers','official_report_facts','consent_rights_handoff','person_knowledge_map','transcript','membership','history_cursor','media','STT_TTS_playout_reconnect']);
-        H::check(isset($contract['owners']['ControLLM'], $contract['owners']['host/Tariffler'], $contract['owners']['existing Billing/money owner']));
+        H::check($contract['owners']['the host implements this'] === ['task_orchestration','official_report_facts','consent_rights_handoff','person_knowledge_map','transcript','membership','history_cursor','media','STT_TTS_playout_reconnect']);
+        H::check(array_keys($contract['owners']) === ['AgenTools','the host implements this','Library/Content']);
     },
     'V2ALL-OWNERSHIP-NEGATIVE' => static function (): void {
         $f = new Fixture(); $r = $f->request();

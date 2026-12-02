@@ -1,16 +1,16 @@
 {
     "evidence_kind": "host_contract_harness",
     "release": {
-        "format": "knowledge-release\/v1",
-        "corpus": "corpus:school",
+        "format": "knowledge-release/v1",
+        "corpus": "corpus:reference",
         "id": "release:1",
         "material": {
             "tenant": "tenant:a",
             "id": "material:algebra",
             "version": "v1",
             "ownerRef": "library:algebra",
-            "accessPolicyRef": "policy:school",
-            "licenseRef": "license:school",
+            "accessPolicyRef": "policy:reference",
+            "licenseRef": "license:reference",
             "bytesRef": "files:algebra:v1",
             "sourceHash": "a1a50065fdf2c893554b2881421cb659f8f2e2b6c9a5744cd2f3581d43a7283c",
             "audiences": [
@@ -21,7 +21,7 @@
             ],
             "locale": "ru"
         },
-        "extractor_version": "plain-text\/v1",
+        "extractor_version": "plain-text/v1",
         "artifacts": [
             {
                 "id": "page:1",
@@ -60,8 +60,8 @@
             "fragment"
         ],
         "validation_status": "validated",
-        "validation_revision": "generic\/v1",
+        "validation_revision": "generic/v1",
         "space": null
     },
-    "hash": "82a77cae95da75edce93bc7d336fe863249fd51befaccd11ec5ec0b6b186a4c9"
+    "hash": "b75fffc4481526d8499db335cce14733c10c1807881f1839931efef5e08e0c1b"
 }

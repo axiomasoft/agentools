@@ -15,7 +15,7 @@ Envelope fields map to existing core values: tenant/actor/acting-as/subject/auth
 consent = TrustedInput.context.identity; purpose/session/correlation_id = context;
 source kind/event_id/assistant instance = SourceIdentity; payload_hash and optional
 conversation/message/utterance refs = InputPayload. ContextState adds locale, traceparent,
-education/realtime session refs, context snapshot/revision, policy_versions, capability,
+the realtime session ref, context snapshot/revision, policy_versions, capability,
 retention_policy_ref and residency_policy_ref. Inapplicable optional refs are null.
 Empty refs and a default/global tenant are forbidden by core value constructors.
 Host values never come from model JSON or browser allow/role/consent flags.
@@ -48,12 +48,12 @@ single-process contract stub, not a new runtime store.
 ## Ownership
 
 AgenTools stores technical session/turn/run/invocation, manifest, proposal/effect/delivery
-journal/checkpoint/outbox refs. The host implements EducationSession, task orchestration,
-pedagogy/packs/providers/scorers, official report facts, consent/rights/handoff and personal
-knowledge map. The host implements the history source for visible transcript/membership/history
-and the transcript ingress for media and playout. Files/Vaulter owns immutable bytes; Library/Content owns meaning/publication/rights;
-ControLLM owns metering; host/Tariffler owns entitlement; existing Billing and money owner
-keep ledgers. No second transcript, report, learning map, entitlement or billing store here.
+journal/checkpoint/outbox refs. The host implements task orchestration, official report
+facts, consent/rights/handoff and the personal knowledge map. The host implements the
+history source for visible transcript/membership/history and the transcript ingress for
+media and playout. Library/Content owns meaning/publication/rights. The host implements
+report read and amend, and reauthorizes at its mutation boundary. No second transcript
+or report store is created here.
 
 ## Export and limitations
 

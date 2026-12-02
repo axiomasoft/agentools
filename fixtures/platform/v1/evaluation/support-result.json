@@ -1,9 +1,9 @@
 {
   "schema_version": "evaluation/v1",
   "case_id": "golden.support",
-  "case_hash": "sha-256:ee39f9d54d5b308470b1e41a49350d8d63517cca03600e4636bd0802ca297df5",
-  "run_hash": "sha-256:2e39913b1fa63a389bfe09a732b395f66fdf4c84020689a270c4fefe504c3c25",
-  "suite_hash": "sha-256:116883d16b86a9c04ea6c0270321bfc8ce1d4d5049279644fd47565ac9bf2f84",
+  "case_hash": "sha-256:85be35a6a0630f8ddc83d948a996800984e3ad16ee37291b765a8e3d71f11bdf",
+  "run_hash": "sha-256:e585819011f781ffbd57684731bc22a8ef90717300c7477b560815204fa7e8ea",
+  "suite_hash": "sha-256:e5f9a67aa60e09da88d7cf215aa00a6b06fdc43f23c5dc8568c36336772af597",
   "status": "insufficient_evidence",
   "scorer_outputs": [
     {
@@ -11,7 +11,7 @@
       "status": "pass",
       "value": true,
       "reason": "pass",
-      "config_hash": "sha-256:5303656ae6cd0c9f4504f50ac57d44cf03fb03cf57e95e2b13fe2aa08e875fe0"
+      "config_hash": "sha-256:35bc1ff0f8d6b2c52e479c450fa477aa92a47c3d23e2fc04cfe1db99ad873a6d"
     },
     {
       "scorer_id": "owner.domain",
@@ -40,5 +40,5 @@
     "duplicate": null,
     "unknown": null
   },
-  "result_hash": "sha-256:bd7a24775e432b4a897a86d693a90bf1b05cc184e2e9a6e2cacc8b1c455f872c"
+  "result_hash": "sha-256:313f04c44053eb82342a38a9cedd53d78dce71a6fb83ddfb6c13d746552d8f25"
 }

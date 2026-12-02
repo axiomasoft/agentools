@@ -15,10 +15,9 @@ final readonly class ContextState
      */
     public function __construct(public Ref $snapshot, public int $revision, public string $locale,
         public Ref $retentionPolicy, public Ref $residencyPolicy, public array $policyVersions,
-        public array $capability, public ?Ref $educationSession = null, public ?Ref $realtimeSession = null,
-        public ?string $traceparent = null)
+        public array $capability, public ?Ref $realtimeSession = null, public ?string $traceparent = null)
     {
-        foreach ([$retentionPolicy, $residencyPolicy, $educationSession, $realtimeSession] as $ref) {
+        foreach ([$retentionPolicy, $residencyPolicy, $realtimeSession] as $ref) {
             if ($ref !== null) { $snapshot->tenant->assertSame($ref->tenant); }
         }
         if ($revision < 1 || $revision > 9007199254740991
@@ -46,7 +45,7 @@ final readonly class ContextState
         return ['context' => ['snapshot_ref' => $this->snapshot->toArray(), 'revision' => $this->revision],
             'locale' => $this->locale, 'retention_policy_ref' => $this->retentionPolicy->toArray(),
             'residency_policy_ref' => $this->residencyPolicy->toArray(), 'policy_versions' => $this->policyVersions,
-            'capability' => $this->capability, 'education_session_ref' => $this->educationSession?->toArray(),
-            'realtime_session_ref' => $this->realtimeSession?->toArray(), 'traceparent' => $this->traceparent];
+            'capability' => $this->capability, 'realtime_session_ref' => $this->realtimeSession?->toArray(),
+            'traceparent' => $this->traceparent];
     }
 }

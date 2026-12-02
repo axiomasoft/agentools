@@ -28,7 +28,6 @@
       "id": "session-1"
     },
     "conversation_ref": null,
-    "education_session_ref": null,
     "realtime_session_ref": null,
     "correlation_id": "correlation-1",
     "traceparent": null,

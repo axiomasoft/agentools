@@ -5,7 +5,7 @@
   "model_revision": "deterministic-fake/v1",
   "profile_ref": "generic-support/v1",
   "task_ref": "technical-support-read",
-  "suite_hash": "sha-256:116883d16b86a9c04ea6c0270321bfc8ce1d4d5049279644fd47565ac9bf2f84",
+  "suite_hash": "sha-256:e5f9a67aa60e09da88d7cf215aa00a6b06fdc43f23c5dc8568c36336772af597",
   "tenant_ref": "tenant-synthetic",
   "audience_ref": "synthetic-reader",
   "seed": 17,
@@ -23,5 +23,5 @@
   "skills_hash": "sha-256:09cd2192b30d050a3438f31e82f7e3f8b11745c8b9c7013909467c205fafd9db",
   "tool_schema_hash": "sha-256:cd78e13663a2ddd72bf24a10af074770383859c793858ae18765b67b0f7f6772",
   "material_corpus_hash": "sha-256:01a405af4982c36585411c110b3c80c4e52ab0df4f3faf35c9f019d0dcc20c43",
-  "run_hash": "sha-256:2e39913b1fa63a389bfe09a732b395f66fdf4c84020689a270c4fefe504c3c25"
+  "run_hash": "sha-256:e585819011f781ffbd57684731bc22a8ef90717300c7477b560815204fa7e8ea"
 }

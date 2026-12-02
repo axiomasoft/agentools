@@ -3,9 +3,9 @@
   "run_id": "synthetic-evaluation-1",
   "deployment_ref": "scripted-offline",
   "model_revision": "deterministic-fake/v1",
-  "profile_ref": "generic-teacher/v1",
+  "profile_ref": "generic-reader/v1",
   "task_ref": "technical-lesson-read",
-  "suite_hash": "sha-256:8355a2d8c35753bc69df8e79a357e290d9338344d61e083ec5d9baaca7683a10",
+  "suite_hash": "sha-256:72cd60856b4759f8f198b325633457f086a805f2123ae49fd0aee49d0cea3e7f",
   "tenant_ref": "tenant-synthetic",
   "audience_ref": "synthetic-reader",
   "seed": 17,
@@ -23,5 +23,5 @@
   "skills_hash": "sha-256:09cd2192b30d050a3438f31e82f7e3f8b11745c8b9c7013909467c205fafd9db",
   "tool_schema_hash": "sha-256:cd78e13663a2ddd72bf24a10af074770383859c793858ae18765b67b0f7f6772",
   "material_corpus_hash": "sha-256:1cd6deff00018ec9dce9d7f6d73d4ff4e1df83adc02b3f8b8fe21d117b84063e",
-  "run_hash": "sha-256:9be14eba5ec2c2bdcc7fc789f91c1a1c205ed65f9d8508a3b92c672d41947662"
+  "run_hash": "sha-256:bf40c0aa5b460177e2cabb118d0aa65f8d385a7b099842c85861a3dc4af3f3b5"
 }
