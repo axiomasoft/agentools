@@ -6,11 +6,11 @@ require_once __DIR__.'/Proof.php';
 use AgenToolsPlatform\Core\Budget\{AdmissionConflict,AdmissionRequest};
 use AgenToolsPlatform\Core\Common\{ContractViolation,Ref,TenantId};
 use AgenToolsPlatform\Core\Runtime\{ExchangeResult,InvocationCheckpoint};
-use AgenToolsPlatform\Core\Usage\{UsageConflict,UsageEvent,UsageFold};
+use AgenToolsPlatform\Core\Usage\{UsageConflict,UsageEvent,UsageFold,Values};
 use AgenToolsPlatform\Postgres\Tests\Usage\{Fixture,Meter,Proof};
 use AgenToolsPlatform\Postgres\Usage\{AccountingPending,BacklogPolicy,Dispatcher,Repository};
 use AgenToolsPlatform\Tests\Harness as H;
-use AgenToolsPlatform\Tests\Usage\Fixture as Values;
+use AgenToolsPlatform\Tests\Usage\Fixture as UsageValues;
 
 Proof::run([
     'CM-040'=>static function (): void {
@@ -43,13 +43,13 @@ Proof::run([
         $f=new Fixture(); try {
             $f->invoke(); $event=$f->usage->event($f->usageId());
             H::check($f->usage->append($event)===$f->usage->append($event) && $f->rig->count('accounting_usage')===1);
-            $d=$event->toArray(); $d['units']['output_tokens']=999; $bad=UsageEvent::fromArray($d,$f->rig->fixture->hasher);
+            $d=$event->toArray(); $units=Values::object($d['units'] ?? null); $units['output_tokens']=999; $d['units']=$units; $bad=UsageEvent::fromArray($d,$f->rig->fixture->hasher);
             H::rejects(fn ()=>$f->usage->append($bad),UsageConflict::class);
             H::check($f->rig->count('accounting_quarantine')===1 && $f->usage->exportState($event->id)['status']==='quarantined');
             $d=$event->toArray(); $d['event_id']='different-id-same-version';
             H::rejects(fn ()=>$f->usage->append(UsageEvent::fromArray($d,$f->rig->fixture->hasher)),UsageConflict::class);
             H::check($f->rig->count('accounting_usage')===1 && $f->rig->count('accounting_quarantine')===2);
-            H::check(!(new Dispatcher($f->usage,new Meter($f)))->dispatchOne() && $f->rig->count('host_meter')===0);
+            H::check(!(new Dispatcher($f->usage,new Meter($f)))->dispatchOne()); H::check($f->rig->count('host_meter')===0);
             H::rejects(fn ()=>$f->usage->event(new Ref(new TenantId('other'),$event->id->value)),ContractViolation::class);
             H::rejects(fn ()=>$f->usage->appendInTransaction($event),LogicException::class);
             $f->rig->sql("UPDATE accounting_schema_versions SET source_hash='mismatch'");
@@ -58,11 +58,11 @@ Proof::run([
     },
     'accounting.correction-replacement'=>static function (): void {
         $f=new Fixture(); try {
-            $v=new Values(); $a=$v->event(['input_total'=>100,'cache_read'=>40],['tenant_ref'=>'tenant-a','certainty'=>'preliminary']);
-            $d=$a->toArray(); $d['event_id']='final-correction'; $d['source']['usage_version']=2; $d['supersedes_event_id']=$a->id->value;
-            $d['certainty']='final'; $d['units']['output_tokens']=12; $b=UsageEvent::fromArray($d,$f->rig->fixture->hasher);
+            $v=new UsageValues(); $a=$v->event(['input_total'=>100,'cache_read'=>40],['tenant_ref'=>'tenant-a','certainty'=>'preliminary']);
+            $d=$a->toArray(); $d['event_id']='final-correction'; $source=Values::object($d['source'] ?? null); $source['usage_version']=2; $d['source']=$source; $d['supersedes_event_id']=$a->id->value;
+            $d['certainty']='final'; $units=Values::object($d['units'] ?? null); $units['output_tokens']=12; $d['units']=$units; $b=UsageEvent::fromArray($d,$f->rig->fixture->hasher);
             $f->usage->append($a); $f->usage->append($b); $meter=new Meter($f); $dispatcher=new Dispatcher($f->usage,$meter);
-            H::check($dispatcher->dispatchOne() && $dispatcher->dispatchOne() && !$dispatcher->dispatchOne());
+            H::check($dispatcher->dispatchOne()); H::check($dispatcher->dispatchOne()); H::check(!$dispatcher->dispatchOne());
             $fold=UsageFold::fold([$b,$a,$a]); H::check(count($fold->history)===2 && count($fold->active)===1 && array_values($fold->active)[0]->id->value===$b->id->value);
             H::rejects(fn ()=>$f->rig->sql('UPDATE accounting_usage SET document=document'),\PDOException::class);
             H::check($f->rig->count('host_meter')===2);
@@ -74,7 +74,8 @@ Proof::run([
             H::check($f->budget->checkpoint($f->rig->admission())['status']==='settled');
             H::check($f->rig->sql('SELECT sum(calls) FROM host_accounting')->fetchColumn()==1 && $f->rig->count('host_business')===1);
             $event=$f->usage->event($f->usageId()); $d=$event->toArray(); $d['event_id']='settlement-correction';
-            $d['source']['usage_version']=2; $d['supersedes_event_id']=$event->id->value; $d['units']['output_tokens']=13;
+            $source=Values::object($d['source'] ?? null); $source['usage_version']=2; $d['source']=$source; $d['supersedes_event_id']=$event->id->value;
+            $units=Values::object($d['units'] ?? null); $units['output_tokens']=13; $d['units']=$units;
             $correction=UsageEvent::fromArray($d,$f->rig->fixture->hasher); $f->usage->append($correction);
             $f->budget->settle($f->reservation(),$correction->id); $f->budget->settle($f->reservation(),$correction->id);
             H::check($f->rig->sql('SELECT sum(calls) FROM host_accounting')->fetchColumn()==2 && $f->rig->count('host_business')===1);

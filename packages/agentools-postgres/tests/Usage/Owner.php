@@ -5,6 +5,7 @@ namespace AgenToolsPlatform\Postgres\Tests\Usage;
 use AgenTools\Contracts\Clock;
 use AgenToolsPlatform\Core\Budget\{Admission, AdmissionRequest, BudgetGuard, BudgetPort};
 use AgenToolsPlatform\Core\Common\{Ref, UtcInstant};
+use AgenToolsPlatform\Core\Usage\Values;
 use AgenToolsPlatform\Postgres\Budget\{Operation, OwnerResolution, StatusPort};
 
 /** Scripted external owner, test-only, with commit-before-ACK loss. */
@@ -21,7 +22,9 @@ final class Owner implements BudgetPort, BudgetGuard, StatusPort, Clock
     public function admit(AdmissionRequest $request): Admission
     {
         $reply=$this->f->rig->budget->admit($request);
-        $business=$request->content['business_operation_ref'] ?? $request->content['plan']['business_operation'] ?? 'action';
+        $plan=$request->content['plan'] ?? null;
+        $fromPlan=is_array($plan)?($plan['business_operation'] ?? null):null;
+        $business=Values::text($request->content['business_operation_ref'] ?? $fromPlan ?? 'action');
         $this->f->rig->sql('INSERT INTO host_business VALUES (:tenant,:id) ON CONFLICT DO NOTHING',['tenant'=>$request->operationKey->tenant->value,'id'=>$business]);
         $this->fault('admit'); return $reply;
     }
@@ -40,12 +43,13 @@ final class Owner implements BudgetPort, BudgetGuard, StatusPort, Clock
         $this->f->usage->db->assertIdle();
         $this->f->rig->sql('INSERT INTO host_lookups VALUES (:tenant,:key,:kind)',
             ['tenant'=>$operation->id->tenant->value,'key'=>$operation->request->operationKey->value,'kind'=>$operation->kind]);
-        $payload=$operation->payload['usage_event_ref'] ?? $operation->payload['reason'] ?? $operation->payload['deadline'];
+        $payload=$operation->payload['usage_event_ref'] ?? $operation->payload['reason'] ?? $operation->payload['deadline'] ?? null;
+        if ($payload!==null && !is_string($payload)) { throw new \RuntimeException('Owner payload must be a string'); }
         $applied=$this->f->rig->sql('SELECT 1 FROM host_accounting WHERE tenant=:tenant AND reservation=:reservation AND kind=:kind AND payload=:payload',
             ['tenant'=>$operation->id->tenant->value,'reservation'=>$operation->reservation->value,'kind'=>$operation->kind,'payload'=>$payload])->fetchColumn()!==false;
         $state=$this->lookupState==='unknown'?'unknown':($applied?'applied':'not_applied');
         return new OwnerResolution($operation->id,$operation->hash,$state,$state==='unknown'?null:$this->f->ref('owner-proof'),
-            $operation->kind==='renew' && $applied?$this->renewed($operation->reservation,$payload):null);
+            $operation->kind==='renew' && $applied?$this->renewed($operation->reservation,Values::text($payload)):null);
     }
     private function renewed(Ref $reservation,string $deadline): Admission
     { return new Admission('admitted',$this->f->ref('renewed-grant'),$reservation,new UtcInstant($deadline),'owner-renew-1'); }

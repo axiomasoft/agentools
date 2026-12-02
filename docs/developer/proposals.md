@@ -46,13 +46,6 @@ the policy to walk local composite actions referenced with `uses: ./…`.
 registered SDK tests when the caller has run them, or drop the SDK test
 commands from the registry and keep only adapter commands.
 
-## Pay down the PHPStan baselines of the platform packages
-
-`packages/agentools-model-adapter` (63 findings) and
-`packages/agentools-postgres` (89 findings) carry `phpstan-baseline.neon`
-files. All findings are in tests (mixed array shapes, nullable access,
-always-true assertions). Fix them and delete the baselines.
-
 ## Speed up the tree-scan gate test
 
 `tools/tests/test_platform_gate.py::GateTests::test_boundary_current_tree`

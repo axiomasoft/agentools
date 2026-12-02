@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace AgenToolsPlatform\Postgres\Tests\Usage;
 
-use AgenToolsPlatform\Core\Usage\UsageEvent;
+use AgenToolsPlatform\Core\Usage\{UsageEvent,Values};
 use AgenToolsPlatform\Postgres\Usage\{ExportStatus, MeteringPort};
 
 final class Meter implements MeteringPort
@@ -17,7 +17,7 @@ final class Meter implements MeteringPort
         if ($this->unavailable) { throw new \RuntimeException('secret prompt'); }
         $row=$this->f->rig->sql('SELECT hash FROM host_meter WHERE tenant=:tenant AND id=:id',
             ['tenant'=>$event->id->tenant->value,'id'=>$event->id->value])->fetch(\PDO::FETCH_ASSOC);
-        return new ExportStatus($row===false?'not_found':'exported',$row===false?$event->hash->value:$row['hash'],$row===false?null:'metering-ack');
+        return new ExportStatus($row===false?'not_found':'exported',$row===false?$event->hash->value:Values::text($row['hash']),$row===false?null:'metering-ack');
     }
     public function export(UsageEvent $event): ExportStatus
     {

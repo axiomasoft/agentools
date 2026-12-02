@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/bootstrap.php';
 require_once __DIR__.'/Proof.php';
 
-use AgenToolsPlatform\Core\Common\UtcInstant;
+use AgenToolsPlatform\Core\Common\{TenantId,UtcInstant};
 use AgenToolsPlatform\Laravel\Usage\Worker;
 use AgenToolsPlatform\Postgres\Budget\Reservations;
 use AgenToolsPlatform\Postgres\Tests\Usage\{Fixture,Meter,Proof};
@@ -86,8 +86,8 @@ Proof::run([
     'accounting.worker-reset-redaction'=>static function (): void {
         $f=new Fixture(); try {
             $f->invoke(); $beta=new Fixture($f->schema,'tenant-b'); $beta->invoke();
-            $seen=[]; $factory=function ($tenant) use ($f,$beta,&$seen): Dispatcher {
-                $db=$f->usage->db; $row=$db->row("SELECT current_setting('agentools.tenant',true) AS tenant"); H::check($row['tenant']===null || $row['tenant']==='');
+            $seen=[]; $factory=function (TenantId $tenant) use ($f,$beta,&$seen): Dispatcher {
+                $db=$f->usage->db; $row=$db->row("SELECT current_setting('agentools.tenant',true) AS tenant") ?? []; H::check(($row['tenant'] ?? null)===null || $row['tenant']==='');
                 $db->execute("SELECT set_config('agentools.tenant',:tenant,false)",['tenant'=>$tenant->value]); $seen[]=$tenant->value;
                 $fixture=$tenant->value==='tenant-a'?$f:$beta;
                 $repository=new Repository($f->usage->db,$tenant,$f->rig->fixture->hasher,$f->usage->policy);
@@ -95,13 +95,13 @@ Proof::run([
             };
             $worker=new Worker($f->usage->db,$factory); H::check($worker->run($f->usage->tenant) && $worker->run($beta->usage->tenant));
             H::check($seen===['tenant-a','tenant-b']);
-            $wrong=new Worker($f->usage->db,fn ($tenant)=>new Dispatcher($beta->usage,new Meter($beta)));
+            $wrong=new Worker($f->usage->db,fn (TenantId $tenant)=>new Dispatcher($beta->usage,new Meter($beta)));
             H::rejects(fn ()=>$wrong->run($f->usage->tenant),\AgenToolsPlatform\Core\Common\ContractViolation::class);
-            $failed=new Worker($f->usage->db,function ($tenant) use ($f): \AgenToolsPlatform\Postgres\Usage\Dispatcher {
+            $failed=new Worker($f->usage->db,function (TenantId $tenant) use ($f): \AgenToolsPlatform\Postgres\Usage\Dispatcher {
                 $f->usage->db->execute("SELECT set_config('agentools.tenant','should-reset',false)"); throw new AccountingPending();
             });
             H::rejects(fn ()=>$failed->run($f->usage->tenant),AccountingPending::class);
-            $reset=$f->usage->db->row("SELECT current_setting('agentools.tenant',true) AS tenant"); H::check($reset['tenant']===null || $reset['tenant']==='');
+            $reset=$f->usage->db->row("SELECT current_setting('agentools.tenant',true) AS tenant") ?? []; H::check(($reset['tenant'] ?? null)===null || $reset['tenant']==='');
             $f->owner->lost='settle';
             try { $f->budget->settle($f->reservation(),$f->usageId()); H::check(false); }
             catch (AccountingPending $error) { H::check(!str_contains($error->getMessage(),'secret') && $error->getPrevious()===null); }

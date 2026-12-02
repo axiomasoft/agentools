@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace AgenToolsPlatform\Postgres\Tests\Recovery;
 
 use AgenToolsPlatform\Conformance\WriteJourney\Journey;
-use AgenToolsPlatform\Core\Usage\{UsageEvent,UsageFold};
+use AgenToolsPlatform\Core\Usage\{UsageEvent,UsageFold,Values};
 use AgenToolsPlatform\Postgres\Actions\{ActionRepository,Projection};
 use AgenToolsPlatform\Postgres\Confirmation\Journal;
 use AgenToolsPlatform\Postgres\Tests\IsolatedDatabase;
@@ -29,7 +29,8 @@ final class RestoreTest extends TestCase
     /** @param list<string> $command */
     private function command(array $command): void
     {
-        $env=$_ENV; foreach (['PATH','HOME','LD_LIBRARY_PATH'] as $key) { $value=getenv($key); if (is_string($value)) { $env[$key]=$value; } }
+        $env=[]; foreach ($_ENV as $key=>$value) { if (is_string($key)) { $env[$key]=$value; } }
+        foreach (['PATH','HOME','LD_LIBRARY_PATH'] as $key) { $value=getenv($key); if (is_string($value)) { $env[$key]=$value; } }
         $env['PGPASSWORD']=(string)getenv('AGENTOOLS_TEST_PG_PASSWORD');
         $p=proc_open($command,[['pipe','r'],['pipe','w'],['pipe','w']],$pipes,null,$env);
         if (!is_resource($p)) { throw new \RuntimeException('Could not start PostgreSQL backup tool'); }
@@ -56,8 +57,8 @@ final class RestoreTest extends TestCase
         $beforeProjection=(new Projection((new Journal($j->environment))->read($action)))->digest();
         $fixture=new UsageFixture();
         $first=$fixture->event(['input_total'=>100,'cache_read'=>40],['tenant_ref'=>'tenant-a','certainty'=>'preliminary']);
-        $data=$first->toArray(); $data['event_id']='restore-correction'; $data['source']['usage_version']=2;
-        $data['supersedes_event_id']=$first->id->value; $data['certainty']='final'; $data['units']['output_tokens']=12;
+        $data=$first->toArray(); $data['event_id']='restore-correction'; $source=Values::object($data['source'] ?? null); $source['usage_version']=2; $data['source']=$source;
+        $data['supersedes_event_id']=$first->id->value; $data['certainty']='final'; $units=Values::object($data['units'] ?? null); $units['output_tokens']=12; $data['units']=$units;
         $correction=UsageEvent::fromArray($data,$j->hasher);
         $usage=new Repository($j->db,$j->tenant,$j->hasher,new BacklogPolicy(20,3600,3,1,1));
         $usage->append($first); $usage->append($correction);
@@ -87,7 +88,7 @@ final class RestoreTest extends TestCase
             self::assertSame('completed',$fresh->drive()); $fresh->deliver();
             self::assertSame(1,$fresh->count('example_owner_writes')); self::assertSame(1,$fresh->count('write_messages'));
             $fresh->db->execute('UPDATE '.$fresh->db->table('example_owner_permissions').' SET allowed=false');
-            try { $fresh->deliver(); self::fail('Revoked destination must not be called'); } catch (\AgenToolsPlatform\Core\Common\ContractViolation $e) { self::assertSame(1,$fresh->count('write_messages')); }
+            $writes=$fresh->count('write_messages'); try { $fresh->deliver(); self::fail('Revoked destination must not be called'); } catch (\AgenToolsPlatform\Core\Common\ContractViolation $e) { self::assertSame($writes,$fresh->count('write_messages')); }
         } finally { if (is_file($archive)) { unlink($archive); } rmdir($dir); }
     }
 }
