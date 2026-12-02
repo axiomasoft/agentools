@@ -71,6 +71,38 @@ final class TokenEnvelopeTest extends TestCase
         self::assertContains('none_alg', $seen);
     }
 
+    public function testNonCanonicalSigningInputIsRejectedBeforeKeyLookup(): void
+    {
+        $canonical = self::CANONICAL;
+        $variants = [
+            'duplicate member with the same value' => substr($canonical, 0, -1) . ',"v":1}',
+            'duplicate member shadowing an earlier one' => '{"action_id":"act-0",' . substr($canonical, 1),
+            'escaped member name' => str_replace('"v":1', '"\\u0076":1', $canonical),
+            'whitespace' => str_replace(',', ', ', $canonical),
+            'member order' => '{"v":1,' . substr($canonical, 1, -7) . '}',
+        ];
+        $keys = new class implements TokenKeyProvider {
+            public function signingKey(string $tenantId, TokenPurpose $purpose): SigningKey
+            {
+                throw new \LogicException('not used');
+            }
+
+            public function verificationKey(string $tenantId, TokenPurpose $purpose, KeyId $kid): ?VerificationKey
+            {
+                throw new \LogicException('A non-canonical token must be rejected before key lookup.');
+            }
+        };
+        foreach ($variants as $name => $json) {
+            self::assertNotSame($canonical, $json, $name);
+            try {
+                TokenEnvelope::parse('at1.' . $this->b64($json) . '.' . $this->b64('sig'), $keys, new \DateTimeImmutable('2026-09-20T11:00:00+00:00'), self::ISS, self::AUD);
+                self::fail($name . ' was accepted');
+            } catch (ConfirmationFailure $failure) {
+                self::assertSame('agentools.validation.confirmation_token_invalid', $failure->error->code, $name);
+            }
+        }
+    }
+
     public function testHappyRoundTripAndCanonicalBytes(): void
     {
         $claims = $this->claims();
