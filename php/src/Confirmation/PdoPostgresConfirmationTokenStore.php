@@ -74,14 +74,12 @@ SQL;
 
     public function refineOutcome(string $tenantId, string $tokenId, string $outcome): void
     {
-        if (!in_array($outcome, ['authorized', 'authorization_denied', 'policy_denied'], true)) {
-            throw new \InvalidArgumentException('Invalid consume outcome.');
-        }
+        $refined = TokenConsumeOutcome::refinement($outcome);
         $statement = $this->pdo->prepare(self::REFINE_SQL);
         $statement->execute([
             'tenant_id' => $tenantId,
             'token_id' => $tokenId,
-            'outcome' => $outcome,
+            'outcome' => $refined->value,
         ]);
     }
 

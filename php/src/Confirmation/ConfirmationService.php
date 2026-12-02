@@ -102,11 +102,7 @@ final readonly class ConfirmationService
     {
         $actor = $this->actors->currentActor();
         $now = $this->clock->now();
-        try {
-            $envelope = TokenEnvelope::parse($token, $this->keys, $now, $this->issuer, $this->audience);
-        } catch (ConfirmationFailure $failure) {
-            throw $failure;
-        }
+        $envelope = TokenEnvelope::parse($token, $this->keys, $now, $this->issuer, $this->audience);
         $parsed = ConfirmationToken::fromEnvelope($envelope);
 
         $record = $this->records->load($parsed->proposalId, $parsed->proposalVersion);
@@ -205,23 +201,14 @@ final readonly class ConfirmationService
                 throw ConfirmationFailure::authorizationDenied();
             }
 
-            $this->store->refineOutcome($envelope->tenantId, $envelope->jti, 'authorized');
+            $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::Authorized->value);
             return $parsed;
         } catch (ConfirmationFailure $failure) {
-            $this->refineOutcomeForFailure($envelope->tenantId, $envelope->jti, $failure);
+            $outcome = TokenConsumeOutcome::forFailure($failure);
+            if ($outcome !== null) {
+                $this->store->refineOutcome($envelope->tenantId, $envelope->jti, $outcome->value);
+            }
             throw $failure;
-        }
-    }
-
-    private function refineOutcomeForFailure(string $tenantId, string $jti, ConfirmationFailure $failure): void
-    {
-        $code = $failure->error->code;
-        if (str_contains($code, 'policy')) {
-            $this->store->refineOutcome($tenantId, $jti, 'policy_denied');
-            return;
-        }
-        if (str_contains($code, 'authorization')) {
-            $this->store->refineOutcome($tenantId, $jti, 'authorization_denied');
         }
     }
 }
