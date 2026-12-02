@@ -16,7 +16,7 @@ H::run([
         H::check(!str_contains($view->modelView, $f->host->fixture['report_private_fact'])
             && $view->rawResultRef->value !== $view->modelViewRef->value && $view->auditViewRef->value !== $view->userViewRef->value);
         $block = $view->block($f->host->ref('tool-1'), $f->host->ref('report-1'), 'v1', $f->host->ref('host'),
-            'education.report', new \AgenToolsPlatform\Core\Common\UtcInstant($f->host->expiry), 'report.read', 1, $f->hasher);
+            'official-report', new \AgenToolsPlatform\Core\Common\UtcInstant($f->host->expiry), 'report.read', 1, $f->hasher);
         H::check($block->trust === 'untrusted' && $block->provenance->rawResultRef?->value === 'owner:raw-report');
         H::rejects(fn () => $f->reports->read($f->host->ref('other-report')), ContractViolation::class, ErrorCode::AccessDenied);
         $f->api->beforeReadReturn = static function () use ($f): void { $f->host->allowed = false; };
@@ -28,7 +28,7 @@ H::run([
         H::check($f->api->writes === 0); $f->approve($request);
         $result = $f->reports->execute($request); $result->assertRequest($request);
         H::check($result->status === LookupStatus::Succeeded && $result->receipt?->value === 'owner:report-revision-2');
-        H::check($f->api->officialFacts['school-a'] === 'Synthetic approved fact');
+        H::check($f->api->officialFacts['tenant-a'] === 'Synthetic approved fact');
         H::check($f->reports->execute($request) === $result && $f->api->writes === 1 && $f->evidence->checks >= 4);
     },
     'host.write-current-owner-race' => static function (): void {
@@ -80,7 +80,7 @@ H::run([
     },
     'host.report-tenant-and-namespace-binding' => static function (): void {
         $f = new Fixture(); $r = $f->request(); $f->approve($r);
-        H::rejects(fn () => $f->reports->read(new Ref(new TenantId('school-b'), 'report-1')), ContractViolation::class);
+        H::rejects(fn () => $f->reports->read(new Ref(new TenantId('tenant-b'), 'report-1')), ContractViolation::class);
         $wrong = new Request($r->action, $r->effectKey, 'other.owner', $r->operationKey, $r->requestHash, $r->requestRef,
             $r->context, $r->requestedEpoch, Strategy::NativeKey);
         H::rejects(fn () => $f->reports->execute($wrong), IntegrityConflict::class);

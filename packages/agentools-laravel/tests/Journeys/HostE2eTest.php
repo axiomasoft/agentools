@@ -3,7 +3,7 @@
 declare(strict_types=1);
 namespace AgenToolsPlatform\Laravel\Tests\Journeys;
 
-use AgenToolsPlatform\Conformance\HostE2e\SchoolOwner;
+use AgenToolsPlatform\Conformance\HostE2e\HostOwner;
 use AgenToolsPlatform\Core\Common\{CanonicalHasher, ContractViolation, IntegrityConflict, InputPayload, PayloadHash, TenantId};
 use AgenToolsPlatform\Core\Security\TrustedInput;
 use AgenToolsPlatform\Examples\ReadJourney\{Jcs, SupportJourney};
@@ -23,33 +23,33 @@ final class HostE2eTest extends TestCase
     }
     protected function tearDown(): void { $this->database->dropSchema($this->schema); }
     private function runtime(string $tenant): SupportJourney { return new SupportJourney($this->database,$this->schema,$tenant); }
-    private function drive(SupportJourney $j, ?SchoolOwner $school=null): void
+    private function drive(SupportJourney $j, ?HostOwner $owner=null): void
     {
-        for ($i=0;$i<6;++$i) { if ($school!==null) { $school->current(); }
+        for ($i=0;$i<6;++$i) { if ($owner!==null) { $owner->current(); }
             if (in_array($j->driveOnce(),['complete','completed'],true)) { return; } }
         self::fail('Runtime step bound exhausted');
     }
-    public function testSchoolJourneyAndDuplicate(): void
+    public function testHostJourneyAndDuplicate(): void
     {
-        $j=$this->runtime('school-a'); $school=new SchoolOwner($j); $school->attach();
+        $j=$this->runtime('host-a'); $owner=new HostOwner($j); $owner->attach();
         $first=$j->accept(); $second=$j->accept(); self::assertSame($first->toArray(),$second->toArray());
-        self::assertStringContainsString('School helpdesk case', $j->compiled()->rendered);
-        $this->drive($j,$school); self::assertSame(1,$j->count('turns')); self::assertSame(1,$j->count('runs'));
+        self::assertStringContainsString('Host context case', $j->compiled()->rendered);
+        $this->drive($j,$owner); self::assertSame(1,$j->count('turns')); self::assertSame(1,$j->count('runs'));
         self::assertSame(1,$j->count('demo_reads')); self::assertSame(0,$j->count('demo_messages'));
-        $school->current(); self::assertSame('delivered',$j->delivery->deliver()); self::assertSame(1,$j->count('demo_messages'));
+        $owner->current(); self::assertSame('delivered',$j->delivery->deliver()); self::assertSame(1,$j->count('demo_messages'));
     }
-    public function testSchoolRevocation(): void
+    public function testHostRevocation(): void
     {
-        $j=$this->runtime('school-a'); $school=new SchoolOwner($j); $school->attach(); $j->accept(); $school->allowed=false;
+        $j=$this->runtime('host-a'); $owner=new HostOwner($j); $owner->attach(); $j->accept(); $owner->allowed=false;
         try { $j->driveOnce(); self::fail('Revocation must stop context compilation'); } catch (ContractViolation) {}
         self::assertSame(0,$j->count('demo_transport_calls')); self::assertSame(0,$j->count('demo_reads'));
     }
-    public function testSchoolRevocationBeforeModelIo(): void
+    public function testHostRevocationBeforeModelIo(): void
     {
-        $j=$this->runtime('school-a'); $school=new SchoolOwner($j); $school->attach(); $j->accept();
-        $j->barrier=static function(string $point) use ($school): void {
-            if ($point==='intent') { $school->allowed=false; }
-            $school->current();
+        $j=$this->runtime('host-a'); $owner=new HostOwner($j); $owner->attach(); $j->accept();
+        $j->barrier=static function(string $point) use ($owner): void {
+            if ($point==='intent') { $owner->allowed=false; }
+            $owner->current();
         };
         try { $j->driveOnce(); self::fail('Current owner revocation must stop model IO'); } catch (ContractViolation) {}
         self::assertSame(0,$j->count('demo_transport_calls'));
@@ -77,12 +77,12 @@ final class HostE2eTest extends TestCase
     }
     public function testDeliveryOutageBeforeDispatch(): void
     {
-        $j=$this->runtime('school-a'); $school=new SchoolOwner($j); $school->attach(); $j->accept(); $this->drive($j,$school);
+        $j=$this->runtime('host-a'); $owner=new HostOwner($j); $owner->attach(); $j->accept(); $this->drive($j,$owner);
         $j->barrier=static function(string $point): void { if ($point==='delivery') { throw new \RuntimeException('synthetic destination outage'); } };
         try { $j->delivery->deliver(); self::fail('Outage must interrupt dispatch'); } catch (\RuntimeException $error) { self::assertSame('synthetic destination outage',$error->getMessage()); }
         self::assertSame(0,$j->count('demo_messages'));
         $row=$j->db->row('SELECT outcome FROM '.$j->db->table('delivery_intents')); self::assertSame('unknown',$row['outcome']??null);
-        $j->barrier=null; $school->current(); self::assertSame('delivered',$j->delivery->deliver());
+        $j->barrier=null; $owner->current(); self::assertSame('delivered',$j->delivery->deliver());
         self::assertSame(1,$j->count('demo_messages')); self::assertSame(2,$j->count('demo_transport_calls'));
     }
 }

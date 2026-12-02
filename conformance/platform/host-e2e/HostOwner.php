@@ -8,8 +8,8 @@ use AgenToolsPlatform\Core\Context\{ContextAccess, ContextBlock};
 use AgenToolsPlatform\Core\Security\ExecutionContext;
 use AgenToolsPlatform\Examples\ReadJourney\SupportJourney;
 
-/** Synthetic education helpdesk owner. The host implements this; this is not a product adapter. */
-final class SchoolOwner implements ContextAccess
+/** Synthetic host context owner for a support read. The host implements this; this is not a product adapter. */
+final class HostOwner implements ContextAccess
 {
     public bool $allowed = true;
     public bool $emergency = false;
@@ -25,9 +25,9 @@ final class SchoolOwner implements ContextAccess
     public function slices(ExecutionContext $context): array
     {
         $j=$this->runtime; $ref=static fn (string $id): Ref => new Ref($j->tenant,$id);
-        $block=new ContextBlock($ref('school-slice'), 'evidence', $ref('school-case-1'), '1',
-            $ref('school-owner'), 'owner', 'private', 'support.read', $ref('school-approved-view'),
-            'School helpdesk case: learner access request is open.', new UtcInstant('2031-01-01T00:00:00Z'),
+        $block=new ContextBlock($ref('host-slice'), 'evidence', $ref('host-case-1'), '1',
+            $ref('host-owner'), 'owner', 'private', 'support.read', $ref('host-approved-view'),
+            'Host context case: access request is open.', new UtcInstant('2031-01-01T00:00:00Z'),
             false, 1, $j->hasher);
         if (!$this->permits($context,$block)) { throw new ContractViolation(ErrorCode::AccessDenied); }
         return [$block];

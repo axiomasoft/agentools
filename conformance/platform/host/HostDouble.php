@@ -11,18 +11,18 @@ use AgenToolsPlatform\Laravel\Host\{ContextState, HostOwner, HostRequest};
 use AgenToolsPlatform\Laravel\Managed\Input;
 
 /** Synthetic owner APIs, local development only. The host implements this. */
-final class SchoolHost implements HostOwner, BoundaryClock
+final class HostDouble implements HostOwner, BoundaryClock
 {
     public bool $allowed = true;
     public bool $emergency = false;
     public bool $sliceAllowed = true;
     public bool $available = true;
-    public string $actor = 'teacher-1';
-    public string $subject = 'student-1';
+    public string $actor = 'actor-1';
+    public string $subject = 'subject-1';
     public string $consent = 'consent-1';
     public string $policy = 'policy-1';
     public string $sliceTenant = '';
-    public string $slicePurpose = 'education.report';
+    public string $slicePurpose = 'official-report';
     public int $revision = 1;
     /** @var list<string> */
     public array $capability = ['report.read', 'report.amend'];
@@ -35,7 +35,7 @@ final class SchoolHost implements HostOwner, BoundaryClock
 
     public function __construct(public readonly CanonicalHasher $hasher)
     {
-        $this->fixture = json_decode(file_get_contents(dirname(__DIR__).'/fixture.json'), true, 512, JSON_THROW_ON_ERROR);
+        $this->fixture = json_decode(file_get_contents(__DIR__.'/fixture.json'), true, 512, JSON_THROW_ON_ERROR);
         $this->instant = $this->fixture['now']; $this->expiry = $this->fixture['expires_at'];
     }
     public function request(Input $handle): HostRequest
@@ -55,7 +55,7 @@ final class SchoolHost implements HostOwner, BoundaryClock
         if (!$this->available) { throw new ContractViolation(ErrorCode::CapabilityUnavailable); }
         if ($this->active === null) { throw new ContractViolation(ErrorCode::Unauthenticated); }
         $this->active->assertSame($session->tenant);
-        if (!$this->allowed || $this->emergency || $purpose !== 'education.report') { throw new ContractViolation(ErrorCode::AccessDenied); }
+        if (!$this->allowed || $this->emergency || $purpose !== 'official-report') { throw new ContractViolation(ErrorCode::AccessDenied); }
         return new HostIdentity($this->active, $this->ref($this->actor), null, $this->ref('authorization-1'),
             $this->policy, $this->ref($this->subject), $this->ref($this->consent));
     }
@@ -63,7 +63,7 @@ final class SchoolHost implements HostOwner, BoundaryClock
     {
         $context->identity->tenant->assertSame($this->ref('snapshot-1')->tenant);
         return new ContextState($this->ref('snapshot-1'), $this->revision, 'en', $this->ref('retention-1'),
-            $this->ref('residency-1'), ['host' => $this->policy], $this->capability, $this->ref('education-session-1'));
+            $this->ref('residency-1'), ['host' => $this->policy], $this->capability, $this->ref('owner-session-1'));
     }
     public function slices(ExecutionContext $context, ContextState $state): array
     {

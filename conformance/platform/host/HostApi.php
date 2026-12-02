@@ -7,10 +7,10 @@ namespace AgenToolsPlatform\Conformance\Host;
 use AgenToolsPlatform\Core\Actions\Effects\{LookupResult, LookupStatus, Request};
 use AgenToolsPlatform\Core\Common\{ContractViolation, ErrorCode, IntegrityConflict, Ref};
 use AgenToolsPlatform\Core\Context\{Classification, ToolResultView};
-use AgenToolsPlatform\Laravel\Host\{Boundary, EducationApi, Envelope};
+use AgenToolsPlatform\Laravel\Host\{Boundary, Envelope, ReportOwner};
 
 /** Synthetic official-report owner. The host implements this. Only THIS stub owns the local official facts. */
-final class SchoolApi implements EducationApi
+final class HostApi implements ReportOwner
 {
     /** @var array<string, string> Immutable host-side input handles; never platform raw arguments. */
     public array $inputs = [];
@@ -24,7 +24,7 @@ final class SchoolApi implements EducationApi
     public bool $loseReply = false;
     public ?\Closure $beforeMutation = null;
     public ?\Closure $beforeReadReturn = null;
-    public function __construct(private SchoolHost $host, private Boundary $boundary, private SavedEvidence $evidence) {}
+    public function __construct(private HostDouble $host, private Boundary $boundary, private SavedEvidence $evidence) {}
     public function readReport(Envelope $envelope, Ref $report): ToolResultView
     {
         $this->boundary->assertCurrent($envelope);

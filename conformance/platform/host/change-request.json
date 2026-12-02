@@ -7,7 +7,7 @@
   "implemented_here": false,
   "requested_api": [
     "HostOwner: authenticated handle resolution, current identity/snapshot and approved slices",
-    "EducationApi: readReport, atomic amendReport and same-key lookupReport",
+    "ReportOwner: readReport, atomic amendReport and same-key lookupReport",
     "ReportEvidence: saved confirmation binding/current epoch and cancellation"
   ],
   "required_owner_proofs": [

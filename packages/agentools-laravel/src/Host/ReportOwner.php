@@ -9,7 +9,7 @@ use AgenToolsPlatform\Core\Common\Ref;
 use AgenToolsPlatform\Core\Context\ToolResultView;
 
 /** Official report owner service. The host implements this and must reauthorize inside its own boundary. */
-interface EducationApi
+interface ReportOwner
 {
     public function readReport(Envelope $envelope, Ref $report): ToolResultView;
     /** Atomic current ACL/consent/rights + expected report revision + native operation-key/hash. */

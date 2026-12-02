@@ -8,7 +8,7 @@ ROOT=HERE.parents[2]
 spec=importlib.util.spec_from_file_location('postgres_lifecycle',ROOT/'packages/agentools-postgres/tests/run.py')
 module=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-CASES={'testSchoolJourneyAndDuplicate':'host-e2e.school-duplicate', 'testSchoolRevocation':'host-e2e.school-revoke', 'testSchoolRevocationBeforeModelIo':'host-e2e.school-revoke-preflight',
+CASES={'testHostJourneyAndDuplicate':'host-e2e.host-duplicate', 'testHostRevocation':'host-e2e.host-revoke', 'testHostRevocationBeforeModelIo':'host-e2e.host-revoke-preflight',
        'testSupportJourneyAndHashConflict':'host-e2e.support-conflict', 'testLostDeliveryReceipt':'host-e2e.lost-receipt',
        'testDeliveryOutageBeforeDispatch':'host-e2e.delivery-outage'}
 if __name__=='__main__': sys.exit(module.main(HERE/'phpunit.xml','host-e2e',CASES))

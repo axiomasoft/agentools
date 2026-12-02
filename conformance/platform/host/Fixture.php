@@ -11,8 +11,8 @@ spl_autoload_register(static function (string $class): void {
     $file = dirname(__DIR__, 3).'/packages/agentools-laravel/src/'.str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
     if (is_file($file)) { require_once $file; }
 }, prepend: true);
-require_once __DIR__.'/SchoolHost.php';
-require_once __DIR__.'/SchoolApi.php';
+require_once __DIR__.'/HostDouble.php';
+require_once __DIR__.'/HostApi.php';
 require_once __DIR__.'/IntakeStub.php';
 require_once __DIR__.'/SavedEvidence.php';
 
@@ -25,20 +25,20 @@ use AgenToolsPlatform\Tests\JcsAdapter;
 final class Fixture
 {
     public CanonicalHasher $hasher;
-    public SchoolHost $host;
+    public HostDouble $host;
     public Boundary $boundary;
     public IntakeStub $intake;
     public SavedEvidence $evidence;
-    public SchoolApi $api;
+    public HostApi $api;
     public Envelope $envelope;
     public ReportAdapter $reports;
     public function __construct()
     {
-        $this->hasher = new CanonicalHasher(new JcsAdapter()); $this->host = new SchoolHost($this->hasher);
+        $this->hasher = new CanonicalHasher(new JcsAdapter()); $this->host = new HostDouble($this->hasher);
         $this->boundary = new Boundary($this->host, $this->host, $this->hasher);
         $this->intake = new IntakeStub($this->boundary, $this->hasher);
         $this->evidence = new SavedEvidence($this->host);
-        $this->api = new SchoolApi($this->host, $this->boundary, $this->evidence);
+        $this->api = new HostApi($this->host, $this->boundary, $this->evidence);
         $this->envelope = $this->boundary->open(new Input('input-a'));
         $this->reports = $this->adapter($this->envelope);
     }
