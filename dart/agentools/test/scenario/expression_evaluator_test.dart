@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
@@ -62,6 +65,38 @@ void main() {
       evaluator.evaluate(r'$ctx.n == -9223372036854775808', {'n': -1}),
       isFalse,
     );
+  });
+
+  test('matches the shared numeric expression cases', () {
+    final fixture = File(
+      '../../conformance/tests/fixtures/expression-numbers.json',
+    );
+    final cases = jsonDecode(fixture.readAsStringSync()) as List<Object?>;
+    final evaluator = ExpressionEvaluator();
+    for (final example in cases) {
+      switch (example) {
+        case [final String expression, final bool expected]:
+          expect(
+            evaluator.evaluate(expression, {}),
+            expected,
+            reason: expression,
+          );
+        case [final String expression, 'range-error']:
+          expect(
+            () => evaluator.evaluate(expression, {}),
+            throwsA(
+              isA<ExpressionException>().having(
+                (e) => e.limitName,
+                'limitName',
+                isNull,
+              ),
+            ),
+            reason: expression,
+          );
+        default:
+          fail('Invalid numeric expression fixture: $example');
+      }
+    }
   });
 
   // SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation.
