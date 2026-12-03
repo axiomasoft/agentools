@@ -2311,20 +2311,14 @@ def check_boundaries(root=ROOT):
         if doc["name"].startswith("agentools/platform-") and doc["name"] != "agentools/platform-testing":
             production_sources.extend(sorted((file.parent / "src").rglob("*.php")))
     prime_php_tokens([path.read_text() for path in sources + production_sources])
-    production_sources = []
-    for file in manifests:
-        doc = json.loads(file.read_text())
-        if not doc["name"].startswith("agentools/platform-") or doc["name"] == "agentools/platform-testing":
-            continue
-        for source in sorted((file.parent / "src").rglob("*.php")):
-            production_sources.append(source)
-            if source.is_relative_to(root / 'packages/agentools-laravel/src/Host'):
-                errors.extend(host_source_errors(root, source.read_text(), str(source.relative_to(root))))
-            # Unlike a Composer closure check, this catches an undeclared import.
-            for kind, value, line in php_tokens(root, source.read_text(), str(source.relative_to(root))):
-                if kind in {"T_NAME_QUALIFIED", "T_NAME_FULLY_QUALIFIED", "T_STRING"} and re.search(
-                        r"(?:^|\\)(?:Testing|TestKit|Fake\w*|InMemory\w*)(?:\\|$)|AgenTools\\Reference(?:\\|$)", value):
-                    errors.append(f"{source.relative_to(root)}:{line}: production testing/fake source dependency")
+    for source in production_sources:
+        if source.is_relative_to(root / 'packages/agentools-laravel/src/Host'):
+            errors.extend(host_source_errors(root, source.read_text(), str(source.relative_to(root))))
+        # Unlike a Composer closure check, this catches an undeclared import.
+        for kind, value, line in php_tokens(root, source.read_text(), str(source.relative_to(root))):
+            if kind in {"T_NAME_QUALIFIED", "T_NAME_FULLY_QUALIFIED", "T_STRING"} and re.search(
+                    r"(?:^|\\)(?:Testing|TestKit|Fake\w*|InMemory\w*)(?:\\|$)|AgenTools\\Reference(?:\\|$)", value):
+                errors.append(f"{source.relative_to(root)}:{line}: production testing/fake source dependency")
     for path in sources:
         errors.extend(source_errors(root, path.read_text(), str(path.relative_to(root))))
     require(not errors, "\n".join(errors))
