@@ -87,7 +87,7 @@ Proof::run([
         $f=new Fixture(); try {
             $f->invoke(); $beta=new Fixture($f->schema,'tenant-b'); $beta->invoke();
             $seen=[]; $factory=function (TenantId $tenant) use ($f,$beta,&$seen): Dispatcher {
-                $db=$f->usage->db; $row=$db->row("SELECT current_setting('agentools.tenant',true) AS tenant") ?? []; H::check(($row['tenant'] ?? null)===null || $row['tenant']==='');
+                $db=$f->usage->db; $row=$db->row("SELECT current_setting('agentools.tenant',true) AS tenant"); H::check($row===['tenant'=>null] || $row===['tenant'=>'']);
                 $db->execute("SELECT set_config('agentools.tenant',:tenant,false)",['tenant'=>$tenant->value]); $seen[]=$tenant->value;
                 $fixture=$tenant->value==='tenant-a'?$f:$beta;
                 $repository=new Repository($f->usage->db,$tenant,$f->rig->fixture->hasher,$f->usage->policy);
@@ -101,7 +101,7 @@ Proof::run([
                 $f->usage->db->execute("SELECT set_config('agentools.tenant','should-reset',false)"); throw new AccountingPending();
             });
             H::rejects(fn ()=>$failed->run($f->usage->tenant),AccountingPending::class);
-            $reset=$f->usage->db->row("SELECT current_setting('agentools.tenant',true) AS tenant") ?? []; H::check(($reset['tenant'] ?? null)===null || $reset['tenant']==='');
+            $reset=$f->usage->db->row("SELECT current_setting('agentools.tenant',true) AS tenant"); H::check($reset===['tenant'=>null] || $reset===['tenant'=>'']);
             $f->owner->lost='settle';
             try { $f->budget->settle($f->reservation(),$f->usageId()); H::check(false); }
             catch (AccountingPending $error) { H::check(!str_contains($error->getMessage(),'secret') && $error->getPrevious()===null); }
