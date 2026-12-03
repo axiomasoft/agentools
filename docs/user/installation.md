@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Install AgenTools from a private path or VCS repository. No public registry.
+description: Install AgenTools from a reviewed checkout.
 ---
 
 # Installation
 
-AgenTools is private and proprietary. It is not published to Packagist or pub.dev. Install from a path repository, a private VCS URL, or a staged archive whose digest you already trust.
+AgenTools uses a proprietary license. Install from a reviewed checkout or a staged archive whose digest you trust. Packages are distributed outside Packagist and pub.dev.
 
 A successful install does not configure host authority, persistence, credentials, or routes. You still own authentication, authorization, and transactions.
 
@@ -48,7 +48,7 @@ Path install from a sibling checkout:
 
 Require only the packages you use. `agentools/sdk` alone is enough for scenarios, confirmation, idempotency, and the event-store port. Laravel composition also requires core, postgres, the model adapter, and the SDK, because that is the closure in `packages/agentools-laravel/composer.json`.
 
-A private VCS install uses the same package names. Replace each path repository with `"type": "vcs"` and the private URL. Do not point `type` at Packagist.
+For a checkout obtained through Git, pin the checkout to the reviewed commit and use the package subdirectories as Composer path repositories.
 
 `agentools/platform-testing` is dev-only. Put it in `require-dev` when you want the fakes. Do not install it in production.
 

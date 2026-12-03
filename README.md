@@ -12,7 +12,7 @@ are not promised: idempotency fences and replays results, and the host must
 cooperate for at-most-once effects.
 
 License: proprietary (see [LICENSE](LICENSE)). The packages are not published
-to Packagist or pub.dev; install them from a path or VCS repository.
+to Packagist or pub.dev; install them from a reviewed checkout.
 
 ## How it fits together
 
