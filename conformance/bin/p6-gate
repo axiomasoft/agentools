@@ -9,26 +9,6 @@ const EXIT_FAIL = 1;
 $root = dirname(__DIR__, 2);
 $reports = $root . '/conformance/reports';
 
-function run(string $label, array $cmd, string $cwd): int
-{
-    $line = implode(' ', array_map('escapeshellarg', $cmd));
-    fwrite(STDOUT, "p6-gate: → {$label}: {$line}\n");
-    // Inherit output streams so CI sees progress immediately and neither pipe can
-    // fill while the other is being drained.
-    $descriptor = [0 => ['pipe', 'r'], 1 => STDOUT, 2 => STDERR];
-    $proc = proc_open($cmd, $descriptor, $pipes, $cwd);
-    if (!is_resource($proc)) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label}: cannot start\n");
-        return EXIT_FAIL;
-    }
-    fclose($pipes[0]);
-    $code = proc_close($proc);
-    if ($code !== 0) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label} (exit {$code})\n");
-    }
-    return $code === 0 ? EXIT_OK : EXIT_FAIL;
-}
-
 /**
  * Runs independent commands at the same time (at most $limit at once) and prints
  * each command's output whole, in the order given, so logs stay readable.
@@ -45,20 +25,23 @@ function runParallel(array $jobs, string $cwd, int $limit = 4): bool
     while ($next < count($jobs) || $running !== []) {
         while ($next < count($jobs) && count($running) < $limit) {
             [$label, $cmd] = $jobs[$next];
-            $log = tempnam(sys_get_temp_dir(), 'p6-gate-');
+            $index = $next++;
+            $log = tmpfile();
             $proc = $log === false ? false : proc_open(
                 $cmd,
-                [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']],
+                [0 => ['pipe', 'r'], 1 => $log, 2 => ['redirect', 1]],
                 $pipes,
                 $cwd,
             );
-            if ($log === false || !is_resource($proc)) {
-                fwrite(STDERR, "p6-gate: FAIL: {$label}: cannot start\n");
-                return false;
+            if (!is_resource($proc)) {
+                if (is_resource($log)) {
+                    fclose($log);
+                }
+                $results[$index] = [EXIT_FAIL, "Cannot start command.\n"];
+                continue;
             }
             fclose($pipes[0]);
-            $running[$next] = [$proc, $log];
-            $next++;
+            $running[$index] = [$proc, $log];
         }
         foreach ($running as $index => [$proc, $log]) {
             $status = proc_get_status($proc);
@@ -67,8 +50,9 @@ function runParallel(array $jobs, string $cwd, int $limit = 4): bool
             }
             $code = $status['exitcode'];
             proc_close($proc);
-            $results[$index] = [$code, (string) file_get_contents($log)];
-            unlink($log);
+            rewind($log);
+            $results[$index] = [$code, (string) stream_get_contents($log)];
+            fclose($log);
             unset($running[$index]);
         }
         usleep(20_000);

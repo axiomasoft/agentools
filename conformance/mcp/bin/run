@@ -8,6 +8,11 @@ CLIENT_SOURCE="$ROOT/dart/agentools_mcp_dart/tool/conformance_client.dart"
 BINARY="$MCP_ROOT/node_modules/.bin/conformance"
 JOBS="${MCP_CONFORMANCE_JOBS:-4}"
 
+if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "mcp/run: MCP_CONFORMANCE_JOBS must be a positive decimal integer" >&2
+  exit 2
+fi
+
 if [[ ! -x "$BINARY" ]]; then
   echo "mcp/run: missing local conformance binary; run npm ci --ignore-scripts --prefix conformance/mcp" >&2
   exit 2
