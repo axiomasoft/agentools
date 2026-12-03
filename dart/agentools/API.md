@@ -1,6 +1,6 @@
 # Dart SDK API
 
-Package `agentools` exposes two public libraries. Files under `lib/src` are
+Package `agentools` exposes core, testkit, platform model and platform usage libraries. Files under `lib/src` are
 implementation and are not a consumer contract.
 
 ## Supported entry
@@ -57,20 +57,20 @@ imports it. Production constructors must not default to in-memory stores.
 - Installation from pub.dev (the package is not published)
 
 
-### October 2026 corrections
+## Scenario identity and event revisions
 
-`ScenarioRunner.runWithId` accepts an optional persisted run identity (`runId`; named in
-Dart, fourth argument in PHP). Reusing it preserves step/compensation keys; omitting
-it creates a fresh run. `ActionReducer` and `JournalAppender` default to `v1`. `ActionJournal` infers
-revision from its first event. Audit persistence rejects nested arbitrary data and
-unsafe numeric amounts; Dart value-object validation also runs without assertions.
+Pass a persisted `runId` to `ScenarioRunner.runWithId` to derive stable step
+and compensation keys using the shared JCS scheme. Omit it for an independent
+run. Pass an `IdempotencyKey` as the fourth argument to `ScenarioRunner.run`
+to use length-prefixed key derivation.
 
-`ScenarioRunner.run(scenario, context, tools, runKey)` preserves the existing
-`IdempotencyKey` derivation from main. Omit the key for an independent invocation.
-Use `runWithId(..., runId: ...)` for the shared JCS identity scheme.
+`ActionReducer` and `JournalAppender` default to `v1`. `ActionJournal` checks
+each event's declared revision before folding it. Audit persistence validates
+field types and numeric amounts at runtime.
 
+## Platform libraries
 
-### Additive model values
+`package:agentools/platform_usage.dart` exposes the usage and admission values.
 
 `package:agentools/platform_models.dart` exposes typed ModelRequest, ModelResponse,
 ModelEvent, capability evidence and a proposal-only async ModelTransport. It is a

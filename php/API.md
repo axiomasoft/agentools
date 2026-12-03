@@ -41,19 +41,21 @@ A production `composer install --no-dev --classmap-authoritative` consumer canno
 - Installation from Packagist (the package is not published)
 
 
-### October 2026 corrections
+## Scenario identity and event revisions
 
-`ScenarioRunner.run` accepts an optional persisted run identity (`runId`; named in
-Dart, fourth argument in PHP). Reusing it preserves step/compensation keys; omitting
-it creates a fresh run. `ActionReducer` and `JournalAppender` default to `v1`. `ActionJournal` infers
-revision from its first event. Audit persistence rejects nested arbitrary data and
-unsafe numeric amounts; Dart value-object validation also runs without assertions.
+Pass a persisted string to `ScenarioRunner::run` as the fourth argument or
+as named `runId` to derive stable step and compensation keys using the shared
+JCS scheme. Omit it for an independent run. Pass an `IdempotencyKey` as the
+fourth argument to use length-prefixed key derivation. Supply one identity
+per run.
 
-`ScenarioRunner.run(..., runKey: $key)` also accepts the existing `IdempotencyKey`
-and preserves its length-prefixed key derivation from main. A string fourth
-argument or named `runId` selects the shared JCS identity scheme; do not supply both.
+`ActionReducer` and `JournalAppender` default to `v1`. `ActionJournal` checks
+each event's declared revision before folding it. Audit persistence validates
+payload shape and numeric amounts.
 
-`PdoPostgresEventStore.append` retains its standalone transaction ownership.
+## PostgreSQL transactions
+
+`PdoPostgresEventStore::append` retains its standalone transaction ownership.
 `appendInTransaction` is an explicit participant on the constructor's PDO and
 requires an active caller transaction; its result does not prove commit. The
 caller must commit or roll back the whole unit before external IO. The optional
@@ -63,7 +65,7 @@ resolution. Platform Action persistence composes this participant with projectio
 immutable effect intent and outbox in one transaction.
 
 
-### Additive model transport
+## Model transport
 
 `LlmPort::respond(array): array` and `ScenarioRunner::run` retain their existing
 signatures and behavior. ScenarioRunner accepts ToolPort; it has no model loop.
