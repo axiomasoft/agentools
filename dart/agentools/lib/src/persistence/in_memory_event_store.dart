@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import '../contracts/event_store.dart';
 import '../journal/action_event.dart';
 import '../journal/event_id_collision.dart';
@@ -152,7 +153,7 @@ final class InMemoryEventStore implements EventStore {
           expectedPrevSeq: actual + index,
           timestamp: event.timestamp,
           actor: event.actor,
-          kind: event.kind,
+          kind: JournalEventKind.fromWire(event.kind),
           eventVersion: event.eventVersion,
           specRevision: event.specRevision,
           payload: event.payload,

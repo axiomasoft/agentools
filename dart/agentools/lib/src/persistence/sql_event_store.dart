@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import 'dart:convert';
 
 import '../contracts/event_store.dart';
@@ -192,7 +193,7 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
         expectedPrevSeq: actual + index,
         timestamp: event.timestamp,
         actor: event.actor,
-        kind: event.kind,
+        kind: JournalEventKind.fromWire(event.kind),
         eventVersion: event.eventVersion,
         specRevision: event.specRevision,
         payload: event.payload,
@@ -307,7 +308,7 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
         type: row['actor_type'] as String,
         id: row['actor_id'] as String,
       ),
-      kind: row['kind'] as String,
+      kind: JournalEventKind.fromWire(row['kind'] as String),
       eventVersion: (row['event_version'] as num).toInt(),
       specRevision: row['spec_rev'] as String,
       payload: Map<String, dynamic>.from(payload as Map),

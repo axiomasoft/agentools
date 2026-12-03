@@ -32,7 +32,11 @@ void main() {
     await coordinator.bindTask(journal, binding);
     await coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
 
-    final kinds = journal.journal().events.map((event) => event.kind).toList();
+    final kinds = journal
+        .journal()
+        .events
+        .map((event) => event.kind.wire)
+        .toList();
     expect(kinds, ['action_created', 'action_started', 'task_bound']);
   });
 
@@ -57,7 +61,7 @@ void main() {
     final coordinator = LongOperationCoordinator();
     await coordinator.runSynchronously(journal, [
       (
-        kind: 'effect_requested',
+        kind: ActionEventKind.effectRequested,
         payload: {'effect_id': 'eff-sync-1', 'tool_name': 'pay'},
       ),
     ]);
@@ -65,7 +69,7 @@ void main() {
     final state = journal.journal().state();
     expect(state.status, ActionStatus.applying);
     for (final event in journal.journal().events) {
-      expect(event.kind, isNot('task_bound'));
+      expect(event.kind, isNot(ActionEventKind.taskBound));
     }
   });
 
@@ -73,7 +77,7 @@ void main() {
   test('binding loss with unresolved effect requires reconciliation', () async {
     final journal = await _baseJournal(actor);
     await journal.append(
-      'effect_requested',
+      ActionEventKind.effectRequested,
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
     );
@@ -97,7 +101,7 @@ void main() {
   test('cancellation request leaves action running', () async {
     final journal = await _baseJournal(actor);
     await journal.append(
-      'effect_requested',
+      ActionEventKind.effectRequested,
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
     );
@@ -155,7 +159,7 @@ void main() {
   test('input_required while applying is a typed mapping failure', () async {
     final journal = await _baseJournal(actor);
     await journal.append(
-      'effect_requested',
+      ActionEventKind.effectRequested,
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
     );
@@ -179,7 +183,7 @@ void main() {
   test('cancelled task status waits for an unresolved effect', () async {
     final journal = await _baseJournal(actor);
     await journal.append(
-      'effect_requested',
+      ActionEventKind.effectRequested,
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
     );
@@ -221,7 +225,7 @@ Future<JournalAppender> _baseJournal(Actor actor) async {
     actor: actor,
     clock: FixedClock(DateTime.parse('2026-08-05T10:00:02Z')),
   );
-  await appender.append('action_created');
-  await appender.append('action_started');
+  await appender.append(ActionEventKind.actionCreated);
+  await appender.append(ActionEventKind.actionStarted);
   return appender;
 }

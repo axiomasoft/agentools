@@ -110,13 +110,13 @@ void main() {
         clock: FixedClock(DateTime.utc(2026, 10, 8)),
       );
       await expectLater(
-        writer.append('action_completed'),
+        writer.append(ActionEventKind.actionCompleted),
         throwsA(isA<LifecycleException>()),
       );
       expect((await store.load('tenant', 'action')).events, isEmpty);
-      await (await (await writer.append(
-        'action_created',
-      )).append('action_started')).append('epoch_started');
+      await (await (await writer.append(ActionEventKind.actionCreated)).append(
+        ActionEventKind.actionStarted,
+      )).append(ActionEventKind.epochStarted);
       final journal = writer.journal();
       expect(journal.events.first.specRevision, 'v1');
       final applier = RecordingApplier();
@@ -127,7 +127,7 @@ void main() {
         expectedPrevSeq: 3,
         timestamp: '2026-10-08T10:00:00Z',
         actor: Actor(type: 'user', id: 'u'),
-        kind: 'effect_requested',
+        kind: ActionEventKind.effectRequested,
         eventVersion: 1,
         specRevision: 'v1',
         payload: {'effect_id': 'effect'},

@@ -78,3 +78,5 @@ separate optional import. `LlmPort.respond` asynchronously returns its legacy re
 Await `ScenarioRunner.run` and `ToolPort.call` for their execution results.
 See [transport contract](../../spec/platform/v1/models/transport.md) and its shared
 PHP/Dart fixtures. This API alone proves no provider support or durable loop.
+
+For journal writes, migrate string kind literals to `ActionEventKind` members, for example `await journal.append(ActionEventKind.actionStarted)`. Parse stored or extension values with `JournalEventKind.fromWire(value)`. Use `event.kind.wire` when serializing custom projections. Upcasters can recognize extension kinds and return a core kind before reduction. Stored names and journal hashes retain their wire representation.

@@ -1,4 +1,5 @@
 import '../journal/action_event.dart';
+import '../journal/action_event_kind.dart';
 import '../journal/action_journal.dart';
 import '../journal/effect_status.dart';
 import 'effect_applier.dart';
@@ -12,7 +13,7 @@ final class EffectCommitter {
     ActionEvent request,
     EffectApplier applier,
   ) async {
-    if (request.kind != 'effect_requested') {
+    if (request.kind != ActionEventKind.effectRequested) {
       throw ArgumentError(
         'EffectCommitter accepts only effect_requested events.',
       );

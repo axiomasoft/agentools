@@ -13,7 +13,7 @@ void main() {
       actor: Actor(type: 'user', id: 'u-1'),
       clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
     );
-    await appender.append('action_created');
+    await appender.append(ActionEventKind.actionCreated);
     final event = appender.journal().events.single;
     expect(event.seq, 1);
     expect(event.eventId, isNot(matches(RegExp(r'^ev-.+-\d+$'))));
@@ -33,7 +33,7 @@ void main() {
         clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
       );
       try {
-        await appender.append('action_created');
+        await appender.append(ActionEventKind.actionCreated);
         winner++;
       } on VersionConflict {
         conflicts++;
@@ -54,7 +54,7 @@ void main() {
       auditSink: _ThrowingSink(),
     );
     await appender.append(
-      'audit.policy_evaluated',
+      ActionEventKind.auditPolicyEvaluated,
       payload: {'tool_name': 'pay', 'side_effect': 'write', 'verdict': 'allow'},
     );
     expect((await store.load('tenant-a', 'action-1')).events, hasLength(1));

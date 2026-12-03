@@ -16,7 +16,7 @@ void main() {
         clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
       );
       try {
-        await appender.append('action_created');
+        await appender.append(ActionEventKind.actionCreated);
         winner++;
       } on VersionConflict {
         conflicts++;
@@ -35,8 +35,8 @@ void main() {
       actor: Actor(type: 'user', id: 'u-1'),
       clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
     );
-    await appender.append('action_created');
-    await appender.append('action_started');
+    await appender.append(ActionEventKind.actionCreated);
+    await appender.append(ActionEventKind.actionStarted);
     final journal = appender.journal();
     final first = journal.events.first;
     final hash = store.contentHash(
@@ -44,7 +44,7 @@ void main() {
       'action-1',
       UncommittedEvent(
         eventId: first.eventId,
-        kind: first.kind,
+        kind: first.kind.wire,
         eventVersion: 1,
         specRevision: 'v1',
         actor: Actor(type: 'user', id: 'u-1'),

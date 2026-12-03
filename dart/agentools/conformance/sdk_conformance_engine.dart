@@ -323,8 +323,8 @@ final class SdkConformanceEngine {
       actor: actor,
       clock: clock,
     );
-    await journal.append('action_created');
-    await journal.append('action_started');
+    await journal.append(ActionEventKind.actionCreated);
+    await journal.append(ActionEventKind.actionStarted);
 
     final task = state['task_channel'] is Map
         ? Map<String, dynamic>.from(state['task_channel'] as Map)
@@ -413,13 +413,13 @@ final class SdkConformanceEngine {
     );
 
     if (toolName.isNotEmpty || policy == PolicyVerdict.ask) {
-      await journal.append('action_created');
-      await journal.append('action_started');
+      await journal.append(ActionEventKind.actionCreated);
+      await journal.append(ActionEventKind.actionStarted);
     }
     for (final step in script) {
       if (step.containsKey('user_input')) {
         await journal.append(
-          'input_recorded',
+          ActionEventKind.inputRecorded,
           payload: {'name': 'user_input', 'value': step['user_input']},
         );
       }
@@ -471,7 +471,7 @@ final class SdkConformanceEngine {
     }
 
     if (journal.journal().state().status != ActionStatus.completed) {
-      await journal.append('action_completed');
+      await journal.append(ActionEventKind.actionCompleted);
       final events = journal.journal().events;
       if (events.isNotEmpty) {
         _emitJournalEvent(emit, id, events.last);
@@ -482,7 +482,7 @@ final class SdkConformanceEngine {
   }
 
   void _emitJournalEvent(EmitFn emit, String id, ActionEvent event) {
-    final payload = <String, dynamic>{'kind': event.kind};
+    final payload = <String, dynamic>{'kind': event.kind.wire};
     final array = event.toMap();
     for (final field in [
       'seq',
@@ -517,7 +517,7 @@ final class SdkConformanceEngine {
         type: actor['type']?.toString() ?? 'system',
         id: actor['id']?.toString() ?? 'runtime',
       ),
-      kind: event['kind']?.toString() ?? 'unknown',
+      kind: JournalEventKind.fromWire(event['kind']?.toString() ?? 'unknown'),
       eventVersion: event['event_version'] as int? ?? 1,
       specRevision: event['spec_rev']?.toString() ?? _specRevision,
       payload: event['payload'] is Map

@@ -398,7 +398,7 @@ void main() {
         expectedPrevSeq: seq - 1,
         timestamp: ts,
         actor: Actor(type: 'user', id: 'u-1'),
-        kind: 'action_created',
+        kind: ActionEventKind.actionCreated,
         eventVersion: 1,
         specRevision: 'v1',
         payload: const {},

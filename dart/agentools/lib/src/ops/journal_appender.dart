@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import 'dart:math';
 
 import '../contracts/audit_sink.dart';
@@ -60,18 +61,18 @@ final class JournalAppender {
   }
 
   Future<JournalAppender> append(
-    String kind, {
+    JournalEventKind kind, {
     Map<String, dynamic> payload = const {},
     int? eventEpoch,
   }) async {
-    if (kind.startsWith('audit.')) {
+    if (kind.wire.startsWith('audit.')) {
       _redaction.assertPayload(payload);
     }
     final events = _journal.events;
     final expected = events.isEmpty ? 0 : events.last.seq;
     final uncommitted = UncommittedEvent(
       eventId: newEventId(),
-      kind: kind,
+      kind: kind.wire,
       eventVersion: 1,
       specRevision: specRevision,
       actor: actor,
@@ -110,7 +111,7 @@ final class JournalAppender {
   }
 
   Future<void> _exportAudit(ActionEvent event) async {
-    if (!event.kind.startsWith('audit.') || _auditSink == null) {
+    if (!event.kind.wire.startsWith('audit.') || _auditSink == null) {
       return;
     }
     try {
@@ -118,11 +119,11 @@ final class JournalAppender {
     } catch (_) {}
   }
 
-  bool _needsEpoch(String kind) {
-    return kind == 'effect_requested' ||
-        kind == 'effect_confirmed' ||
-        kind == 'effect_failed' ||
-        kind == 'epoch_started';
+  bool _needsEpoch(JournalEventKind kind) {
+    return kind == ActionEventKind.effectRequested ||
+        kind == ActionEventKind.effectConfirmed ||
+        kind == ActionEventKind.effectFailed ||
+        kind == ActionEventKind.epochStarted;
   }
 
   static String _formatAtom(DateTime value) {

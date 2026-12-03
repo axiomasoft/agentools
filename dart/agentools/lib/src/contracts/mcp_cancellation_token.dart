@@ -12,6 +12,6 @@ final class McpCancellationToken {
     if (isCancelled) return;
     _cancelled = true;
     _events.add(null);
-    _events.close();
+    unawaited(_events.close());
   }
 }

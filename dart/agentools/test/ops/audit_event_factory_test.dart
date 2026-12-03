@@ -27,7 +27,7 @@ void main() {
       verdict: 'allow',
     );
 
-    expect(event.kind, 'audit.policy_evaluated');
+    expect(event.kind, ActionEventKind.auditPolicyEvaluated);
     expect(event.payload['tool_name'], 'crm_report_list');
     expect(exported, hasLength(1));
   });
@@ -43,7 +43,7 @@ void main() {
         expectedPrevSeq: 0,
         timestamp: '2026-08-05T10:00:00+00:00',
         actor: actor,
-        kind: 'action_created',
+        kind: ActionEventKind.actionCreated,
         eventVersion: 1,
         specRevision: 'v1',
         payload: const {},
@@ -57,7 +57,7 @@ void main() {
         expectedPrevSeq: 1,
         timestamp: '2026-08-05T10:00:01+00:00',
         actor: actor,
-        kind: 'audit.policy_evaluated',
+        kind: ActionEventKind.auditPolicyEvaluated,
         eventVersion: 1,
         specRevision: 'v1',
         payload: {
@@ -88,7 +88,7 @@ void main() {
       costPayload: payload,
     );
 
-    expect(event.kind, 'audit.cost_recorded');
+    expect(event.kind, ActionEventKind.auditCostRecorded);
     expect(event.payload['amount_minor'], 350);
     expect(event.payload['currency'], 'USD');
   });

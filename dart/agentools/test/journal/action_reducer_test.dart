@@ -18,7 +18,7 @@ void main() {
       expectedPrevSeq: previous,
       timestamp: '2026-08-03T09:14:22.118Z',
       actor: Actor(type: 'system', id: 'worker-1'),
-      kind: kind,
+      kind: JournalEventKind.fromWire(kind),
       eventVersion: 1,
       specRevision: 'v1',
       payload: payload,
@@ -184,7 +184,7 @@ void main() {
 
   // ALC-30, ALC-31; the upcast is pure and leaves the recorded event untouched.
   test('upcasts only while reading the journal', () {
-    final recorded = event(1, 0, 'action_created');
+    final recorded = event(1, 0, 'legacy.created');
     final upcaster = _TestUpcaster();
     final state = ActionReducer(
       specRevision: 'v1',
@@ -193,6 +193,7 @@ void main() {
 
     expect(state.status, ActionStatus.created);
     expect(recorded.eventVersion, 1);
+    expect(recorded.toMap()['kind'], 'legacy.created');
   });
 
   // ALC-35, ALC-36, ALC-37; a changed record breaks the separate integrity failure.
@@ -240,7 +241,7 @@ void main() {
 final class _TestUpcaster implements EventUpcaster {
   @override
   bool supports(ActionEvent event) {
-    return event.kind == 'action_created' && event.eventVersion == 1;
+    return event.kind.wire == 'legacy.created' && event.eventVersion == 1;
   }
 
   @override
@@ -252,7 +253,7 @@ final class _TestUpcaster implements EventUpcaster {
       expectedPrevSeq: event.expectedPrevSeq,
       timestamp: event.timestamp,
       actor: event.actor,
-      kind: event.kind,
+      kind: ActionEventKind.actionCreated,
       eventVersion: 2,
       specRevision: event.specRevision,
       payload: event.payload,

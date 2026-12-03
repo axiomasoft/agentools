@@ -16,7 +16,7 @@ void main() {
       expectedPrevSeq: previous,
       timestamp: '2026-08-03T09:14:22.118Z',
       actor: Actor(type: 'system', id: 'worker-1'),
-      kind: kind,
+      kind: JournalEventKind.fromWire(kind),
       eventVersion: 1,
       specRevision: 'v1',
       payload: payload,

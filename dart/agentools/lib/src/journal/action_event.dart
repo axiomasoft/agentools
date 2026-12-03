@@ -1,3 +1,4 @@
+import 'action_event_kind.dart';
 import 'actor.dart';
 
 /// Immutable envelope for one append-only action journal record.
@@ -24,9 +25,6 @@ final class ActionEvent {
     }
     if (!(timestamp.isNotEmpty)) {
       throw ArgumentError('Invalid action_event field: timestamp.isNotEmpty');
-    }
-    if (!(kind.isNotEmpty)) {
-      throw ArgumentError('Invalid action_event field: kind.isNotEmpty');
     }
     if (!(specRevision.isNotEmpty)) {
       throw ArgumentError(
@@ -55,7 +53,7 @@ final class ActionEvent {
   final int expectedPrevSeq;
   final String timestamp;
   final Actor actor;
-  final String kind;
+  final JournalEventKind kind;
   final int eventVersion;
   final String specRevision;
   final Map<String, dynamic> payload;
@@ -77,7 +75,7 @@ final class ActionEvent {
       'expected_prev_seq': expectedPrevSeq,
       'ts': timestamp,
       'actor': actor.toMap(),
-      'kind': kind,
+      'kind': kind.wire,
       'event_version': eventVersion,
       'spec_rev': specRevision,
       'epoch': epoch,

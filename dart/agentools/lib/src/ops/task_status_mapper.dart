@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import '../errors/tool_execution_error.dart';
 import '../errors/tool_execution_result.dart';
 import '../journal/action_status.dart';
@@ -7,7 +8,7 @@ import 'remote_task_status.dart';
 
 /// Maps counterparty task status to journal append instructions (LOP-12).
 final class TaskStatusMapper {
-  List<({String kind, Map<String, dynamic> payload})> map(
+  List<({JournalEventKind kind, Map<String, dynamic> payload})> map(
     RemoteTaskStatus status,
     FoldedAction state, {
     Map<String, dynamic>? inputPayload,
@@ -16,20 +17,18 @@ final class TaskStatusMapper {
       RemoteTaskStatus.working => const [],
       RemoteTaskStatus.inputRequired => _mapInputRequired(state, inputPayload),
       RemoteTaskStatus.completed => [
-        (kind: 'action_completed', payload: <String, dynamic>{}),
+        (kind: ActionEventKind.actionCompleted, payload: <String, dynamic>{}),
       ],
       RemoteTaskStatus.failed => [
-        (kind: 'action_failed', payload: <String, dynamic>{}),
+        (kind: ActionEventKind.actionFailed, payload: <String, dynamic>{}),
       ],
       RemoteTaskStatus.cancelled => _mapCancelled(state),
     };
   }
 
   /// LOP-14; input_required during applying is a typed error, not clarification.
-  List<({String kind, Map<String, dynamic> payload})> _mapInputRequired(
-    FoldedAction state,
-    Map<String, dynamic>? inputPayload,
-  ) {
+  List<({JournalEventKind kind, Map<String, dynamic> payload})>
+  _mapInputRequired(FoldedAction state, Map<String, dynamic>? inputPayload) {
     if (state.status == ActionStatus.applying) {
       throw TaskStatusMappingException(
         ToolExecutionResult.failure(
@@ -46,7 +45,7 @@ final class TaskStatusMapper {
 
     return [
       (
-        kind: 'input_recorded',
+        kind: ActionEventKind.inputRecorded,
         payload:
             inputPayload ??
             <String, dynamic>{'name': 'task_input', 'value': null},
@@ -55,14 +54,16 @@ final class TaskStatusMapper {
   }
 
   /// LOP-25; cancelled maps to action_cancelled only without unresolved effects.
-  List<({String kind, Map<String, dynamic> payload})> _mapCancelled(
+  List<({JournalEventKind kind, Map<String, dynamic> payload})> _mapCancelled(
     FoldedAction state,
   ) {
     if (state.hasUnresolvedEffect()) {
       return const [];
     }
 
-    return [(kind: 'action_cancelled', payload: <String, dynamic>{})];
+    return [
+      (kind: ActionEventKind.actionCancelled, payload: <String, dynamic>{}),
+    ];
   }
 }
 

@@ -38,7 +38,7 @@ void main() {
             expectedPrevSeq: state.seq,
             timestamp: '2026-10-31T12:00:00Z',
             actor: Actor(type: 'host', id: 'owner-1'),
-            kind: event['kind'] as String,
+            kind: JournalEventKind.fromWire(event['kind'] as String),
             eventVersion: 1,
             specRevision: 'v1',
             payload: event['payload'] as Map<String, dynamic>? ?? {},
