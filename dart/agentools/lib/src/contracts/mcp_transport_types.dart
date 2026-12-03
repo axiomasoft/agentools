@@ -1,6 +1,6 @@
 import '../ops/remote_task_status.dart';
 
-/// Outcome of `server/discover` plus the first `tools/list` page.
+/// Outcome of `server/discover` plus the complete ordered tool list.
 final class McpDiscoverSnapshot {
   const McpDiscoverSnapshot({
     required this.protocolVersion,

@@ -7,7 +7,8 @@ abstract interface class McpTransport {
 
   Future<void> close();
 
-  /// Runs `server/discover` and returns the negotiated protocol plus tools.
+  /// Runs `server/discover` and returns the negotiated protocol plus all tools.
+  /// Implementations must reject repeated cursors and bound page traversal.
   Future<McpDiscoverSnapshot> discoverTools();
 
   /// Invokes `tools/call`, surfacing `input_required` instead of auto-filling.

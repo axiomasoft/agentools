@@ -50,15 +50,6 @@ recorded in the journal) has to wait for it.
 `AbortSignal` in the companion. The 2026-07-28 transport already cancels
 the HTTP request stream when a request is aborted.
 
-## 4. Tool list pagination
-
-**Problem.** `discoverTools` returns the first `tools/list` page and its
-`nextCursor`, but the port has no call that takes a cursor, so a server
-with more than one page of tools cannot be read in full through the port.
-
-**Direction.** Add `listTools({String? cursor})` to `McpTransport`, or let
-`discoverTools` follow cursors up to a documented bound.
-
 ## 5. Typed journal event kinds
 
 **Problem.** `ActionEvent.kind`, `JournalAppender.append` and the reducer

@@ -71,11 +71,26 @@ final class McpDartTransport implements McpTransport {
         'server/discover finished without a negotiated version.',
       );
     }
-    final tools = await _client.listTools();
+    final tools = <McpToolDescriptor>[];
+    final cursors = <String>{};
+    String? cursor;
+    do {
+      final page = await _client.listTools(
+        params: cursor == null ? null : ListToolsRequest(cursor: cursor),
+        options: _requestOptions,
+      );
+      tools.addAll(page.tools.map(mapToolDescriptor));
+      cursor = page.nextCursor;
+      if (cursor != null && !cursors.add(cursor)) {
+        throw const FormatException('tools/list returned a repeated cursor.');
+      }
+      if (cursors.length >= 256) {
+        throw const FormatException('tools/list exceeds the 256-page limit.');
+      }
+    } while (cursor != null);
     return McpDiscoverSnapshot(
       protocolVersion: protocolVersion,
-      tools: tools.tools.map(mapToolDescriptor).toList(growable: false),
-      nextCursor: tools.nextCursor,
+      tools: List.unmodifiable(tools),
     );
   }
 

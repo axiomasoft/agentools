@@ -20,3 +20,5 @@ dart test
   upstream MCP certification.
 
 See [API.md](API.md).
+
+`discoverTools()` reads every page in order, including an empty final page. It rejects a repeated cursor or more than 256 pages. Consume `snapshot.tools` directly. A successful discovery returns a null `nextCursor`.
