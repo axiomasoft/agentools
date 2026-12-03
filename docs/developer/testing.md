@@ -71,7 +71,7 @@ When a job fails, rerun only the failed jobs from the run page (or
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `extended.yml` | weekly, manual | mutation, adversarial corpus, storage chaos, resource envelopes |
-| `private-rc.yml` | push to `main`, manual | release-candidate subjects, SBOM and acceptance evidence |
+| `private-rc.yml` | manual on `main` | release-candidate subjects, SBOM and acceptance evidence |
 
 See [Release evidence](release-evidence.md).
 

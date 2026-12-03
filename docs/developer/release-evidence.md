@@ -12,7 +12,7 @@ flowchart TD
         e3 --> e4["storage chaos (PostgreSQL schedules)"]
         e4 --> e5["resource envelopes"]
     end
-    subgraph rc["private-rc.yml (push to main, manual)"]
+    subgraph rc["private-rc.yml (manual on main)"]
         r1["supply-chain policy"] --> r2["all conformance layers, package gate,<br/>adversarial, mutation, chaos, resources"]
         r2 --> r3["release-candidate subjects<br/>(reproducible archives)"]
         r3 --> r4["SBOM and provenance"]
