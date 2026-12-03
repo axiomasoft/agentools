@@ -31,7 +31,7 @@ class GateTests(unittest.TestCase):
     def test_baseline_incidents_registry(self):
         from copy import deepcopy
         spec=gate.SUITES[('baseline-incidents','test')]
-        self.assertEqual(spec.owner,'P12.5')
+        self.assertEqual(spec.owner,'baseline-incidents')
         data={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':x,'status':'passed'} for x in spec.cases],
               'evidence_kind':'contract-scripted','readiness_claim':'technical-contract-only','live_provider':'not_run',
               'input_hashes':gate.hashes(ROOT,spec.dependencies),'limitations':['no live'],
@@ -91,7 +91,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(set(mapping.CASES.values()),set(gate.OPERATIONS_FACADE_CASES))
         self.assertIn('GateTests.test_operations_registry',gate.SELF_CASES)
         spec=gate.SUITES[('operations','test')]
-        self.assertEqual(spec.owner,'P12.3')
+        self.assertEqual(spec.owner,'operations')
         inputs=gate.hashes(ROOT,spec.dependencies)
         def report(key):
             child=gate.SUITES[key]
@@ -175,7 +175,7 @@ class GateTests(unittest.TestCase):
         source.loader.exec_module(module)
         spec = gate.SUITES[('evaluation-harness', 'test')]
         self.assertEqual(tuple(module.CASES.values()), spec.cases)
-        self.assertEqual(spec.owner, 'P12.1')
+        self.assertEqual(spec.owner, 'evaluation-harness')
         self.assertFalse(spec.requires_pg)
         report = {'mode': spec.mode, 'tier': spec.tier, 'evidence_kind': spec.tier,
                   'readiness_claim': 'technical-contract-only',
@@ -212,7 +212,7 @@ class GateTests(unittest.TestCase):
     def test_host_e2e_registry(self):
         spec=gate.SUITES[('host-e2e','e2e')]
         self.assertIn('GateTests.test_host_e2e_registry',gate.SELF_CASES)
-        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('P10.4','local-host-e2e','local-host-e2e',True))
+        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('host-e2e','local-host-e2e','local-host-e2e',True))
         report={'mode':spec.mode,'tier':spec.tier,'evidence_kind':'host_contract_harness',
                 'input_hashes':gate.hashes(ROOT,spec.dependencies),'handoff_verified':True,
                 'external_host_e2e':'not_executed','live_provider':'not_executed','production_readiness':'not_claimed',
@@ -232,7 +232,7 @@ class GateTests(unittest.TestCase):
     def test_second_host_registry(self):
         spec = gate.SUITES[('second-host', 'test')]
         self.assertIn('GateTests.test_second_host_registry', gate.SELF_CASES)
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ('P10.3', 'contract-scripted', 'contract-scripted'))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ('second-host', 'contract-scripted', 'contract-scripted'))
         report = {'mode':spec.mode, 'tier':spec.tier, 'evidence_kind':'host_contract_harness',
                   'cases':[{'id':name,'status':'passed'} for name in spec.cases],
                   'input_hashes':gate.hashes(ROOT,spec.dependencies), 'live_provider':'not_executed',
@@ -253,7 +253,7 @@ class GateTests(unittest.TestCase):
         spec = gate.SUITES[('host', 'test')]
         self.assertIn('GateTests.test_host_registry', gate.SELF_CASES)
         self.assertEqual((spec.owner, spec.mode, spec.tier, spec.requires_pg),
-                         ('P10.1', 'contract-scripted', 'contract-scripted', False))
+                         ('host', 'contract-scripted', 'contract-scripted', False))
         self.assertEqual(len(spec.cases), 20)
         self.assertEqual(len(set(spec.cases)), 20)
         self.assertTrue({'ECO-HOST-001', 'ECO-HOST-002', 'V2ALL-OWNERSHIP-POSITIVE',
@@ -281,7 +281,7 @@ class GateTests(unittest.TestCase):
     def test_provider_fallback_registry(self):
         self.assertIn('GateTests.test_provider_fallback_registry', gate.SUITES[('gate-self', 'test')].cases)
         contract = gate.SUITES[('provider-fallback', 'test')]
-        self.assertEqual((contract.owner, contract.mode, contract.tier), ('P9.5', 'contract-scripted', 'contract-scripted'))
+        self.assertEqual((contract.owner, contract.mode, contract.tier), ('provider-fallback', 'contract-scripted', 'contract-scripted'))
         self.assertEqual(len(contract.cases), 22)
         self.assertEqual(len(set(contract.cases)), 22)
         self.assertIn('fallback.unknown-effect-before-continuation', contract.cases)
@@ -312,8 +312,8 @@ class GateTests(unittest.TestCase):
         self.assertIn('GateTests.test_cache_manager_registry', gate.SUITES[('gate-self', 'test')].cases)
         contract = gate.SUITES[('cache-manager', 'test')]
         pg = gate.SUITES[('cache-manager', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier), ('P9.4', 'contract-scripted'))
-        self.assertEqual((pg.owner, pg.tier, pg.requires_pg), ('P9.4-pg', 'isolated-postgres', True))
+        self.assertEqual((contract.owner, contract.tier), ('cache-manager', 'contract-scripted'))
+        self.assertEqual((pg.owner, pg.tier, pg.requires_pg), ('cache-manager-pg', 'isolated-postgres', True))
         self.assertEqual((len(contract.cases), len(pg.cases)), (17, 11))
         self.assertEqual(len(set(pg.cases)), len(pg.cases))
         self.assertTrue({'CM-031', 'CM-032', 'CM-033', 'CM-034', 'V2ALL-CACHE-FAULT'}.issubset(contract.cases))
@@ -351,8 +351,8 @@ class GateTests(unittest.TestCase):
         self.assertIn('GateTests.test_usage_reservations_registry', gate.SUITES[('gate-self', 'test')].cases)
         contract = gate.SUITES[('usage-reservations', 'test')]
         pg = gate.SUITES[('usage-reservations', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier), ('P9.3', 'contract-scripted'))
-        self.assertEqual((pg.owner, pg.tier, pg.requires_pg), ('P9.3-pg', 'isolated-postgres', True))
+        self.assertEqual((contract.owner, contract.tier), ('usage-reservations', 'contract-scripted'))
+        self.assertEqual((pg.owner, pg.tier, pg.requires_pg), ('usage-reservations-pg', 'isolated-postgres', True))
         self.assertEqual(len(contract.cases), 9)
         self.assertEqual(len(pg.cases), 16)
         self.assertEqual(len(set(pg.cases)), len(pg.cases))
@@ -525,7 +525,7 @@ class GateTests(unittest.TestCase):
         for partition, group in (('test', 'unit'), ('pg-test', 'postgres')):
             spec = gate.SUITES[('knowledge-ingest', partition)]
             self.assertEqual(spec.requires_pg, partition == 'pg-test')
-            self.assertEqual(spec.owner, 'P8.1-pg' if spec.requires_pg else 'P8.1')
+            self.assertEqual(spec.owner, 'knowledge-ingest-pg' if spec.requires_pg else 'knowledge-ingest')
             self.assertEqual(spec.tier, 'isolated-postgres' if spec.requires_pg else 'contract-scripted')
             self.assertEqual(tuple(matrix[group].values()), gate.KNOWLEDGE_PG_CASES if spec.requires_pg else gate.KNOWLEDGE_UNIT_CASES)
             gate.hashes(ROOT, spec.dependencies)
@@ -555,7 +555,7 @@ class GateTests(unittest.TestCase):
         import copy
         spec=gate.SUITES[('knowledge-journey','e2e')]
         matrix=json.loads((ROOT/'extensions/knowledge/tests/Golden/cases.json').read_text())
-        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('P8.4','local-host-e2e','local-host-e2e',True))
+        self.assertEqual((spec.owner,spec.mode,spec.tier,spec.requires_pg),('knowledge-journey','local-host-e2e','local-host-e2e',True))
         self.assertEqual(tuple(matrix['postgres'].values()),gate.KNOWLEDGE_JOURNEY_CASES)
         self.assertEqual(tuple(matrix['unit'].values())+('knowledge-golden.static-analysis',),gate.KNOWLEDGE_JOURNEY_UNIT_CASES)
         report={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':name,'status':'passed'} for name in spec.cases],
@@ -601,7 +601,7 @@ class GateTests(unittest.TestCase):
         matrix=json.loads((ROOT/'extensions/knowledge/tests/Invalidation/cases.json').read_text())
         for partition,group in (('test','unit'),('pg-test','postgres')):
             spec=gate.SUITES[('knowledge-invalidation',partition)]
-            self.assertEqual(spec.owner,'P8.3-pg' if spec.requires_pg else 'P8.3')
+            self.assertEqual(spec.owner,'knowledge-invalidation-pg' if spec.requires_pg else 'knowledge-invalidation')
             self.assertEqual(spec.requires_pg,partition=='pg-test')
             self.assertEqual(tuple(matrix[group].values()),gate.KNOWLEDGE_INVALIDATION_PG_CASES if spec.requires_pg else gate.KNOWLEDGE_INVALIDATION_UNIT_CASES)
             report={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':name,'status':'passed'} for name in spec.cases],
@@ -647,7 +647,7 @@ class GateTests(unittest.TestCase):
         spec = gate.SUITES[('knowledge-retrieval', 'test')]
         matrix = json.loads((ROOT / 'extensions/knowledge/tests/Retrieval/cases.json').read_text())
         self.assertEqual((spec.owner, spec.mode, spec.tier, spec.requires_pg),
-            ('P8.2', 'contract-scripted', 'contract-scripted', False))
+            ('knowledge-retrieval', 'contract-scripted', 'contract-scripted', False))
         self.assertEqual(tuple(matrix['cases'].values()), gate.KNOWLEDGE_RETRIEVAL_UNIT_CASES)
         self.assertEqual(len(spec.cases), len(matrix['cases']) + 3)
         self.assertEqual(spec.command, (sys.executable, '-B', 'extensions/knowledge/tests/Retrieval/suite.py'))
@@ -698,7 +698,7 @@ class GateTests(unittest.TestCase):
 
     def test_sdk_adapter_registry(self):
         spec = gate.SUITES[('sdk-adapter', 'test')]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ('P4.2', 'contract-scripted', 'contract-scripted'))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ('sdk-integration', 'contract-scripted', 'contract-scripted'))
         for alias in ['model-adapter', 'sdk-contract']:
             self.assertIs(spec, gate.SUITES[(alias, 'test')])
         self.assertEqual(len(spec.cases), 31)
@@ -721,7 +721,7 @@ class GateTests(unittest.TestCase):
     def test_action_submit_registry(self):
         for partition in ('test', 'pg-test'):
             spec = gate.SUITES[('action-submit', partition)]
-            self.assertEqual(spec.owner, 'P5.1')
+            self.assertEqual(spec.owner, 'action-submit')
             self.assertEqual(spec.requires_pg, partition == 'pg-test')
             self.assertEqual(len(spec.cases), 9 if spec.requires_pg else 15)
             self.assertIn('packages/agentools-postgres/schema/v1.sql', spec.dependencies)
@@ -745,7 +745,7 @@ class GateTests(unittest.TestCase):
     def test_confirmation_write_registry(self):
         for partition in ('test', 'pg-test'):
             spec = gate.SUITES[('confirmation-write', partition)]
-            self.assertEqual(spec.owner, 'P5.2')
+            self.assertEqual(spec.owner, 'confirmation-write')
             self.assertEqual(spec.requires_pg, partition == 'pg-test')
             self.assertEqual(len(spec.cases), 12 if spec.requires_pg else 28)
             self.assertEqual(len(spec.cases), len(set(spec.cases)))
@@ -779,8 +779,8 @@ class GateTests(unittest.TestCase):
     def test_runtime_registry(self):
         core = gate.SUITES[('runtime', 'test')]
         durable = gate.SUITES[('pg-runtime', 'pg-test')]
-        self.assertEqual(core.owner, 'P4.3')
-        self.assertEqual(durable.owner, 'P4.3')
+        self.assertEqual(core.owner, 'durable-runtime')
+        self.assertEqual(durable.owner, 'durable-runtime')
         self.assertTrue(durable.requires_pg)
         self.assertIs(durable, gate.SUITES[('pg-models', 'pg-test')])
         self.assertIs(core, gate.SUITES[('durable-invocation', 'test')])
@@ -816,7 +816,7 @@ class GateTests(unittest.TestCase):
 
     def test_read_journey_registry(self):
         spec = gate.SUITES[('read-journey', 'e2e')]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ('P4.4', 'local-host-e2e', 'local-host-e2e'))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ('context-read', 'local-host-e2e', 'local-host-e2e'))
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 14)
         self.assertEqual(len(set(spec.cases)), 14)
@@ -843,13 +843,13 @@ class GateTests(unittest.TestCase):
         self.assertTrue(ignored.stdout.startswith('packages/agentools-model-adapter/.gitignore:1:/vendor/'))
         core = gate.SUITES[('context-read', 'test')]
         self.assertEqual(len(core.cases), 7)
-        self.assertEqual(core.owner, 'P4.4')
+        self.assertEqual(core.owner, 'context-read')
 
     def test_effect_reconcile_registry(self):
         portable = gate.SUITES[('effect-reconcile', 'test')]
         durable = gate.SUITES[('effect-reconcile', 'pg-test')]
-        self.assertEqual((portable.owner, portable.tier, len(portable.cases)), ('P5.3', 'contract-scripted', 13))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P5.3', 'isolated-postgres', 15))
+        self.assertEqual((portable.owner, portable.tier, len(portable.cases)), ('effect-reconcile', 'contract-scripted', 13))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('effect-reconcile', 'isolated-postgres', 15))
         self.assertTrue(durable.requires_pg)
         self.assertIn('ACT-002', durable.cases)
         self.assertIn('effect.sigkill-after-owner-commit', durable.cases)
@@ -874,7 +874,7 @@ class GateTests(unittest.TestCase):
         import copy
         spec=gate.SUITES[('context-security','test')]
         self.assertIs(spec,gate.SUITES[('context-guards','test')])
-        self.assertEqual((spec.owner,len(spec.cases)),('P7.6',21))
+        self.assertEqual((spec.owner,len(spec.cases)),('context-guards',21))
         report={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':c,'status':'passed'} for c in spec.cases],
             'portable':[{'mode':'contract-scripted','tier':'contract-scripted','cases':[{'id':c,'status':'passed'} for c in group]}
                 for group in (gate.SECURITY_GUARD_CASES,gate.SECURITY_DISCLOSURE_CASES,gate.SECURITY_WORKER_CASES,gate.SECURITY_EXAMPLE_CASES)],
@@ -910,7 +910,7 @@ class GateTests(unittest.TestCase):
     def test_history_memory_registry(self):
         import copy
         core=gate.SUITES[('history-memory','test')];pg=gate.SUITES[('history-memory','pg-test')]
-        self.assertEqual((core.owner,len(core.cases),pg.owner,len(pg.cases)),('P7.5',18,'P7.5-pg',6))
+        self.assertEqual((core.owner,len(core.cases),pg.owner,len(pg.cases)),('history-memory',18,'history-memory-pg',6))
         def report(spec):return {'mode':spec.mode,'tier':spec.tier,'cases':[{'id':c,'status':'passed'} for c in spec.cases]}
         pure=report(core);pure['portable']=[report(gate.Suite('portable','contract-scripted','contract-scripted',group,(),()))
             for group in (gate.HISTORY_CORE_CASES,gate.MEMORY_CORE_CASES,gate.HISTORY_EXAMPLE_CASES)]
@@ -952,7 +952,7 @@ class GateTests(unittest.TestCase):
     def test_context_compiler_registry(self):
         import copy
         spec=gate.SUITES[('context-compiler','test')]
-        self.assertEqual((spec.owner,spec.mode,spec.tier,len(spec.cases)),('P7.4','contract-scripted','contract-scripted',28))
+        self.assertEqual((spec.owner,spec.mode,spec.tier,len(spec.cases)),('context-compiler','contract-scripted','contract-scripted',28))
         portable=[]
         for group in (gate.CONTEXT_CORE_CASES,gate.CONTEXT_LIFECYCLE_CASES,gate.CONTEXT_EXAMPLE_CASES,gate.CONTEXT_READ_CASES):
             tier='unit' if group==gate.CONTEXT_READ_CASES else 'contract-scripted'
@@ -985,7 +985,7 @@ class GateTests(unittest.TestCase):
     def test_skill_selection_registry(self):
         import copy
         spec=gate.SUITES[('skill-selection','test')]
-        self.assertEqual((spec.owner,spec.mode,spec.tier,len(spec.cases)),('P7.3','contract-scripted','contract-scripted',21))
+        self.assertEqual((spec.owner,spec.mode,spec.tier,len(spec.cases)),('skill-selection','contract-scripted','contract-scripted',21))
         report={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':c,'status':'passed'} for c in spec.cases],
             'portable':[{'mode':'contract-scripted','tier':'contract-scripted','cases':[{'id':c,'status':'passed'} for c in group]}
                 for group in (gate.SKILL_CORE_CASES,gate.SKILL_LIFECYCLE_CASES,gate.SKILL_EXAMPLE_CASES)],
@@ -1017,7 +1017,7 @@ class GateTests(unittest.TestCase):
     def test_profile_merge_registry(self):
         import copy
         spec = gate.SUITES[('profile-merge','test')]
-        self.assertEqual((spec.owner,spec.mode,spec.tier,len(spec.cases)), ('P7.2','contract-scripted','contract-scripted',24))
+        self.assertEqual((spec.owner,spec.mode,spec.tier,len(spec.cases)), ('profile-merge','contract-scripted','contract-scripted',24))
         report = {'mode':spec.mode,'tier':spec.tier,'cases':[{'id':c,'status':'passed'} for c in spec.cases],
             'portable':[{'mode':'contract-scripted','tier':'contract-scripted','cases':[{'id':c,'status':'passed'} for c in group]}
                 for group in (gate.PROFILE_MERGE_CORE_CASES,gate.PROFILE_MERGE_LIVE_CASES)],
@@ -1047,8 +1047,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract = gate.SUITES[('profile-publish', 'test')]
         durable = gate.SUITES[('profile-publish', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P7.1', 'contract-scripted', 15))
-        self.assertEqual((durable.owner, durable.requires_pg, len(durable.cases)), ('P7.1', True, 18))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('profile-publish', 'contract-scripted', 15))
+        self.assertEqual((durable.owner, durable.requires_pg, len(durable.cases)), ('profile-publish', True, 18))
         def base(spec):
             return {'mode': spec.mode, 'tier': spec.tier, 'cases': [{'id': c, 'status': 'passed'} for c in spec.cases]}
         report = base(durable)
@@ -1118,8 +1118,8 @@ class GateTests(unittest.TestCase):
             for error in gate.source_errors(ROOT, source, gate.CORE + '/src/Runtime/Example.php')))
         contract = gate.SUITES[('scheduler', 'test')]
         durable = gate.SUITES[('scheduler', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P6.5', 'contract-scripted', 21))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P6.5', 'isolated-postgres', 13))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('scheduler', 'contract-scripted', 21))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('scheduler', 'isolated-postgres', 13))
         self.assertTrue(durable.requires_pg)
         matrix = json.loads((ROOT / 'fixtures/platform/v1/scheduler/cases.json').read_text())
         self.assertEqual(tuple(matrix['postgres'].values()), gate.SCHEDULER_PG_CASES)
@@ -1171,7 +1171,7 @@ class GateTests(unittest.TestCase):
         # Own source/fixture and required-case/tier additions must invalidate candidate-bound manifests.
         with tempfile.TemporaryDirectory(prefix='scheduler_manifest_negative_') as directory:
             root = Path(directory); fixture = root / 'fixture.json'; fixture.write_text('{}')
-            tiny = gate.Suite('P6.5', 'unit', 'unit', ('one',), ('runner',), ('fixture.json',))
+            tiny = gate.Suite('scheduler', 'unit', 'unit', ('one',), ('runner',), ('fixture.json',))
             output = json.dumps({'mode': 'unit', 'tier': 'unit', 'cases': [{'id': 'one', 'status': 'passed'}]})
             with patch.object(gate.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, output, '')):
                 first = gate.run_suite(root, tiny)['suite_manifest_hash']
@@ -1188,8 +1188,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract = gate.SUITES[('profile-publish-admin', 'test')]
         durable = gate.SUITES[('profile-publish-admin', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P7.7', 'contract-scripted', 19))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P7.7-pg', 'isolated-postgres', 14))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('profile-publish-admin', 'contract-scripted', 19))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('profile-publish-admin-pg', 'isolated-postgres', 14))
         self.assertTrue(durable.requires_pg)
         matrix = json.loads((ROOT / 'extensions/filament/tests/profile-cases.json').read_text())
         self.assertEqual(tuple(matrix['postgres'].values()), gate.PROFILE_ADMIN_PG_CASES)
@@ -1229,7 +1229,7 @@ class GateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='profile_admin_manifest_negative_') as directory:
             root = Path(directory)
             fixture = root / 'fixture.json'; fixture.write_text('{}')
-            tiny = gate.Suite('P7.7', 'unit', 'unit', ('one',), ('runner',), ('fixture.json',))
+            tiny = gate.Suite('profile-publish-admin', 'unit', 'unit', ('one',), ('runner',), ('fixture.json',))
             output = json.dumps({'mode': 'unit', 'tier': 'unit', 'cases': [{'id': 'one', 'status': 'passed'}]})
             with patch.object(gate.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, output, '')):
                 first = gate.run_suite(root, tiny)['suite_manifest_hash']
@@ -1247,8 +1247,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract = gate.SUITES[('filament', 'test')]
         durable = gate.SUITES[('filament', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P6.4', 'contract-scripted', 15))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P6.4', 'isolated-postgres', 10))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('filament', 'contract-scripted', 15))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('filament', 'isolated-postgres', 10))
         self.assertTrue(durable.requires_pg)
         matrix = json.loads((ROOT / 'extensions/filament/tests/cases.json').read_text())
         self.assertEqual(tuple(matrix['postgres'].values()), gate.FILAMENT_PG_CASES)
@@ -1291,7 +1291,7 @@ class GateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='filament_manifest_negative_') as directory:
             root = Path(directory)
             fixture = root / 'fixture.json'; fixture.write_text('{}')
-            tiny = gate.Suite('P6.4', 'unit', 'unit', ('one',), ('runner',), ('fixture.json',))
+            tiny = gate.Suite('filament', 'unit', 'unit', ('one',), ('runner',), ('fixture.json',))
             output = json.dumps({'mode': 'unit', 'tier': 'unit', 'cases': [{'id': 'one', 'status': 'passed'}]})
             with patch.object(gate.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, output, '')):
                 first = gate.run_suite(root, tiny)['suite_manifest_hash']
@@ -1309,8 +1309,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract = gate.SUITES[('composition-testing', 'test')]
         durable = gate.SUITES[('composition-testing', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P6.3', 'contract-scripted', 19))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P6.3', 'isolated-postgres', 8))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('composition-testing', 'contract-scripted', 19))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('composition-testing', 'isolated-postgres', 8))
         self.assertTrue(durable.requires_pg)
         for case in ('V2ALL-FAKE-POSITIVE', 'V2ALL-FAKE-NEGATIVE', 'V2ALL-FAKE-FAULT'):
             self.assertIn(case, durable.cases)
@@ -1351,8 +1351,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract=gate.SUITES[('platform-definitions','test')]
         durable=gate.SUITES[('platform-definitions','pg-test')]
-        self.assertEqual((contract.owner,contract.tier,len(contract.cases)),('P6.2','contract-scripted',21))
-        self.assertEqual((durable.owner,durable.tier,len(durable.cases)),('P6.2','isolated-postgres',17))
+        self.assertEqual((contract.owner,contract.tier,len(contract.cases)),('platform-definitions','contract-scripted',21))
+        self.assertEqual((durable.owner,durable.tier,len(durable.cases)),('platform-definitions','isolated-postgres',17))
         self.assertTrue(durable.requires_pg)
         gate.hashes(ROOT,contract.dependencies)
         report={'mode':contract.mode,'tier':contract.tier,
@@ -1389,8 +1389,8 @@ class GateTests(unittest.TestCase):
         import copy
         contract = gate.SUITES[('laravel-composition', 'test')]
         durable = gate.SUITES[('laravel-composition', 'pg-test')]
-        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('P6.1', 'contract-scripted', 22))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P6.1', 'isolated-postgres', 18))
+        self.assertEqual((contract.owner, contract.tier, len(contract.cases)), ('laravel-composition', 'contract-scripted', 22))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('laravel-composition', 'isolated-postgres', 18))
         self.assertTrue(durable.requires_pg)
         for case in ('CM-041', 'CM-042', 'V2ALL-MANAGED-NEGATIVE', 'V2ALL-MANAGED-FAULT'):
             self.assertIn(case, durable.cases)
@@ -1437,8 +1437,8 @@ class GateTests(unittest.TestCase):
         import copy
         portable = gate.SUITES[('write-recovery', 'test')]
         durable = gate.SUITES[('write-recovery', 'e2e')]
-        self.assertEqual((portable.owner, portable.tier, len(portable.cases)), ('P5.5', 'contract-scripted', 117))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P5.5', 'local-host-e2e', 52))
+        self.assertEqual((portable.owner, portable.tier, len(portable.cases)), ('write-recovery', 'contract-scripted', 117))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('write-recovery', 'local-host-e2e', 52))
         self.assertTrue(durable.requires_pg)
         gate.hashes(ROOT, durable.dependencies)
         from importlib.util import module_from_spec, spec_from_file_location
@@ -1487,8 +1487,8 @@ class GateTests(unittest.TestCase):
     def test_cancellation_resolution_registry(self):
         portable = gate.SUITES[('cancellation-resolution', 'test')]
         durable = gate.SUITES[('cancellation-resolution', 'pg-test')]
-        self.assertEqual((portable.owner, portable.tier, len(portable.cases)), ('P5.4', 'contract-scripted', 11))
-        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P5.4', 'isolated-postgres', 13))
+        self.assertEqual((portable.owner, portable.tier, len(portable.cases)), ('cancellation-resolution', 'contract-scripted', 11))
+        self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('cancellation-resolution', 'isolated-postgres', 13))
         self.assertTrue(durable.requires_pg)
         self.assertTrue({'CANCEL-001', 'cancel.explicit-compensation', 'cancel.crash-after-commit',
                          'cancel.manual-cas-replay', 'cancel.competing-commands'}.issubset(durable.cases))
@@ -1515,7 +1515,7 @@ class GateTests(unittest.TestCase):
         self.assertIs(spec, gate.SUITES[('usage-budget', 'test')])
         self.assertIs(spec, gate.SUITES[('usage', 'test')])
         self.assertIs(spec, gate.SUITES[('usage-admission', 'test')])
-        self.assertEqual((spec.owner, spec.tier, len(spec.cases)), ('P9.2', 'contract-scripted', 33))
+        self.assertEqual((spec.owner, spec.tier, len(spec.cases)), ('usage-accounting', 'contract-scripted', 33))
         self.assertEqual(len(portable.cases), 19)
         self.assertTrue({'CM-035', 'CM-036', 'CM-037', 'CM-038', 'ECO-USE-009', 'ECO-USE-010',
                          'V2-P9-2-FALLBACK-POS', 'V2-P9-2-FALLBACK-NEG', 'V2ALL-USAGE-POSITIVE',
@@ -1566,7 +1566,7 @@ class GateTests(unittest.TestCase):
         self.assertIs(spec, gate.SUITES[('deployment-catalog', 'test')])
         self.assertIs(spec, gate.SUITES[('deployment-routing', 'test')])
         self.assertIs(durable, gate.SUITES[('deployment-routing', 'pg-test')])
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ('P9.1', 'contract-scripted', 'contract-scripted'))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ('deployment-routing', 'contract-scripted', 'contract-scripted'))
         self.assertEqual(len(spec.cases), 25)
         self.assertEqual(len(durable.cases), 6)
         self.assertTrue(durable.requires_pg)
@@ -1604,7 +1604,7 @@ class GateTests(unittest.TestCase):
     def test_model_transport_registry(self):
         spec = gate.SUITES[('model-contract', 'test')]
         self.assertIs(spec, gate.SUITES[('model-transport', 'test')])
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ('P4.1', 'contract-scripted', 'contract-scripted'))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ('model-contract', 'contract-scripted', 'contract-scripted'))
         self.assertEqual(len(spec.cases), 20)
         self.assertEqual(len(set(spec.cases)), 20)
         self.assertTrue({'CM-028', 'CM-029', 'CM-030'}.issubset(spec.cases))
@@ -1625,8 +1625,8 @@ class GateTests(unittest.TestCase):
     def test_platform_registry(self):
         contracts = gate.SUITES[("contracts", "test")]
         schemas = gate.SUITES[("platform-spec", "check-spec")]
-        self.assertEqual((contracts.owner, contracts.tier), ("P2.2", "contract-scripted"))
-        self.assertEqual((schemas.owner, schemas.tier), ("P2.2", "design-schema"))
+        self.assertEqual((contracts.owner, contracts.tier), ("platform-contracts", "contract-scripted"))
+        self.assertEqual((schemas.owner, schemas.tier), ("platform-contracts", "design-schema"))
         self.assertTrue(contracts.cases and schemas.cases)
         self.assertEqual(len(contracts.cases), len(set(contracts.cases)))
         self.assertEqual(len(schemas.cases), 40)
@@ -1641,7 +1641,7 @@ class GateTests(unittest.TestCase):
 
     def test_fsm_registry(self):
         spec = gate.SUITES[("fsm-registry", "test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P2.3", "unit", "unit"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("fsm-registry", "unit", "unit"))
         self.assertFalse(spec.requires_pg)
         self.assertEqual(len(spec.cases), 16)
         self.assertEqual(len(spec.cases), len(set(spec.cases)))
@@ -1658,7 +1658,7 @@ class GateTests(unittest.TestCase):
 
     def test_sdk_full_parity_registry(self):
         spec = gate.SUITES[("sdk-full-parity", "test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P13.2", "contract-scripted", "contract-scripted"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("sdk-full-parity", "contract-scripted", "contract-scripted"))
         self.assertEqual(spec.cases, ("REG-001", "V2ALL-EVIDENCE-POSITIVE", "V2ALL-EVIDENCE-NEGATIVE", "V2ALL-EVIDENCE-FAULT"))
         report = {"mode": spec.mode, "tier": spec.tier, "cases": [{"id": case, "status": "passed"} for case in spec.cases]}
         gate.validate_report(spec, report)
@@ -1675,7 +1675,7 @@ class GateTests(unittest.TestCase):
 
     def test_testkit_registry(self):
         spec = gate.SUITES[("testkit-parity", "test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P2.4", "contract-scripted", "contract-scripted"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("testkit-parity", "contract-scripted", "contract-scripted"))
         self.assertFalse(spec.requires_pg)
         self.assertEqual(len(spec.cases), 31)
         self.assertEqual(len(spec.cases), len(set(spec.cases)))
@@ -1692,7 +1692,7 @@ class GateTests(unittest.TestCase):
 
     def test_pg_schema_registry(self):
         spec = gate.SUITES[("pg-schema", "pg-test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P3.1", "isolated-postgres", "isolated-postgres"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("pg-schema", "isolated-postgres", "isolated-postgres"))
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 13)
         self.assertEqual(len(set(spec.cases)), 13)
@@ -1713,7 +1713,7 @@ class GateTests(unittest.TestCase):
 
     def test_pg_intake_registry(self):
         spec = gate.SUITES[("pg-intake", "pg-test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P3.2", "isolated-postgres", "isolated-postgres"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("pg-intake", "isolated-postgres", "isolated-postgres"))
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 11)
         self.assertEqual(len(set(spec.cases)), 11)
@@ -1734,7 +1734,7 @@ class GateTests(unittest.TestCase):
 
     def test_pg_claims_outbox_registry(self):
         spec = gate.SUITES[("pg-claims-outbox", "pg-test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P3.3", "isolated-postgres", "isolated-postgres"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("pg-claims-outbox", "isolated-postgres", "isolated-postgres"))
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 11)
         self.assertEqual(len(set(spec.cases)), 11)
@@ -1756,7 +1756,7 @@ class GateTests(unittest.TestCase):
 
     def test_pg_action_journal_registry(self):
         spec = gate.SUITES[("pg-action-journal", "pg-test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P3.4", "isolated-postgres", "isolated-postgres"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("pg-action-journal", "isolated-postgres", "isolated-postgres"))
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 9)
         self.assertEqual(len(set(spec.cases)), 9)
@@ -1777,7 +1777,7 @@ class GateTests(unittest.TestCase):
 
     def test_pg_isolation_retention_registry(self):
         spec = gate.SUITES[("pg-isolation-retention", "pg-test")]
-        self.assertEqual((spec.owner, spec.mode, spec.tier), ("P3.5", "isolated-postgres", "isolated-postgres"))
+        self.assertEqual((spec.owner, spec.mode, spec.tier), ("pg-isolation-retention", "isolated-postgres", "isolated-postgres"))
         self.assertTrue(spec.requires_pg)
         self.assertEqual(len(spec.cases), 65)
         self.assertEqual(len(set(spec.cases)), 65)

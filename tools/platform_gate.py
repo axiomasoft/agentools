@@ -52,19 +52,19 @@ class Suite:
 # Keys are (name, partition). Future owners add their actual suites here, never
 # substitute gate-self or contract tests for a durable partition.
 SUITES = {
-    ("gate-self", "test"): Suite("P2.1", "tooling-self", "unit", SELF_CASES,
+    ("gate-self", "test"): Suite("platform-tooling", "tooling-self", "unit", SELF_CASES,
         (sys.executable, "-B", "tools/tests/test_platform_gate.py", "--report"),
         ("tools/platform_gate.py", "tools/tests/test_platform_gate.py",
          f"{TESTING}/fixtures/architecture.json", f"{TESTING}/bin/php-tokens.php")),
-    ("core-smoke", "test"): Suite("P2.1", "unit", "unit", ("core.exception",),
+    ("core-smoke", "test"): Suite("platform-tooling", "unit", "unit", ("core.exception",),
         ("php", f"{CORE}/tests/smoke.php"),
         (f"{CORE}/composer.json", f"{CORE}/composer.lock", f"{CORE}/vendor/autoload.php",
          f"{CORE}/tests/smoke.php", f"{CORE}/src/Common/IntegrityConflict.php")),
-    ("testing-smoke", "test"): Suite("P2.1", "unit", "unit",
+    ("testing-smoke", "test"): Suite("platform-tooling", "unit", "unit",
         ("testing.result", "testing.invalid-result"), ("php", f"{TESTING}/tests/smoke.php"),
         (f"{TESTING}/composer.json", f"{TESTING}/composer.lock", f"{TESTING}/vendor/autoload.php",
          f"{TESTING}/tests/smoke.php", f"{TESTING}/src/CaseResult.php")),
-    ("no-dev-smoke", "test"): Suite("P2.1", "production-no-dev", "unit", ("packaging.no-dev",),
+    ("no-dev-smoke", "test"): Suite("platform-tooling", "production-no-dev", "unit", ("packaging.no-dev",),
         ("php", f"{TESTING}/tests/no-dev/check.php"),
         (f"{TESTING}/tests/no-dev/composer.json", f"{TESTING}/tests/no-dev/composer.lock",
          f"{TESTING}/tests/no-dev/vendor/autoload.php", f"{TESTING}/tests/no-dev/check.php")),
@@ -186,11 +186,11 @@ PLATFORM_INPUTS = tuple(str(p.relative_to(ROOT)) for base in
         "spec/platform/v1/schema/contracts.json", "fixtures/platform/v1/contracts/manifest.json",
         "spec/platform/v1/fixture-cases.json")
 SUITES.update({
-    ("contracts", "test"): Suite("P2.2", "contract-scripted", "contract-scripted", CONTRACT_CASES,
+    ("contracts", "test"): Suite("platform-contracts", "contract-scripted", "contract-scripted", CONTRACT_CASES,
         ("php", f"{CORE}/tests/Common/run.php"), PLATFORM_INPUTS),
-    ("platform-spec", "check-spec"): Suite("P2.2", "schema-profile", "design-schema", SPEC_CASES,
+    ("platform-spec", "check-spec"): Suite("platform-contracts", "schema-profile", "design-schema", SPEC_CASES,
         ("php", f"{CORE}/tests/Common/spec.php"), PLATFORM_INPUTS),
-    ("contracts-no-dev", "test"): Suite("P2.2", "production-no-dev", "unit", ("packaging.new-core-no-sdk",),
+    ("contracts-no-dev", "test"): Suite("platform-contracts", "production-no-dev", "unit", ("packaging.new-core-no-sdk",),
         ("php", f"{CORE}/tests/Common/no_dev.php"),
         (f"{CORE}/tests/Common/no_dev.php", f"{TESTING}/tests/no-dev/composer.lock",
          f"{TESTING}/tests/no-dev/vendor/autoload.php")),
@@ -214,7 +214,7 @@ FSM_INPUTS = PLATFORM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
         'php/src/Action/ActionEvent.php', 'php/src/Action/Actor.php',
         'spec/platform/v1/runtime/contract.json',
     )
-SUITES[("fsm-registry", "test")] = Suite("P2.3", "unit", "unit", FSM_CASES,
+SUITES[("fsm-registry", "test")] = Suite("fsm-registry", "unit", "unit", FSM_CASES,
     ("php", f"{CORE}/tests/Runtime/run.php"), FSM_INPUTS)
 
 TESTKIT_PARITY_CASES = (
@@ -251,7 +251,7 @@ TESTKIT_INPUTS = FSM_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
         'fixtures/platform/v1/compatibility/vectors.json',
         'fixtures/platform/v1/compatibility/applicability.json',
     )
-SUITES[("testkit-parity", "test")] = Suite("P2.4", "contract-scripted", "contract-scripted",
+SUITES[("testkit-parity", "test")] = Suite("testkit-parity", "contract-scripted", "contract-scripted",
     TESTKIT_PARITY_CASES, (sys.executable, '-B', 'conformance/platform/harness.py'), TESTKIT_INPUTS)
 
 POSTGRES = 'packages/agentools-postgres'
@@ -270,7 +270,7 @@ PG_SCHEMA_INPUTS = tuple(f'{POSTGRES}/{path}' for path in (
     'schema/v1.sql',
     'tests/IsolatedDatabase.php', 'tests/SchemaTest.php', 'tests/run.py',
 )) + ('tools/storage_chaos.py', 'tools/platform_gate.py')
-SUITES[('pg-schema', 'pg-test')] = Suite('P3.1', 'isolated-postgres', 'isolated-postgres',
+SUITES[('pg-schema', 'pg-test')] = Suite('pg-schema', 'isolated-postgres', 'isolated-postgres',
     PG_SCHEMA_CASES, (sys.executable, '-B', f'{POSTGRES}/tests/run.py'), PG_SCHEMA_INPUTS, requires_pg=True)
 
 PG_INTAKE_CASES = (
@@ -291,7 +291,7 @@ PG_INTAKE_INPUTS = PG_SCHEMA_INPUTS + tuple(str(p.relative_to(ROOT)) for base in
     ) + tuple(str(p.relative_to(ROOT)) for base in (
         ROOT / CORE / 'src/Common', ROOT / CORE / 'src/Security', ROOT / CORE / 'src/Context')
         for p in sorted(base.rglob('*.php')))
-SUITES[('pg-intake', 'pg-test')] = Suite('P3.2', 'isolated-postgres', 'isolated-postgres',
+SUITES[('pg-intake', 'pg-test')] = Suite('pg-intake', 'isolated-postgres', 'isolated-postgres',
     PG_INTAKE_CASES, (sys.executable, '-B', f'{POSTGRES}/tests/Runtime/run.py'), PG_INTAKE_INPUTS, requires_pg=True)
 
 PG_CLAIMS_OUTBOX_CASES = (
@@ -305,7 +305,7 @@ PG_CLAIMS_OUTBOX_INPUTS = PG_INTAKE_INPUTS + tuple(str(p.relative_to(ROOT)) for 
     ROOT / POSTGRES / 'src/Claims', ROOT / POSTGRES / 'src/Outbox',
     ROOT / POSTGRES / 'tests/Concurrency') for p in sorted(base.rglob('*'))
     if p.is_file() and p.suffix in {'.php', '.py', '.xml', '.md'})
-SUITES[('pg-claims-outbox', 'pg-test')] = Suite('P3.3', 'isolated-postgres', 'isolated-postgres',
+SUITES[('pg-claims-outbox', 'pg-test')] = Suite('pg-claims-outbox', 'isolated-postgres', 'isolated-postgres',
     PG_CLAIMS_OUTBOX_CASES, (sys.executable, '-B', f'{POSTGRES}/tests/Concurrency/run.py'),
     PG_CLAIMS_OUTBOX_INPUTS, requires_pg=True)
 
@@ -325,7 +325,7 @@ PG_ACTION_JOURNAL_INPUTS = PG_CLAIMS_OUTBOX_INPUTS + tuple(str(p.relative_to(ROO
         'fixtures/hardening/sql/event-store.v1.sql',
     ) + tuple(str(p.relative_to(ROOT)) for base in (
         ROOT / 'php/src/Action', ROOT / 'php/src/Persistence', ROOT / 'php/src/Effects') for p in sorted(base.rglob('*.php')))
-SUITES[('pg-action-journal', 'pg-test')] = Suite('P3.4', 'isolated-postgres', 'isolated-postgres',
+SUITES[('pg-action-journal', 'pg-test')] = Suite('pg-action-journal', 'isolated-postgres', 'isolated-postgres',
     PG_ACTION_JOURNAL_CASES, (sys.executable, '-B', f'{POSTGRES}/tests/Actions/run.py'),
     tuple(dict.fromkeys(PG_ACTION_JOURNAL_INPUTS)), requires_pg=True)
 
@@ -354,7 +354,7 @@ PG_ISOLATION_RETENTION_INPUTS = PG_ACTION_JOURNAL_INPUTS + tuple(str(p.relative_
     if p.is_file() and p.suffix in {'.php', '.py', '.xml', '.md'}) + (
         f'{POSTGRES}/tests/no_dev.py', 'docs/platform/storage.md',
     )
-SUITES[('pg-isolation-retention', 'pg-test')] = Suite('P3.5', 'isolated-postgres', 'isolated-postgres',
+SUITES[('pg-isolation-retention', 'pg-test')] = Suite('pg-isolation-retention', 'isolated-postgres', 'isolated-postgres',
     PG_ISOLATION_RETENTION_CASES, (sys.executable, '-B', f'{POSTGRES}/tests/Isolation/run.py'),
     tuple(dict.fromkeys(PG_ISOLATION_RETENTION_INPUTS)), requires_pg=True)
 
@@ -371,7 +371,7 @@ MODEL_TRANSPORT_INPUTS = tuple(str(p.relative_to(ROOT)) for base in (
         'dart/agentools/lib/platform_models.dart', 'dart/agentools/lib/src/platform/models.dart',
         'dart/agentools/test/platform/models_test.dart',
     )
-SUITES[('model-transport', 'test')] = Suite('P4.1', 'contract-scripted', 'contract-scripted',
+SUITES[('model-transport', 'test')] = Suite('model-contract', 'contract-scripted', 'contract-scripted',
     MODEL_TRANSPORT_CASES, ('php', f'{CORE}/tests/Models/run.php'), MODEL_TRANSPORT_INPUTS)
 # Acceptance names the same complete contract partition model-contract.
 SUITES[('model-contract', 'test')] = SUITES[('model-transport', 'test')]
@@ -390,7 +390,7 @@ SDK_ADAPTER_INPUTS = tuple(str(p.relative_to(ROOT)) for base in (
         'spec/platform/v1/contract/sdk-capabilities.json', 'spec/platform/v1/contract/loop-ownership.json',
         'spec/platform/v1/contract/package-map.json', 'docs/platform/sdk-adapter.md',
     )
-SUITES[('sdk-adapter', 'test')] = Suite('P4.2', 'contract-scripted', 'contract-scripted',
+SUITES[('sdk-adapter', 'test')] = Suite('sdk-integration', 'contract-scripted', 'contract-scripted',
     SDK_ADAPTER_CASES, (sys.executable, '-B', f'{MODEL_ADAPTER}/tests/contract.py'), SDK_ADAPTER_INPUTS)
 # Names of the owning adapter and its contract refer to the same exact partition.
 SUITES[('model-adapter', 'test')] = SUITES[('sdk-adapter', 'test')]
@@ -424,7 +424,7 @@ RUNTIME_CASES = (
 RUNTIME_INPUTS = MODEL_TRANSPORT_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / CORE / 'src/Runtime', ROOT / CORE / 'src/Budget', ROOT / CORE / 'tests/Runtime')
     for p in sorted(base.rglob('*.php')))
-SUITES[('runtime', 'test')] = Suite('P4.3', 'unit', 'unit', RUNTIME_CASES,
+SUITES[('runtime', 'test')] = Suite('durable-runtime', 'unit', 'unit', RUNTIME_CASES,
     ('php', f'{CORE}/tests/Runtime/advance.php'), RUNTIME_INPUTS)
 PG_MODEL_CASES = (
     'RUN-005', 'RUN-006', 'V2-P4-3-PROPOSAL-POS', 'V2-P4-3-PROPOSAL-NEG',
@@ -442,7 +442,7 @@ PG_MODEL_CASES = (
 PG_MODEL_INPUTS = PG_CLAIMS_OUTBOX_INPUTS + RUNTIME_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / POSTGRES / 'src/Models', ROOT / POSTGRES / 'tests/Models') for p in sorted(base.rglob('*'))
     if p.is_file() and p.suffix in {'.php', '.py', '.xml', '.md'})
-SUITES[('pg-runtime', 'pg-test')] = Suite('P4.3', 'isolated-postgres', 'isolated-postgres', PG_MODEL_CASES,
+SUITES[('pg-runtime', 'pg-test')] = Suite('durable-runtime', 'isolated-postgres', 'isolated-postgres', PG_MODEL_CASES,
     (sys.executable, '-B', f'{POSTGRES}/tests/Models/run.py'), tuple(dict.fromkeys(PG_MODEL_INPUTS)), requires_pg=True)
 SUITES[('pg-models', 'pg-test')] = SUITES[('pg-runtime', 'pg-test')]
 # Acceptance uses one suite name for its core and isolated PostgreSQL partitions.
@@ -468,9 +468,9 @@ READ_JOURNEY_INPUTS = tuple(dict.fromkeys(PG_MODEL_INPUTS + tuple(str(p.relative
         f'{TESTING}/composer.json', f'{TESTING}/composer.lock', f'{TESTING}/phpstan.neon',
         f'{MODEL_ADAPTER}/.gitignore', 'tools/tests/test_platform_gate.py',
     )))
-SUITES[('context-read', 'test')] = Suite('P4.4', 'unit', 'unit', CONTEXT_READ_CASES,
+SUITES[('context-read', 'test')] = Suite('context-read', 'unit', 'unit', CONTEXT_READ_CASES,
     ('php', f'{CORE}/tests/Context/compiler.php'), READ_JOURNEY_INPUTS)
-SUITES[('read-journey', 'e2e')] = Suite('P4.4', 'local-host-e2e', 'local-host-e2e', READ_JOURNEY_CASES,
+SUITES[('read-journey', 'e2e')] = Suite('context-read', 'local-host-e2e', 'local-host-e2e', READ_JOURNEY_CASES,
     (sys.executable, '-B', 'conformance/platform/read-journey/run.py'), READ_JOURNEY_INPUTS, requires_pg=True)
 
 
@@ -499,9 +499,9 @@ ACTION_SUBMIT_INPUTS = tuple(dict.fromkeys(PG_ACTION_JOURNAL_INPUTS + tuple(
         'dart/agentools/test/platform/action_submit_test.dart',
         'dart/agentools/lib/src/journal/action_reducer.dart', 'tools/tests/test_platform_gate.py',
     )))
-SUITES[('action-submit', 'test')] = Suite('P5.1', 'unit', 'unit', ACTION_SUBMIT_CASES,
+SUITES[('action-submit', 'test')] = Suite('action-submit', 'unit', 'unit', ACTION_SUBMIT_CASES,
     (sys.executable, '-B', 'examples/platform/direct-action/tests/contract.py'), ACTION_SUBMIT_INPUTS)
-SUITES[('action-submit', 'pg-test')] = Suite('P5.1', 'isolated-postgres', 'isolated-postgres', PG_ACTION_SUBMIT_CASES,
+SUITES[('action-submit', 'pg-test')] = Suite('action-submit', 'isolated-postgres', 'isolated-postgres', PG_ACTION_SUBMIT_CASES,
     (sys.executable, '-B', f'{POSTGRES}/tests/Actions/submit.py'), ACTION_SUBMIT_INPUTS, requires_pg=True)
 
 CONFIRMATION_PORTABLE_NAMES = (
@@ -529,9 +529,9 @@ CONFIRMATION_INPUTS = tuple(dict.fromkeys(ACTION_SUBMIT_INPUTS + tuple(
         'php/tests/Confirmation/PlatformBindingFixture.php', 'php/tests/Confirmation/PlatformBindingTest.php',
         'php/tests/Confirmation/platform-binding.php', 'dart/agentools/test/confirmation/platform_binding_test.dart',
     )))
-SUITES[('confirmation-write', 'test')] = Suite('P5.2', 'contract-scripted', 'contract-scripted', CONFIRMATION_CASES,
+SUITES[('confirmation-write', 'test')] = Suite('confirmation-write', 'contract-scripted', 'contract-scripted', CONFIRMATION_CASES,
     (sys.executable, '-B', f'{CORE}/tests/Actions/Confirmation/contract.py'), CONFIRMATION_INPUTS)
-SUITES[('confirmation-write', 'pg-test')] = Suite('P5.2', 'isolated-postgres', 'isolated-postgres', PG_CONFIRMATION_CASES,
+SUITES[('confirmation-write', 'pg-test')] = Suite('confirmation-write', 'isolated-postgres', 'isolated-postgres', PG_CONFIRMATION_CASES,
     (sys.executable, '-B', f'{CORE}/tests/Actions/Confirmation/pg.py'), CONFIRMATION_INPUTS, requires_pg=True)
 
 EFFECT_CASES = ('effect.strategy-matrix', 'effect.typed-binding', 'effect.native-key-contract') + tuple(
@@ -557,9 +557,9 @@ EFFECT_INPUTS = tuple(dict.fromkeys(CONFIRMATION_INPUTS + tuple(
         'fixtures/platform/v1/effects/outcomes.json', 'fixtures/platform/v1/effects/strategies.json',
         'dart/agentools/test/platform/effect_recovery_test.dart',
     )))
-SUITES[('effect-reconcile', 'test')] = Suite('P5.3', 'contract-scripted', 'contract-scripted', EFFECT_CASES,
+SUITES[('effect-reconcile', 'test')] = Suite('effect-reconcile', 'contract-scripted', 'contract-scripted', EFFECT_CASES,
     (sys.executable, '-B', f'{CORE}/tests/Actions/Effects/contract.py'), EFFECT_INPUTS)
-SUITES[('effect-reconcile', 'pg-test')] = Suite('P5.3', 'isolated-postgres', 'isolated-postgres', PG_EFFECT_CASES,
+SUITES[('effect-reconcile', 'pg-test')] = Suite('effect-reconcile', 'isolated-postgres', 'isolated-postgres', PG_EFFECT_CASES,
     (sys.executable, '-B', f'{POSTGRES}/tests/Effects/run.py'), EFFECT_INPUTS, requires_pg=True)
 
 CANCELLATION_CASES = ('cancellation.command-binding', 'cancellation.run-policy', 'cancellation.output-certainty') + tuple(
@@ -584,9 +584,9 @@ CANCELLATION_INPUTS = tuple(dict.fromkeys(EFFECT_INPUTS + tuple(
         'packages/agentools-laravel/tests/Operations/RecoveryTest.php', 'packages/agentools-laravel/tests/Operations/run.py',
         'dart/agentools/test/platform/cancellation_test.dart', 'fixtures/platform/v1/cancellation/outcomes.json',
     )))
-SUITES[('cancellation-resolution', 'test')] = Suite('P5.4', 'contract-scripted', 'contract-scripted', CANCELLATION_CASES,
+SUITES[('cancellation-resolution', 'test')] = Suite('cancellation-resolution', 'contract-scripted', 'contract-scripted', CANCELLATION_CASES,
     (sys.executable, '-B', 'packages/agentools-laravel/tests/Operations/contract.py'), CANCELLATION_INPUTS)
-SUITES[('cancellation-resolution', 'pg-test')] = Suite('P5.4', 'isolated-postgres', 'isolated-postgres', PG_CANCELLATION_CASES,
+SUITES[('cancellation-resolution', 'pg-test')] = Suite('cancellation-resolution', 'isolated-postgres', 'isolated-postgres', PG_CANCELLATION_CASES,
     (sys.executable, '-B', 'packages/agentools-laravel/tests/Operations/run.py'), CANCELLATION_INPUTS, requires_pg=True)
 
 
@@ -609,9 +609,9 @@ WRITE_RECOVERY_INPUTS = tuple(dict.fromkeys(CANCELLATION_INPUTS + tuple(
         'dart/agentools/test/platform/write_recovery_test.dart', 'dart/agentools/test/platform/write_recovery_worker.dart',
         'php/tests/Recovery/PortableRecovery.php', 'php/tests/Recovery/worker.php',
     )))
-SUITES[('write-recovery', 'test')] = Suite('P5.5', 'contract-scripted', 'contract-scripted', PORTABLE_RECOVERY_CASES,
+SUITES[('write-recovery', 'test')] = Suite('write-recovery', 'contract-scripted', 'contract-scripted', PORTABLE_RECOVERY_CASES,
     (sys.executable, '-B', 'conformance/platform/write-journey/parity.py'), WRITE_RECOVERY_INPUTS)
-SUITES[('write-recovery', 'e2e')] = Suite('P5.5', 'local-host-e2e', 'local-host-e2e', WRITE_RECOVERY_CASES,
+SUITES[('write-recovery', 'e2e')] = Suite('write-recovery', 'local-host-e2e', 'local-host-e2e', WRITE_RECOVERY_CASES,
     (sys.executable, '-B', 'conformance/platform/write-journey/e2e.py'), WRITE_RECOVERY_INPUTS, requires_pg=True)
 
 
@@ -632,12 +632,12 @@ LARAVEL_INPUTS = tuple(dict.fromkeys(WRITE_RECOVERY_INPUTS + tuple(str(p.relativ
         'packages/agentools-laravel/tests/Composition/LifecycleTest.php',
         'packages/agentools-laravel/tests/Composition/no_dev.py',
         'packages/agentools-laravel/tests/Composition/reuse-map.json', 'docs/platform/laravel.md')))
-SUITES[('laravel-composition', 'pg-test')] = Suite('P6.1', 'isolated-postgres', 'isolated-postgres',
+SUITES[('laravel-composition', 'pg-test')] = Suite('laravel-composition', 'isolated-postgres', 'isolated-postgres',
     LARAVEL_PG_CASES, (sys.executable, '-B', 'packages/agentools-laravel/tests/Composition/run.py'),
     LARAVEL_INPUTS, requires_pg=True)
 # The acceptance test command self-provisions/verifies PG through the existing safe bootstrap.
 # Its nested proof is mandatory below, even though the public command has no --isolated option.
-SUITES[('laravel-composition', 'test')] = Suite('P6.1', 'contract-scripted', 'contract-scripted',
+SUITES[('laravel-composition', 'test')] = Suite('laravel-composition', 'contract-scripted', 'contract-scripted',
     LARAVEL_CASES, (sys.executable, '-B', 'packages/agentools-laravel/tests/Composition/composition.py'), LARAVEL_INPUTS)
 
 
@@ -659,10 +659,10 @@ DEFINITIONS_INPUTS = tuple(dict.fromkeys(LARAVEL_INPUTS + tuple(str(p.relative_t
         'packages/agentools-laravel/tests/Definitions/AdmissionTest.php',
         'packages/agentools-laravel/tests/Definitions/attribution.json',
         'packages/agentools-laravel/src/Definitions/schema.sql')))
-SUITES[('platform-definitions', 'pg-test')] = Suite('P6.2', 'isolated-postgres', 'isolated-postgres',
+SUITES[('platform-definitions', 'pg-test')] = Suite('platform-definitions', 'isolated-postgres', 'isolated-postgres',
     DEFINITIONS_PG_CASES, (sys.executable, '-B', 'packages/agentools-laravel/tests/Definitions/run.py'),
     DEFINITIONS_INPUTS, requires_pg=True)
-SUITES[('platform-definitions', 'test')] = Suite('P6.2', 'contract-scripted', 'contract-scripted',
+SUITES[('platform-definitions', 'test')] = Suite('platform-definitions', 'contract-scripted', 'contract-scripted',
     DEFINITIONS_CASES, (sys.executable, '-B', 'packages/agentools-laravel/tests/Definitions/composition.py'), DEFINITIONS_INPUTS)
 
 
@@ -686,10 +686,10 @@ COMPOSITION_TESTING_INPUTS = tuple(dict.fromkeys(DEFINITIONS_INPUTS + tuple(str(
         'packages/agentools-laravel/tests/Testing/ProfileTest.php',
         'packages/agentools-laravel/tests/Testing/FaultTest.php',
         f'{TESTING}/tests/Composition/ports.php', 'fixtures/platform/v1/composition/testing-profile.json')))
-SUITES[('composition-testing', 'pg-test')] = Suite('P6.3', 'isolated-postgres', 'isolated-postgres',
+SUITES[('composition-testing', 'pg-test')] = Suite('composition-testing', 'isolated-postgres', 'isolated-postgres',
     COMPOSITION_TESTING_PG_CASES, (sys.executable, '-B', 'packages/agentools-laravel/tests/Testing/run.py'),
     COMPOSITION_TESTING_INPUTS, requires_pg=True)
-SUITES[('composition-testing', 'test')] = Suite('P6.3', 'contract-scripted', 'contract-scripted',
+SUITES[('composition-testing', 'test')] = Suite('composition-testing', 'contract-scripted', 'contract-scripted',
     COMPOSITION_TESTING_CASES, (sys.executable, '-B', 'packages/agentools-laravel/tests/Testing/composition.py'),
     COMPOSITION_TESTING_INPUTS)
 
@@ -711,9 +711,9 @@ FILAMENT_INPUTS = tuple(dict.fromkeys(LARAVEL_INPUTS + tuple(str(p.relative_to(R
         'extensions/filament/tests/no-dev.php', 'extensions/filament/tests/suite.py',
         'extensions/filament/resources/views/inspect.blade.php',
         'extensions/filament/resources/views/projection.blade.php', 'docs/platform/admin.md')))
-SUITES[('filament', 'pg-test')] = Suite('P6.4', 'isolated-postgres', 'isolated-postgres',
+SUITES[('filament', 'pg-test')] = Suite('filament', 'isolated-postgres', 'isolated-postgres',
     FILAMENT_PG_CASES, (sys.executable, '-B', 'extensions/filament/tests/run.py'), FILAMENT_INPUTS, requires_pg=True)
-SUITES[('filament', 'test')] = Suite('P6.4', 'contract-scripted', 'contract-scripted', FILAMENT_CASES,
+SUITES[('filament', 'test')] = Suite('filament', 'contract-scripted', 'contract-scripted', FILAMENT_CASES,
     (sys.executable, '-B', 'extensions/filament/tests/suite.py'), FILAMENT_INPUTS)
 
 
@@ -737,9 +737,9 @@ SCHEDULER_INPUTS = tuple(dict.fromkeys(LARAVEL_INPUTS + tuple(str(p.relative_to(
         'extensions/scheduler/tests/no-dev.php', 'extensions/scheduler/tests/suite.py',
         'extensions/scheduler/src/schema.sql', 'packages/agentools-core/src/Scheduling/SchedulePort.php',
         'fixtures/platform/v1/scheduler/cases.json', 'docs/platform/scheduler.md')))
-SUITES[('scheduler', 'pg-test')] = Suite('P6.5', 'isolated-postgres', 'isolated-postgres',
+SUITES[('scheduler', 'pg-test')] = Suite('scheduler', 'isolated-postgres', 'isolated-postgres',
     SCHEDULER_PG_CASES, (sys.executable, '-B', 'extensions/scheduler/tests/run.py'), SCHEDULER_INPUTS, requires_pg=True)
-SUITES[('scheduler', 'test')] = Suite('P6.5', 'contract-scripted', 'contract-scripted', SCHEDULER_CASES,
+SUITES[('scheduler', 'test')] = Suite('scheduler', 'contract-scripted', 'contract-scripted', SCHEDULER_CASES,
     (sys.executable, '-B', 'extensions/scheduler/tests/suite.py'), SCHEDULER_INPUTS)
 
 
@@ -787,9 +787,9 @@ PROFILE_INPUTS = tuple(dict.fromkeys(tuple(str(p.relative_to(ROOT)) for base in 
         'fixtures/platform/v1/profiles/README.md', 'tools/storage_chaos.py',
         'php/composer.json', 'php/composer.lock', 'php/src/Schema/Canonicalizer.php',
         'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('profile-publish', 'test')] = Suite('P7.1', 'contract-scripted', 'contract-scripted',
+SUITES[('profile-publish', 'test')] = Suite('profile-publish', 'contract-scripted', 'contract-scripted',
     PROFILE_CASES, (sys.executable, '-B', f'{CORE}/tests/Profiles/suite.py'), PROFILE_INPUTS)
-SUITES[('profile-publish', 'pg-test')] = Suite('P7.1', 'isolated-postgres', 'isolated-postgres',
+SUITES[('profile-publish', 'pg-test')] = Suite('profile-publish', 'isolated-postgres', 'isolated-postgres',
     PROFILE_PG_CASES, (sys.executable, '-B', 'packages/agentools-postgres/tests/Profiles/run.py'),
     PROFILE_INPUTS, requires_pg=True)
 
@@ -812,7 +812,7 @@ PROFILE_MERGE_INPUTS = tuple(dict.fromkeys(PROFILE_INPUTS + tuple(str(p.relative
         f'{CORE}/src/Profiles/Composition/Composer.php', f'{CORE}/src/Profiles/Composition/TypedCompiler.php',
         'fixtures/platform/v1/merge/compatible.json', 'fixtures/platform/v1/merge/conflict.json',
         'fixtures/platform/v1/merge/README.md')))
-SUITES[('profile-merge','test')] = Suite('P7.2','contract-scripted','contract-scripted',
+SUITES[('profile-merge','test')] = Suite('profile-merge','contract-scripted','contract-scripted',
     PROFILE_MERGE_CASES, (sys.executable,'-B',f'{CORE}/tests/Profiles/merge-suite.py'), PROFILE_MERGE_INPUTS)
 
 
@@ -835,7 +835,7 @@ SKILL_INPUTS = tuple(dict.fromkeys(PROFILE_MERGE_INPUTS + tuple(str(p.relative_t
         f'{CORE}/tests/Profiles/Skills/Capture.php', f'{CORE}/tests/Profiles/Skills/Proof.php',
         'fixtures/platform/v1/skills/manifest.json', 'fixtures/platform/v1/skills/fragment.json',
         'fixtures/platform/v1/skills/selection.json', 'fixtures/platform/v1/skills/README.md')))
-SUITES[('skill-selection','test')] = Suite('P7.3','contract-scripted','contract-scripted',
+SUITES[('skill-selection','test')] = Suite('skill-selection','contract-scripted','contract-scripted',
     SKILL_CASES,(sys.executable,'-B',f'{CORE}/tests/Profiles/Skills/suite.py'),SKILL_INPUTS)
 
 
@@ -855,9 +855,9 @@ CONTEXT_INPUTS = tuple(dict.fromkeys(tuple(str(p.relative_to(ROOT)) for base in 
     f'{POSTGRES}/composer.json',f'{POSTGRES}/composer.lock',f'{POSTGRES}/src/Runtime/Connection.php',f'{POSTGRES}/src/Runtime/RepositoryContext.php',
     f'{POSTGRES}/src/Runtime/ContextRevision.php',f'{POSTGRES}/src/Runtime/StorageFailure.php',f'{POSTGRES}/tests/IsolatedDatabase.php',
     'php/src/Schema/Canonicalizer.php','tools/platform_gate.py','tools/tests/test_platform_gate.py')))
-SUITES[('context-compiler','test')] = Suite('P7.4','contract-scripted','contract-scripted',CONTEXT_CASES,
+SUITES[('context-compiler','test')] = Suite('context-compiler','contract-scripted','contract-scripted',CONTEXT_CASES,
     (sys.executable,'-B',f'{CORE}/tests/Context/suite.py'),CONTEXT_INPUTS)
-SUITES[('context-compiler','pg-test')] = Suite('P7.4-pg','isolated-postgres','isolated-postgres',CONTEXT_PG_CASES,
+SUITES[('context-compiler','pg-test')] = Suite('context-compiler-pg','isolated-postgres','isolated-postgres',CONTEXT_PG_CASES,
     ('php',f'{POSTGRES}/tests/Context/snapshots.php'),CONTEXT_INPUTS,requires_pg=True)
 
 
@@ -874,9 +874,9 @@ SUMMARY_PG_CASES = SUMMARY_DURABLE_CASES + SUMMARY_CONCURRENT_CASES + SUMMARY_RE
 HISTORY_INPUTS = tuple(dict.fromkeys(CONTEXT_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / POSTGRES / 'src/Summaries', ROOT / POSTGRES / 'tests/Summaries', ROOT / 'fixtures/platform/v1/history')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php','.py','.json','.sql','.md'})))
-SUITES[('history-memory','test')] = Suite('P7.5','contract-scripted','contract-scripted',HISTORY_CASES,
+SUITES[('history-memory','test')] = Suite('history-memory','contract-scripted','contract-scripted',HISTORY_CASES,
     (sys.executable,'-B',f'{CORE}/tests/Context/History/suite.py'),HISTORY_INPUTS)
-SUITES[('history-memory','pg-test')] = Suite('P7.5-pg','isolated-postgres','isolated-postgres',SUMMARY_PG_CASES,
+SUITES[('history-memory','pg-test')] = Suite('history-memory-pg','isolated-postgres','isolated-postgres',SUMMARY_PG_CASES,
     (sys.executable,'-B',f'{POSTGRES}/tests/Summaries/suite.py'),HISTORY_INPUTS,requires_pg=True)
 
 
@@ -894,7 +894,7 @@ SECURITY_INPUTS = tuple(dict.fromkeys(HISTORY_INPUTS + tuple(str(p.relative_to(R
         f'{CORE}/src/Runtime/RequestRenderer.php', f'{CORE}/src/Runtime/GuardedTransport.php',
         f'{CORE}/src/Models/ModelTransport.php', f'{CORE}/src/Models/ModelRequest.php', f'{CORE}/src/Models/TransportPreflight.php',
         f'{CORE}/src/Profiles/DefinitionRef.php')))
-SUITES[('context-guards','test')] = Suite('P7.6','contract-scripted','contract-scripted',SECURITY_CASES,
+SUITES[('context-guards','test')] = Suite('context-guards','contract-scripted','contract-scripted',SECURITY_CASES,
     (sys.executable,'-B',f'{CORE}/tests/Security/suite.py'),SECURITY_INPUTS)
 SUITES[('context-security','test')] = SUITES[('context-guards','test')]
 
@@ -916,13 +916,13 @@ PROFILE_ADMIN_INPUTS = tuple(dict.fromkeys(FILAMENT_INPUTS + PROFILE_INPUTS + PR
     'extensions/filament/src/Pages/Profiles.php', 'extensions/filament/resources/views/profiles.blade.php',
     'extensions/filament/resources/views/profile-projection.blade.php', 'extensions/filament/README.md',
     'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('profile-publish-admin', 'pg-test')] = Suite('P7.7-pg', 'isolated-postgres', 'isolated-postgres',
+SUITES[('profile-publish-admin', 'pg-test')] = Suite('profile-publish-admin-pg', 'isolated-postgres', 'isolated-postgres',
     PROFILE_ADMIN_PG_CASES, (sys.executable, '-B', 'extensions/filament/tests/profile-run.py'), PROFILE_ADMIN_INPUTS, requires_pg=True)
-SUITES[('profile-publish-admin', 'test')] = Suite('P7.7', 'contract-scripted', 'contract-scripted',
+SUITES[('profile-publish-admin', 'test')] = Suite('profile-publish-admin', 'contract-scripted', 'contract-scripted',
     PROFILE_ADMIN_CASES, (sys.executable, '-B', 'extensions/filament/tests/profile-suite.py'), PROFILE_ADMIN_INPUTS)
 
 
-# P8.1 optional owner-referenced ingest; no fake durable substitute.
+# knowledge-ingest optional owner-referenced ingest; no fake durable substitute.
 KNOWLEDGE_UNIT_CASES = ('knowledge.owner-projection-and-provenance', 'knowledge.tenant-audience-scope-before-source', 'knowledge.owner-denied-and-unknown', 'knowledge.source-ref-and-hash-mismatch', 'knowledge.artifact-hashes-and-source-mapping', 'knowledge.utf8-and-coordinate-boundaries', 'knowledge.hierarchy-and-duplicate-ids', 'knowledge.completeness-and-required-cards', 'knowledge.unknown-validation-cannot-publish', 'knowledge.revoke-during-extraction', 'knowledge.immutable-and-corrupt-release', 'knowledge.embedding-space-isolation', 'knowledge.multiple-pages-and-tenant-identity', 'knowledge.shared-fixtures')
 KNOWLEDGE_PG_CASES = ('knowledge.durable-replay-and-hash-conflict', 'knowledge.correction-invalidates-exact-dependents', 'knowledge.failed-correction-rolls-back', 'knowledge.tenant-current-rights-and-unknown', 'knowledge.sql-immutability-and-tenant-foreign-key', 'knowledge.competing-connections', 'knowledge.crash-before-and-after-commit-restart')
 KNOWLEDGE_CASES = KNOWLEDGE_UNIT_CASES + (
@@ -938,13 +938,13 @@ KNOWLEDGE_INPUTS = tuple(dict.fromkeys(tuple(str(p.relative_to(ROOT)) for base i
     'packages/agentools-postgres/tests/IsolatedDatabase.php', 'packages/agentools-postgres/vendor/autoload.php',
     'packages/agentools-postgres/vendor/bin/phpunit', 'packages/agentools-postgres/composer.lock',
     'tools/storage_chaos.py', 'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('knowledge-ingest', 'test')] = Suite('P8.1', 'contract-scripted', 'contract-scripted',
+SUITES[('knowledge-ingest', 'test')] = Suite('knowledge-ingest', 'contract-scripted', 'contract-scripted',
     KNOWLEDGE_CASES, (sys.executable, '-B', 'extensions/knowledge/tests/suite.py'), KNOWLEDGE_INPUTS)
-SUITES[('knowledge-ingest', 'pg-test')] = Suite('P8.1-pg', 'isolated-postgres', 'isolated-postgres',
+SUITES[('knowledge-ingest', 'pg-test')] = Suite('knowledge-ingest-pg', 'isolated-postgres', 'isolated-postgres',
     KNOWLEDGE_PG_CASES, (sys.executable, '-B', 'extensions/knowledge/tests/pg.py'), KNOWLEDGE_INPUTS, requires_pg=True)
 
 
-# P8.2: actual optional retrieval adapters, with scripted external owners only.
+# knowledge-retrieval: actual optional retrieval adapters, with scripted external owners only.
 KNOWLEDGE_RETRIEVAL_UNIT_CASES = (
     'CM-018', 'CM-019', 'CM-021', 'CM-022', 'retrieval.pre-filter-metadata-and-rights',
     'retrieval.unknown-missing-expiry', 'retrieval.run-and-cache-binding', 'CM-020',
@@ -967,12 +967,12 @@ KNOWLEDGE_RETRIEVAL_INPUTS = tuple(dict.fromkeys(tuple(str(p.relative_to(ROOT)) 
     'extensions/knowledge/tests/bootstrap.php', 'extensions/knowledge/tests/Fixture.php',
     'extensions/knowledge/vendor/autoload.php', 'extensions/knowledge/vendor/bin/phpunit',
     'extensions/knowledge/vendor/bin/phpstan', 'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('knowledge-retrieval', 'test')] = Suite('P8.2', 'contract-scripted', 'contract-scripted',
+SUITES[('knowledge-retrieval', 'test')] = Suite('knowledge-retrieval', 'contract-scripted', 'contract-scripted',
     KNOWLEDGE_RETRIEVAL_CASES, (sys.executable, '-B', 'extensions/knowledge/tests/Retrieval/suite.py'),
     KNOWLEDGE_RETRIEVAL_INPUTS)
 
 
-# P8.3: transitive technical dependency graph, local denial before provider deletion.
+# knowledge-invalidation: transitive technical dependency graph, local denial before provider deletion.
 KNOWLEDGE_INVALIDATION_UNIT_CASES = ('invalidation.exact-tenant-version-hash', 'invalidation.explicit-delete-capability', 'invalidation.delete-replay-and-unknown', 'invalidation.delete-unsupported-retry', 'invalidation.cached-context-fresh-guards', 'invalidation.summary-view-revoke-and-missing', 'invalidation.memory-view-revoke')
 KNOWLEDGE_INVALIDATION_PG_CASES = ('invalidation.graph-correction-and-history', 'invalidation.message-delete-revoke-consent', 'invalidation.graph-identity-tenant-and-sql', 'invalidation.durable-delete-receipts', 'invalidation.repository-stale-cache-and-history', 'invalidation.correction-atomic-rollback', 'invalidation.competing-register-revoke', 'invalidation.sigkill-invalidation-restart', 'invalidation.sigkill-provider-response-unknown', 'invalidation.explicit-correction-and-delete-reasons')
 KNOWLEDGE_INVALIDATION_CASES = KNOWLEDGE_INVALIDATION_UNIT_CASES + (
@@ -985,9 +985,9 @@ KNOWLEDGE_INVALIDATION_INPUTS = tuple(dict.fromkeys(KNOWLEDGE_RETRIEVAL_INPUTS +
     'packages/agentools-postgres/tests/run.py', 'packages/agentools-postgres/tests/IsolatedDatabase.php',
     'packages/agentools-postgres/vendor/autoload.php', 'packages/agentools-postgres/vendor/bin/phpunit',
     'tools/storage_chaos.py', 'php/vendor/autoload.php', 'php/src/Schema/Canonicalizer.php')))
-SUITES[('knowledge-invalidation','test')] = Suite('P8.3','contract-scripted','contract-scripted',KNOWLEDGE_INVALIDATION_CASES,
+SUITES[('knowledge-invalidation','test')] = Suite('knowledge-invalidation','contract-scripted','contract-scripted',KNOWLEDGE_INVALIDATION_CASES,
     (sys.executable,'-B','extensions/knowledge/tests/Invalidation/suite.py'),KNOWLEDGE_INVALIDATION_INPUTS)
-SUITES[('knowledge-invalidation','pg-test')] = Suite('P8.3-pg','isolated-postgres','isolated-postgres',KNOWLEDGE_INVALIDATION_PG_CASES,
+SUITES[('knowledge-invalidation','pg-test')] = Suite('knowledge-invalidation-pg','isolated-postgres','isolated-postgres',KNOWLEDGE_INVALIDATION_PG_CASES,
     (sys.executable,'-B','extensions/knowledge/tests/Invalidation/pg.py'),KNOWLEDGE_INVALIDATION_INPUTS,requires_pg=True)
 
 
@@ -996,7 +996,7 @@ KNOWLEDGE_JOURNEY_CASES = ('KNOWLEDGE-SUPPORT-GOLDEN', 'KNOWLEDGE-EDUCATION-GOLD
 KNOWLEDGE_JOURNEY_INPUTS = tuple(dict.fromkeys(READ_JOURNEY_INPUTS + KNOWLEDGE_INVALIDATION_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
     ROOT / 'examples/platform/knowledge', ROOT / 'conformance/platform/knowledge', ROOT / 'extensions/knowledge/tests/Golden')
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php','.py','.json','.xml','.sql','.md','.neon'})))
-SUITES[('knowledge-journey','e2e')] = Suite('P8.4','local-host-e2e','local-host-e2e',KNOWLEDGE_JOURNEY_CASES,
+SUITES[('knowledge-journey','e2e')] = Suite('knowledge-journey','local-host-e2e','local-host-e2e',KNOWLEDGE_JOURNEY_CASES,
     (sys.executable,'-B','conformance/platform/knowledge/run.py'),KNOWLEDGE_JOURNEY_INPUTS,requires_pg=True)
 
 
@@ -1036,9 +1036,9 @@ ROUTING_PG_INPUTS = ROUTING_INPUTS + tuple(str(p.relative_to(ROOT)) for base in 
     'packages/agentools-postgres/src/Runtime/Connection.php', 'packages/agentools-postgres/src/Runtime/StorageFailure.php',
     'tools/storage_chaos.py',
 )
-SUITES[('routing', 'test')] = Suite('P9.1', 'contract-scripted', 'contract-scripted', ROUTING_CASES,
+SUITES[('routing', 'test')] = Suite('deployment-routing', 'contract-scripted', 'contract-scripted', ROUTING_CASES,
     ('php', f'{CORE}/tests/Models/Routing/run.php'), ROUTING_INPUTS)
-SUITES[('routing', 'pg-test')] = Suite('P9.1-pg', 'isolated-postgres', 'isolated-postgres', ROUTING_PG_CASES,
+SUITES[('routing', 'pg-test')] = Suite('deployment-routing-pg', 'isolated-postgres', 'isolated-postgres', ROUTING_PG_CASES,
     (sys.executable, '-B', 'packages/agentools-postgres/tests/Deployments/run.py'), ROUTING_PG_INPUTS, requires_pg=True)
 SUITES[('deployment-catalog', 'test')] = SUITES[('routing', 'test')]
 SUITES[('deployment-catalog', 'pg-test')] = SUITES[('routing', 'pg-test')]
@@ -1079,12 +1079,12 @@ USAGE_PARITY_INPUTS = USAGE_INPUTS + (
     'dart/agentools/test/platform/usage_contract.dart', 'dart/agentools/test/platform/usage_worker.dart',
     'dart/agentools/test/platform/usage_test.dart',
 )
-SUITES[('usage-normalization', 'test')] = Suite('P9.2', 'contract-scripted', 'contract-scripted', USAGE_CASES,
+SUITES[('usage-normalization', 'test')] = Suite('usage-accounting', 'contract-scripted', 'contract-scripted', USAGE_CASES,
     ('php', f'{CORE}/tests/Usage/run.php'), USAGE_INPUTS)
 SUITES[('usage-budget', 'test')] = SUITES[('usage-normalization', 'test')]
 SUITES[('usage', 'test')] = SUITES[('usage-normalization', 'test')]
 SUITES[('usage-admission', 'test')] = SUITES[('usage-normalization', 'test')]
-SUITES[('usage-parity', 'test')] = Suite('P9.2-parity', 'contract-scripted', 'contract-scripted', USAGE_PORTABLE_CASES,
+SUITES[('usage-parity', 'test')] = Suite('usage-accounting-parity', 'contract-scripted', 'contract-scripted', USAGE_PORTABLE_CASES,
     (sys.executable, '-B', f'{CORE}/tests/Usage/parity.py'), USAGE_PARITY_INPUTS)
 
 
@@ -1114,9 +1114,9 @@ USAGE_RESERVATIONS_INPUTS = tuple(dict.fromkeys(USAGE_INPUTS + tuple(
      f'{CORE}/tests/Context/Fixture.php',
      f'{POSTGRES}/composer.json', f'{POSTGRES}/composer.lock', f'{POSTGRES}/vendor/autoload.php',
      'packages/agentools-laravel/src/Managed/Composition.php', 'packages/agentools-laravel/composer.json')))
-SUITES[('usage-reservations', 'test')] = Suite('P9.3', 'contract-scripted', 'contract-scripted', USAGE_RESERVATIONS_CASES,
+SUITES[('usage-reservations', 'test')] = Suite('usage-reservations', 'contract-scripted', 'contract-scripted', USAGE_RESERVATIONS_CASES,
     (sys.executable, '-B', f'{POSTGRES}/tests/Usage/run.py'), USAGE_RESERVATIONS_INPUTS)
-SUITES[('usage-reservations', 'pg-test')] = Suite('P9.3-pg', 'isolated-postgres', 'isolated-postgres', USAGE_RESERVATIONS_PG_CASES,
+SUITES[('usage-reservations', 'pg-test')] = Suite('usage-reservations-pg', 'isolated-postgres', 'isolated-postgres', USAGE_RESERVATIONS_PG_CASES,
     (sys.executable, '-B', f'{POSTGRES}/tests/Usage/run.py', '--postgres'), USAGE_RESERVATIONS_INPUTS, requires_pg=True)
 
 
@@ -1144,9 +1144,9 @@ CACHE_MANAGER_INPUTS = tuple(dict.fromkeys(USAGE_INPUTS + tuple(
      'packages/agentools-model-adapter/phpstan.neon', f'{CORE}/phpstan.neon', f'{POSTGRES}/phpstan.neon',
      f'{POSTGRES}/src/Runtime/Connection.php', f'{POSTGRES}/src/Runtime/StorageFailure.php', f'{POSTGRES}/tests/IsolatedDatabase.php',
      f'{POSTGRES}/composer.json', f'{POSTGRES}/composer.lock')))
-SUITES[('cache-manager', 'test')] = Suite('P9.4', 'contract-scripted', 'contract-scripted', CACHE_MANAGER_CASES,
+SUITES[('cache-manager', 'test')] = Suite('cache-manager', 'contract-scripted', 'contract-scripted', CACHE_MANAGER_CASES,
     (sys.executable, '-B', 'packages/agentools-model-adapter/tests/Cache/run.py'), CACHE_MANAGER_INPUTS)
-SUITES[('cache-manager', 'pg-test')] = Suite('P9.4-pg', 'isolated-postgres', 'isolated-postgres', CACHE_MANAGER_PG_CASES,
+SUITES[('cache-manager', 'pg-test')] = Suite('cache-manager-pg', 'isolated-postgres', 'isolated-postgres', CACHE_MANAGER_PG_CASES,
     (sys.executable, '-B', 'packages/agentools-model-adapter/tests/Cache/run.py', '--postgres'), CACHE_MANAGER_INPUTS, requires_pg=True)
 
 
@@ -1167,7 +1167,7 @@ PROVIDER_FALLBACK_INPUTS = tuple(dict.fromkeys(ROUTING_INPUTS + SDK_ADAPTER_INPU
         ROOT / 'conformance/platform/provider-fallback', ROOT / TESTING / 'src/Providers',
     ) for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php', '.py', '.json', '.md'}
 ) + ('docs/platform/providers.md', f'{TESTING}/composer.lock', f'{TESTING}/phpstan.neon')))
-SUITES[('provider-fallback', 'test')] = Suite('P9.5', 'contract-scripted', 'contract-scripted', PROVIDER_FALLBACK_CASES,
+SUITES[('provider-fallback', 'test')] = Suite('provider-fallback', 'contract-scripted', 'contract-scripted', PROVIDER_FALLBACK_CASES,
     (sys.executable, '-B', 'conformance/platform/provider-fallback/run.py'), PROVIDER_FALLBACK_INPUTS)
 
 HOST_CASES = (
@@ -1197,7 +1197,7 @@ HOST_INPUTS = tuple(dict.fromkeys(tuple(
     'php/vendor/autoload.php', 'php/composer.lock', 'tools/platform_gate.py',
     'tools/tests/test_platform_gate.py', f'{TESTING}/bin/php-tokens.php',
 )))
-SUITES[('host', 'test')] = Suite('P10.1', 'contract-scripted', 'contract-scripted', HOST_CASES,
+SUITES[('host', 'test')] = Suite('host', 'contract-scripted', 'contract-scripted', HOST_CASES,
     (sys.executable, '-B', 'conformance/platform/host/run.py'), HOST_INPUTS)
 
 
@@ -1217,7 +1217,7 @@ SECOND_HOST_INPUTS = tuple(dict.fromkeys(tuple(
      'packages/agentools-core/tests/Common/Harness.php', 'packages/agentools-core/tests/Common/JcsAdapter.php',
      'packages/agentools-postgres/tests/IsolatedDatabase.php', 'packages/agentools-postgres/tests/run.py',
      'conformance/platform/read-journey/host.sql', 'tools/storage_chaos.py', 'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('second-host', 'test')] = Suite('P10.3', 'contract-scripted', 'contract-scripted', SECOND_HOST_CASES,
+SUITES[('second-host', 'test')] = Suite('second-host', 'contract-scripted', 'contract-scripted', SECOND_HOST_CASES,
     (sys.executable, '-B', 'conformance/platform/second-host/run.py'), SECOND_HOST_INPUTS)
 
 
@@ -1237,12 +1237,12 @@ HOST_E2E_INPUTS = tuple(dict.fromkeys(tuple(
      'spec/platform/v1/host/README.md', 'conformance/platform/host/contract.json',
      'conformance/platform/host/change-request.json',
      'tools/platform_gate.py', 'tools/tests/test_platform_gate.py')))
-SUITES[('host-e2e', 'e2e')] = Suite('P10.4', 'local-host-e2e', 'local-host-e2e', HOST_E2E_CASES,
+SUITES[('host-e2e', 'e2e')] = Suite('host-e2e', 'local-host-e2e', 'local-host-e2e', HOST_E2E_CASES,
     (sys.executable, '-B', 'conformance/platform/host-e2e/run.py'), HOST_E2E_INPUTS, True)
 
 
 
-# P12.1: the evaluator is technical tooling in the development-only testing
+# evaluation-harness: the evaluator is technical tooling in the development-only testing
 # package. Existing runtime/fault runners retain their original gates and tiers.
 EVALUATION_CASES = (
     'evaluation.schema-examples', 'evaluation.closed-schema-negative',
@@ -1265,7 +1265,7 @@ EVALUATION_INPUTS = tuple(str(p.relative_to(ROOT)) for base in (
 ) for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.py', '.json', '.md'}) + (
     'tools/platform_gate.py', 'tools/tests/test_platform_gate.py',
 )
-SUITES[('evaluation-harness', 'test')] = Suite('P12.1', 'contract-scripted', 'contract-scripted',
+SUITES[('evaluation-harness', 'test')] = Suite('evaluation-harness', 'contract-scripted', 'contract-scripted',
     EVALUATION_CASES, (sys.executable, '-B', f'{TESTING}/src/Evaluation/runner.py',
                        '--suite', 'evaluation-harness'), EVALUATION_INPUTS)
 EVALUATION_INTEGRATIONS = {
@@ -1275,11 +1275,11 @@ EVALUATION_INTEGRATIONS = {
 for _name, _keys in EVALUATION_INTEGRATIONS.items():
     _cases = tuple(key[0] + ':' + case for key in _keys for case in SUITES[key].cases)
     _inputs = tuple(dict.fromkeys(EVALUATION_INPUTS + tuple(p for key in _keys for p in SUITES[key].dependencies)))
-    SUITES[(_name, 'e2e')] = Suite('P12.1-' + _name, 'local-host-e2e', 'local-host-e2e', _cases,
+    SUITES[(_name, 'e2e')] = Suite('evaluation-harness-' + _name, 'local-host-e2e', 'local-host-e2e', _cases,
         (sys.executable, '-B', f'{TESTING}/src/Evaluation/runner.py', '--suite', _name), _inputs, True)
 
 
-# P12.2: qualification/pinning policies have no provider execution loop.
+# qualification-rollout: qualification/pinning policies have no provider execution loop.
 QUALIFICATION_PARTS = {
     'evidence': ('ECO-EVAL-001','ECO-EVAL-002','ECO-EVAL-003','ECO-EVAL-005','ECO-EVAL-006',
                  'V2-P12-2-TUPLE-POS','V2-P12-2-TIER-POS','V2ALL-EVAL-NEGATIVE'),
@@ -1302,13 +1302,13 @@ QUALIFICATION_INPUTS = tuple(dict.fromkeys(ROUTING_INPUTS + EVALUATION_INPUTS + 
         ROOT / 'fixtures/platform/v1/qualification',
     ) for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php','.py','.sql','.json','.md','.xml','.neon'}
 ) + (f'{POSTGRES}/vendor/bin/phpstan', f'{POSTGRES}/phpstan.neon', f'{CORE}/phpstan.neon')))
-SUITES[('qualification-rollout','test')] = Suite('P12.2','contract-scripted','contract-scripted',QUALIFICATION_CASES,
+SUITES[('qualification-rollout','test')] = Suite('qualification-rollout','contract-scripted','contract-scripted',QUALIFICATION_CASES,
     (sys.executable,'-B',f'{CORE}/tests/Models/Qualification/run.py'),QUALIFICATION_INPUTS)
-SUITES[('qualification-rollout','pg-test')] = Suite('P12.2-pg','isolated-postgres','isolated-postgres',QUALIFICATION_PG_CASES,
+SUITES[('qualification-rollout','pg-test')] = Suite('qualification-rollout-pg','isolated-postgres','isolated-postgres',QUALIFICATION_PG_CASES,
     (sys.executable,'-B',f'{POSTGRES}/tests/Qualification/run.py'),QUALIFICATION_INPUTS,True)
 
 
-# P12.3: one bounded facade, existing scheduler and existing accounting dispatcher.
+# operations: one bounded facade, existing scheduler and existing accounting dispatcher.
 OPERATIONS_CONTRACT_CASES = ('operations.command-scope-bounds','operations.redacted-findings','operations.opt-in-command-definitions')
 OPERATIONS_FACADE_CASES = ('CM-049','V2ALL-OPS-POSITIVE','CM-050','V2ALL-OPS-NEGATIVE',
     'operations.stable-delivery','V2ALL-OPS-FAULT','operations.invocation-proposal-identities',
@@ -1326,23 +1326,23 @@ OPERATIONS_INPUTS = tuple(dict.fromkeys(LARAVEL_INPUTS + SCHEDULER_INPUTS + USAG
     for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php','.py','.xml','.neon','.md'}
 ) + ('docs/platform/operations.md',)))
 OPS_BASE = 'packages/agentools-laravel/tests/Operations/Facade'
-SUITES[('operations-contract','test')] = Suite('P12.3-contract','contract-scripted','contract-scripted',OPERATIONS_CONTRACT_CASES,
+SUITES[('operations-contract','test')] = Suite('operations-contract','contract-scripted','contract-scripted',OPERATIONS_CONTRACT_CASES,
     ('php',f'{OPS_BASE}/contract.php'),OPERATIONS_INPUTS)
-SUITES[('operations-calendar','test')] = Suite('P12.3-calendar','unit','unit',SCHEDULER_CALENDAR_CASES,
+SUITES[('operations-calendar','test')] = Suite('operations-calendar','unit','unit',SCHEDULER_CALENDAR_CASES,
     (sys.executable,'-B','extensions/scheduler/tests/calendar.py'),OPERATIONS_INPUTS)
-SUITES[('operations-facade','pg-test')] = Suite('P12.3-facade','isolated-postgres','isolated-postgres',OPERATIONS_FACADE_CASES,
+SUITES[('operations-facade','pg-test')] = Suite('operations-facade','isolated-postgres','isolated-postgres',OPERATIONS_FACADE_CASES,
     (sys.executable,'-B',f'{OPS_BASE}/run.py'),OPERATIONS_INPUTS,True)
-SUITES[('operations-cadence','pg-test')] = Suite('P12.3-cadence','isolated-postgres','isolated-postgres',OPERATIONS_CADENCE_CASES,
+SUITES[('operations-cadence','pg-test')] = Suite('operations-cadence','isolated-postgres','isolated-postgres',OPERATIONS_CADENCE_CASES,
     (sys.executable,'-B','extensions/scheduler/tests/run.py','--filter',
         'testConcurrentScanners|testAtomicRollbackAndPendingBatchRecovery|testCrashAfterCommit|testCurrentRevocationBeforeDispatch'),OPERATIONS_INPUTS,True)
-SUITES[('operations','pg-test')] = Suite('P12.3-pg','isolated-postgres','isolated-postgres',OPERATIONS_PG_CASES,
+SUITES[('operations','pg-test')] = Suite('operations-pg','isolated-postgres','isolated-postgres',OPERATIONS_PG_CASES,
     (sys.executable,'-B',f'{OPS_BASE}/pg.py'),OPERATIONS_INPUTS,True)
-SUITES[('operations','test')] = Suite('P12.3','contract-scripted','contract-scripted',
+SUITES[('operations','test')] = Suite('operations','contract-scripted','contract-scripted',
     OPERATIONS_CONTRACT_CASES + SCHEDULER_CALENDAR_CASES + OPERATIONS_PG_CASES + ('operations.static-analysis','operations.composer-valid'),
     (sys.executable,'-B',f'{OPS_BASE}/suite.py'),OPERATIONS_INPUTS)
 
 
-# P12.4: closed metadata projection, bounded metrics, separate encrypted diagnostics and real guard regression.
+# observability: closed metadata projection, bounded metrics, separate encrypted diagnostics and real guard regression.
 OBSERVABILITY_CONTRACT_CASES = ('CM-044','V2ALL-PRIVACY-POSITIVE','observability.bounded-metrics',
     'V2ALL-PRIVACY-NEGATIVE','V2ALL-PRIVACY-FAULT')
 OBSERVABILITY_PG_CASES = ('privacy.encrypted-diagnostic-access','privacy.audit-resolver-revoke',
@@ -1362,20 +1362,20 @@ OBSERVABILITY_INPUTS = tuple(dict.fromkeys(OPERATIONS_INPUTS + SECURITY_INPUTS +
     if p.is_file() and p.suffix in {'.php','.py','.json','.xml','.md'}
 ) + ('docs/platform/security.md',)))
 OBS_BASE = 'packages/agentools-laravel/tests/Observability'
-SUITES[('observability-contract','test')] = Suite('P12.4-contract','contract-scripted','contract-scripted',OBSERVABILITY_CONTRACT_CASES,
+SUITES[('observability-contract','test')] = Suite('observability-contract','contract-scripted','contract-scripted',OBSERVABILITY_CONTRACT_CASES,
     ('php',f'{CORE}/tests/Observability/contract.php'),OBSERVABILITY_INPUTS)
-SUITES[('observability-durable','pg-test')] = Suite('P12.4-durable','isolated-postgres','isolated-postgres',OBSERVABILITY_PG_CASES,
+SUITES[('observability-durable','pg-test')] = Suite('observability-durable','isolated-postgres','isolated-postgres',OBSERVABILITY_PG_CASES,
     (sys.executable,'-B',f'{OBS_BASE}/run.py'),OBSERVABILITY_INPUTS,True)
-SUITES[('observability-cron','pg-test')] = Suite('P12.4-cron','isolated-postgres','isolated-postgres',OBSERVABILITY_CRON_CASES,
+SUITES[('observability-cron','pg-test')] = Suite('observability-cron','isolated-postgres','isolated-postgres',OBSERVABILITY_CRON_CASES,
     (sys.executable,'-B','extensions/scheduler/tests/run.py','--filter','testCurrentRevocationBeforeDispatch|testCommonGuardDenialAndSourceSubstitution'),OBSERVABILITY_INPUTS,True)
-SUITES[('observability-accounting','pg-test')] = Suite('P12.4-accounting','isolated-postgres','isolated-postgres',('managed.accounting-failure',),
+SUITES[('observability-accounting','pg-test')] = Suite('observability-accounting','isolated-postgres','isolated-postgres',('managed.accounting-failure',),
     (sys.executable,'-B','packages/agentools-laravel/tests/Composition/run.py','--filter','testAccountingFailureIsNotOptionalTelemetry'),OBSERVABILITY_INPUTS,True)
-SUITES[('observability-security','test')] = Suite('P12.4','contract-scripted','contract-scripted',
+SUITES[('observability-security','test')] = Suite('observability','contract-scripted','contract-scripted',
     OBSERVABILITY_CONTRACT_CASES + OBSERVABILITY_PG_CASES + OBSERVABILITY_CRON_CASES
         + ('managed.accounting-failure','observability.static-analysis','observability.composer-valid'),
     (sys.executable,'-B',f'{OBS_BASE}/suite.py'),OBSERVABILITY_INPUTS)
 
-# P12.5: measurement and incident handoff only, never a live provider call.
+# baseline-incidents: measurement and incident handoff only, never a live provider call.
 BASELINE_CASES = ('baseline.recorded-measurements','baseline.actual-golden-fault',
     'incidents.required-playbooks','live.complete-is-not-qualified','live.missing-bindings-refused',
     'live.data-spend-fail-closed','live.stale-incomplete-evidence-refused','live.offline-no-io')
@@ -1384,10 +1384,10 @@ BASELINE_INPUTS = tuple(dict.fromkeys(EVALUATION_INPUTS + (
     'conformance/platform/live/baseline.py','conformance/platform/live/probe.py',
     'conformance/platform/live/test_baseline.py','conformance/platform/live/run.py',
     'fixtures/platform/v1/qualification/live-probe-recipe.json',)))
-SUITES[('baseline-incidents','test')] = Suite('P12.5','contract-scripted','contract-scripted',BASELINE_CASES,
+SUITES[('baseline-incidents','test')] = Suite('baseline-incidents','contract-scripted','contract-scripted',BASELINE_CASES,
     (sys.executable,'-B','conformance/platform/live/run.py'),BASELINE_INPUTS)
 
-# P13.1: clean target bootstrap, real crash matrix and isolated backup restore.
+# bootstrap-recovery: clean target bootstrap, real crash matrix and isolated backup restore.
 BOOTSTRAP_RESTORE_CASES = ('bootstrap.restore-projection-usage',)
 BOOTSTRAP_RECOVERY_CASES = ('CUT-001','V2ALL-MIGRATION-POSITIVE',
     'V2ALL-MIGRATION-NEGATIVE','V2ALL-MIGRATION-FAULT')
@@ -1396,15 +1396,15 @@ BOOTSTRAP_RECOVERY_INPUTS = tuple(dict.fromkeys(READ_JOURNEY_INPUTS + WRITE_RECO
         ROOT/'packages/agentools-postgres/tests/Recovery', ROOT/'conformance/platform/bootstrap-recovery')
         for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php','.py','.xml','.md'})
     + ('spec/platform/v1/contract/bootstrap.json','docs/platform/bootstrap-recovery.md')))
-SUITES[('bootstrap-restore','pg-test')] = Suite('P13.1-restore','isolated-postgres','isolated-postgres',
+SUITES[('bootstrap-restore','pg-test')] = Suite('bootstrap-recovery-restore','isolated-postgres','isolated-postgres',
     BOOTSTRAP_RESTORE_CASES,(sys.executable,'-B','conformance/platform/bootstrap-recovery/pg.py'),
     BOOTSTRAP_RECOVERY_INPUTS,requires_pg=True)
-SUITES[('bootstrap-recovery','e2e')] = Suite('P13.1','local-host-e2e','local-host-e2e',
+SUITES[('bootstrap-recovery','e2e')] = Suite('bootstrap-recovery','local-host-e2e','local-host-e2e',
     BOOTSTRAP_RECOVERY_CASES,(sys.executable,'-B','conformance/platform/bootstrap-recovery/run.py'),
     BOOTSTRAP_RECOVERY_INPUTS,requires_pg=True)
 
 
-# P13.2: real cross-SDK identity parity and fail-closed evidence controls.
+# sdk-full-parity: real cross-SDK identity parity and fail-closed evidence controls.
 SDK_FULL_PARITY_CASES = ('REG-001','V2ALL-EVIDENCE-POSITIVE',
     'V2ALL-EVIDENCE-NEGATIVE','V2ALL-EVIDENCE-FAULT')
 SDK_FULL_PARITY_INPUTS = tuple(dict.fromkeys((
@@ -1419,11 +1419,11 @@ SDK_FULL_PARITY_INPUTS = tuple(dict.fromkeys((
     'spec/v1/revision.lock.json',
     'conformance/bin/semantic-parity',
 )))
-SUITES[('sdk-full-parity','test')] = Suite('P13.2','contract-scripted','contract-scripted',
+SUITES[('sdk-full-parity','test')] = Suite('sdk-full-parity','contract-scripted','contract-scripted',
     SDK_FULL_PARITY_CASES,(sys.executable,'-B','conformance/platform/sdk-full-parity/run.py'),
     SDK_FULL_PARITY_INPUTS)
 
-SUITES[('package-consumer','test')] = Suite('P13.3','contract-scripted','contract-scripted',
+SUITES[('package-consumer','test')] = Suite('package-consumer','contract-scripted','contract-scripted',
     ('consumer.fresh-no-dev', 'consumer.isolation-and-guards', 'consumer.optional-absent', 'consumer.negative-controls', 'consumer.contract-bundle'),
     (sys.executable, '-B', 'packages/agentools-laravel/tests/PackageConsumer/run.py'),
     ('packages/agentools-laravel/tests/PackageConsumer/run.py',
@@ -1483,7 +1483,7 @@ def validate_report(spec: Suite, report):
     ids = [c["id"] for c in cases]
     require(Counter(ids) == Counter(spec.cases), "required case set differs (missing/extra/duplicate)")
     require(all(c.get("status") == "passed" for c in cases), "failed, skipped or unknown required case")
-    if spec.owner == 'P13.1':
+    if spec.owner == 'bootstrap-recovery':
         require(report.get('evidence_kind') == 'host_contract_harness' and report.get('live_provider') == 'not_executed',
                 'bootstrap evidence scope inflated')
         require(report.get('input_hashes') == hashes(ROOT,spec.dependencies), 'bootstrap inputs missing/stale')
@@ -1500,7 +1500,7 @@ def validate_report(spec: Suite, report):
             overall=report.get('isolation',{})
             require(all(proof.get(k)==overall.get(k) for k in ('database','owner','allow_marker_verified')),
                     'bootstrap recovery isolation mismatch')
-    if spec.owner == 'P12.5':
+    if spec.owner == 'baseline-incidents':
         require(report.get('evidence_kind') == 'contract-scripted' and report.get('readiness_claim') == 'technical-contract-only'
                 and report.get('live_provider') == 'not_run', 'baseline evidence scope inflated')
         require(report.get('input_hashes') == hashes(ROOT,spec.dependencies), 'baseline inputs missing/stale')
@@ -1520,7 +1520,7 @@ def validate_report(spec: Suite, report):
                         and type(row.get('elapsed_ms')) in (int,float) and row['elapsed_ms'] >= 0
                         and row.get('provider_calls') == row.get('measured_spend_minor') == row.get('failures') == row.get('skips') == 0
                         for row in measurements), 'invalid measured baseline')
-    if spec.owner == 'P12.4':
+    if spec.owner == 'observability':
         require(report.get('evidence_kind')=='contract-scripted' and report.get('readiness_claim')=='technical-contract-only'
             and report.get('live_provider')=='not_run', 'observability evidence/readiness inflated')
         require(report.get('input_hashes')==hashes(ROOT,spec.dependencies), 'observability inputs missing/stale')
@@ -1535,7 +1535,7 @@ def validate_report(spec: Suite, report):
         require(report.get('static_analysis')=={'command':OBSERVABILITY_ANALYSIS,'exit':0}, 'observability analysis missing')
         require(report.get('composer')=={'command':['composer','validate','--strict','--working-dir=packages/agentools-core'],'exit':0},
             'observability dependency validation missing')
-    if spec.owner == 'P12.3-cadence':
+    if spec.owner == 'operations-cadence':
         observations=report.get('observations',{})
         concurrent=observations.get('CM-045',{})
         require(concurrent.get('workers')==2 and concurrent.get('exits')==[0,0]
@@ -1545,19 +1545,19 @@ def validate_report(spec: Suite, report):
         require(crash.get('signal')==9 and crash.get('signaled') is True and type(crash.get('worker_exit')) is int
             and crash['worker_exit']!=0 and crash.get('same_refs') is True and crash.get('counts')==1,
             'operations scanner crash/restart proof missing')
-    if spec.owner in {'P12.3','P12.3-pg'}:
+    if spec.owner in {'operations','operations-pg'}:
         require(report.get('evidence_kind') == spec.tier, 'operations evidence kind differs')
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'operations inputs missing/stale')
         require(isinstance(report.get('limitations'),list) and report['limitations'], 'operations limitations missing')
         parts=report.get('parts')
-        keys=(('operations-contract','test'),('operations-calendar','test'),('operations','pg-test')) if spec.owner=='P12.3' else (
+        keys=(('operations-contract','test'),('operations-calendar','test'),('operations','pg-test')) if spec.owner=='operations' else (
             ('operations-facade','pg-test'),('operations-cadence','pg-test'))
         require(isinstance(parts,list) and len(parts)==len(keys), 'operations required partition missing')
         for key,part in zip(keys,parts):
             require(isinstance(part,dict) and part.get('ok') is True and part.get('exit')==0
                 and part.get('dependency_hashes')==hashes(ROOT, SUITES[key].dependencies), 'operations partition failed/stale')
             validate_report(SUITES[key],part.get('report'))
-        if spec.owner=='P12.3':
+        if spec.owner=='operations':
             require(report.get('readiness_claim')=='technical-contract-only' and report.get('live_provider')=='not_run',
                 'operations readiness inflated')
             require(report.get('static_analysis')=={'command':OPERATIONS_ANALYSIS,'exit':0}, 'operations static analysis missing')
@@ -1568,7 +1568,7 @@ def validate_report(spec: Suite, report):
                 and baseline.get('live_provider_calls')==baseline.get('spend_minor')==0 and baseline.get('production_slo') is None
                 and isinstance(baseline.get('elapsed_ms'),(int,float)) and baseline['elapsed_ms']>=0,
                 'operations baseline missing/inflated')
-    if spec.owner == 'P12.2':
+    if spec.owner == 'qualification-rollout':
         require(report.get('evidence_kind') == 'contract-scripted'
                 and report.get('readiness_claim') == 'technical-contract-only'
                 and report.get('live_provider') == 'not_run'
@@ -1578,7 +1578,7 @@ def validate_report(spec: Suite, report):
         parts = report.get('contract_parts')
         require(isinstance(parts, list) and len(parts) == len(QUALIFICATION_PARTS), 'qualification contract partition missing')
         for part, cases_ in zip(parts, QUALIFICATION_PARTS.values()):
-            validate_report(Suite('P12.2-part','contract-scripted','contract-scripted',cases_,(),()), part)
+            validate_report(Suite('qualification-rollout-part','contract-scripted','contract-scripted',cases_,(),()), part)
         pg = report.get('postgres', {})
         require(isinstance(pg,dict) and pg.get('ok') is True and pg.get('exit') == 0
                 and pg.get('dependency_hashes') == hashes(ROOT, spec.dependencies), 'qualification durable receipt missing/stale')
@@ -1590,12 +1590,12 @@ def validate_report(spec: Suite, report):
             'packages/agentools-core/src/Models/Qualification','packages/agentools-core/tests/Models/Qualification',
             'packages/agentools-postgres/src/Qualification','packages/agentools-postgres/tests/Qualification'],
             'qualification scoped static analysis missing')
-    if spec.owner == 'P12.1' or spec.owner.startswith('P12.1-'):
+    if spec.owner == 'evaluation-harness' or spec.owner.startswith('evaluation-harness-'):
         require(report.get('evidence_kind') == spec.tier, 'evaluation canonical evidence kind differs')
         require(report.get('readiness_claim') == 'technical-contract-only', 'evaluation impossible readiness claim')
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'evaluation inputs missing/stale')
         require(isinstance(report.get('limitations'), list) and report['limitations'], 'evaluation limitations missing')
-        if spec.owner == 'P12.1':
+        if spec.owner == 'evaluation-harness':
             baseline = report.get('baseline', {})
             require(baseline.get('measurement_kind') == 'local-evaluator-self-check'
                     and baseline.get('provider_calls') == 0 and baseline.get('spend_minor') == 0
@@ -1607,7 +1607,7 @@ def validate_report(spec: Suite, report):
                         ('quality','grounding','cost','latency','privacy','duplicate','unknown'), None),
                     'evaluation baseline/domain evidence inflated')
         else:
-            name = spec.owner.removeprefix('P12.1-')
+            name = spec.owner.removeprefix('evaluation-harness-')
             children = report.get('integrations')
             keys = EVALUATION_INTEGRATIONS[name]
             require(isinstance(children, list) and len(children) == len(keys), 'evaluation integrations missing')
@@ -1620,11 +1620,11 @@ def validate_report(spec: Suite, report):
                         and child.get('exit') == 0 and child.get('dependency_hashes') == hashes(ROOT, original.dependencies),
                         'evaluation conformance receipt missing/stale')
                 validate_report(original, child.get('report'))
-    if spec.owner == 'P9.2-parity':
+    if spec.owner == 'usage-accounting-parity':
         languages = report.get('languages')
         require(isinstance(languages, dict) and set(languages) == {'php', 'dart'}, 'PHP/Dart usage evidence missing')
         for language in languages.values():
-            validate_report(Suite('P9.2-language', spec.mode, spec.tier, spec.cases, (), ()), language)
+            validate_report(Suite('usage-accounting-language', spec.mode, spec.tier, spec.cases, (), ()), language)
             require(isinstance(language.get('observations'), dict) and
                     set(language['observations']) == set(spec.cases), 'portable usage observations missing')
         require(languages['php']['observations'] == languages['dart']['observations'], 'PHP/Dart usage facts differ')
@@ -1632,13 +1632,13 @@ def validate_report(spec: Suite, report):
         if field in report:
             require(type(report[field]) is int and report[field] == expected,
                     f"contradictory runner total: {field}")
-    if spec.owner == 'P10.4':
+    if spec.owner == 'host-e2e':
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'host E2E input hashes missing/stale')
         require(report.get('evidence_kind') == 'host_contract_harness', 'synthetic host evidence kind missing')
         require(report.get('external_host_e2e') == 'not_executed' and report.get('live_provider') == 'not_executed'
                 and report.get('production_readiness') == 'not_claimed', 'local host evidence tier inflated')
         require(report.get('handoff_verified') is True, 'handoff evidence missing or stale')
-    if spec.owner == 'P10.3':
+    if spec.owner == 'second-host':
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'second host input hashes missing/stale')
         require(report.get('evidence_kind') == 'host_contract_harness', 'second host evidence kind missing')
         isolation = report.get('isolation', {})
@@ -1650,7 +1650,7 @@ def validate_report(spec: Suite, report):
                 'second host isolated PostgreSQL evidence missing')
         require(report.get('live_provider') == 'not_executed' and report.get('production_readiness') == 'not_claimed',
                 'second host evidence tier inflated')
-    if spec.owner == 'P10.1':
+    if spec.owner == 'host':
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'host input hashes missing/stale')
         require(report.get('evidence_kind') == 'host_contract_harness', 'host evidence kind missing')
         external = report.get('external_owner', {})
@@ -1660,10 +1660,10 @@ def validate_report(spec: Suite, report):
                 'local host fixture cannot claim external owner implementation')
         require(report.get('host_e2e') == 'pending' and report.get('live_provider') == 'not_executed'
                 and report.get('production_readiness') == 'not_claimed', 'host harness tier inflated')
-    if spec.owner in {'P9.4', 'P9.4-pg'}:
+    if spec.owner in {'cache-manager', 'cache-manager-pg'}:
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'cache input hashes missing/stale')
         require(isinstance(report.get('observations'), dict), 'cache observations must be an object')
-    if spec.owner == 'P9.5':
+    if spec.owner == 'provider-fallback':
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'provider fallback input hashes missing/stale')
         live = report.get('live', {})
         require(isinstance(live, dict) and live.get('status') == 'pending_opt_in' and live.get('executed') is False
@@ -1676,7 +1676,7 @@ def validate_report(spec: Suite, report):
                     and isinstance(packet.get('archive_sha256'), str) and re.fullmatch('[0-9a-f]{64}', packet['archive_sha256']) is not None
                     and packet.get('reviewer_read_proof') == 'not_yet_available'
                     and packet.get('historical_pass_is_not_current_pass') is True, 'complete honest pre-review materialization required')
-    if spec.owner == 'P9.4-pg':
+    if spec.owner == 'cache-manager-pg':
         observed = report['observations']
         for name in ('cache.pg-competing-quota', 'cache.pg-competing-use-revoke'):
             fact = observed.get(name, {})
@@ -1695,9 +1695,9 @@ def validate_report(spec: Suite, report):
         warm = observed['cache.pg-warm-reply-crash']
         require(warm.get('exposure') == 'unknown' and warm.get('automatic_release') is False
                 and warm.get('owner_operations') == warm.get('usage_facts') == 1, 'warm unknown accounting was not retained')
-    if spec.owner in {'P9.3', 'P9.3-pg'}:
+    if spec.owner in {'usage-reservations', 'usage-reservations-pg'}:
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'accounting input hashes missing/stale')
-    if spec.owner == 'P9.3-pg':
+    if spec.owner == 'usage-reservations-pg':
         observations = report.get('observations', {})
         competing = observations.get('accounting.competing-connections', {})
         backends = competing.get('backends', [])
@@ -1722,7 +1722,7 @@ def validate_report(spec: Suite, report):
         require(isinstance(proof.get("owner"), str) and bool(proof["owner"]), "missing database owner")
         require(proof.get("allow_marker_verified") is True, "isolation allow marker not verified")
         require(Counter(proof.get("case_ids", [])) == Counter(spec.cases), "PG exact durable case set differs")
-        if spec.owner == 'P6.5':
+        if spec.owner == 'scheduler':
             observations = report.get('observations', {})
             concurrent = observations.get('CM-045', {})
             require(concurrent.get('workers') == 2 and concurrent.get('exits') == [0, 0]
@@ -1736,11 +1736,11 @@ def validate_report(spec: Suite, report):
             require(unknown.get('same_run') is True and unknown.get('owner_outcome') == 'unknown'
                 and unknown.get('status') == 'reconciliation_required' and unknown.get('provider_calls') == 1
                 and unknown.get('owner_writes') == 0, 'stopped schedule unknown-action proof missing')
-    if spec.owner == 'P7.6':
+    if spec.owner == 'context-guards':
         portable=report.get('portable')
         require(isinstance(portable,list) and len(portable)==4,'security behavioral partitions missing')
         for case_group,unit in zip((SECURITY_GUARD_CASES,SECURITY_DISCLOSURE_CASES,SECURITY_WORKER_CASES,SECURITY_EXAMPLE_CASES),portable):
-            validate_report(Suite('P7.6-portable','contract-scripted','contract-scripted',case_group,(),()),unit)
+            validate_report(Suite('context-guards-portable','contract-scripted','contract-scripted',case_group,(),()),unit)
         packaging=report.get('packaging')
         require(isinstance(packaging,dict) and packaging.get('standalone_core') is True and packaging.get('context_guards') is True
             and all(packaging.get(k) is False for k in ('testing_autoload','sdk_autoload','postgres_autoload','framework_autoload')),
@@ -1765,7 +1765,7 @@ def validate_report(spec: Suite, report):
         require(all(redaction.get(k) is True for k in ('nested_values_redacted','exception_chain_redacted','encrypted','ttl','audit'))
             and redaction.get('diagnostic_calls')==1,'redaction/encrypted diagnostic privilege proof missing')
         require(report.get('input_hashes')==hashes(ROOT,spec.dependencies),'context guard input hashes missing/stale')
-    if spec.owner in {'P8.1', 'P8.1-pg'}:
+    if spec.owner in {'knowledge-ingest', 'knowledge-ingest-pg'}:
         require(report.get('evidence_kind') == 'host_contract_harness', 'knowledge evidence kind missing')
         limitations = report.get('limitations')
         require(isinstance(limitations, list) and limitations
@@ -1776,7 +1776,7 @@ def validate_report(spec: Suite, report):
             require(isinstance(packaging, dict) and packaging.get('knowledge') is True
                 and all(packaging.get(key) is False for key in ('test_autoload', 'sdk', 'framework')),
                 'knowledge production no-dev proof missing')
-    if spec.owner == 'P8.2':
+    if spec.owner == 'knowledge-retrieval':
         require(report.get('evidence_kind') == 'host_contract_harness', 'retrieval evidence kind missing')
         limitations = report.get('limitations')
         require(isinstance(limitations, list) and limitations
@@ -1786,14 +1786,14 @@ def validate_report(spec: Suite, report):
         require(isinstance(packaging, dict) and packaging.get('retrieval') is True
             and all(packaging.get(key) is False for key in ('test_autoload', 'sdk', 'framework', 'provider')),
             'retrieval production no-dev proof missing')
-    if spec.owner == 'P8.4':
+    if spec.owner == 'knowledge-journey':
         require(report.get('evidence_kind') == 'host_contract_harness', 'golden evidence kind missing')
         require(report.get('input_hashes') == hashes(ROOT,spec.dependencies), 'golden input hashes missing/stale')
         limitations=report.get('limitations')
         require(isinstance(limitations,list) and limitations and all(isinstance(v,str) and v for v in limitations), 'golden limitations missing')
         require(report.get('transport') == 'scripted-knowledge/v1' and report.get('extractor') == 'scripted-coordinate-extractor/v1'
             and report.get('index') == 'isolated-postgresql-tsvector-gin', 'golden evidence tiers/adapter kinds differ')
-        validate_report(Suite('P8.4-hooks','contract-scripted','contract-scripted',KNOWLEDGE_JOURNEY_UNIT_CASES,(),()),report.get('hooks'))
+        validate_report(Suite('knowledge-journey-hooks','contract-scripted','contract-scripted',KNOWLEDGE_JOURNEY_UNIT_CASES,(),()),report.get('hooks'))
         observations=report.get('observations',{})
         require(isinstance(observations,dict), 'golden observations missing')
         for scenario in ('support','education'):
@@ -1817,7 +1817,7 @@ def validate_report(spec: Suite, report):
             and type(recovery.get('worker_exit')) is int and recovery['worker_exit'] != 0
             and all(recovery.get(k) == 1 for k in ('provider_calls','responses','usage_versions','delivery_messages'))
             and recovery.get('lookup') == 'verified-same-request', 'golden real SIGKILL/recovery missing')
-    if spec.owner in {'P8.3', 'P8.3-pg'}:
+    if spec.owner in {'knowledge-invalidation', 'knowledge-invalidation-pg'}:
         require(report.get('evidence_kind') == 'host_contract_harness', 'invalidation evidence kind missing')
         limitations=report.get('limitations')
         require(isinstance(limitations,list) and limitations and all(isinstance(v,str) and v for v in limitations), 'invalidation limitations missing')
@@ -1847,21 +1847,21 @@ def validate_report(spec: Suite, report):
             packaging=report.get('packaging',{})
             require(isinstance(packaging,dict) and packaging.get('invalidation') is True
                 and all(packaging.get(k) is False for k in ('test_autoload','sdk','framework','provider')), 'invalidation production no-dev proof missing')
-    if spec.owner == 'P7.5':
+    if spec.owner == 'history-memory':
         portable=report.get('portable')
         require(isinstance(portable,list) and len(portable)==3,'history/memory behavioral reports missing')
         for case_group,unit in zip((HISTORY_CORE_CASES,MEMORY_CORE_CASES,HISTORY_EXAMPLE_CASES),portable):
-            validate_report(Suite('P7.5-portable','contract-scripted','contract-scripted',case_group,(),()),unit)
+            validate_report(Suite('history-memory-portable','contract-scripted','contract-scripted',case_group,(),()),unit)
         packaging=report.get('packaging')
         require(isinstance(packaging,dict) and packaging.get('standalone_core') is True and packaging.get('history_memory') is True
             and all(packaging.get(k) is False for k in ('testing_autoload','sdk_autoload','postgres_autoload','framework_autoload')),
             'standalone history/memory production no-dev proof missing')
         require(report.get('input_hashes')==hashes(ROOT,spec.dependencies),'history/memory input hashes missing/stale')
-    if spec.owner == 'P7.5-pg':
+    if spec.owner == 'history-memory-pg':
         portable=report.get('portable')
         require(isinstance(portable,list) and len(portable)==3,'summary durable/concurrency/recovery reports missing')
         for case_group,unit in zip((SUMMARY_DURABLE_CASES,SUMMARY_CONCURRENT_CASES,SUMMARY_RECOVERY_CASES),portable):
-            validate_report(Suite('P7.5-portable-pg','isolated-postgres','isolated-postgres',case_group,(),(),requires_pg=True),unit)
+            validate_report(Suite('history-memory-portable-pg','isolated-postgres','isolated-postgres',case_group,(),(),requires_pg=True),unit)
         observations=report.get('observations',{})
         concurrent=observations.get('competing_connections',{})
         backends=concurrent.get('backends',[])
@@ -1880,23 +1880,23 @@ def validate_report(spec: Suite, report):
         require(cascade.get('invalidated')==4 and cascade.get('historical_markers')==1 and cascade.get('future_use_denied') is True,
             'source deletion cascade/historical marker proof missing')
         require(report.get('input_hashes')==hashes(ROOT,spec.dependencies),'summary input hashes missing/stale')
-    if spec.owner == 'P7.4':
+    if spec.owner == 'context-compiler':
         portable=report.get('portable')
         require(isinstance(portable,list) and len(portable)==4,'context behavioral reports missing')
         for case_group,unit in zip((CONTEXT_CORE_CASES,CONTEXT_LIFECYCLE_CASES,CONTEXT_EXAMPLE_CASES,CONTEXT_READ_CASES),portable):
             tier='unit' if case_group==CONTEXT_READ_CASES else 'contract-scripted'
-            validate_report(Suite('P7.4-portable',tier,tier,case_group,(),()),unit)
+            validate_report(Suite('context-compiler-portable',tier,tier,case_group,(),()),unit)
         validate_report(SUITES[('context-compiler','pg-test')],report.get('postgres'))
         packaging=report.get('packaging')
         require(isinstance(packaging,dict) and packaging.get('standalone_core') is True and packaging.get('context') is True
             and all(packaging.get(k) is False for k in ('testing_autoload','sdk_autoload','postgres_autoload','framework_autoload')),
             'standalone context production no-dev proof missing')
         require(report.get('input_hashes')==hashes(ROOT,spec.dependencies),'context input hashes missing/stale')
-    if spec.owner == 'P7.3':
+    if spec.owner == 'skill-selection':
         portable = report.get('portable')
         require(isinstance(portable, list) and len(portable) == 3, 'skill behavioral reports missing')
         for unit_cases, unit in zip((SKILL_CORE_CASES, SKILL_LIFECYCLE_CASES, SKILL_EXAMPLE_CASES), portable):
-            validate_report(Suite('P7.3-portable','contract-scripted','contract-scripted',unit_cases,(),()), unit)
+            validate_report(Suite('skill-selection-portable','contract-scripted','contract-scripted',unit_cases,(),()), unit)
         packaging = report.get('packaging')
         require(isinstance(packaging, dict) and packaging.get('standalone_core') is True and packaging.get('skills') is True
             and all(packaging.get(k) is False for k in ('testing_autoload','sdk_autoload','postgres_autoload','framework_autoload')),
@@ -1917,19 +1917,19 @@ def validate_report(spec: Suite, report):
         require(isinstance(negative, dict) and negative.get('rejected_manifest_fields') == ['secret','history','corpus','curriculum','tool_catalogue']
             and negative.get('forbidden_fragment_kinds') == 5 and negative.get('qualified_publications') == 0, 'forbidden skill payload coverage missing')
         require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'skill input hashes missing/stale')
-    if spec.owner == 'P7.2':
-        validate_report(Suite('P7.2-pg','isolated-postgres','isolated-postgres',
+    if spec.owner == 'profile-merge':
+        validate_report(Suite('profile-merge-pg','isolated-postgres','isolated-postgres',
             PROFILE_MERGE_PG_CASES, (), spec.dependencies, requires_pg=True), report.get('postgres'))
         pg_inputs = report['postgres'].get('input_hashes')
         require(pg_inputs == hashes(ROOT, spec.dependencies), 'typed merge publication input hashes missing/stale')
         portable = report.get('portable')
         require(isinstance(portable, list) and len(portable) == 2, 'typed merge portable reports missing')
         for unit_cases, unit in zip((PROFILE_MERGE_CORE_CASES, PROFILE_MERGE_LIVE_CASES), portable):
-            validate_report(Suite('P7.2-core','contract-scripted','contract-scripted',unit_cases,(),()), unit)
+            validate_report(Suite('profile-merge-core','contract-scripted','contract-scripted',unit_cases,(),()), unit)
         packaging = report.get('packaging')
         require(isinstance(packaging, dict) and packaging.get('composition') is True
             and packaging.get('testing_autoload') is False, 'typed merge production no-dev proof missing')
-    if spec.owner == 'P7.1':
+    if spec.owner == 'profile-publish':
         if spec.requires_pg:
             observations = report.get('observations', {})
             require(isinstance(observations, dict), 'profile observations missing')
@@ -1968,33 +1968,32 @@ def validate_report(spec: Suite, report):
             portable = report.get('portable')
             require(isinstance(portable, list) and len(portable) == 2, 'profile unit reports missing')
             for unit_cases, unit in zip((PROFILE_UNIT_CASES, PROFILE_EXAMPLE_CASES), portable):
-                validate_report(Suite('P7.1-unit', 'unit', 'unit', unit_cases, (), ()), unit)
-    if spec.owner in {'P6.1', 'P6.2', 'P6.3', 'P6.4', 'P6.5', 'P7.7'} and spec.mode == 'contract-scripted':
-        name = {'P6.1': 'laravel-composition', 'P6.2': 'platform-definitions', 'P6.3': 'composition-testing',
-                'P6.4': 'filament', 'P6.5': 'scheduler', 'P7.7': 'profile-publish-admin'}[spec.owner]
+                validate_report(Suite('profile-publish-unit', 'unit', 'unit', unit_cases, (), ()), unit)
+    if spec.owner in {'laravel-composition', 'platform-definitions', 'composition-testing', 'filament', 'scheduler', 'profile-publish-admin'} and spec.mode == 'contract-scripted':
+        name = spec.owner
         validate_report(SUITES[(name, 'pg-test')], report.get('postgres'))
         packaging = report.get('packaging')
         require(isinstance(packaging, dict) and packaging.get('provider') is True
             and type(packaging.get('default_routes')) is int and packaging['default_routes'] == 0
             and packaging.get('default_host_bindings') is False and packaging.get('testing_autoload') is False,
             'production no-dev proof missing')
-        if spec.owner == 'P6.3':
-            validate_report(Suite('P6.3-ports', 'contract-scripted', 'contract-scripted',
+        if spec.owner == 'composition-testing':
+            validate_report(Suite('composition-testing-ports', 'contract-scripted', 'contract-scripted',
                 COMPOSITION_PORT_CASES, (), ()), report.get('portable'))
-        if spec.owner in {'P6.4', 'P7.7'}:
+        if spec.owner in {'filament', 'profile-publish-admin'}:
             require(packaging.get('filament_absent_headless') is True, 'headless Filament independence proof missing')
             adapter = packaging.get('adapter')
             require(isinstance(adapter, dict) and adapter.get('provider') is True
                 and type(adapter.get('default_routes')) is int and adapter['default_routes'] == 0
                 and adapter.get('default_host_bindings') is False and adapter.get('testing_autoload') is False
                 and adapter.get('filament') is True, 'adapter production no-dev proof missing')
-            shell_cases = PROFILE_ADMIN_SHELL_CASES if spec.owner == 'P7.7' else FILAMENT_SHELL_CASES
+            shell_cases = PROFILE_ADMIN_SHELL_CASES if spec.owner == 'profile-publish-admin' else FILAMENT_SHELL_CASES
             validate_report(Suite(spec.owner+'-shell', 'contract-scripted', 'contract-scripted',
                 shell_cases, (), ()), report.get('shell'))
-            if spec.owner == 'P7.7':
+            if spec.owner == 'profile-publish-admin':
                 require(adapter.get('profile_admin') is True, 'profile admin production autoload proof missing')
                 require(report.get('input_hashes') == hashes(ROOT, spec.dependencies), 'profile admin source hashes missing/stale')
-        if spec.owner == 'P6.5':
+        if spec.owner == 'scheduler':
             require(packaging.get('scheduler_absent_headless') is True and packaging.get('core_port') is True,
                 'independent core SchedulePort/headless proof missing')
             adapter = packaging.get('adapter')
@@ -2003,8 +2002,8 @@ def validate_report(spec: Suite, report):
                 and adapter.get('default_host_bindings') is False and adapter.get('testing_autoload') is False
                 and adapter.get('scheduler') is True and adapter.get('filament') is False
                 and adapter.get('core_port') is True, 'scheduler production no-dev proof missing')
-            validate_report(Suite('P6.5-calendar', 'unit', 'unit', SCHEDULER_CALENDAR_CASES, (), ()), report.get('calendar'))
-    if spec.owner == 'P5.5' and spec.requires_pg:
+            validate_report(Suite('scheduler-calendar', 'unit', 'unit', SCHEDULER_CALENDAR_CASES, (), ()), report.get('calendar'))
+    if spec.owner == 'write-recovery' and spec.requires_pg:
         observations = report.get('observations', {})
         crash = observations.get('crash-matrix', {}).get('boundaries', {})
         require(set(crash) == set(WRITE_BOUNDARIES), 'exact SIGKILL boundary matrix missing')
@@ -2032,7 +2031,7 @@ def run_suite(root: Path, spec: Suite, *, isolated=False, timeout=120):
     require(not spec.requires_pg or isolated, "required PG suite needs --isolated")
     require(spec.command and spec.cases, "suite has no runner/cases")
     inputs = hashes(root, spec.dependencies)
-    if spec.owner.startswith('P12.1-') and timeout == 120:
+    if spec.owner.startswith('evaluation-harness-') and timeout == 120:
         timeout = 900
     started_at = utc()
     try:
@@ -2042,7 +2041,7 @@ def run_suite(root: Path, spec: Suite, *, isolated=False, timeout=120):
     result = {"command": list(spec.command), "owner": spec.owner, "mode": spec.mode,
               "tier": spec.tier, "dependency_hashes": inputs, "exit": process.returncode,
               "stdout": process.stdout, "stderr": process.stderr}
-    if spec.owner in {'P6.4', 'P6.5', 'P7.7', 'P7.7-pg', 'P8.1', 'P8.1-pg', 'P8.2', 'P12.1', 'P12.2', 'P12.2-pg', 'P12.3', 'P12.3-pg', 'P12.4'} or spec.owner.startswith('P12.1-'):
+    if spec.owner in {'filament', 'scheduler', 'profile-publish-admin', 'profile-publish-admin-pg', 'knowledge-ingest', 'knowledge-ingest-pg', 'knowledge-retrieval', 'evaluation-harness', 'qualification-rollout', 'qualification-rollout-pg', 'operations', 'operations-pg', 'observability'} or spec.owner.startswith('evaluation-harness-'):
         result['suite_manifest_hash'] = digest(json.dumps({
             'owner': spec.owner, 'mode': spec.mode, 'tier': spec.tier, 'cases': spec.cases,
             'command': spec.command, 'requires_pg': spec.requires_pg, 'dependencies': inputs,
@@ -2058,7 +2057,7 @@ def run_suite(root: Path, spec: Suite, *, isolated=False, timeout=120):
         result["ok"] = True
     except GateError as error:
         result.update(ok=False, error=str(error))
-    if spec.owner in {'P12.1','P12.2','P12.2-pg','P12.3','P12.3-pg','P12.4'} or spec.owner.startswith('P12.1-'):
+    if spec.owner in {'evaluation-harness','qualification-rollout','qualification-rollout-pg','operations','operations-pg','observability'} or spec.owner.startswith('evaluation-harness-'):
         result.update(started_at=started_at, finished_at=utc(), evidence_kind=spec.tier)
     return result
 
@@ -2385,7 +2384,7 @@ def main(argv=None):
     args = parser().parse_args(argv)
     started = utc()
     report = {"command": [sys.executable, "tools/platform_gate.py", *(argv if argv is not None else sys.argv[1:])],
-              "started_at": started, "producer": "platform_gate/P2.1", "results": [],
+              "started_at": started, "producer": "platform_gate", "results": [],
               "toolchain": {"python": sys.version, "platform": sys.platform},
               "cost": {"bound_minor": 0, "usage_minor": 0, "provider_calls": 0},
               "limitations": ["Private local evidence only; no live provider, host integration or production readiness claim."]}
@@ -2416,7 +2415,7 @@ def main(argv=None):
                     output.write_bytes(data)
                     result[stream] = {"path": str(output), "sha256": digest(data)}
     for result in report['results']:
-        if result.get('ok') is True and (result.get('owner') in {'P12.1','P12.2'} or result.get('owner', '').startswith('P12.1-')):
+        if result.get('ok') is True and (result.get('owner') in {'evaluation-harness','qualification-rollout'} or result.get('owner', '').startswith('evaluation-harness-')):
             result['evaluation_receipt'] = evaluation_receipt(result, report)
     if args.receipt:
         args.receipt.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
