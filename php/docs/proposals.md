@@ -4,14 +4,6 @@ Changes found while reviewing `php/` that are larger than a local fix: they chan
 public contract, need a decision at the specification level, or touch another package.
 Each entry names the current behaviour, the risk and the proposed direction.
 
-## Security
-
-### Default-allow in the reference `RegistryToolPort`
-
-An empty `permissions_hint` allows the call. The specification makes the hint advisory
-(TLP-16), so this is spec-conformant, but the reference adapter is what integrators copy.
-Proposal: make the reference adapter deny by default and document how to opt in.
-
 ## Structure
 
 ### Several reference types per file
