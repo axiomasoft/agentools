@@ -9,7 +9,7 @@ description: Explicit Laravel 12 registration. No discovery, no routes, no publi
 
 The provider does not auto-discover. `composer.json` has no `extra.laravel.providers`. It registers no routes. Installing the package does not authenticate anyone.
 
-See also [Installation](../getting-started/installation.md), [Configuration](../reference/configuration.md), and [PostgreSQL](postgres.md).
+See also [Installation](../installation.md), [Configuration](../reference/configuration.md), and [PostgreSQL](postgres.md).
 
 ## Register the provider
 

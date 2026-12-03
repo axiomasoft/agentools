@@ -9,7 +9,7 @@ description: One schema install on PostgreSQL 18. No upgrade from an older revis
 
 In-memory stores are for tests. They do not satisfy this package.
 
-See also [Events](../concepts/events.md), [Installation](../getting-started/installation.md), and [Configuration](../reference/configuration.md).
+See also [Events](../concepts/events.md), [Installation](../installation.md), and [Configuration](../reference/configuration.md).
 
 ## One schema install
 

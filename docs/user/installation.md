@@ -76,7 +76,7 @@ composer analyse --working-dir=php
 
 ## Durable stores
 
-In-memory stores are for tests. When replay, fencing, or journal durability matters, construct the PostgreSQL adapters and apply the v1 schema once. See [PostgreSQL](../guides/postgres.md).
+In-memory stores are for tests. When replay, fencing, or journal durability matters, construct the PostgreSQL adapters and apply the v1 schema once. See [PostgreSQL](guides/postgres.md).
 
 `php/composer.json` suggests `ext-pdo_pgsql` for `PdoPostgresConfirmationTokenStore`, `PdoPostgresIdempotencyStore`, and `PdoPostgresEventStore`.
 
@@ -117,7 +117,7 @@ Node.js 26 is used only when you run the conformance runner in `conformance/mcp`
 ## What install does not do
 
 - It does not create the PostgreSQL schema. You install that schema once. There is no upgrade from an older revision.
-- It does not register Laravel routes or auto-discover a provider. See [Laravel](../guides/laravel.md).
+- It does not register Laravel routes or auto-discover a provider. See [Laravel](guides/laravel.md).
 - It does not authenticate users or open your business transaction.
 
-Next: [Quick start](quick-start.md). Package names are listed again in [Packages](../reference/packages.md).
+Next: [Quick start](quick-start.md). Package names are listed again in [Packages](reference/packages.md).

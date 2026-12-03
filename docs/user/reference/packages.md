@@ -7,7 +7,7 @@ description: Composer and pub package names, namespaces, and what each one refus
 
 Private packages only. No Packagist name is published. No pub.dev package is published. Versions in this checkout are `dev-main` for PHP path repositories and `0.0.1` for the Dart packages.
 
-See also [Installation](../getting-started/installation.md) and [Glossary](../concepts/glossary.md).
+See also [Installation](../installation.md) and [Glossary](../concepts/glossary.md).
 
 | Package | Path | Namespace / import | Production? |
 | --- | --- | --- | --- |

@@ -9,7 +9,7 @@ Package `agentools`. Version `0.0.1`. `publish_to: none`. Use Dart 3.13.7. The c
 
 Import `package:agentools/agentools.dart`. Do not import `package:agentools/src/...`. The class list is `dart/agentools/API.md`.
 
-See also [PHP SDK](php-sdk.md), [Installation](../getting-started/installation.md), and [Testing](testing.md).
+See also [PHP SDK](php-sdk.md), [Installation](../installation.md), and [Testing](testing.md).
 
 ## Libraries
 

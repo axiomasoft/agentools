@@ -84,7 +84,7 @@ $result->outcome === ScenarioOutcome::Compensated; // undo-two, then undo-one
 
 Do not pass both an `IdempotencyKey` and `runId`. PHP rejects that pair. Omit the key and the runner creates a fresh run identity.
 
-The same call in Dart is `ScenarioRunner().run` with an `IdempotencyKey`, or `runWithId` when you already persisted a run id. See [Dart SDK](../guides/dart-sdk.md).
+The same call in Dart is `ScenarioRunner().run` with an `IdempotencyKey`, or `runWithId` when you already persisted a run id. See [Dart SDK](guides/dart-sdk.md).
 
 ## 3. Put a fence in front of the tool
 
@@ -115,16 +115,16 @@ $coordinator = new IdempotencyCoordinator(
 );
 ```
 
-`InMemoryDeduplicationStore` is `autoload-dev`. A production archive cannot load it. See [Actions and idempotency](../concepts/actions-and-idempotency.md) and [Testing](../guides/testing.md).
+`InMemoryDeduplicationStore` is `autoload-dev`. A production archive cannot load it. See [Actions and idempotency](concepts/actions-and-idempotency.md) and [Testing](guides/testing.md).
 
 ## 4. Where the rest of the path is
 
 | You need | Read |
 | --- | --- |
-| A descriptor and compensation rules | [Tools and scenarios](../concepts/tools-and-scenarios.md) |
-| A direct action, not a scenario step | [Actions and idempotency](../concepts/actions-and-idempotency.md) |
-| A human confirm before the write | [Confirmation](../concepts/confirmation.md) |
-| A durable journal | [Events](../concepts/events.md) |
-| Laravel wiring | [Laravel](../guides/laravel.md) |
+| A descriptor and compensation rules | [Tools and scenarios](concepts/tools-and-scenarios.md) |
+| A direct action, not a scenario step | [Actions and idempotency](concepts/actions-and-idempotency.md) |
+| A human confirm before the write | [Confirmation](concepts/confirmation.md) |
+| A durable journal | [Events](concepts/events.md) |
+| Laravel wiring | [Laravel](guides/laravel.md) |
 
 Exactly-once external side effects are not promised. If the effect cannot be retried safely, say so in the idempotency catalog and make the host check its own outcome.

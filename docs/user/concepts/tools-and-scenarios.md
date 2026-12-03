@@ -7,7 +7,7 @@ description: ToolPort, ToolDescriptor, and the linear ScenarioRunner.
 
 A tool call is one `ToolPort::call`. A scenario is an ordered list of those calls. The runner does not search, loop, or jump.
 
-See also [Quick start](../getting-started/quick-start.md), [Actions and idempotency](actions-and-idempotency.md), and [Glossary](glossary.md).
+See also [Quick start](../quick-start.md), [Actions and idempotency](actions-and-idempotency.md), and [Glossary](glossary.md).
 
 ## ToolPort
 

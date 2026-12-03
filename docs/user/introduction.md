@@ -83,9 +83,9 @@ $result->outcome->value; // COMPLETED
 | | |
 | --- | --- |
 | Getting started | [Installation](installation.md) · [Quick start](quick-start.md) |
-| Concepts | [Tools and scenarios](../concepts/tools-and-scenarios.md) · [Actions and idempotency](../concepts/actions-and-idempotency.md) · [Confirmation](../concepts/confirmation.md) · [Events](../concepts/events.md) · [Glossary](../concepts/glossary.md) |
-| Guides | [Use cases](../guides/use-cases.md) · [PHP SDK](../guides/php-sdk.md) · [Dart SDK](../guides/dart-sdk.md) · [Laravel](../guides/laravel.md) · [PostgreSQL](../guides/postgres.md) · [Model adapter](../guides/model-adapter.md) · [Testing](../guides/testing.md) |
-| Reference | [Packages](../reference/packages.md) · [Configuration](../reference/configuration.md) · [Errors](../reference/errors.md) |
+| Concepts | [Tools and scenarios](concepts/tools-and-scenarios.md) · [Actions and idempotency](concepts/actions-and-idempotency.md) · [Confirmation](concepts/confirmation.md) · [Events](concepts/events.md) · [Glossary](concepts/glossary.md) |
+| Guides | [Use cases](guides/use-cases.md) · [PHP SDK](guides/php-sdk.md) · [Dart SDK](guides/dart-sdk.md) · [Laravel](guides/laravel.md) · [PostgreSQL](guides/postgres.md) · [Model adapter](guides/model-adapter.md) · [Testing](guides/testing.md) |
+| Reference | [Packages](reference/packages.md) · [Configuration](reference/configuration.md) · [Errors](reference/errors.md) |
 
 ## Requirements
 

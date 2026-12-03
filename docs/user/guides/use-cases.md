@@ -7,7 +7,7 @@ description: Four host-shaped paths. Each one stops at a real method.
 
 These are paths through the current API. They are not products. Your package implements history, delivery, the schedule, and any admin screen.
 
-See also [Quick start](../getting-started/quick-start.md), [Actions and idempotency](../concepts/actions-and-idempotency.md), and [Confirmation](../concepts/confirmation.md).
+See also [Quick start](../quick-start.md), [Actions and idempotency](../concepts/actions-and-idempotency.md), and [Confirmation](../concepts/confirmation.md).
 
 ## Call a read tool from a scenario
 

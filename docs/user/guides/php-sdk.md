@@ -7,7 +7,7 @@ description: What agentools/sdk exports, and what production autoload leaves out
 
 Package `agentools/sdk`. Namespace `AgenTools\`. Production code is `php/src` only. PHP 8.4 and 8.5. The Composer constraint is `>=8.4`.
 
-See also [Installation](../getting-started/installation.md), [Dart SDK](dart-sdk.md), and [Errors](../reference/errors.md). The checked-in surface list is `php/API.md`.
+See also [Installation](../installation.md), [Dart SDK](dart-sdk.md), and [Errors](../reference/errors.md). The checked-in surface list is `php/API.md`.
 
 ## Use these
 
