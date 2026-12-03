@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10.5 private RC acceptance and non-authorizing G-RELEASE decision packet (stdlib-only)."""
+"""private RC acceptance and non-authorizing G-RELEASE decision packet (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -23,14 +23,14 @@ from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
 from tools.gate_common import git_head_sha as gate_git_head_sha
 
 PLAN = REPO / "verification"
-DOSSIER_ART = PLAN / "artifacts/P10-release-dossier.json"
-CONSUMER_ART = PLAN / "artifacts/P10-consumer-acceptance.json"
-DOCS_ART = PLAN / "artifacts/P10-docs.json"
-P9_RC = PLAN / "artifacts/P9-private-rc.json"
-ACCEPTANCE_ART = PLAN / "artifacts/P10-private-rc-acceptance.json"
-GRELEASE_ART = PLAN / "artifacts/P10-g-release-request.json"
-FINDING_ACCEPT = PLAN / "findings/P10-private-rc-acceptance.md"
-FINDING_PACKET = PLAN / "findings/P10-g-release-decision-packet.md"
+DOSSIER_ART = PLAN / "artifacts/release-dossier.json"
+CONSUMER_ART = PLAN / "artifacts/consumer-acceptance.json"
+DOCS_ART = PLAN / "artifacts/docs.json"
+PRIVATE_RC = PLAN / "artifacts/private-rc.json"
+ACCEPTANCE_ART = PLAN / "artifacts/private-rc-acceptance.json"
+GRELEASE_ART = PLAN / "artifacts/g-release-request.json"
+FINDING_ACCEPT = PLAN / "findings/private-rc-acceptance.md"
+FINDING_PACKET = PLAN / "findings/g-release-decision-packet.md"
 FIXTURES = REPO / "fixtures/hardening/private-release-gate-v1.json"
 
 ACCEPTANCE_SCHEMA = "private-rc-acceptance/v1"
@@ -80,7 +80,7 @@ def manifest_digest(doc: dict[str, Any]) -> str:
     return sha256_bytes(canonical_json(body).encode("utf-8"))
 
 
-def subjects_from_p9(p9: dict[str, Any]) -> dict[str, dict[str, str]]:
+def subjects_from_rc(p9: dict[str, Any]) -> dict[str, dict[str, str]]:
     out: dict[str, dict[str, str]] = {}
     for row in p9.get("subjects", []):
         sid = str(row["subject_id"])
@@ -99,9 +99,9 @@ def compute_acceptance_verdict(
 ) -> tuple[str, list[str]]:
     reasons: list[str] = []
     if consumer.get("verdict") != "green":
-        reasons.append("P10.3 consumer verdict not green")
+        reasons.append("consumer verdict not green")
     if p9.get("verdict") != "green":
-        reasons.append("P9 private RC verdict not green")
+        reasons.append("Private RC verdict not green")
     reasons.extend(consumers.validate_receipt(consumer, rehash_subjects=True))
     docs = load_json(DOCS_ART)
     if (docs.get("verdict") != "green" or not ra.ARTIFACT.is_file()
@@ -120,14 +120,14 @@ def compute_acceptance_verdict(
         if current_matrix.get("verdicts", {}).get("private_ready") != "green":
             reasons.append("matrix private_ready not green")
         if matrix_errors:
-            reasons.append("committed acceptance matrix invalid")
+            reasons.append("captured acceptance matrix invalid")
     verdict = "green" if not reasons else "red"
     return verdict, reasons
 
 
 def build_acceptance(dossier: dict[str, Any]) -> dict[str, Any]:
     consumer = load_json(CONSUMER_ART)
-    p9 = load_json(P9_RC)
+    p9 = load_json(PRIVATE_RC)
     docs = load_json(DOCS_ART)
     dossier_errors = rd.validate_dossier(dossier)
     verdict, reasons = compute_acceptance_verdict(dossier, consumer, p9, dossier_errors)
@@ -143,23 +143,23 @@ def build_acceptance(dossier: dict[str, Any]) -> dict[str, Any]:
             "public_eligible": dossier.get("verdicts", {}).get("public_eligible"),
         },
         "child_receipts": {
-            "P10_consumer": {
+            "consumer": {
                 "path": CONSUMER_ART.relative_to(REPO).as_posix(),
                 "digest": sha256_file(CONSUMER_ART),
                 "verdict": consumer.get("verdict"),
             },
-            "P10_docs": {
+            "documentation": {
                 "path": DOCS_ART.relative_to(REPO).as_posix(),
                 "digest": sha256_file(DOCS_ART),
                 "verdict": docs.get("verdict"),
             },
-            "P9_private_rc": {
-                "path": P9_RC.relative_to(REPO).as_posix(),
-                "digest": sha256_file(P9_RC),
+            "private_rc": {
+                "path": PRIVATE_RC.relative_to(REPO).as_posix(),
+                "digest": sha256_file(PRIVATE_RC),
                 "verdict": p9.get("verdict"),
             },
         },
-        "subjects": subjects_from_p9(p9),
+        "subjects": subjects_from_rc(p9),
         "invalidation_triggers": list(INVALIDATION_TRIGGERS),
         "verdict": verdict,
         "verdict_reasons": reasons,
@@ -247,7 +247,7 @@ def proposed_actions(subjects: dict[str, dict[str, str]]) -> list[dict[str, Any]
             "registry_identity": "github-release",
             "version": "spec-v1",
             "tag": "spec-v1",
-            "subject_id": "all-p9-subjects",
+            "subject_id": "all-rc-subjects",
             "subject_archive_digest": sha256_bytes(
                 canonical_json(
                     {k: v["archive_digest"] for k, v in sorted(subjects.items())}
@@ -329,7 +329,7 @@ def validate_acceptance(doc: dict[str, Any], *, live_dossier: dict[str, Any] | N
         errors.append("acceptance manifest_sha256 mismatch")
     if doc.get("verdict") == "green":
         consumer = load_json(CONSUMER_ART)
-        p9 = load_json(P9_RC)
+        p9 = load_json(PRIVATE_RC)
         dossier = live_dossier or load_json(DOSSIER_ART)
         dossier_errors = rd.validate_dossier(dossier)
         expected, reasons = compute_acceptance_verdict(dossier, consumer, p9, dossier_errors)
@@ -339,9 +339,9 @@ def validate_acceptance(doc: dict[str, Any], *, live_dossier: dict[str, Any] | N
         errors.append("acceptance source_commit stale")
     if not DOSSIER_ART.is_file() or doc.get("dossier", {}).get("digest") != sha256_file(DOSSIER_ART):
         errors.append("acceptance dossier digest stale")
-    if doc.get("subjects") != subjects_from_p9(load_json(P9_RC)):
+    if doc.get("subjects") != subjects_from_rc(load_json(PRIVATE_RC)):
         errors.append("accepted subjects do not match complete P9 archive and manifest digests")
-    for child, path in (("P10_consumer", CONSUMER_ART), ("P10_docs", DOCS_ART), ("P9_private_rc", P9_RC)):
+    for child, path in (("consumer", CONSUMER_ART), ("documentation", DOCS_ART), ("private_rc", PRIVATE_RC)):
         record = doc.get("child_receipts", {}).get(child, {})
         if record.get("path") != path.relative_to(REPO).as_posix() or not path.is_file() or record.get("digest") != sha256_file(path):
             errors.append(f"acceptance child receipt stale: {child}")
@@ -390,7 +390,7 @@ def validate_g_release(doc: dict[str, Any], acceptance: dict[str, Any] | None = 
 
 def render_acceptance_finding(doc: dict[str, Any]) -> str:
     lines = [
-        "# P10.5 private RC acceptance",
+        "# private RC acceptance",
         "",
         f"**Verdict:** `{doc.get('verdict')}` (non-authorizing)",
         f"**Source commit:** `{doc.get('source_commit')}`",
@@ -455,8 +455,8 @@ def cmd_capture(_: argparse.Namespace) -> int:
     dossier = rd.build_dossier()
     DOSSIER_ART.parent.mkdir(parents=True, exist_ok=True)
     DOSSIER_ART.write_text(canonical_json(dossier) + "\n", encoding="utf-8")
-    FINDING_DOSSIER = PLAN / "findings/P10-release-dossier.md"
-    FINDING_RESIDUAL = PLAN / "findings/P10-residual-risks.md"
+    FINDING_DOSSIER = PLAN / "findings/release-dossier.md"
+    FINDING_RESIDUAL = PLAN / "findings/residual-risks.md"
     FINDING_DOSSIER.write_text(rd.render_dossier(dossier), encoding="utf-8")
     FINDING_RESIDUAL.write_text(rd.render_residuals(dossier), encoding="utf-8")
 
@@ -514,6 +514,11 @@ def cmd_fixtures(_: argparse.Namespace) -> int:
 
 
 class PrivateReleaseGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from tools.tests.release_inputs import release_inputs
+
+        self.enterContext(release_inputs(sys.modules[__name__]))
+
     def test_forbidden_self_authorized_packet(self) -> None:
         doc = {"schema_version": GRELEASE_SCHEMA, "authorized": True, "owner_grant_evidence": None}
         self.assertTrue(any("authorized" in e for e in validate_g_release(doc)))
@@ -533,8 +538,6 @@ class PrivateReleaseGateTests(unittest.TestCase):
         self.assertTrue(any("wildcard" in e for e in validate_g_release(doc)))
 
     def test_build_and_validate_roundtrip(self) -> None:
-        if not CONSUMER_ART.is_file():
-            self.skipTest("consumer artifact missing")
         dossier = rd.build_dossier()
         acceptance = build_acceptance(dossier)
         packet = build_g_release_request(acceptance, dossier)
@@ -545,8 +548,6 @@ class PrivateReleaseGateTests(unittest.TestCase):
             self.assertEqual([], acc_err)
 
     def test_stale_packet_digest_detected(self) -> None:
-        if not CONSUMER_ART.is_file():
-            self.skipTest("consumer artifact missing")
         dossier = rd.build_dossier()
         acceptance = build_acceptance(dossier)
         packet = build_g_release_request(acceptance, dossier)

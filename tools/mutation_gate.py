@@ -26,7 +26,7 @@ PLAN = REPO / "verification"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
 MUTATION_DIR = REPO / "fixtures/hardening/adversarial/mutations"
 CATALOG_PATH = MUTATION_DIR / "catalog.v1.json"
-RECEIPT = PLAN / "artifacts/P8-mutation-baseline.json"
+RECEIPT = PLAN / "artifacts/mutation-baseline.json"
 INFECTION_CONFIG = REPO / "php/infection.json5"
 
 PHP_UNIT = ["php", "vendor/bin/phpunit", "--no-output"]
@@ -180,7 +180,7 @@ def run_all() -> dict[str, Any]:
     killed = [row for row in results if row['killed']]
     survivors = [row for row in results if not row['killed']]
     receipt = {
-        'schema': 'p8-mutation-baseline/v1',
+        'schema': 'mutation-baseline/v1',
         'manifest_sha256': sha256_file(MANIFEST),
         'catalog_sha256': sha256_file(CATALOG_PATH),
         'workspace_unchanged': before == after,

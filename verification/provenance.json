@@ -1,5 +1,5 @@
 {
-  "note": "Contracts extracted byte-for-byte from migrated document provenance. Decisions copied from JSON. Historical finding write-ups are not committed; owner commands regenerate local reports under verification/findings/. Copied receipts are baselines, not current execution evidence.",
+  "note": "Contracts extracted byte-for-byte from migrated document provenance. Decisions copied from JSON. Historical finding write-ups are not committed; owner commands regenerate local reports under verification/findings/.",
   "documents": [
     {
       "path": "verification/decisions/D13.json",

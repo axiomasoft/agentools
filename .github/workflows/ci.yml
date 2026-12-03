@@ -78,7 +78,7 @@ jobs:
           git diff --exit-code -- api/package-surface-v1.json fixtures/hardening/adversarial/ \
             || { echo "::error::regenerate with the commands above and commit the result"; exit 1; }
       - name: Python syntax
-        run: python3 -m compileall -q tools tests conformance docs/platform scripts
+        run: python3 -m compileall -q tools tests conformance spec/platform/v1/contract scripts
       - name: Documentation links
         run: python3 scripts/check-doc-links.py
 

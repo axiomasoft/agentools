@@ -19,7 +19,7 @@ LOCK = ROOT / ".ci/supply-chain-lock.json"
 WORKFLOWS = ROOT / ".github/workflows"
 FINDING = (
     ROOT
-    / "verification/findings/P9-ci-capabilities.md"
+    / "verification/findings/ci-capabilities.md"
 )
 SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 MUTABLE_ACTION_RE = re.compile(
@@ -375,7 +375,7 @@ def cmd_check_lock(_: argparse.Namespace) -> int:
 
 def cmd_baseline(args: argparse.Namespace) -> int:
     violations = check_all_workflows()
-    out = Path(args.output) if args.output else ROOT / "verification/artifacts/P9-workflow-baseline.json"
+    out = Path(args.output) if args.output else ROOT / "verification/artifacts/workflow-baseline.json"
     write_baseline_report(violations, out)
     for item in violations:
         print(f"{item.rule_id} {item.path}: {item.message}")
@@ -564,7 +564,7 @@ def build_parser() -> argparse.ArgumentParser:
     baseline = sub.add_parser("baseline", help="Write honest workflow violation baseline JSON")
     baseline.add_argument(
         "--output",
-        help="Output path (default: plans/.../artifacts/P9-workflow-baseline.json)",
+        help="Output path (default: plans/.../artifacts/workflow-baseline.json)",
     )
     baseline.set_defaults(func=cmd_baseline)
     sub.add_parser("test", help="Run policy unit tests").set_defaults(func=cmd_test)

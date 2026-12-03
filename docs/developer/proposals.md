@@ -12,13 +12,6 @@ The spec documents are pinned by `spec/v1/revision.lock.json` and the
 semantic manifest, so translation must be done as one reviewed change that
 regenerates the lock, the rule index and the coverage report together.
 
-## Rename release-evidence artifacts away from plan phase numbers
-
-Release receipts, suite owner identifiers and gate messages use historical
-phase numbers. Introduce descriptive names for the package gate, private
-release candidate and acceptance matrix in a coordinated migration. Update
-readers and regenerate the receipts together so their digests remain valid.
-
 ## Decide the repository visibility and license wording
 
 The GitHub repository is public while `LICENSE` calls the code confidential

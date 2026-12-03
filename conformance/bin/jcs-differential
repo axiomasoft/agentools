@@ -8,7 +8,11 @@ const EXIT_DRIFT = 1;
 
 $root = dirname(__DIR__, 2);
 $oracle = $root . '/conformance/oracles/jcs';
-$reportPath = dirname(__DIR__) . '/reports/jcs-parity.json';
+$reportPath = dirname(__DIR__, 2) . '/out/evidence/conformance/jcs-parity.json';
+if (!is_dir(dirname($reportPath)) && !mkdir(dirname($reportPath), 0777, true) && !is_dir(dirname($reportPath))) {
+    throw new RuntimeException("Cannot create report directory " . dirname($reportPath));
+}
+
 require $root . '/php/vendor/autoload.php';
 
 $canonicalizer = new \AgenTools\Schema\Canonicalizer();

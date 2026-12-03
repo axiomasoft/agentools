@@ -16,7 +16,7 @@ dart test
 
 - Confirmation, idempotency and event-store semantics stay in the core SDK.
 - Official MCP scenario compatibility is measured by `conformance/mcp/bin/run`
-  and recorded in `conformance/reports/mcp-official/`; this is not an
+  and recorded in `out/evidence/conformance/mcp-official/`; this is not an
   upstream MCP certification.
 
 See [API.md](API.md).

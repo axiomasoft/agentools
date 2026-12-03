@@ -119,7 +119,7 @@ def layer_four() -> int:
         ("selftest harness-протокола", command(
             "php", "conformance/bin/harness-selftest", "--cases", f"{FIXTURES}/harness",
         )),
-        ("P6 integrated gate", command("php", "conformance/bin/p6-gate")),
+        ("integrated conformance gate", command("php", "conformance/bin/integrated-gate")),
     ]
     return run_checks(4, "эталонный conformance, golden, harness и SDK", checks)
 

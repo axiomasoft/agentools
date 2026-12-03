@@ -3,7 +3,6 @@
 **Version:** v1  
 **Status:** draft contract (P1.2)  
 **Evidence date:** 2026-09-20  
-**Baseline anchor:** `artifacts/P1-baseline.json` @ commit `8ce43f47735d827be3872bcb8c01d09dd38ed22d`
 
 This document freezes trust boundaries, security/durability data flows and misuse cases for remediation
 phases P2–P10. It does not choose final crypto formats, storage DDL or release policy.

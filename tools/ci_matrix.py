@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI matrix and P8 evidence-tier map (P9.2). Read-only on repository locks."""
+"""CI matrix and evidence-tier map. Read-only on repository locks."""
 
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ from tools.isolated_workspace import copy_workspace
 PLAN = REPO / "verification"
 COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
-P8_GATE = PLAN / "artifacts/P8-adversarial-gate.json"
-RESOURCE_BASELINE = PLAN / "artifacts/P8-resource-baseline.json"
-MAP_OUT = PLAN / "artifacts/P9-ci-map.json"
-FINDING = PLAN / "findings/P9-ci-map.md"
+ADVERSARIAL_GATE = PLAN / "artifacts/adversarial-gate.json"
+RESOURCE_BASELINE = PLAN / "artifacts/resource-baseline.json"
+MAP_OUT = PLAN / "artifacts/ci-map.json"
+FINDING = PLAN / "findings/ci-map.md"
 LOCK = REPO / ".ci/supply-chain-lock.json"
 BINARY_NAMES = {"google/osv-scanner": "osv-scanner", "gitleaks/gitleaks": "gitleaks"}
 WORKFLOWS = REPO / ".github/workflows"
@@ -214,7 +214,7 @@ def tier_carrier_digest(tier: str) -> dict[str, str]:
 
 def timing_state() -> dict[str, Any]:
     if not RESOURCE_BASELINE.is_file():
-        return {"status": "baseline_pending", "reason": "missing P8 resource baseline"}
+        return {"status": "baseline_pending", "reason": "missing resource baseline"}
     baseline = json.loads(RESOURCE_BASELINE.read_text(encoding="utf-8"))
     fingerprint = baseline.get("fingerprint") or {}
     current = {
@@ -402,7 +402,7 @@ def cmd_validate(_: argparse.Namespace) -> int:
 def cmd_write_finding(_: argparse.Namespace) -> int:
     document = build_map()
     lines = [
-        "# P9.2 CI matrix and P8 tier map",
+        "# CI matrix and evidence tiers",
         "",
         "**Generated:** machine output from `tools/ci_matrix.py`",
         f"**Contract:** `{COMPAT.relative_to(REPO)}`",
@@ -412,7 +412,7 @@ def cmd_write_finding(_: argparse.Namespace) -> int:
         f"PHP supported: {', '.join(SUPPORTED_PHP)} · disposable lowest/latest lanes never mutate source locks.",
         f"Dart supported SDK: {', '.join(SUPPORTED_DART_SDK)} for `dart_core` and `dart_mcp`.",
         "",
-        "## P8 tier coverage",
+        "## Evidence tier coverage",
         "",
     ]
     for tier in TIERS:
@@ -535,7 +535,7 @@ def cmd_disposable(raw: str) -> int:
     if code != 0:
         print(message, file=sys.stderr)
     else:
-        receipt_path = PLAN / f"artifacts/P9-compatibility-{ecosystem}-{mode}.json"
+        receipt_path = PLAN / f"artifacts/compatibility-{ecosystem}-{mode}.json"
         receipt_path.parent.mkdir(parents=True, exist_ok=True)
         receipt_path.write_text(message, encoding="utf-8")
         print(f"Compatibility passed: {receipt_path.relative_to(REPO)}")
@@ -766,7 +766,7 @@ class CiMatrixTests(unittest.TestCase):
         text = (REPO / ".gitleaks.toml").read_text(encoding="utf-8")
         self.assertNotIn("'''fixtures/'''", text)
         self.assertNotIn("'''plans/'''", text)
-        self.assertNotIn("'''conformance/reports/'''", text)
+        self.assertNotIn("'''out/evidence/conformance/'''", text)
         self.assertIn('condition = "AND"', text)
 
     def test_gitleaks_planner_revision_exception_is_exact(self) -> None:
@@ -813,7 +813,7 @@ class CiMatrixTests(unittest.TestCase):
             paths = (
                 "fixtures/leak.env",
                 "plans/leak.env",
-                "conformance/reports/leak.env",
+                "out/evidence/conformance/leak.env",
             )
             access_keys = tuple("AK" + "IA" + suffix for suffix in (
                 "QWERTYUIOPASDFGH", "ZXCVBNMASDFGHJKL", "MNBVCXZLKJHGFDSA",
@@ -866,11 +866,11 @@ class CiMatrixTests(unittest.TestCase):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="CI matrix and P8 tier map (P9.2)")
+    parser = argparse.ArgumentParser(description="CI matrix and evidence tiers")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("emit", help="Write P9-ci-map.json").set_defaults(func=cmd_emit)
+    sub.add_parser("emit", help="Write ci-map.json").set_defaults(func=cmd_emit)
     sub.add_parser("validate", help="Validate matrix and workflows").set_defaults(func=cmd_validate)
-    sub.add_parser("write-finding", help="Write findings/P9-ci-map.md").set_defaults(func=cmd_write_finding)
+    sub.add_parser("write-finding", help="Write findings/ci-map.md").set_defaults(func=cmd_write_finding)
     sub.add_parser("install-scanners", help="Download pinned OSV and Gitleaks").set_defaults(
         func=cmd_install_scanners
     )

@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 MCP_ROOT="$ROOT/conformance/mcp"
 MATRIX="$MCP_ROOT/applicability-2026-07-28.json"
-REPORTS="$ROOT/conformance/reports/mcp-official"
+REPORTS="$ROOT/out/evidence/conformance/mcp-official"
 CLIENT_SOURCE="$ROOT/dart/agentools_mcp_dart/tool/conformance_client.dart"
 BINARY="$MCP_ROOT/node_modules/.bin/conformance"
 JOBS="${MCP_CONFORMANCE_JOBS:-4}"

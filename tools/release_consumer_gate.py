@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10.3 exact-subject release consumers and migration/recovery drills (stdlib-only)."""
+"""exact-subject release consumers and migration/recovery drills (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -37,11 +37,11 @@ from tools.storage_chaos import (
 )
 
 PLAN = REPO / "verification"
-P9_RC = PLAN / "artifacts/P9-private-rc.json"
-P9_REPRO = PLAN / "artifacts/P9-reproducibility.json"
-P10_DOCS = PLAN / "artifacts/P10-docs.json"
-ARTIFACT = PLAN / "artifacts/P10-consumer-acceptance.json"
-FINDING = PLAN / "findings/P10-consumer-acceptance.md"
+PRIVATE_RC = PLAN / "artifacts/private-rc.json"
+REPRODUCIBILITY = PLAN / "artifacts/reproducibility.json"
+DOCS_RECEIPT = PLAN / "artifacts/docs.json"
+ARTIFACT = PLAN / "artifacts/consumer-acceptance.json"
+FINDING = PLAN / "findings/consumer-acceptance.md"
 DRILL_MANIFEST = REPO / "consumers/release/postgres/drill-manifest.json"
 
 SCHEMA_VERSION = "release-consumer-acceptance/v1"
@@ -81,31 +81,31 @@ def extract_gzip_tar(archive_bytes: bytes, dest: Path) -> Path:
     raw = gzip.decompress(archive_bytes)
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as handle:
         handle.extractall(dest, filter="data")
-    # P9 writes package-relative tar members, including the root manifest.
+    # The RC builder writes package-relative tar members, including the root manifest.
     return dest
 
 
-def expected_subjects_from_p9() -> dict[str, dict[str, str]]:
-    p9 = load_json(P9_RC)
+def expected_subjects_from_rc() -> dict[str, dict[str, str]]:
+    p9 = load_json(PRIVATE_RC)
     out: dict[str, dict[str, str]] = {}
     for row in p9.get("subjects", []):
         sid = str(row["subject_id"])
         if sid in out:
-            raise ConsumerGateError(f"duplicate P9 subject {sid}")
+            raise ConsumerGateError(f"duplicate RC subject {sid}")
         out[sid] = {
             "archive_digest": str(row["archive_digest"]["digest"]),
             "content_manifest_digest": str(row["content_manifest_digest"]),
         }
     if set(out) != {"php-sdk", "dart-core", "dart-mcp-companion"}:
-        raise ConsumerGateError("P9 subject set mismatch")
+        raise ConsumerGateError("RC subject set mismatch")
     return out
 
 
 def rebuild_subjects(work: Path) -> dict[str, rc.BuiltSubject]:
-    """Rebuild exact P9 subjects from the current product tree and P9.3 epoch pin."""
-    repro = load_json(P9_REPRO)
+    """Rebuild exact RC subjects from the current product tree and epoch pin."""
+    repro = load_json(REPRODUCIBILITY)
     epoch = int(repro["source_date_epoch"])
-    oracle = rc.p7_oracle_paths(REPO, work / "oracle")
+    oracle = rc.package_oracle_paths(REPO, work / "oracle")
     subjects = rc.build_all_subjects(work / "build", source_date_epoch=epoch, oracle=oracle)
     return {item.subject_id: item for item in subjects}
 
@@ -369,8 +369,8 @@ def cmd_sync_p9(_: argparse.Namespace) -> int:
 
 def build_receipt(*, allow_dirty: bool = False) -> dict[str, Any]:
     if not allow_dirty and rc.product_tree_dirty(REPO):
-        raise ConsumerGateError("product tree dirty; rebuild P9 subjects first")
-    expected = expected_subjects_from_p9()
+        raise ConsumerGateError("product tree dirty; rebuild RC subjects first")
+    expected = expected_subjects_from_rc()
     work = Path(tempfile.mkdtemp(prefix="p103-gate-"))
     staging = work / "staging"
     consumer_root = work / "consumers"
@@ -417,8 +417,8 @@ def build_receipt(*, allow_dirty: bool = False) -> dict[str, Any]:
             "schema_version": SCHEMA_VERSION,
             "generated_at": now_iso(),
             "source_commit": git_head_sha(),
-            "p9_rc_digest": sha256_file(P9_RC),
-            "p10_docs_digest": sha256_file(P10_DOCS) if P10_DOCS.is_file() else None,
+            "private_rc_digest": sha256_file(PRIVATE_RC),
+            "documentation_digest": sha256_file(DOCS_RECEIPT) if DOCS_RECEIPT.is_file() else None,
             "environment": environment_fingerprint(),
             "subjects": subjects_payload,
             "consumers": {
@@ -446,13 +446,13 @@ def validate_receipt(doc: dict[str, Any], *, rehash_subjects: bool = False) -> l
         errors.append("MCP must remain public-release-blocked")
     if doc.get("verdict") == "green" and doc.get("errors"):
         errors.append("green verdict with errors")
-    p9_digest = doc.get("p9_rc_digest")
-    if P9_RC.is_file() and p9_digest != sha256_file(P9_RC):
-        errors.append("stale p9_rc_digest")
+    rc_digest = doc.get("private_rc_digest")
+    if PRIVATE_RC.is_file() and rc_digest != sha256_file(PRIVATE_RC):
+        errors.append("stale private_rc_digest")
     if doc.get("source_commit") != git_head_sha():
         errors.append("consumer source_commit stale")
-    if not P10_DOCS.is_file() or doc.get("p10_docs_digest") != sha256_file(P10_DOCS):
-        errors.append("stale P10 docs digest")
+    if not DOCS_RECEIPT.is_file() or doc.get("documentation_digest") != sha256_file(DOCS_RECEIPT):
+        errors.append("stale documentation digest")
     if doc.get("verdict") == "green":
         consumers = doc.get("consumers", {})
         if set(consumers) != set(CONSUMER_STEPS):
@@ -473,11 +473,11 @@ def validate_receipt(doc: dict[str, Any], *, rehash_subjects: bool = False) -> l
                 errors.append("postgres drill outcome mismatch")
     ids = [row.get("subject_id") for row in doc.get("subjects", [])]
     if set(ids) != set(rc.SUBJECT_SPECS) or len(ids) != len(rc.SUBJECT_SPECS):
-        errors.append("consumer subjects must match the complete P9 set")
+        errors.append("consumer subjects must match the complete RC subject set")
     if doc.get("workspace_leaks"):
         errors.append("workspace leaks present")
     if rehash_subjects:
-        expected = expected_subjects_from_p9()
+        expected = expected_subjects_from_rc()
         for row in doc.get("subjects", []):
             sid = row.get("subject_id")
             exp = expected.get(str(sid))
@@ -498,14 +498,14 @@ def validate_receipt(doc: dict[str, Any], *, rehash_subjects: bool = False) -> l
 
 def render_finding(doc: dict[str, Any]) -> str:
     lines = [
-        "# P10.3 release consumer acceptance",
+        "# release consumer acceptance",
         "",
         f"**Verdict:** `{doc.get('verdict')}`",
         f"**Generated:** {doc.get('generated_at')}",
         f"**Source commit:** `{doc.get('source_commit')}`",
-        f"**P9 RC digest:** `{doc.get('p9_rc_digest')}`",
+        f"**Private RC digest:** `{doc.get('private_rc_digest')}`",
         "",
-        "## Subjects (re-hashed against P9-private-rc.json)",
+        "## Subjects (re-hashed against private-rc.json)",
         "",
     ]
     for row in doc.get("subjects", []):
@@ -550,8 +550,13 @@ def cmd_validate(_: argparse.Namespace) -> int:
 
 
 class ReleaseConsumerGateTests(unittest.TestCase):
-    def test_p9_subject_set(self) -> None:
-        expected = expected_subjects_from_p9()
+    def setUp(self) -> None:
+        from tools.tests.release_inputs import release_inputs
+
+        self.enterContext(release_inputs(sys.modules[__name__]))
+
+    def test_rc_subject_set(self) -> None:
+        expected = expected_subjects_from_rc()
         self.assertEqual(3, len(expected))
 
     def test_complete_execution_receipt_and_missing_evidence(self) -> None:
@@ -559,8 +564,8 @@ class ReleaseConsumerGateTests(unittest.TestCase):
             "schema_version": SCHEMA_VERSION,
             "generated_at": now_iso(),
             "source_commit": git_head_sha(),
-            "p10_docs_digest": sha256_file(P10_DOCS),
-            "p9_rc_digest": sha256_file(P9_RC),
+            "documentation_digest": sha256_file(DOCS_RECEIPT),
+            "private_rc_digest": sha256_file(PRIVATE_RC),
             "subjects": [
                 {
                     "subject_id": sid,
@@ -568,7 +573,7 @@ class ReleaseConsumerGateTests(unittest.TestCase):
                     "content_manifest_digest": row["content_manifest_digest"],
                     "public_release_blocked": sid == "dart-mcp-companion",
                 }
-                for sid, row in expected_subjects_from_p9().items()
+                for sid, row in expected_subjects_from_rc().items()
             ],
             "consumers": {key: [{"name": n, "exit_code": 0} for n in names]
                           for key, names in CONSUMER_STEPS.items()},
@@ -592,14 +597,14 @@ class ReleaseConsumerGateTests(unittest.TestCase):
         doc["consumers"]["php"].clear()
         doc["postgres_drill"]["steps"].pop()
         errors = validate_receipt(doc, rehash_subjects=True)
-        self.assertIn("consumer subjects must match the complete P9 set", errors)
+        self.assertIn("consumer subjects must match the complete RC subject set", errors)
         self.assertIn("missing or failed consumer step: php", errors)
         self.assertIn("incomplete postgres drill", errors)
 
     def test_wrong_digest_fails(self) -> None:
         doc = {
             "schema_version": SCHEMA_VERSION,
-            "p9_rc_digest": sha256_file(P9_RC),
+            "private_rc_digest": sha256_file(PRIVATE_RC),
             "subjects": [
                 {
                     "subject_id": "php-sdk",
@@ -620,7 +625,7 @@ class ReleaseConsumerGateTests(unittest.TestCase):
     def test_workspace_leak_fails(self) -> None:
         doc = {
             "schema_version": SCHEMA_VERSION,
-            "p9_rc_digest": sha256_file(P9_RC),
+            "private_rc_digest": sha256_file(PRIVATE_RC),
             "subjects": [],
             "consumers": {"php": [], "dart_core": [], "dart_mcp": []},
             "postgres_drill": {"status": "green"},
@@ -636,18 +641,18 @@ class ReleaseConsumerGateTests(unittest.TestCase):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    cap = sub.add_parser("capture", help="run consumers and write P10-consumer-acceptance.json")
+    cap = sub.add_parser("capture", help="run consumers and write consumer-acceptance.json")
     cap.add_argument("--allow-dirty", action="store_true", help="allow dirty product tree")
     sub.add_parser(
-        "sync-p9-repro",
-        help="re-pin P9-reproducibility.json to current product tree (run before private_rc_gate)",
+        "sync-rc-repro",
+        help="re-pin reproducibility.json to current product tree (run before private_rc_gate)",
     )
     sub.add_parser("validate", help="validate committed consumer receipt")
     sub.add_parser("test", help="run unit tests")
     args = parser.parse_args(argv)
     if args.command == "capture":
         return cmd_capture(args)
-    if args.command == "sync-p9-repro":
+    if args.command == "sync-rc-repro":
         return cmd_sync_p9(args)
     if args.command == "validate":
         return cmd_validate(args)

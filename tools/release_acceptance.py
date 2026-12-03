@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10.1 release-acceptance matrix capture and validation (stdlib-only)."""
+"""release-acceptance matrix capture and validation (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ from tools.gate_common import git_head_sha as gate_git_head_sha
 PLAN = REPO / "verification"
 CONTRACT = PLAN / "root/contracts/release-acceptance-v1.md"
 SCHEMA = PLAN / "root/contracts/release-acceptance-v1.schema.json"
-ARTIFACT = PLAN / "artifacts/P10-acceptance-matrix.json"
-FINDING = PLAN / "findings/P10-acceptance-matrix.md"
+ARTIFACT = PLAN / "artifacts/acceptance-matrix.json"
+FINDING = PLAN / "findings/acceptance-matrix.md"
 
 GUARANTEES = PLAN / "root/contracts/hardening-guarantees-v1.md"
 RESOURCE = PLAN / "root/contracts/resource-envelope-v1.md"
@@ -31,11 +31,11 @@ COMPAT = PLAN / "root/contracts/compatibility-support-v1.md"
 MIGRATION_EVIDENCE = "verification/root/contracts/migration-inventory-v1.md"
 FINDING_EVIDENCE = "verification/root/contracts/threat-model-v1.md"
 PUBLIC_MIGRATION_IDS = frozenset({"M-014", "M-015", "M-016", "M-017"})
-P6_INTEGRATED = REPO / "conformance/reports/p6-integrated.json"
-P7_GATE = PLAN / "artifacts/P7-package-gate.json"
-P8_GATE = PLAN / "artifacts/P8-adversarial-gate.json"
-P8_RESOURCE = PLAN / "artifacts/P8-resource-baseline.json"
-P9_RC = PLAN / "artifacts/P9-private-rc.json"
+CONFORMANCE_RECEIPT = REPO / "out/evidence/conformance/integrated-conformance.json"
+PACKAGE_GATE = PLAN / "artifacts/package-gate.json"
+ADVERSARIAL_GATE = PLAN / "artifacts/adversarial-gate.json"
+RESOURCE_RECEIPT = PLAN / "artifacts/resource-baseline.json"
+PRIVATE_RC = PLAN / "artifacts/private-rc.json"
 PACKAGE_SURFACE = REPO / "api/package-surface-v1.json"
 
 SCHEMA_VERSION = "release-acceptance-matrix/v1"
@@ -61,10 +61,10 @@ PHASE_EVIDENCE: dict[str, str] = {
     "P3": "verification/root/contracts/token-replay-v1.md",
     "P4": "verification/root/contracts/idempotency-lease-v1.md",
     "P5": "verification/root/contracts/event-store-v1.md",
-    "P6": "conformance/reports/p6-integrated.json",
-    "P7": "verification/artifacts/P7-package-gate.json",
-    "P8": "verification/artifacts/P8-adversarial-gate.json",
-    "P9": "verification/artifacts/P9-private-rc.json",
+    "P6": "out/evidence/conformance/integrated-conformance.json",
+    "P7": "verification/artifacts/package-gate.json",
+    "P8": "verification/artifacts/adversarial-gate.json",
+    "P9": "verification/artifacts/private-rc.json",
     "P10": "verification/root/contracts/release-acceptance-v1.md",
     "phase design": "verification/root/contracts/hardening-guarantees-v1.md",
     "owner": "LICENSE",
@@ -159,18 +159,18 @@ def current_private_rc(p9: dict[str, Any]) -> bool:
             or sorted(ids) != ["dart-core", "dart-mcp-companion", "php-sdk"]):
         return False
     children = p9.get("children", {})
-    expected = {"ci_map", "reproducibility", "supply_chain", "p8_gate", "ci_supply_chain_contract",
+    expected = {"ci_map", "reproducibility", "supply_chain", "adversarial_gate", "ci_supply_chain_contract",
                 "release_candidate_contract", "supply_chain_lock", "private_rc_workflow"}
-    if set(children) != expected or children["p8_gate"].get("path") != PHASE_EVIDENCE["P8"]:
+    if set(children) != expected or children["adversarial_gate"].get("path") != PHASE_EVIDENCE["P8"]:
         return False
     for child in children.values():
         path = REPO / child["path"]
         if not path.is_file() or sha256_file(path) != child.get("digest"):
             return False
-    package = json.loads(P7_GATE.read_text())
+    package = json.loads(PACKAGE_GATE.read_text())
     if package.get("source_commit") != p9["source_commit"] or package.get("status") != "green":
         return False
-    aggregate = json.loads(P8_GATE.read_text())
+    aggregate = json.loads(ADVERSARIAL_GATE.read_text())
     for name in ("schedule", "resource", "conformance", "package", "property", "mutation"):
         child = aggregate.get("namespaces", {}).get(name, {})
         path = REPO / child.get("path", "")
@@ -223,9 +223,9 @@ def build_rows() -> list[dict[str, Any]]:
             )
         )
 
-    resource = json.loads(P8_RESOURCE.read_text())
+    resource = json.loads(RESOURCE_RECEIPT.read_text())
     limits = {r["id"]: r for r in resource["limits"]}
-    storage_path = "verification/artifacts/P8-storage-chaos.json"
+    storage_path = "verification/artifacts/storage-chaos.json"
     storage = json.loads((REPO / storage_path).read_text())
     for rl in sorted(set(RL_ID_RE.findall(r_text))):
         owner = rl_owners[rl]
@@ -233,7 +233,7 @@ def build_rows() -> list[dict[str, Any]]:
         measured = (resource.get("verdict") == "green" and limit.get("status") == "implemented"
                     and all(limit.get(key) == "green" for key in ("php_gate", "dart_gate", "verdict")))
         state = "verified" if measured else "baseline_pending"
-        carrier = str(P8_RESOURCE.relative_to(REPO))
+        carrier = str(RESOURCE_RECEIPT.relative_to(REPO))
         note = None if measured else limit.get("reason", "Missing passing PHP and Dart resource measurements")
         # These are behavioral requirements. Their owner suites exercise the accepted
         # and rejected paths with both SDKs, including durable storage where applicable.
@@ -289,7 +289,7 @@ def build_rows() -> list[dict[str, Any]]:
             )
         )
 
-    p6 = json.loads(P6_INTEGRATED.read_text(encoding="utf-8"))
+    p6 = json.loads(CONFORMANCE_RECEIPT.read_text(encoding="utf-8"))
     for ns_key, label in (
         ("agentools", "SEM-AGENTOOLS"),
         ("jcs_oracle", "SEM-JCS"),
@@ -323,7 +323,7 @@ def build_rows() -> list[dict[str, Any]]:
             )
         )
 
-    p9 = json.loads(P9_RC.read_text(encoding="utf-8"))
+    p9 = json.loads(PRIVATE_RC.read_text(encoding="utf-8"))
     for subj in p9.get("subjects", []):
         sid = subj["subject_id"]
         rows.append(
@@ -332,14 +332,14 @@ def build_rows() -> list[dict[str, Any]]:
                 "release_subject",
                 "P9",
                 "verified",
-                "verification/artifacts/P9-private-rc.json",
+                "verification/artifacts/private-rc.json",
                 private_blocking=False,
                 public_blocking=True,
                 note=subj["archive_digest"]["digest"],
             )
         )
 
-    p8 = json.loads(P8_GATE.read_text(encoding="utf-8"))
+    p8 = json.loads(ADVERSARIAL_GATE.read_text(encoding="utf-8"))
     av019 = p9.get("av019") if isinstance(p9.get("av019"), dict) else None
     for deferred in p8.get("deferred", []):
         av = deferred["id"]
@@ -354,7 +354,7 @@ def build_rows() -> list[dict[str, Any]]:
                     av019.get("carrier") or carrier or PHASE_EVIDENCE["P9"],
                     private_blocking=False,
                     public_blocking=False,
-                    note="trust-plane via P9 private-rc aggregate",
+                    note="trust-plane via Private-rc aggregate",
                 )
             )
             continue
@@ -378,7 +378,7 @@ def build_rows() -> list[dict[str, Any]]:
             "capability",
             "P9",
             "capability_unavailable",
-            "verification/artifacts/P9-supply-chain-evidence.json",
+            "verification/artifacts/supply-chain-evidence.json",
             private_blocking=False,
             public_blocking=True,
             note="hosted attestation unavailable-plan",
@@ -517,7 +517,7 @@ def validate_matrix(doc: dict[str, Any], *, recompute_digests: bool = True) -> l
 def render_finding(doc: dict[str, Any]) -> str:
     v = doc["verdicts"]
     lines = [
-        "# P10.1 release acceptance matrix",
+        "# release acceptance matrix",
         "",
         f"**Generated:** {doc.get('generated_at')}",
         f"**Source commit:** `{doc.get('source_commit')}`",
@@ -557,6 +557,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 class ReleaseAcceptanceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from tools.tests.release_inputs import release_inputs
+
+        self.enterContext(release_inputs(sys.modules[__name__]))
+
     def test_build_rows_cover_guarantees(self) -> None:
         g_text = GUARANTEES.read_text(encoding="utf-8")
         g_ids = set(G_ID_RE.findall(g_text))
@@ -568,11 +573,11 @@ class ReleaseAcceptanceTests(unittest.TestCase):
         doc = build_matrix()
         self.assertEqual([], validate_matrix(doc))
 
-    def test_av019_follows_p9_private_rc(self) -> None:
+    def test_av019_follows_private_rc(self) -> None:
         rows = build_rows()
         av019 = next(r for r in rows if r["id"] == "AV-019")
         self.assertEqual("P9", av019["upstream_owner"])
-        p9 = json.loads(P9_RC.read_text())
+        p9 = json.loads(PRIVATE_RC.read_text())
         current = current_private_rc(p9)
         self.assertEqual("verified" if current else "stale", av019["closed_state"])
         self.assertEqual(not current, av019["private_blocking"])
@@ -640,7 +645,7 @@ class ReleaseAcceptanceTests(unittest.TestCase):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("capture", help="build P10-acceptance-matrix.json")
+    sub.add_parser("capture", help="build acceptance-matrix.json")
     validate = sub.add_parser("validate", help="validate captured matrix")
     validate.add_argument("--require-private-ready", action="store_true")
     sub.add_parser("test", help="run unit tests")

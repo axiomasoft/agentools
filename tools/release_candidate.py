@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P9.3 deterministic private RC subjects and reproducibility receipt (stdlib-only)."""
+"""deterministic private RC subjects and reproducibility receipt (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -35,10 +35,10 @@ SCHEMA_REL = (
 )
 ARTIFACT_PATH = (
     pg.REPO
-    / "verification/artifacts/P9-reproducibility.json"
+    / "verification/artifacts/reproducibility.json"
 )
 FINDING_PATH = (
-    pg.REPO / "verification/findings/P9-reproducibility.md"
+    pg.REPO / "verification/findings/reproducibility.md"
 )
 LOCK_PATH = pg.REPO / ".ci/supply-chain-lock.json"
 
@@ -164,8 +164,8 @@ def content_manifest_digest(inventory: list[dict[str, Any]]) -> str:
     return pg.inventory_digest(inventory)
 
 
-def p7_oracle_paths(repo: Path, work: Path) -> dict[str, set[str]]:
-    """Live P7.4 oracle from package_gate staging (not a stale artifact snapshot)."""
+def package_oracle_paths(repo: Path, work: Path) -> dict[str, set[str]]:
+    """Live oracle from package_gate staging (not a stale artifact snapshot)."""
     _, _, payload = pg.stage_inventories(repo, work)
     return {
         "php-sdk": {row["path"] for row in payload["php"]["inventory"]},
@@ -325,7 +325,7 @@ def run_reproducibility(
     work_b = Path(tempfile.mkdtemp(prefix="p93-rc-b-"))
     oracle_work = Path(tempfile.mkdtemp(prefix="p93-oracle-"))
     try:
-        oracle = p7_oracle_paths(repo, oracle_work)
+        oracle = package_oracle_paths(repo, oracle_work)
         old_umask = os.umask(0o022)
         try:
             subjects_a = build_all_subjects(
@@ -421,7 +421,7 @@ def render_finding(payload: dict[str, Any]) -> str:
             "## Notes",
             "",
             "- Archive format: repository-owned normalized GNU tar + deterministic gzip (mtime=0 header).",
-            "- P7 package-gate inventories are the content oracle; Composer/Dart native archives are not byte producers.",
+            "- package-gate inventories are the content oracle; Composer/Dart native archives are not byte producers.",
             "- MCP companion remains `private-paired` / `public-release-blocked` (path dependency).",
             "",
         ]

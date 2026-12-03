@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P9.5 trusted private RC aggregate verification (stdlib + repo gates)."""
+"""trusted private RC aggregate verification (stdlib + repo gates)."""
 
 from __future__ import annotations
 
@@ -21,15 +21,15 @@ from tools.gate_common import git_head_sha as gate_git_head_sha
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
-ARTIFACT_PATH = PLAN / "artifacts/P9-private-rc.json"
-FINDING_PATH = PLAN / "findings/P9-private-rc.md"
+ARTIFACT_PATH = PLAN / "artifacts/private-rc.json"
+FINDING_PATH = PLAN / "findings/private-rc.md"
 WORKFLOW_PATH = REPO / ".github/workflows/private-rc.yml"
 LOCK_PATH = REPO / ".ci/supply-chain-lock.json"
 
-P8_GATE = PLAN / "artifacts/P8-adversarial-gate.json"
-CI_MAP = PLAN / "artifacts/P9-ci-map.json"
-REPRO = PLAN / "artifacts/P9-reproducibility.json"
-SUPPLY = PLAN / "artifacts/P9-supply-chain-evidence.json"
+ADVERSARIAL_GATE = PLAN / "artifacts/adversarial-gate.json"
+CI_MAP = PLAN / "artifacts/ci-map.json"
+REPRO = PLAN / "artifacts/reproducibility.json"
+SUPPLY = PLAN / "artifacts/supply-chain-evidence.json"
 CI_CONTRACT = PLAN / "root/contracts/ci-supply-chain-v1.md"
 RC_CONTRACT = PLAN / "root/contracts/release-candidate-v1.md"
 
@@ -207,19 +207,19 @@ def verify_supply_chain_link(repro: dict[str, Any], supply: dict[str, Any]) -> l
 def verify_p8_release_candidate(p8: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     if p8.get("verdict") != "green":
-        errors.append("P8 aggregate not green")
+        errors.append("Adversarial aggregate not green")
     coverage = p8.get("coverage") or {}
     if coverage.get("missing") or coverage.get("extra"):
-        errors.append("P8 coverage missing/extra non-empty")
+        errors.append("Adversarial coverage missing/extra non-empty")
     stale = coverage.get("stale") or []
     if stale:
-        errors.append(f"P8 stale rows: {stale}")
+        errors.append(f"Stale adversarial rows: {stale}")
     critical = [row for row in p8.get("rows", []) if row.get("criticality") == "critical"]
     if not critical:
-        errors.append("P8 critical rows missing")
+        errors.append("Critical adversarial rows missing")
     for row in critical:
         if not row.get("passing", row.get("verdict") in {"green", "private-local-package-receipt"}):
-            errors.append(f"critical P8 row not passing: {row.get('id')}")
+            errors.append(f"critical adversarial row not passing: {row.get('id')}")
     return errors
 
 
@@ -262,7 +262,7 @@ def simulate_download_bundle(work_dir: Path) -> dict[str, str]:
     bundle.mkdir(parents=True, exist_ok=True)
     digests: dict[str, str] = {}
     for name, path in {
-        "p8_gate": P8_GATE,
+        "adversarial_gate": ADVERSARIAL_GATE,
         "ci_map": CI_MAP,
         "reproducibility": REPRO,
         "supply_chain": SUPPLY,
@@ -286,7 +286,7 @@ def build_aggregate(
     workflow_errors = check_workflow_trust_plane()
     errors.extend(workflow_errors)
 
-    p8 = load_json(P8_GATE)
+    p8 = load_json(ADVERSARIAL_GATE)
     ci_map = load_json(CI_MAP)
     repro = load_json(REPRO)
     supply = load_json(SUPPLY)
@@ -305,7 +305,7 @@ def build_aggregate(
         shutil.rmtree(work, ignore_errors=True)
 
     children = {
-        "p8_gate": child_digest_state(P8_GATE),
+        "adversarial_gate": child_digest_state(ADVERSARIAL_GATE),
         "ci_map": child_digest_state(CI_MAP),
         "reproducibility": child_digest_state(REPRO),
         "supply_chain": child_digest_state(SUPPLY),
@@ -363,7 +363,7 @@ def build_aggregate(
         "phase": "not-executed",
         "status": (supply.get("hosted_attestation") or {}).get("status", "unavailable-plan"),
         "attested": False,
-        "note": "Hosted attestation job disabled; capability recorded from P9.4 evidence.",
+        "note": "Hosted attestation job disabled; capability recorded from evidence.",
     }
 
     payload: dict[str, Any] = {
@@ -379,7 +379,7 @@ def build_aggregate(
             "release_candidate_tier": ci_map.get("tiers", {}).get("release-candidate"),
             "lockfiles": ci_map.get("lockfiles"),
         },
-        "p8_gate_digest": children["p8_gate"]["digest"],
+        "adversarial_gate_digest": children["adversarial_gate"]["digest"],
         "av019": av019,
         "local_rc": local_rc,
         "hosted_attestation": hosted,
@@ -393,7 +393,7 @@ def render_finding(payload: dict[str, Any]) -> str:
     hosted = payload.get("hosted_attestation", {})
     local = payload.get("local_rc", {})
     lines = [
-        "# P9 private RC aggregate",
+        "# Private RC aggregate",
         "",
         f"**Verdict:** `{payload.get('verdict')}`",
         f"**Source commit:** `{payload.get('source_commit')}`",
@@ -509,6 +509,12 @@ class PrivateRcGateTests(unittest.TestCase):
         mutated = json.loads(json.dumps(repro))
         subj = mutated["builder_b"]["subjects"][0]
         subj["archive_digest"]["digest"] = "0" * 64
+        import tempfile
+
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        receipt = directory / "reproducibility.json"
+        receipt.write_text(canonical_json(repro) + "\n", encoding="utf-8")
+        self.enterContext(mock.patch.object(sys.modules[__name__], "REPRO", receipt))
         errors = verify_supply_chain_link(
             repro,
             {
@@ -530,8 +536,9 @@ class PrivateRcGateTests(unittest.TestCase):
         self.assertEqual(check_workflow_trust_plane(), [])
 
     def test_hosted_attestation_not_executed(self) -> None:
-        supply = load_json(SUPPLY)
-        att = supply["hosted_attestation"]
+        from tools.sbom_gate import hosted_attestation_status
+
+        att = hosted_attestation_status()
         self.assertFalse(att["attested"])
         self.assertEqual(att["status"], "unavailable-plan")
 

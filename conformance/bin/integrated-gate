@@ -7,7 +7,7 @@ const EXIT_OK = 0;
 const EXIT_FAIL = 1;
 
 $root = dirname(__DIR__, 2);
-$reports = $root . '/conformance/reports';
+$reports = $root . '/out/evidence/conformance';
 
 /**
  * Runs independent commands at the same time (at most $limit at once) and prints
@@ -61,9 +61,9 @@ function runParallel(array $jobs, string $cwd, int $limit = 4): bool
     $ok = true;
     foreach ($results as $index => [$code, $output]) {
         [$label, $cmd] = $jobs[$index];
-        fwrite(STDOUT, "p6-gate: → {$label}: " . implode(' ', array_map('escapeshellarg', $cmd)) . "\n" . $output);
+        fwrite(STDOUT, "integrated-gate: → {$label}: " . implode(' ', array_map('escapeshellarg', $cmd)) . "\n" . $output);
         if ($code !== 0) {
-            fwrite(STDERR, "p6-gate: FAIL: {$label} (exit {$code})\n");
+            fwrite(STDERR, "integrated-gate: FAIL: {$label} (exit {$code})\n");
             $ok = false;
         }
     }
@@ -74,13 +74,13 @@ function runParallel(array $jobs, string $cwd, int $limit = 4): bool
 function requireConformanceReport(string $label, string $path, string $revision): ?array
 {
     if (!is_file($path)) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label}: report missing: {$path}\n");
+        fwrite(STDERR, "integrated-gate: FAIL: {$label}: report missing: {$path}\n");
         return null;
     }
     try {
         $report = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
     } catch (Throwable $error) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label}: unreadable report: {$error->getMessage()}\n");
+        fwrite(STDERR, "integrated-gate: FAIL: {$label}: unreadable report: {$error->getMessage()}\n");
         return null;
     }
     $summary = is_array($report['summary'] ?? null) ? $report['summary'] : [];
@@ -90,7 +90,7 @@ function requireConformanceReport(string $label, string $path, string $revision)
         || ($summary['fail'] ?? null) !== 0
         || ($summary['warn'] ?? null) !== 0
         || ($summary['baseline-expected'] ?? null) !== 0) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label}: report is not an exact 213/213 {$revision} result\n");
+        fwrite(STDERR, "integrated-gate: FAIL: {$label}: report is not an exact 213/213 {$revision} result\n");
         return null;
     }
     return $report;
@@ -100,7 +100,7 @@ function requireDigest(string $label, string $path, mixed $expected): bool
 {
     $actual = digest($path);
     if (!is_string($expected) || $actual === null || !hash_equals($expected, $actual)) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label}: report digest mismatch\n");
+        fwrite(STDERR, "integrated-gate: FAIL: {$label}: report digest mismatch\n");
         return false;
     }
     return true;
@@ -157,7 +157,7 @@ foreach ($candidateRuns as [$label, $relativeReport]) {
     sort($ids, SORT_STRING);
     if (count(array_unique($ids)) !== 213 || count($ids) !== 213
         || ($referenceIds !== null && $ids !== $referenceIds)) {
-        fwrite(STDERR, "p6-gate: FAIL: {$label}: candidate vector IDs differ\n");
+        fwrite(STDERR, "integrated-gate: FAIL: {$label}: candidate vector IDs differ\n");
         exit(EXIT_FAIL);
     }
     $referenceIds ??= $ids;
@@ -165,10 +165,10 @@ foreach ($candidateRuns as [$label, $relativeReport]) {
 }
 
 $integrated = [
-    'schema_version' => 'p6-integrated-receipt/v2',
+    'schema_version' => 'integrated-conformance-receipt/v2',
     'spec_revision' => 'v1',
-    'summary_phrase' => 'P6 integrated gate (namespaces are not merged into one pass rate)',
-    'generated_by' => 'conformance/bin/p6-gate',
+    'summary_phrase' => 'integrated conformance gate (namespaces are not merged into one pass rate)',
+    'generated_by' => 'conformance/bin/integrated-gate',
     'namespaces' => [
         'agentools' => [
             'reference_report' => 'out/ci/reference-v1.json',
@@ -179,15 +179,15 @@ $integrated = [
             'dart_digest_sha256' => $candidateDigests['out/ci/dart-v1.json'],
         ],
         'jcs_oracle' => [
-            'report' => 'conformance/reports/jcs-parity.json',
+            'report' => 'out/evidence/conformance/jcs-parity.json',
             'digest_sha256' => digest($reports . '/jcs-parity.json'),
         ],
         'semantic_profile' => [
-            'report' => 'conformance/reports/semantic-parity.json',
+            'report' => 'out/evidence/conformance/semantic-parity.json',
             'digest_sha256' => digest($reports . '/semantic-parity.json'),
         ],
         'mcp_official' => [
-            'report' => 'conformance/reports/mcp-official/summary.json',
+            'report' => 'out/evidence/conformance/mcp-official/summary.json',
             'digest_sha256' => digest($reports . '/mcp-official/summary.json'),
         ],
     ],
@@ -198,7 +198,7 @@ $integrated = [
     ],
 ];
 
-$out = $reports . '/p6-integrated.json';
+$out = $reports . '/integrated-conformance.json';
 file_put_contents($out, json_encode($integrated, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
 foreach ([
     ['reference v1', $root . '/out/ci/reference-v1.json', $integrated['namespaces']['agentools']['reference_digest_sha256']],
@@ -209,5 +209,5 @@ foreach ([
         exit(EXIT_FAIL);
     }
 }
-fwrite(STDOUT, "p6-gate: wrote {$out}\n");
+fwrite(STDOUT, "integrated-gate: wrote {$out}\n");
 exit(EXIT_OK);

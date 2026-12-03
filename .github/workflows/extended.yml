@@ -56,7 +56,7 @@ jobs:
       - name: Bounded baseline before extended proofs
         run: |
           python3 tools/ci_gate.py --all
-          conformance/bin/semantic-parity
+          python3 tools/package_gate.py run
       - name: Extended adversarial workloads
         run: |
           python3 tools/adversarial_corpus.py run

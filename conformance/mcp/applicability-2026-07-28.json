@@ -324,7 +324,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/http-custom-headers.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/http-custom-headers.json",
       "execution_status": "pending"
     },
     {
@@ -334,7 +334,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/http-invalid-tool-headers.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/http-invalid-tool-headers.json",
       "execution_status": "pending"
     },
     {
@@ -344,7 +344,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/http-standard-headers.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/http-standard-headers.json",
       "execution_status": "pending"
     },
     {
@@ -364,7 +364,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/json-schema-ref-no-deref.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/json-schema-ref-no-deref.json",
       "execution_status": "pending"
     },
     {
@@ -374,7 +374,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/request-metadata.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/request-metadata.json",
       "execution_status": "pending"
     },
     {
@@ -384,7 +384,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/sep-2322-client-request-state.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/sep-2322-client-request-state.json",
       "execution_status": "pending"
     },
     {
@@ -394,7 +394,7 @@
       "requirements_revision": "2026-07-28",
       "applicability": "applicable",
       "reason": "exercised through public agentools_mcp_dart McpDartTransport boundary",
-      "receipt_path": "conformance/reports/mcp-official/tools_call.json",
+      "receipt_path": "out/evidence/conformance/mcp-official/tools_call.json",
       "execution_status": "pending"
     },
     {

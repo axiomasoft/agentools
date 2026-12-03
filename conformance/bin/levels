@@ -3,7 +3,7 @@
 
 declare(strict_types=1);
 
-const DEFAULT_OUTPUT = 'conformance/reports/reference-levels.md';
+const DEFAULT_OUTPUT = 'out/evidence/conformance/reference-levels.md';
 const LEVELS = ['L1', 'L2', 'L3'];
 const STATUSES = ['pass', 'fail', 'warn', 'not-testable', 'baseline-expected'];
 
