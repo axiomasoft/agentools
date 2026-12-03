@@ -437,14 +437,17 @@ def collect_portable(php_env: dict[str, str] | None = None, php_cwd: Path | None
             env=env,
             cwd=cwd,
         )
-        rows[f"{sdk}.RL-003"] = probe_bound(
+        collection = probe_bound(
             sdk,
-            {"op": "expression", "source": "$ctx.items == null", "context": {"items": list(range(8))}},
-            {"op": "expression", "source": "$ctx.items == null", "context": {"items": list(range(1000))}},
-            {"op": "expression", "source": "$ctx.items == null", "context": {"items": list(range(1001))}},
+            {"op": "expression", "source": "$ctx.items", "context": {"items": list(range(999))}},
+            {"op": "expression", "source": "$ctx.items", "context": {"items": list(range(1000))}},
+            {"op": "expression", "source": "$ctx.items", "context": {"items": list(range(1001))}},
             env=env,
             cwd=cwd,
         )
+        if collection["over"].get("code") != "expression.max_collection_size":
+            collection["verdict"] = "red"
+        rows[f"{sdk}.RL-003"] = collection
         rows[f"{sdk}.RL-004"] = probe_bound(
             sdk,
             {"op": "expression", "source": and_chain(2), "max_visited": 8},
