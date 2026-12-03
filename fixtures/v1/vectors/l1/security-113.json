@@ -1,6 +1,6 @@
 {
   "id": "security-113",
-  "title": "SEC-13: допустимое состояние — слияние user и agent principal",
+  "title": "SEC-13 positive case for distinct user and agent principals",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-107",
-  "title": "Commit с сохранённым разрешением исполняет подтверждённый вызов",
+  "title": "Commit executes an approved call when authorization still holds",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -3,7 +3,7 @@ import '../confirmation/token_consume_outcome.dart';
 import '../confirmation/token_purpose.dart';
 
 abstract interface class ConfirmationTokenStore {
-  TokenConsumeAdmission consume({
+  Future<TokenConsumeAdmission> consume({
     required String tenantId,
     required String tokenId,
     required String tokenDigestHex,
@@ -12,11 +12,11 @@ abstract interface class ConfirmationTokenStore {
     required DateTime now,
   });
 
-  void refineOutcome({
+  Future<void> refineOutcome({
     required String tenantId,
     required String tokenId,
     required TokenConsumeOutcome outcome,
   });
 
-  int cleanup({required DateTime now, required Duration retention});
+  Future<int> cleanup({required DateTime now, required Duration retention});
 }

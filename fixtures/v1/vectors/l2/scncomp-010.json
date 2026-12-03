@@ -1,6 +1,6 @@
 {
   "id": "scncomp-010",
-  "title": "Компенсация успешно завершённого шага после технического отказа последующего — обратный порядок, исход COMPENSATED",
+  "title": "After a later technical failure, completed steps are compensated in reverse order and the outcome is COMPENSATED",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

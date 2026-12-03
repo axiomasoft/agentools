@@ -8,11 +8,11 @@ final class HarnessToolPort implements ToolPort {
   final String _vectorId;
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     _probe({
       'type': 'probe_call',
       'vector_id': _vectorId,

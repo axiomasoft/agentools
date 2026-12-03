@@ -1,6 +1,6 @@
 {
   "id": "scenario-006",
-  "title": "Коллекция из 1001 элемента превышает предел 1000",
+  "title": "A collection of 1001 elements exceeds the limit of 1000",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

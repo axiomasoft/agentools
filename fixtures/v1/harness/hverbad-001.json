@@ -1,6 +1,6 @@
 {
   "id": "hverbad-001",
-  "title": "Несовместимая версия harness-протокола не прекращает обмен до фазы прогонов",
+  "title": "An incompatible harness protocol version fails to stop the exchange before runs begin",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": [

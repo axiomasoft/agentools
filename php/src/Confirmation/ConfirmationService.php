@@ -201,12 +201,12 @@ final readonly class ConfirmationService
                 throw ConfirmationFailure::authorizationDenied();
             }
 
-            $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::Authorized->value);
+            $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::Authorized);
             return $parsed;
         } catch (ConfirmationFailure $failure) {
             $outcome = TokenConsumeOutcome::forFailure($failure);
             if ($outcome !== null) {
-                $this->store->refineOutcome($envelope->tenantId, $envelope->jti, $outcome->value);
+                $this->store->refineOutcome($envelope->tenantId, $envelope->jti, $outcome);
             }
             throw $failure;
         }

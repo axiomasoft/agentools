@@ -3,7 +3,7 @@ import 'package:agentools/agentools_testkit.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('journal appender fifty appends one winner', () {
+  test('journal appender fifty appends one winner', () async {
     final store = InMemoryEventStore();
     var winner = 0;
     var conflicts = 0;
@@ -16,7 +16,7 @@ void main() {
         clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
       );
       try {
-        appender.append('action_created');
+        await appender.append(ActionEventKind.actionCreated);
         winner++;
       } on VersionConflict {
         conflicts++;
@@ -26,7 +26,7 @@ void main() {
     expect(conflicts, 49);
   });
 
-  test('snapshot hash mismatch discards snapshot not events', () {
+  test('snapshot hash mismatch discards snapshot not events', () async {
     final store = InMemoryEventStore();
     final appender = JournalAppender(
       store: store,
@@ -35,8 +35,8 @@ void main() {
       actor: Actor(type: 'user', id: 'u-1'),
       clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
     );
-    appender.append('action_created');
-    appender.append('action_started');
+    await appender.append(ActionEventKind.actionCreated);
+    await appender.append(ActionEventKind.actionStarted);
     final journal = appender.journal();
     final first = journal.events.first;
     final hash = store.contentHash(
@@ -44,7 +44,7 @@ void main() {
       'action-1',
       UncommittedEvent(
         eventId: first.eventId,
-        kind: first.kind,
+        kind: first.kind.wire,
         eventVersion: 1,
         specRevision: 'v1',
         actor: Actor(type: 'user', id: 'u-1'),
@@ -65,7 +65,7 @@ void main() {
       journal: journal,
     );
     expect(restored.seq, journal.state().seq);
-    expect(store.load('tenant-a', 'action-1').events, hasLength(2));
+    expect((await store.load('tenant-a', 'action-1')).events, hasLength(2));
     expect(snapshot.matches(mutated), isFalse);
     expect(snapshot.matches(hash), isTrue);
   });

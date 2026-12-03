@@ -1,6 +1,6 @@
 {
   "id": "clarification-003",
-  "title": "Ответ, адресованный ключом вне запросов раунда, не принимается как валидное завершение раунда",
+  "title": "A response keyed to no request in the round cannot complete it",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

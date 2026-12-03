@@ -1,6 +1,6 @@
 {
   "id": "ovrnotest-001",
-  "title": "Правило со статусом 'Not testable' несёт пустую причину — тихий SKIP вместо названного статуса",
+  "title": "A Not testable rule has an empty reason and silently skips the check",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -14,6 +14,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "тихого SKIP не существует (DR-01 §J3)"
+    "diagnostic_substring": "silent SKIP is prohibited (DR-01 §J3)"
   }
 }

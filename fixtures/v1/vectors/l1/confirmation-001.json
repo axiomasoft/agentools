@@ -1,6 +1,6 @@
 {
   "id": "confirmation-001",
-  "title": "Two-phase happy path: prepare→preview→approve(user)→commit одним инструментом",
+  "title": "One tool completes prepare, preview, user approval and commit",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

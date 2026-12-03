@@ -1,19 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/task-binding.json",
-  "title": "Привязка действия к задаче контрагента",
-  "description": "Запись привязки действия к задаче контрагента: идентификатор задачи, канал доставки смены статуса, последний наблюдённый статус и — при утрате привязки — её причина. Файл — единственный носитель перечислений канала доставки, статуса задачи и причины утраты привязки в схемах ревизии. Форму самой задачи ревизия не переописывает: она принадлежит расширению контрагента.",
+  "title": "Binding between an action and a peer task",
+  "description": "Task binding record containing the peer identifier, status delivery channel and observed task state.",
   "type": "object",
   "properties": {
     "action_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Идентификатор действия, в журнал которого записана привязка."
+      "description": "Identifier of the action whose journal holds the binding."
     },
     "task_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Идентификатор задачи контрагента как он получен. Значение непрозрачно: разбору и восстановлению иным способом не подлежит — правило LOP-11."
+      "description": "Opaque task identifier as received from the peer, with no alternative discovery mechanism."
     },
     "channel": {
       "$ref": "#/$defs/StatusChannel"
@@ -31,15 +31,15 @@
   ],
   "$defs": {
     "StatusChannel": {
-      "description": "Канал, которым наблюдалась смена статуса задачи. Перечисление открытое: значения ядра плюс ветка значения, неизвестного ревизии.",
+      "description": "Channel on which a change in task status was observed. The enumeration is open.",
       "oneOf": [
         {
           "const": "poll",
-          "description": "Опрос статуса задачи вызывающим. Умолчание расширения задач."
+          "description": "The caller polls the peer for task status. This is the default channel."
         },
         {
           "const": "notification",
-          "description": "Уведомление контрагента о смене статуса, на которое вызывающий подписан."
+          "description": "The peer delivers a status change through a subscription."
         },
         {
           "type": "string",
@@ -50,32 +50,32 @@
               "notification"
             ]
           },
-          "description": "Значение, неизвестное ревизии: записывается как наблюдалось и обрабатывается по правилу must-ignore документа 09."
+          "description": "Unknown channel recorded as observed and handled under the must-ignore rule in document 09."
         }
       ]
     },
     "TaskStatus": {
-      "description": "Статус задачи контрагента, наблюдённый в момент записи. Перечисление открытое: значения расширения задач плюс ветка значения, неизвестного ревизии. Отображение статуса на запись журнала — таблица документа 07.",
+      "description": "Observed task status. The open enumeration includes task extension values and an unknown-value fallback. Document 07 maps statuses to journal events.",
       "oneOf": [
         {
           "const": "working",
-          "description": "Задача исполняется, результат не готов."
+          "description": "The task is running and its result is not ready."
         },
         {
           "const": "input_required",
-          "description": "Задаче недостаёт ввода: раунд уточнения по документу 05."
+          "description": "The task needs clarification under document 05."
         },
         {
           "const": "completed",
-          "description": "Задача завершена успешно."
+          "description": "The task completed successfully."
         },
         {
           "const": "failed",
-          "description": "Задача завершена отказом."
+          "description": "The task ended in failure."
         },
         {
           "const": "cancelled",
-          "description": "Задача прекращена по запросу отмены."
+          "description": "The task was cancelled in response to a cancellation request."
         },
         {
           "type": "string",
@@ -89,12 +89,12 @@
               "cancelled"
             ]
           },
-          "description": "Значение, неизвестное ревизии: записывается как наблюдалось и не трактуется ни как завершение, ни как отказ."
+          "description": "Unknown status recorded as observed without implying completion or failure."
         }
       ]
     },
     "BindingLossReason": {
-      "description": "Причина утраты привязки к задаче. Перечисление закрытое: решение DR-01 §G4 называет ровно два случая — задача истекла и задача контрагенту неизвестна, — а третья причина неотличима от них наблюдением. Механика выхода — правила LOP-18 и LOP-19.",
+      "description": "Reason for losing the task binding. The two cases in DR-01 §G4 form a closed set.",
       "enum": [
         "expired",
         "unknown"

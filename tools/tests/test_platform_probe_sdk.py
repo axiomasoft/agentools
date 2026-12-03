@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tools/platform_probe_sdk.php"
-DOCUMENT = ROOT / "docs/platform/sdk-capabilities.json"
+DOCUMENT = ROOT / "spec/platform/v1/contract/sdk-capabilities.json"
 
 
 def fixture():

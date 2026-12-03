@@ -47,7 +47,7 @@ Never hand-edit generated output. Change the source and run the owner:
 | PHP/Dart/reference projection catalogs | `python3 tools/projection_catalog.py` |
 | MCP applicability matrix | `python3 tools/mcp_applicability.py` |
 | Official MCP receipts | `conformance/mcp/bin/run` |
-| Integrated conformance receipts | `conformance/bin/p6-gate` or `python3 tools/ci_gate.py --all` |
+| Integrated conformance receipts | `conformance/bin/integrated-gate` or `python3 tools/ci_gate.py --all` |
 | Resource receipts | `python3 tools/resource_gate.py run` |
 | Release-candidate, SBOM and acceptance receipts | the matching `tools/*_gate.py run` command, see [Release evidence](release-evidence.md) |
 

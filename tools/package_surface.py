@@ -20,7 +20,6 @@ REPO = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = "package-surface/v1"
 CONTRACT_PATH = REPO / "verification/root/contracts/package-boundary-v1.md"
 SURFACE_PATH = REPO / "api/package-surface-v1.json"
-BASELINE_PATH = REPO / "verification/artifacts/P1-baseline.json"
 PHP_COMPOSER = REPO / "php/composer.json"
 
 TIERS = ("stable", "advanced", "testkit", "reference", "internal")
@@ -597,44 +596,15 @@ def diff_actual(surface: dict[str, Any], repo: Path = REPO) -> dict[str, Any]:
     }
 
 
-def baseline_delta(repo: Path = REPO) -> dict[str, Any]:
-    baseline = load_json(BASELINE_PATH)
-    old_php = set(baseline["inventory"]["php_psr4_reachable_classes"])
-    new_php = {row["fqn"] for row in discover_php(repo)}
-    old_dart = {
-        item
-        for items in baseline["inventory"]["dart_barrel_exports"].values()
-        for item in items
-    }
-    new_dart_rows = []
-    for rel in ("dart/agentools", "dart/agentools_mcp_dart"):
-        lib = repo / rel / "lib"
-        for path in sorted(lib.glob("*.dart")):
-            text = path.read_text(encoding="utf-8")
-            for match in EXPORT_RE.finditer(text):
-                new_dart_rows.append(f"{path.name}:{match.group(1)}")
-    return {
-        "php_baseline_only": sorted(old_php - new_php),
-        "php_new": sorted(new_php - old_php),
-        "dart_barrel_baseline_only": sorted(old_dart - set(new_dart_rows)),
-        "dart_barrel_new": sorted(set(new_dart_rows) - old_dart),
-        "notes": [
-            "P1 baseline derived PHP identities from relative paths, including script files without types.",
-            "P7.1 tokenizes class/interface/trait/enum declarations and fails closed on collisions.",
-            "PHP/Dart additions after the P1 capture are P2–P6 hardening types, not P7 semantic changes.",
-        ],
-    }
-
-
 def write_surface(path: Path, surface: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(canonical_json(surface) + "\n", encoding="utf-8")
 
 
-def render_inventory_report(surface: dict[str, Any], delta: dict[str, Any], diff: dict[str, Any]) -> str:
+def render_inventory_report(surface: dict[str, Any], diff: dict[str, Any]) -> str:
     by_tier = surface["counts"]["by_tier"]
     lines = [
-        "# P7 API inventory — current reachability to target roster",
+        "# API inventory — current reachability to target roster",
         "",
         f"**Schema:** `{SCHEMA_VERSION}`  ",
         f"**PHP entries:** {surface['counts']['php']}  ",
@@ -648,39 +618,16 @@ def render_inventory_report(surface: dict[str, Any], delta: dict[str, Any], diff
     ]
     for tier in TIERS:
         lines.append(f"| `{tier}` | {by_tier.get(tier, 0)} |")
-    lines.extend(
-        [
-            "",
-            "## P1 baseline digest delta",
-            "",
-            "P1 captured path-derived PHP names and one-level Dart barrel exports. P7.1 inventories",
-            "tokenized PHP types and transitive Dart export closures. The sets below are explained,",
-            "not ignored.",
-            "",
-            f"- PHP identities only in P1 path-map: **{len(delta['php_baseline_only'])}**",
-            f"- PHP identities new since P1: **{len(delta['php_new'])}**",
-            f"- Dart one-level barrel rows only in P1: **{len(delta['dart_barrel_baseline_only'])}**",
-            f"- Dart one-level barrel rows new since P1: **{len(delta['dart_barrel_new'])}**",
-            "",
-        ]
-    )
-    for note in delta["notes"]:
-        lines.append(f"- {note}")
     mismatches = [row["id"] for row in surface["entries"] if row.get("psr4_mismatch")]
     if mismatches:
         lines.extend(["", "### PSR-4 path/namespace case mismatches", ""])
         for item in mismatches:
-            lines.append(f"- `{item}`")
-    if delta["php_baseline_only"]:
-        lines.extend(["", "### PHP path-map identities without tokenized types", ""])
-        for item in delta["php_baseline_only"]:
             lines.append(f"- `{item}`")
     lines.extend(
         [
             "",
             "## Pending ownership moves",
             "",
-            "These current identities remain reachable until P7.2/P7.3 rewrite autoload/exports.",
             f"**Pending:** {len(diff['pending_moves'])}  ",
             f"**Missing target:** {len(diff['missing_targets'])}  ",
             f"**Undeclared extra:** {len(diff['undeclared_extra'])}",
@@ -695,7 +642,7 @@ def render_inventory_report(surface: dict[str, Any], delta: dict[str, Any], diff
             "## Cross-tier rules",
             "",
             "- Production PHP autoload must not map `AgenTools\\Reference\\` or `AgenTools\\TestKit\\`.",
-            "- `agentools.dart` must not export testkit implementations after P7.3.",
+            "- `agentools.dart` must not export testkit implementations.",
             "- Core must not depend on `mcp_dart` or Flutter.",
             "- `lib/src` remains technically importable; it is unsupported API.",
             "",
@@ -720,8 +667,8 @@ def cmd_freeze(args: argparse.Namespace) -> int:
     surface = build_surface()
     output = Path(args.output) if args.output else SURFACE_PATH
     write_surface(output, surface)
-    report = render_inventory_report(surface, baseline_delta(), diff_actual(surface))
-    report_path = Path(args.report) if args.report else REPO / "verification/findings/P7-api-inventory.md"
+    report = render_inventory_report(surface, diff_actual(surface))
+    report_path = Path(args.report) if args.report else REPO / "verification/findings/api-inventory.md"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(report, encoding="utf-8")
     print(f"froze {len(surface['entries'])} entries → {output}")

@@ -1,6 +1,6 @@
 {
   "id": "cfhauthor-001",
-  "title": "Схема авторинга tool-descriptor.json правлена руками мимо генератора close_schema.py",
+  "title": "A hand edit to tool-descriptor.json diverges from close_schema.py output",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "расходится с генератором (непустой diff)"
+    "diagnostic_substring": "differs from generator output (nonempty diff)"
   }
 }

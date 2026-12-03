@@ -1,6 +1,6 @@
 {
   "id": "ovrsfx-003",
-  "title": "Инструмент irreversible: side_effect='irreversible', gate double_confirm — ослабление гейта запрещено",
+  "title": "An irreversible tool with side_effect=irreversible uses double_confirm and cannot weaken the gate",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

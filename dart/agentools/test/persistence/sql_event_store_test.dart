@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
-class _ScriptedExecutor implements SqlExecutor {
+class _ScriptedExecutor implements TransactionalSqlExecutor {
   _ScriptedExecutor(this.responses);
 
   final List<SqlQueryResult> responses;
@@ -12,7 +12,25 @@ class _ScriptedExecutor implements SqlExecutor {
   var _index = 0;
 
   @override
-  SqlQueryResult execute(String sql, Map<String, Object?> params) {
+  Future<T> transaction<T>(Future<T> Function(SqlExecutor session) body) async {
+    await execute('BEGIN', const {});
+    try {
+      final result = await body(this);
+      await execute('COMMIT', const {});
+      return result;
+    } catch (_) {
+      try {
+        await execute('ROLLBACK', const {});
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  @override
+  Future<SqlQueryResult> execute(
+    String sql,
+    Map<String, Object?> params,
+  ) async {
     calls.add((sql, params));
     if (_index >= responses.length) {
       throw StateError('Unexpected SQL: $sql');
@@ -38,47 +56,50 @@ UncommittedEvent _event(
 }
 
 void main() {
-  test('SQL hydration and inserts preserve exact shared timestamp strings', () {
-    final fixture =
-        jsonDecode(
-              File(
-                '../../fixtures/hardening/audit-regressions-v1.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
-    for (final ts in fixture['timestamps'] as List) {
-      final executor = _ScriptedExecutor([
-        SqlQueryResult(
-          rows: [
-            {
-              'event_id': 'timestamp-fixture',
-              'action_id': 'action',
-              'seq': 1,
-              'expected_prev_seq': 0,
-              'ts_text': ts,
-              'ts': DateTime.utc(2000),
-              'actor_type': 'user',
-              'actor_id': 'u',
-              'kind': 'action_created',
-              'event_version': 1,
-              'spec_rev': 'v1',
-              'epoch': null,
-              'prev_hash': null,
-              'payload_json': '{}',
-            },
-          ],
-          affectedRows: 1,
-        ),
-      ]);
-      expect(
-        SqlEventStore(
-          executor,
-        ).load('tenant', 'action').events.single.timestamp,
-        ts,
-      );
-      expect(executor.calls.single.$1, contains('ts_text'));
-    }
-  });
+  test(
+    'SQL hydration and inserts preserve exact shared timestamp strings',
+    () async {
+      final fixture =
+          jsonDecode(
+                File(
+                  '../../fixtures/hardening/audit-regressions-v1.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      for (final ts in fixture['timestamps'] as List) {
+        final executor = _ScriptedExecutor([
+          SqlQueryResult(
+            rows: [
+              {
+                'event_id': 'timestamp-fixture',
+                'action_id': 'action',
+                'seq': 1,
+                'expected_prev_seq': 0,
+                'ts_text': ts,
+                'ts': DateTime.utc(2000),
+                'actor_type': 'user',
+                'actor_id': 'u',
+                'kind': 'action_created',
+                'event_version': 1,
+                'spec_rev': 'v1',
+                'epoch': null,
+                'prev_hash': null,
+                'payload_json': '{}',
+              },
+            ],
+            affectedRows: 1,
+          ),
+        ]);
+        expect(
+          (await SqlEventStore(
+            executor,
+          ).load('tenant', 'action')).events.single.timestamp,
+          ts,
+        );
+        expect(executor.calls.single.$1, contains('ts_text'));
+      }
+    },
+  );
 
   test(
     'SQL constants lock the header, omit caller position, and keyset without OFFSET',
@@ -142,7 +163,7 @@ void main() {
         const SqlQueryResult(rows: [], affectedRows: 0),
       ]);
       final store = SqlEventStore(executor);
-      final result = store.append('tenant-a', 'action-1', 0, [
+      final result = await store.append('tenant-a', 'action-1', 0, [
         _event('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
       ]);
       expect(result.outcome, AppendResult.appended);
@@ -174,8 +195,8 @@ void main() {
       const SqlQueryResult(rows: [], affectedRows: 0),
     ]);
     final store = SqlEventStore(executor);
-    expect(
-      () => store.append('tenant-a', 'action-1', 0, [
+    await expectLater(
+      store.append('tenant-a', 'action-1', 0, [
         _event('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
       ]),
       throwsA(isA<VersionConflict>()),
@@ -183,7 +204,7 @@ void main() {
     expect(executor.calls.last.$1, 'ROLLBACK');
   });
 
-  test('a failing ROLLBACK does not hide the append failure', () {
+  test('a failing ROLLBACK does not hide the append failure', () async {
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
       const SqlQueryResult(rows: [], affectedRows: 1),
@@ -197,8 +218,8 @@ void main() {
       // No scripted response for ROLLBACK: the executor throws StateError.
     ]);
     final store = SqlEventStore(executor);
-    expect(
-      () => store.append('tenant-a', 'action-1', 0, [
+    await expectLater(
+      store.append('tenant-a', 'action-1', 0, [
         _event('dddddddddddddddddddddddddddddddd'),
       ]),
       throwsA(isA<VersionConflict>()),
@@ -230,8 +251,8 @@ void main() {
       const SqlQueryResult(rows: [], affectedRows: 0),
     ]);
     final store = SqlEventStore(executor);
-    expect(
-      () => store.append('tenant-a', 'action-1', 0, [
+    await expectLater(
+      store.append('tenant-a', 'action-1', 0, [
         _event('cccccccccccccccccccccccccccccccc', payload: {'v': 2}),
       ]),
       throwsA(isA<EventIdCollision>()),
@@ -267,7 +288,12 @@ void main() {
       ),
     ]);
     final store = SqlEventStore(executor);
-    final page = store.load('tenant-a', 'action-1', afterSeq: 2, limit: 2);
+    final page = await store.load(
+      'tenant-a',
+      'action-1',
+      afterSeq: 2,
+      limit: 2,
+    );
     expect(page.lastSeq, 3);
     expect(page.hasMore, isFalse);
     expect(executor.calls.single.$1, SqlEventStore.loadSql);
@@ -296,7 +322,7 @@ void main() {
 
   // The hash chain stays verifiable after reload whatever the input offset,
   // precision or the session time zone of the executor.
-  test('stores, chains and hydrates exact envelope timestamps', () {
+  test('stores, chains and hydrates exact envelope timestamps', () async {
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
       const SqlQueryResult(rows: [], affectedRows: 1),
@@ -344,7 +370,7 @@ void main() {
       const SqlQueryResult(rows: [], affectedRows: 1),
       const SqlQueryResult(rows: [], affectedRows: 0),
     ]);
-    SqlEventStore(executor).append('tenant-a', 'action-1', 1, [
+    await SqlEventStore(executor).append('tenant-a', 'action-1', 1, [
       _event(
         'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab',
         timestamp: '2026-09-20T12:00:01+02:00',
@@ -372,7 +398,7 @@ void main() {
         expectedPrevSeq: seq - 1,
         timestamp: ts,
         actor: Actor(type: 'user', id: 'u-1'),
-        kind: 'action_created',
+        kind: ActionEventKind.actionCreated,
         eventVersion: 1,
         specRevision: 'v1',
         payload: const {},

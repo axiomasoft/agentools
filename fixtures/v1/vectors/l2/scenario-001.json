@@ -1,6 +1,6 @@
 {
   "id": "scenario-001",
-  "title": "Сценарий остаётся упорядоченными данными: шаги имеют собственную идентичность и ревизию",
+  "title": "A scenario is ordered data with identified steps and an explicit revision",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

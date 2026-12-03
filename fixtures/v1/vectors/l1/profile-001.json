@@ -1,6 +1,6 @@
 {
   "id": "profile-001",
-  "title": "Неизвестное значение side_effect трактуется как требующее гейта, а не как более слабый класс",
+  "title": "An unknown side_effect requires a gate",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

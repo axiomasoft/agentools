@@ -79,26 +79,31 @@ final class ConfirmationService {
   final ApprovalEvidenceReader _approvals;
   final ConfirmationAuthorizer _authorizer;
   final Canonicalizer _canonicalizer;
-  ConfirmationToken prepare({
+  Future<ConfirmationToken> prepare({
     required String actionId,
     required String toolName,
     required Object? arguments,
     required Map<String, Object?> preview,
-  }) {
+  }) async {
     if (actionId.isEmpty || toolName.isEmpty) {
       throw ConfirmationFailure.contextMismatch();
     }
-    final actor = _actors.currentActor();
+    final actor = await _actors.currentActor();
     final now = _clock.now();
-    final descriptor = _descriptors.descriptor(toolName);
+    final descriptor = await _descriptors.descriptor(toolName);
     if (descriptor == null || descriptor.name != toolName) {
       throw ConfirmationFailure.contextMismatch();
     }
-    final context = _contexts.resolveContext(actor, actionId, toolName);
+    final context = await _contexts.resolveContext(actor, actionId, toolName);
     if (context.tenantId != actor.tenantId) {
       throw ConfirmationFailure.contextMismatch();
     }
-    final policy = _policies.resolvePolicy(actor, context, actionId, toolName);
+    final policy = await _policies.resolvePolicy(
+      actor,
+      context,
+      actionId,
+      toolName,
+    );
     if (policy == null ||
         !policy.allowsCommit ||
         !policy.validUntil.isAfter(now)) {
@@ -124,7 +129,7 @@ final class ConfirmationService {
       preview: preview,
     );
     final token = _protocol.prepare(proposal, now, actor.tenantId);
-    _records.save(
+    await _records.save(
       ConfirmationRecord(
         tenantId: actor.tenantId,
         proposal: proposal,
@@ -136,11 +141,11 @@ final class ConfirmationService {
     return token;
   }
 
-  ConfirmationToken commit({
+  Future<ConfirmationToken> commit({
     required String token,
     required Object? arguments,
-  }) {
-    final actor = _actors.currentActor();
+  }) async {
+    final actor = await _actors.currentActor();
     final now = _clock.now();
     final envelope = TokenEnvelope.parse(
       token: token,
@@ -151,7 +156,10 @@ final class ConfirmationService {
     );
     final parsed = ConfirmationToken.fromEnvelope(envelope);
 
-    final record = _records.record(parsed.proposalId, parsed.proposalVersion);
+    final record = await _records.record(
+      parsed.proposalId,
+      parsed.proposalVersion,
+    );
     if (record == null) throw ConfirmationFailure.recordMissing();
     final proposal = record.proposal;
     if (record.tenantId != actor.tenantId ||
@@ -177,7 +185,7 @@ final class ConfirmationService {
         parsed.argsFingerprint.value != actual.value) {
       throw ConfirmationFailure.argsMismatch();
     }
-    final descriptor = _descriptors.descriptor(proposal.toolName);
+    final descriptor = await _descriptors.descriptor(proposal.toolName);
     if (descriptor == null) throw ConfirmationFailure.contextMismatch();
     final currentDigest = DescriptorDigest.forDescriptor(
       descriptor,
@@ -191,7 +199,7 @@ final class ConfirmationService {
       );
     }
 
-    _store.consume(
+    await _store.consume(
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
       tokenDigestHex: _digestTokenHex(token),
@@ -201,7 +209,7 @@ final class ConfirmationService {
     );
 
     try {
-      final policy = _policies.resolvePolicy(
+      final policy = await _policies.resolvePolicy(
         actor,
         record.context,
         proposal.actionId,
@@ -221,7 +229,7 @@ final class ConfirmationService {
 
       final requirement = policy.approvalRequirement;
       if (requirement.mode != ApprovalMode.none) {
-        final evidence = _approvals.read(record);
+        final evidence = await _approvals.read(record);
         if (evidence == null) throw ConfirmationFailure.approvalMissing();
         if (evidence.status != ApprovalStatus.approved ||
             !evidence.expiresAt.isAfter(now)) {
@@ -255,27 +263,27 @@ final class ConfirmationService {
         riskAttributes: record.context.riskAttributes,
         delegationId: record.context.delegationId,
       );
-      if (!_authorizer.authorize(request).isAllowed) {
+      if (!(await _authorizer.authorize(request)).isAllowed) {
         throw ConfirmationFailure.authorizationDenied();
       }
 
-      _store.refineOutcome(
+      await _store.refineOutcome(
         tenantId: envelope.tenantId,
         tokenId: envelope.jti,
         outcome: TokenConsumeOutcome.authorized,
       );
       return parsed;
     } on ConfirmationFailure catch (failure) {
-      _refineOutcomeForFailure(envelope.tenantId, envelope.jti, failure);
+      await _refineOutcomeForFailure(envelope.tenantId, envelope.jti, failure);
       rethrow;
     }
   }
 
-  void _refineOutcomeForFailure(
+  Future<void> _refineOutcomeForFailure(
     String tenantId,
     String jti,
     ConfirmationFailure failure,
-  ) {
+  ) async {
     // Other failures leave the token presented: it is spent either way.
     final outcome = switch (failure.error.code) {
       ConfirmationErrorCodes.policyDenied ||
@@ -285,7 +293,11 @@ final class ConfirmationService {
       _ => null,
     };
     if (outcome != null) {
-      _store.refineOutcome(tenantId: tenantId, tokenId: jti, outcome: outcome);
+      await _store.refineOutcome(
+        tenantId: tenantId,
+        tokenId: jti,
+        outcome: outcome,
+      );
     }
   }
 

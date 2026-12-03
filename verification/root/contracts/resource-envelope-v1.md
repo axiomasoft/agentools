@@ -3,7 +3,6 @@
 **Version:** v1  
 **Status:** draft contract (P1.5)  
 **Evidence date:** 2026-09-20  
-**Baseline anchor:** `artifacts/P1-baseline.json` @ commit `8ce43f47735d827be3872bcb8c01d09dd38ed22d`
 
 `missing` is valid baseline truth. Equal PHP/Dart numbers do not imply equal counting semantics.
 

@@ -1,6 +1,6 @@
 {
   "id": "security-115",
-  "title": "SEC-15: допустимое состояние — runtime account вместо user principal",
+  "title": "SEC-15 positive case for the runtime account and the user principal",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

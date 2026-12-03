@@ -1,6 +1,6 @@
 {
   "id": "grease-001",
-  "title": "§J9 (авторинг закрыт): дескриптор с лишним ключом верхнего уровня 'x_catalog_tag' отвергается закрытым вариантом схемы — behavior-половина vectors/l1/grease-003 принимает тот же документ (провод открыт)",
+  "title": "Under §J9, closed authoring rejects the extra top-level x_catalog_tag. The corresponding wire vector vectors/l1/grease-003 accepts the same document.",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": ["CFH-48", "CFH-49"],
@@ -11,6 +11,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "не объявлен"
+    "diagnostic_substring": "is not declared"
   }
 }

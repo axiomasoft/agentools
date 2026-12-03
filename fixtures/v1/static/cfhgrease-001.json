@@ -1,6 +1,6 @@
 {
   "id": "cfhgrease-001",
-  "title": "Пропущенный GREASE в одном raw run отклоняется",
+  "title": "A skipped GREASE vector in one raw run is rejected",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "каждом raw PHP/Dart run"
+    "diagnostic_substring": "each raw PHP/Dart run"
   }
 }

@@ -8,7 +8,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "cf5c0d28292c7a62f7dac0e6cf99e7031d225581a379c43355d1a4a5bbc9bb87"
+      "text_digest": "0adb868357b7f60810554411069cf1bd3118c963b11297d3ecb91ab2dbbcd982"
     },
     {
       "rule_id": "OVR-2",
@@ -16,7 +16,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f9b605c79b1c2d603e506a4ac5b570c4891fa70f16e9cae8aa6b2ea0c9e53e9a"
+      "text_digest": "146e68c89c40dff89df86f6e3e5c332cfe27a28118ae4fb73f135e48d9a4294f"
     },
     {
       "rule_id": "OVR-3",
@@ -24,7 +24,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "52fde026a8abc0ab528bb978a54eb986b57c280a26a421061bc4198c3c73b300"
+      "text_digest": "cd67bea0f00ab78284d5b051143bf2e8233553ca581429665cac163047ab4c72"
     },
     {
       "rule_id": "OVR-4",
@@ -32,7 +32,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "57ec8b961e3dde1d6e74f8be68553100100528637f5fbab6267c374806816058"
+      "text_digest": "96e12aa856e9798d4573f5ea662147023c6f42d6ff89c623cd4bf96278df69ed"
     },
     {
       "rule_id": "OVR-5",
@@ -40,7 +40,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9f7814099523bb2d02dcb4b7fd64ab5096924563345f6c0f00aef9b6bf84207b"
+      "text_digest": "a155cb247985a6110271e4577c9cbcde7870e0d8206901372c3f453a49a47519"
     },
     {
       "rule_id": "OVR-6",
@@ -48,7 +48,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "646606d3f18700fa7f601508404d05761fc2f5ded57514e0cb539bb4d801aecb"
+      "text_digest": "ee21c64b153110a456e0b4ed7f4ec0af76c554943778cc3b4a360d931977aec2"
     },
     {
       "rule_id": "OVR-7",
@@ -56,7 +56,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4065cf65d5e07a4b2a6042f93cd4ee647ae7f1ed5ccc96e53a025ea33d41795c"
+      "text_digest": "f501c8a552ab15590f653b650c5b6196e8a0c35e64d86e3b87f4062417f2b803"
     },
     {
       "rule_id": "OVR-8",
@@ -64,7 +64,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "fa61ad232e9200b5e0097a42144e0e8922bf13c8337304e208d3366c2d66e4bf"
+      "text_digest": "7046c9d9b83ee887ebf05f3eaef93334ce6010f829fd61b12f6cbb9367e5184a"
     },
     {
       "rule_id": "OVR-9",
@@ -72,7 +72,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1f9c116d44f8ca62fc1315e33fbc3bacac32b729c8b9a8d86a6deec444ce8db6"
+      "text_digest": "173499b2b4d700f7bc680799b4b4cf33696479b5fe8fb23174581836558970f8"
     },
     {
       "rule_id": "OVR-10",
@@ -80,7 +80,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f57c1d4cc49b158188724b3458b7ad292022d448245e3ae0b183510635d9fe45"
+      "text_digest": "8d33c97a71673f6501cf5225f7052a002d02f8f9665ee6b682ed797473a33911"
     },
     {
       "rule_id": "OVR-11",
@@ -88,7 +88,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b085eca0acaf4b5398e0d48628a0b5a4a5aeb309c30161b900003d742ffdb6e7"
+      "text_digest": "9df40287010a223155ad1e47b91b0f861b0d4e7a58d596c91fcafcde99ea569d"
     },
     {
       "rule_id": "OVR-12",
@@ -96,7 +96,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3b238788a665f82caf447113ccb806d3c14066df60c900aee99f6190d7f45406"
+      "text_digest": "34a91383ef21a1a9b3076bdec8595759fb6efd89a6e875543992dca9ba2399c1"
     },
     {
       "rule_id": "OVR-13",
@@ -104,7 +104,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "20589bb71848b7e13a429a62fc7fbab58ced837f9930e1da9a404394c3d7b495"
+      "text_digest": "8264d9ce6dc64bbc39bd5e9e494b1159ab9345a7110bbd5f4cafc2d171476e78"
     },
     {
       "rule_id": "OVR-14",
@@ -112,7 +112,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "49b56011d487af7b789b1923ba4a53d47621ef7c5ab4dd115f667944bd8d9968"
+      "text_digest": "cd4205111cd1a1b9617f7cecb84709112bc743af5fb37a1cb390d7a5a015bf64"
     },
     {
       "rule_id": "OVR-15",
@@ -120,7 +120,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "902724eee630c3fd1ed307d74e3279e06fb75ea3073b1ffcea557316c4705201"
+      "text_digest": "8bc7e62c4184ced7c1972b72e029882a43d8b49ebc1bbb4d6ddf5f2c911d182a"
     },
     {
       "rule_id": "OVR-16",
@@ -128,7 +128,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1c13b9ffa1e8099ae7297f80108e95be6b490decee21c3bd8f25a358469bc193"
+      "text_digest": "3301d2fc5fc1dae32cf4c4b0b1692684dfd75a7dfdb06ca97166583354f3afc6"
     },
     {
       "rule_id": "OVR-17",
@@ -136,7 +136,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4991d4c48df24bcf223b2fb39021b6ebe8bb3d701a63f8c6a812b36798ead103"
+      "text_digest": "2b360e01ac1792075718ada19f6e925b28350cdd24402dccb55880cc89b54abe"
     },
     {
       "rule_id": "OVR-18",
@@ -144,7 +144,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ca60c22840d46d78224d158756b588a715c3b9c40a8294f19f7697d21ab3e35f"
+      "text_digest": "4755798b0b440898b15b24a3d70b5be4db90df96462438ef73aa60810e46c874"
     },
     {
       "rule_id": "OVR-19",
@@ -152,7 +152,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ce260f611491ca09b6b5b447f4a851bb2fafdd058459c9968738cf294285d07c"
+      "text_digest": "54d24fbc2c27dbecc803303503eac4bc1405a7e43eb6544114d21fa853f344d5"
     },
     {
       "rule_id": "OVR-20",
@@ -160,7 +160,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b9241f7dd8c78e8b6308440a64bf530dd25ea974b762fc1c3599771acb9a8be6"
+      "text_digest": "6d72bc5e06a3b74fb826c6b96b673254678e012b1f0a931a02fb62355ced11a2"
     },
     {
       "rule_id": "OVR-21",
@@ -168,7 +168,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9eb30237dd20d0304ca4e6ea7a38fe9588251abffb10df575e788e4284c2df40"
+      "text_digest": "932166ffdc3b26992bd9f7bb259beab778b07461f9bc644ea3f06b80a0d15ad9"
     },
     {
       "rule_id": "OVR-22",
@@ -176,7 +176,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "386bc9f592ab82098efc5d3f38fefd12f2950164fee8d90db32313bcc203a29f"
+      "text_digest": "6533ef5aff3cb11bb1d39167d6ac9281cd38412d575a1763d7792053a3706406"
     },
     {
       "rule_id": "OVR-23",
@@ -184,7 +184,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "8209217c82e5d6ded9c2a7734922944ac9752e56a84ed166b0c867d84748dae9"
+      "text_digest": "09bc87ec6fe8e4a6397e6745217e17e79e187925e5f75bcbf5541885251543a2"
     },
     {
       "rule_id": "OVR-24",
@@ -192,7 +192,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "95028edd5a0f9f29726fd527e0274d06a90278d914676f83507d2b180b054cf0"
+      "text_digest": "ff18f51c54a4d795e217bda5784b563a126f7153672a1eec097c230c9ac0fbf2"
     },
     {
       "rule_id": "OVR-25",
@@ -200,7 +200,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "114973be5901e415aa4a21089c75baa7ba266494cd79043beb8cf0de85636e7d"
+      "text_digest": "74b04ae1a13cc5105233bbd2cf79f981d7dde38001993155239fd8b72d14b639"
     },
     {
       "rule_id": "OVR-26",
@@ -208,7 +208,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7069ad36e3dd2a2603b7e36eb49a4efeeaf24b3a523fc458374245092884822f"
+      "text_digest": "bc4266fd8ed456daf06d203d31fe8559f5eaa30b23e4fbbf53c795bc78e78782"
     },
     {
       "rule_id": "OVR-27",
@@ -216,7 +216,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c4a560fd7544003ef484f75cba707e3fea796a165b141a2664e8d48e7c3a3f7d"
+      "text_digest": "956e0caeed0a2b16e13685267d311840657b220a5279e26d475965779e8fbe80"
     },
     {
       "rule_id": "EXT-1",
@@ -224,7 +224,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "424bcc53f3d8ee3477efdec57cb340c34bb89b0c5178325ab7394d4cfb3a2ac3"
+      "text_digest": "10a5c16cdcc0b31582b0267582d914116395abe7727be1c90b611f6c74d30fcf"
     },
     {
       "rule_id": "EXT-2",
@@ -232,7 +232,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4cb763a504644442339eb2983dad4942ecb0449b946056ec97cfd72637a9ca26"
+      "text_digest": "11099fd66aafd9e2b84a05289e2eea9760f768c037e73d2a869004f5556f5d35"
     },
     {
       "rule_id": "EXT-3",
@@ -240,7 +240,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "869060ce82fc7bdd5da5b89043c354036c338e97cebc5d8e258af001c39c7bbd"
+      "text_digest": "6ebe56b049a3bdf76d8017328e00ffd5c1516404ea68976013706b92b1531028"
     },
     {
       "rule_id": "EXT-4",
@@ -248,7 +248,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "67701fa62d2ff4a0bea50d2caaa179492d2e96ba7cd8adafc9449b8542832488"
+      "text_digest": "1c9176fd91878a3cce356e597ee1ac138efb0220dcd6f15d25d9c6202ce95fc6"
     },
     {
       "rule_id": "EXT-5",
@@ -256,7 +256,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e150b4b32a5374b11b1b8a04384d9af4d9d933bc806b109a90f612109c172cc0"
+      "text_digest": "b4dc789990d71299a917983000aa2d871e330a512a72554d17edcdb4d4a9eb9a"
     },
     {
       "rule_id": "EXT-6",
@@ -264,7 +264,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1dcd2e13af3d11898d4bead66b86226b405d747510463447720322b5531390d5"
+      "text_digest": "c6f9428e14ad873322cbf4f2894089e7ed8b7234cbd2084fff8221b331c7ec4f"
     },
     {
       "rule_id": "EXT-7",
@@ -272,7 +272,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c2754038669acbbd4d08019377dfa93b4b3359ed02ddd6a171f28dc5a22b1a40"
+      "text_digest": "f50b4b8d67b58183ce0921de1203f4a59ffa29cebc3c1f4b081fcc1c3191ae94"
     },
     {
       "rule_id": "EXT-8",
@@ -280,7 +280,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f2dd51cec93b72ca19b163d04c0c6838390f226001b2b13d64c93fff7c710264"
+      "text_digest": "a7b1b048c5c64c75129c7cb16bc351ae126ddb86cfae5ec5f346ae05f797725c"
     },
     {
       "rule_id": "EXT-9",
@@ -288,7 +288,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5531cd73bb2997f7f7a28682d17deeaeef1abc88121b7cabb8d5190a0af71e8e"
+      "text_digest": "bef658141fd3a2643980dac91c17a4523f8b2c1e35233af7e4ff4b210aab4064"
     },
     {
       "rule_id": "EXT-10",
@@ -296,7 +296,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d6864dc06b75bb8fcc45d626ae5c51e2b2520f95cf149f1c5806581856b9b48d"
+      "text_digest": "b05348de88af560f682ad6f8358f0e601a80866cd1762425a4bab829ef5abd49"
     },
     {
       "rule_id": "EXT-11",
@@ -304,7 +304,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "670730625d0696108f89ac8ceb1cb15d410e770ab71f533562c7652ea76d9581"
+      "text_digest": "d7105f0c10007200ad7378f4197023410ffb9949cb2a02ea326131e11e2ef77d"
     },
     {
       "rule_id": "EXT-12",
@@ -312,7 +312,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d9896a0f2962b0f181614caef1e88d7540622d6b30727136013eaa0bbe3b6583"
+      "text_digest": "8ca49b4830f521303b6932ca8cb69b31b318ae3897d75e92c4575301bcda5c3f"
     },
     {
       "rule_id": "EXT-13",
@@ -320,7 +320,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4163fb7581bf03d6d064aef0c865f9a0facf67a0e5e2a8a08a08566d65eb1467"
+      "text_digest": "1f9d962b9e440be279d6190fb1ac1ce27e07f1204d38fa8d4bc8c999e5222460"
     },
     {
       "rule_id": "EXT-14",
@@ -328,7 +328,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2e77abbcd60b5073161a76ac7fec436d7744f1309f615940ea16c1fdfc99a402"
+      "text_digest": "249cc56c1ee515200054d3be4ba876668ec9bc029d88620a249fac98e30d16ee"
     },
     {
       "rule_id": "EXT-15",
@@ -336,7 +336,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3faeed5879a8e012b005a33b4c7212690d5c30b15db2f19e79bd8dd0fe4de8f2"
+      "text_digest": "c7a229981b14cd11dbaa26cdbdfef42581b8fb0dc15d079e498c27f43c46883c"
     },
     {
       "rule_id": "EXT-16",
@@ -344,7 +344,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "23ebbc978849a9aaabb665cd198daf9190b7167944a35e15e69014225c3ddcc0"
+      "text_digest": "0c3a948addaf0cbfd5dc10f5ea0299eff60a94d75ed978d468ead36a670387ab"
     },
     {
       "rule_id": "EXT-17",
@@ -352,7 +352,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "001f8f2e8050bf50786fadc3acafc5adb579fc5f922df63eb1e85f7720c80b3d"
+      "text_digest": "4e3b35212e0245256503536f93dd2a8bc8306acae9668cbbcd358299ce7a6d63"
     },
     {
       "rule_id": "TLP-1",
@@ -360,7 +360,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7e6e08a027b22b2a001bb412c5c49de0c79e94c01016ad495bb801d40770ef5e"
+      "text_digest": "460c41aa2dd764409f5e1894f672529e5946fdbd7d925c2f8edcb75e02fb748d"
     },
     {
       "rule_id": "TLP-2",
@@ -368,7 +368,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d472e80e09afc5be17d5e46f96d3a4bf31cb5c6a67d915eabe5b428afd3b6d35"
+      "text_digest": "48ffdd02ed306c479aa7ae2d4c5c87da76e21d35fe7e0862e8e7bc50651c96f6"
     },
     {
       "rule_id": "TLP-3",
@@ -376,7 +376,7 @@
       "normative_word": "SHOULD",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "66b95c177806f1c88bd2a1ff504594ca5068e03e28a0f5105f84a3c7af5a3f11"
+      "text_digest": "84e8d7c6ae4a48181e73a36dc64e89f99fa321fe59b03fe28aa3cba9e9bb6ac6"
     },
     {
       "rule_id": "TLP-4",
@@ -384,7 +384,7 @@
       "normative_word": "SHOULD",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "8763e9ed07ad6cd583d1c70b91eebd043d6117d70d557ccb059990a321eaa161"
+      "text_digest": "c46474d37e84d1a05ed4d7ef68026e2db1e60b9191df2f53119aa5ec734aa8aa"
     },
     {
       "rule_id": "TLP-5",
@@ -392,7 +392,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c147000a8dd7bbe79ca83366b2d1bb1ddad2cf57c5cb92117f4c0eabcdc53e7a"
+      "text_digest": "e54d5aaac3a3d7bfe6c9940a2f68ce0bc913d5dd79354c8defe89d23c3cb8198"
     },
     {
       "rule_id": "TLP-6",
@@ -400,7 +400,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3a38561bce49b34cd361af6cc006384ba69dcdf2755ca470ac263eb27bafdf68"
+      "text_digest": "4df37bd8ac8cfd95129357189f1dfd23826aaa6ad88b99154d0c6364cdc0621c"
     },
     {
       "rule_id": "TLP-7",
@@ -408,7 +408,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1652f07091e09352fcfffc1cd3ddb2fd22beaa369d9202dc72f8fe955cd5f5d7"
+      "text_digest": "0b6bc7ad63f51116316eb65f4e6200951efd2e89ed57675f0c48193dfa8ce073"
     },
     {
       "rule_id": "TLP-8",
@@ -416,7 +416,7 @@
       "normative_word": "SHOULD",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3d957ff84f4f0f148f93d75e8a13f499b3bc93ab8bf15961a689c289a80afca1"
+      "text_digest": "ff940a53a4a7cb6ad3fc07f71ba28719c74e546b569e572fd2e437554b471999"
     },
     {
       "rule_id": "TLP-9",
@@ -424,7 +424,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "50db3a339319985bca98023e45e85b6157d1cb586cda949cca66298db000dbd8"
+      "text_digest": "b6487cb3b8e8bd69edc85a63a4ea6c95d912d6220e118fbfae93300c420f4739"
     },
     {
       "rule_id": "TLP-10",
@@ -432,7 +432,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d92fb605e218bac4289f0c6f1e5fddc6ca4e7e4dfdb4bc5bde4c27cb1df988dc"
+      "text_digest": "524158606fc5a36774549356c05e5c135641cfb9df0b54c630b730495cfabe75"
     },
     {
       "rule_id": "TLP-11",
@@ -440,7 +440,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c15e7c958b22177d57a13ae63191932aac81d8a1689573a7c8491a4bda2d03a6"
+      "text_digest": "4f271f1f3ec260e6b6ed26c3161e63b3ca3cc63969b5b0531c86ec137cb4dc11"
     },
     {
       "rule_id": "TLP-12",
@@ -448,7 +448,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3764769d62bd9ba377e1ee611d4fc9fd77db8680c514f8bed5deca4143955bec"
+      "text_digest": "991902bc7891ec01cf4dee83b7852ca425332f13a9d5aed040cf655ba8a906aa"
     },
     {
       "rule_id": "TLP-13",
@@ -456,7 +456,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d2502e13352287a3ed58b2076d33251b56cc643a51e1e10173292b911a43b3b9"
+      "text_digest": "07440005722ed554f9e4b2a02f69a73bd116e09e7f588b304c3f9a2ae546d15e"
     },
     {
       "rule_id": "TLP-14",
@@ -464,7 +464,7 @@
       "normative_word": "MAY",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1a18e0fd862b6af4b0d7f9d07148bb531a69ba81dbcaf8118acfb106c8c1aa84"
+      "text_digest": "d1b8a0ce4352ce66d4bfa0210aed4d42c289a703269c23c1f492516024183a39"
     },
     {
       "rule_id": "TLP-15",
@@ -472,7 +472,7 @@
       "normative_word": "SHOULD",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2cfdeea1aea2d59c7d1cb4188792bbc8f5c7ac759450452d34dc2bcf1e655a62"
+      "text_digest": "c7f60e759c218de6b70b81fae1b8384525a1f295457ee79b8756407654951dbe"
     },
     {
       "rule_id": "TLP-16",
@@ -480,7 +480,7 @@
       "normative_word": "SHOULD",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "970da8642bf8061e90d34bd3068f0542fb878d73562ee67e272bbe9ffed4bba2"
+      "text_digest": "4ce9633c1277454b43669ae1621005174c0f1e7b1bbe4ef512c40968a2c759b6"
     },
     {
       "rule_id": "TLP-17",
@@ -488,7 +488,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "54cece748f0298b0e9a7b323c696d85843181b0de0471603cd6bd742a62cd52c"
+      "text_digest": "1530d2c3f1a46d5c09566edbeb744eae33e68892a17f19482d97866d63626353"
     },
     {
       "rule_id": "TLP-18",
@@ -496,7 +496,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "11dfc5f7099cd8e41d3832626c629045b885e8e736790c5518df515715180367"
+      "text_digest": "2bce64ea33ef1f3701fabb073f999e50cb55bcf0ac5ab97cc4d9a0b5788a68e2"
     },
     {
       "rule_id": "TLP-19",
@@ -504,7 +504,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3f6a27cb0bc446448c22dca841634edafa34820625364d9303bbec6645ea7421"
+      "text_digest": "70b5344c4b89532a8803ada269b9bd31fa8738c74eb51aabf5befb8605373d01"
     },
     {
       "rule_id": "TLP-20",
@@ -512,7 +512,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "370a2a9cdd4f3f6a24e12039416d1fd252c550846f96f0d3b9e1ba66926b55fb"
+      "text_digest": "cec851fc097b3d8d28228dc22b2840c823fde5ad855143f993efb76eac213744"
     },
     {
       "rule_id": "TLP-21",
@@ -520,7 +520,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "52b8976f57e5a3fe4b95772667c1c81fb770a7d7ef027162e756fb4dca2bf15c"
+      "text_digest": "fdd1f42e7e59853ca429d297f165cd14b875551855eb52a276f2d6fe36af614f"
     },
     {
       "rule_id": "TLP-22",
@@ -528,7 +528,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1be2889669e6e45e561ee9579e581a4ba67c5d020af2f6c76d58af62c677de22"
+      "text_digest": "4a21b1086e03d587798bf1b3e391c0e708ce7a8fb6b4acb05cdfbb890843e7af"
     },
     {
       "rule_id": "TLP-23",
@@ -536,7 +536,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9f62a385f3dc9fcec51a1abdbcc550fcfc9c0eed93db28d0f263934e824a9ef2"
+      "text_digest": "ef37605694fac0abeed65e22640e4c2e2e88df9418d70e668e8b5e0d791e9906"
     },
     {
       "rule_id": "TLP-24",
@@ -544,7 +544,7 @@
       "normative_word": "MAY",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "45230b7556d34d4c01dd63a2d1b344a9b6b404d00e281fe7fd612295598ec226"
+      "text_digest": "98eee96f0398072c94fb0fa5b742c4d0b60cadd5d63dad6045b82ef90260c8a4"
     },
     {
       "rule_id": "TLP-25",
@@ -552,7 +552,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "2215e9e9751ce21cc9472e57de688736430165f6700256db6719caca7a09650b"
+      "text_digest": "92b2d3439d5e90513fc5c9a786c05d1746aacf0598b31a15042c4518b88111f7"
     },
     {
       "rule_id": "TLP-26",
@@ -560,7 +560,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2665bdce9127369e7be1cdce48ab021bc89b375bdab3de459be490e2914af5e4"
+      "text_digest": "4cad201eb7717f79aced79f0f4ee92cc061468cdecf315003625dbd0acb1600d"
     },
     {
       "rule_id": "TLP-27",
@@ -568,7 +568,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9ae8587c87c94bb6cf03c173d5b08c316d2d84954d0992ea2139f817dcc83739"
+      "text_digest": "f52c3a7248a15c3777031aabf8c2ce7f749500d9eead6a50fdc9c57b4c537cfe"
     },
     {
       "rule_id": "TLP-28",
@@ -576,7 +576,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1235694dac7b56f0bddd8b3b33fcbc12d43cb5643b7dfcdf4c5fb1f20e4d3a05"
+      "text_digest": "092e8900c5604c9ee6f02fc9e1e0f7f32bcb04fca35d9ff7e0d5975e8693691d"
     },
     {
       "rule_id": "TLP-29",
@@ -584,7 +584,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9b3423e1831e84fc53da3fb1f0069659587871e2d96bc306df48bed3df1fe3a1"
+      "text_digest": "205079abbf162711b91266d5edfeb85f65ef1a99b2c84ce96d94f97d8fbffb77"
     },
     {
       "rule_id": "TLP-30",
@@ -592,7 +592,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d445819c150f02103c8cd68cf2983df1cfb302db108e84e49bfc69372fea9f5c"
+      "text_digest": "cda0b87f25f6313b22caad90893881ffe5bd3feac63c0dacd55aceae4beba33b"
     },
     {
       "rule_id": "TLP-31",
@@ -600,7 +600,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "18586248c488309ba6d033679bbcdcf40b4a27d7449de43c2038c26bb5a45530"
+      "text_digest": "ae38b7ae1dcd27ad1fbc71d1badc3051325377c8666afdfbcbdfe9f26500d2ac"
     },
     {
       "rule_id": "TLP-32",
@@ -608,7 +608,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4e68e4310e38b2703db6007c5832ad29471a6195ba87d9a90be25f8745390c01"
+      "text_digest": "328a3de3886881c5787c34ddebc817ef4ca04bbc07d3df254c97e103dbd38a1f"
     },
     {
       "rule_id": "TLP-33",
@@ -616,7 +616,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e56ca792c9d4c24302d1a955c8a151eac773879bda707875283bee915b9f60be"
+      "text_digest": "02a09bf9da0e2ed22880a8431749d99dc48cbe94fa92f250ec19415b773c2b29"
     },
     {
       "rule_id": "TLP-34",
@@ -624,7 +624,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0491f991ec3caa81b5e50d14bb4b1ca8f26792e98df62a265c34f5e543ac835b"
+      "text_digest": "eebe3ffa914e476a84245da7594510779dd9897af72e7f925c57b5a27e03bae4"
     },
     {
       "rule_id": "ALC-1",
@@ -632,7 +632,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "62b38fa635f83ebe151bb30a77ef172317d4d6355c5f2cc637b3c7acf7daad58"
+      "text_digest": "79204ec8b547c42701f811a82d257059fcabce3f2ad090aa4e544f128f9828cf"
     },
     {
       "rule_id": "ALC-2",
@@ -640,7 +640,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7d275e8eee98c068d83c83009049b803617a41b6a9aa23b91a5411e58d88b888"
+      "text_digest": "1e7f50795681399ac438177438f4f2ccaa6f8dd68ef8aa9c1746be5b1608dd3f"
     },
     {
       "rule_id": "ALC-3",
@@ -648,7 +648,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "41e88846798ad6f1f505684dd2f9507af4d76d8f9f4fdc46ccf81a2ed8a9acbd"
+      "text_digest": "c87b5f93476a0f39e2f2878346dd1babf7fd6b484e60eb5694821b1637092f90"
     },
     {
       "rule_id": "ALC-4",
@@ -656,7 +656,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f498c91cdf8f72bc3cd0615db67c32b001417265de16998b6a93674d5928287a"
+      "text_digest": "c1ad20ef13323500dd1bcb990e079d750761cc8bf5bdafd599a834b663331690"
     },
     {
       "rule_id": "ALC-5",
@@ -664,7 +664,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "8e6e8cf671394cec130c2ca27fabef07aaade73257aa5e643330fe0f0b8c0209"
+      "text_digest": "8bbdb3713272a7044189936cd3c87b3aac06cfe50333f07a483092558296bffa"
     },
     {
       "rule_id": "ALC-6",
@@ -672,7 +672,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "803b24e6158f6e8c7a654338070e221599d9be73584c4b782bd3a04bfeea3f8f"
+      "text_digest": "9761323d75ba0db464bb5a65d5c444e6b25854983b71c1a41fcc5fa3b1724cea"
     },
     {
       "rule_id": "ALC-7",
@@ -680,7 +680,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c43255809888579b4663b310a0569040d00d41e890d91fb43e27603bd7131d4c"
+      "text_digest": "e58587cfe2045910cb30382fd2d6e63d93b890c2e4c82d8826bcfeec1d082ec8"
     },
     {
       "rule_id": "ALC-8",
@@ -688,7 +688,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ff36094143c792eaa8e73db028044c528f26352b045d1485f69555f17592569a"
+      "text_digest": "447d6307ec298e107eb183c2555efd37dfe26682c9f8a4ab41d45169ba32e160"
     },
     {
       "rule_id": "ALC-9",
@@ -696,7 +696,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "acc6598dd419f1b976903b1b841b70a41e78a3f96565d120b3061964ba135eac"
+      "text_digest": "46823a67a82ad0ba3af870fdd3c214d9ad5947933d0122b6c349661e8a6e7b63"
     },
     {
       "rule_id": "ALC-10",
@@ -704,7 +704,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9405a7e8b068a51a5fb3f59f6d3f42485c01b29f83589819beddf7ec93ef9cdd"
+      "text_digest": "100f5303e6f8ae1b53c525e6191380c0d39a9990d358c556ceeb28ad2bfc4efd"
     },
     {
       "rule_id": "ALC-11",
@@ -712,7 +712,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3fb9654378f0eff9894c97edeb485b57665ee89c092d0c479b9258ae8274069b"
+      "text_digest": "97f82715d90f8230e4e2336becc60001c8e988139f17f92cdef5e37f4f77ec26"
     },
     {
       "rule_id": "ALC-12",
@@ -720,7 +720,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "038810f3445e8541df57f113ca7981e26036630f735a807f9c7c14d01e560a41"
+      "text_digest": "d3c5eae3bbd90e5d8776a11f2c54ad4867b26da3ad439908e82444438d628d11"
     },
     {
       "rule_id": "ALC-13",
@@ -728,7 +728,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "40e96184092133bd726f501c3a6d46af94022b6b6073f432ddf52172c67746d8"
+      "text_digest": "1276263343ad48614a882b05578aad5f66884d4eeea25fce7374d286bd31fd72"
     },
     {
       "rule_id": "ALC-14",
@@ -736,7 +736,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "a4005998e78b43e1fb5e1f5ba1ae368826f6b85b22f8a6fb4f119eef054ffd9f"
+      "text_digest": "91b619e559f4593e380148c8a93a638d084198d1eb8aab8b91467a070b96874c"
     },
     {
       "rule_id": "ALC-15",
@@ -744,7 +744,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "585f14beb6fc3b5bf82a47bc181efdc2d4d43149328bd73e277ba255ff2e907a"
+      "text_digest": "bdd57a4d3e0c749d80fdd63441446a9753b8397d3a5ea752fb1a3947fb7a78a9"
     },
     {
       "rule_id": "ALC-16",
@@ -752,7 +752,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "152f04aee951cef99d9e75105e286fe39ecd123b270bfc091ba0289a8a0312b7"
+      "text_digest": "c887970715d244a6b506735130286519d2a7585306202b1001619e14135bb0f7"
     },
     {
       "rule_id": "ALC-17",
@@ -760,7 +760,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4f8eaf30f464b03cdd0f2028e77d2fa0cf9793a33a4272225e6620f9e9705e49"
+      "text_digest": "f58da23ce4f975257ff3ca2aabfa468e22a72fcaf6e9d0a82bd94837770cc0ba"
     },
     {
       "rule_id": "ALC-18",
@@ -768,7 +768,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b6c5427d500b7fd44b1a38f3b55a1f7c389cec6ec036744e593ad4af48933119"
+      "text_digest": "bef901f782aa9cd72115f506dc1dfa93a7f6207fa1c74411e4f7b43b073867df"
     },
     {
       "rule_id": "ALC-19",
@@ -776,7 +776,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "787d75fafe71533b146abc6bd75db110edafdf089e5bbb7545a1b256d2e78811"
+      "text_digest": "0161ff9e3da1cdec0b89e9ce752b2b50e32f4696541eb01c04c4fdbac990cd61"
     },
     {
       "rule_id": "ALC-20",
@@ -784,7 +784,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ae2967eec0e09878c96a9dc6dfe24e43e8934651fa6f0e03b2f024bed3cd3395"
+      "text_digest": "709e3ffb29688e6be22b69cf7887e0515acb3c83ff520a351e9f2ccba07a380f"
     },
     {
       "rule_id": "ALC-21",
@@ -792,7 +792,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c64eb5db5791aede086a3f6028cbd283b99db5cd94deb26e23ce2e4a28bb2b0e"
+      "text_digest": "c9dbe5a15ef67a684a548e6bed28d8cfd26cd740dcd25fc08f2f1a6f3e552465"
     },
     {
       "rule_id": "ALC-22",
@@ -800,7 +800,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b1a2b11bdda6341874daafb9fc3dfb39d4a5f3694ebe0e1ce9710fb1cfe53d7a"
+      "text_digest": "1eb39af315e064b3f04af4f1766fb8a8c5b68b91d3771df87bf404f321877257"
     },
     {
       "rule_id": "ALC-23",
@@ -808,7 +808,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "a38d40b91bd759380ac53e028218f0e932e04307f08f6e0cd55195aebf67c8e0"
+      "text_digest": "97830def9ab81f875b5da5449bfbf8505a0b92a4158c6eacf4ee05c57ed43db2"
     },
     {
       "rule_id": "ALC-24",
@@ -816,7 +816,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e9fce00d284e57925eaa2676921e12b080c7866cbfcf7fc5effa30a0fd2e7c72"
+      "text_digest": "57f8547f8176b9f7f29dce286f45ffd89df7c978387fe2f9f3d384e8c072524a"
     },
     {
       "rule_id": "ALC-25",
@@ -824,7 +824,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c2822997d040cfbb369f63a821af68d78c46abc431c05cb9536067751371a0eb"
+      "text_digest": "0cabbcd4ae4d1b771feec9930f2183417f721d94a1f9d14ce7da4f7799c1f5a9"
     },
     {
       "rule_id": "ALC-26",
@@ -832,7 +832,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "fd03b4a878342d4dc432eb028c3468748c1e607fcdae2b09e9f0c43954686bb8"
+      "text_digest": "6953210e45fdd8896df2476abaee63c9ddf54e0d849e10ebb918023e4219709e"
     },
     {
       "rule_id": "ALC-27",
@@ -840,7 +840,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e9e6bfcb12a445682595804d16f0a556362b42fe75eb4cd901f2f81e9b84f2d9"
+      "text_digest": "d41ea4acdc2b4cea4a3b3af5d202c8ae50424a254c1988ade537679821fdd982"
     },
     {
       "rule_id": "ALC-28",
@@ -848,7 +848,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6d57f2af3c643951aff188f9ec16cb763c8eb7965cd4f0b65ca4849b037486b0"
+      "text_digest": "e8d9af1492d8b881e4ee9c0f1a4b4d19476392b789bd36db6a25653969f0d893"
     },
     {
       "rule_id": "ALC-29",
@@ -856,7 +856,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f17c12e0357a9770b7ee0296b53425065cabfeeb62a8e9da9424634063711fe2"
+      "text_digest": "be1359a87098773ee3454d0568467d404a4803eb1225326464d2324f6b76baa1"
     },
     {
       "rule_id": "ALC-30",
@@ -864,7 +864,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b51899869418f7551659b4a56f61764f6ef758768af35da050bc73201576ec53"
+      "text_digest": "ae015b20e96e032522d4d56646e177e189dc2688c0066bcee495792c841e38f7"
     },
     {
       "rule_id": "ALC-31",
@@ -872,7 +872,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0ad1ee1b036589ae5418837cf08313e34766763457ea675430e998ea44844c05"
+      "text_digest": "8911874a241406e2464153a6445e16bd81bde7801355a3120c10ace6000a6764"
     },
     {
       "rule_id": "ALC-32",
@@ -880,7 +880,7 @@
       "normative_word": "MAY",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "91f2c79079e4296aa700d0f6569c37daccd9b888e4d29f37ed7761ec9c380777"
+      "text_digest": "a9acf1a24cf89fe7cf55af0916363471b68823713cd367b6c432c117c2892353"
     },
     {
       "rule_id": "ALC-33",
@@ -888,7 +888,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "cdc927b8adb5be1193068f571822a81daf2866cd812614edf72729183f4952ee"
+      "text_digest": "74c682c15a86b5e16ddf90568f50084129417fa0ab542f4385decb924ff77025"
     },
     {
       "rule_id": "ALC-34",
@@ -896,7 +896,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "902428f7066c98e8b09c195ffd915a5e0c34492604127563c54e780aed286a63"
+      "text_digest": "185829f2a6643d3045fb78f0d6fdd6886de1c0853c9493ed014e674e229cebe8"
     },
     {
       "rule_id": "ALC-35",
@@ -904,7 +904,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "bb70a8da5b8c0b0a31aead4ed2e6fe6d05a3ebac35f05e8b4b727d4a98bc3efa"
+      "text_digest": "bc1c03b8725512ca1e9eba86a0662b1593ba0c9667a2ccacfe011694d2099286"
     },
     {
       "rule_id": "ALC-36",
@@ -912,7 +912,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "07199b4854f8b77f310b96bdb5ba621f2ef12c006750d7517c32c8d588e52a59"
+      "text_digest": "0769f7d615555d58ff935ee92dd7caaca215b381f0f776bdd68d9cfb08d11fe7"
     },
     {
       "rule_id": "ALC-37",
@@ -920,7 +920,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "3ad510f2b8e46bedc26c8d096079684fa3871f97f573d1bba2a36934f350030b"
+      "text_digest": "d8a40db281277401a1c45612be5e0edb180307e00f9b679ff8b47efae6e471ef"
     },
     {
       "rule_id": "CNF-1",
@@ -928,7 +928,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b95a52b8c03493e920fa3460f859e32ffaf749cb4bbdf9b44e068e711791a21c"
+      "text_digest": "a5935ef8038922fd5633369b7dfde2a02fd4049e4505b35ddf2d8aeb9f314e2a"
     },
     {
       "rule_id": "CNF-2",
@@ -936,7 +936,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "a3ef0f0ce109e31d61d7bdf8f107cb6f2fe1601bb8161f60d02aae12a4f42c01"
+      "text_digest": "452507788972f884862903014d4d41fbe82c8ec4e8a8694877efb9ad9134b3ac"
     },
     {
       "rule_id": "CNF-3",
@@ -944,7 +944,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d6052ec1d6ba08db8f749cee0419aeb3d9f2665b0dd7f7bd7bf9b2ce3b882f29"
+      "text_digest": "4bdf26522f15547527caf0783de638d3cfd50e2bd0eb9b51cc8404786e812946"
     },
     {
       "rule_id": "CNF-4",
@@ -952,7 +952,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "34784dfa94b7e74cd3ee015b81d3b9e1bd44c0cb02cc449ce75dfe7bedf0a0f6"
+      "text_digest": "fa45065e14cda19a6bfa1eb404873cab4bdc262f34e0631b0a07ae630c2954ee"
     },
     {
       "rule_id": "CNF-5",
@@ -960,7 +960,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6b50e9e63f2dac2ded16f11abaaddbfa2d6c0bad71fe07f25e2bb6548db5eb8f"
+      "text_digest": "37b148e0dce69c71f9ed239d07055a7b495317e2d459590bccd09fed06d6c8aa"
     },
     {
       "rule_id": "CNF-6",
@@ -968,7 +968,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f4a73d7e959683816dd81cdd08ff42e1a5564a8835d31fe79483be33cfa849e9"
+      "text_digest": "05097a95cb23f72773e10bd8fd6fcdef97c6723446aecb0b3ae8af9f28d1b267"
     },
     {
       "rule_id": "CNF-7",
@@ -976,7 +976,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "094d2b07c3e7545a496f9557be1df7f6818d41361f791f10d50a7bffd63f8316"
+      "text_digest": "3180d1e99368261f435f01c445cc53895becfa0be487ec839186a0b89a1f37c1"
     },
     {
       "rule_id": "CNF-8",
@@ -984,7 +984,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b3050dbe20051ef64a3ad797102ee4326c53c09bd8c047dd5c6677380cea47bb"
+      "text_digest": "2155e8e50d168af6a0dfdc16d232fec025d5ed26a9ae12d04e7c87f55b5f70ed"
     },
     {
       "rule_id": "CNF-9",
@@ -992,7 +992,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f31f565a04136833d566b9ecfc39480daa6ea88cf772401ea18f6d085517399b"
+      "text_digest": "65fe0088de90cf0e72332eebd82d402b5dc60b35fe8bf2d26a863e41675db9a1"
     },
     {
       "rule_id": "CNF-10",
@@ -1000,7 +1000,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d94ab2bf38bd8e8a38d3c4700cec939ce83c4bcb23912b065b2dd82c2f114365"
+      "text_digest": "f4ec0c31408b4af2c23693c654389de7e63ab1bdd407ca1654d43d87f5ebb7e6"
     },
     {
       "rule_id": "CNF-11",
@@ -1008,7 +1008,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ba17f80402cbdd0d6823ee9412e64cf89dd24af2f695a7ad36808a122f597c65"
+      "text_digest": "34eead68904422336f0684687a0ad264652c700024588cc9dc2e115f6342e467"
     },
     {
       "rule_id": "CNF-12",
@@ -1016,7 +1016,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2f0279986463fc8550b62fc53e35f1e6a0a859a4c6b20db74e876cea179483d5"
+      "text_digest": "7ee1c90a60b2d3bc018b7b98c7051ab33f937342b162b9d03da6ddf070fbe364"
     },
     {
       "rule_id": "CNF-13",
@@ -1024,7 +1024,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "58677a9291b28cb8eccd73c8bf75f209ade96c414dd9b30466fb796e8a54a31f"
+      "text_digest": "a1c6e32d7b86aee161c377265ec66c852a8b61714fef7d56d3dd55261089f46f"
     },
     {
       "rule_id": "CNF-14",
@@ -1032,7 +1032,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d4f8cf4c3f40d6d8bed96d1a595c594d210d6aeb8a455d1d1ba0285f43a3f3ac"
+      "text_digest": "22168b66daf2acdcba98b22890f8994186b9f64a68a52fad0bb4a7644b54205a"
     },
     {
       "rule_id": "CNF-15",
@@ -1040,7 +1040,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4cfb04f17a988f8cec3afae72c5854a74585b1cf9175f1baf0e02177b726ec97"
+      "text_digest": "600bcbe996a04cbe54f5b97c691ebfebba52a39510a355d5a1f364aa7b43a6b0"
     },
     {
       "rule_id": "CNF-16",
@@ -1048,7 +1048,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f5fbe95cdd066ff592c11da6c1cb2eeea4b4b3af0dee6b62a1e1a8d32dade6d8"
+      "text_digest": "b8564101e95383c9749c7cc9d9de60547c501f05bd02c2924df3b8a99c1b2c76"
     },
     {
       "rule_id": "CNF-17",
@@ -1056,7 +1056,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "aa026a33ebb17fc10613f2328faf23f4c5c80c18f3727396bfd57e9d5eed5786"
+      "text_digest": "13a5a22ded09ca5fb0a12f0102f74e3840f4b38c60ea676c439a784c826421c1"
     },
     {
       "rule_id": "CNF-18",
@@ -1064,7 +1064,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "136c83b6b4385d2751448daaf1e1e2cd5a4555d8bbfe0a87e7d991aa15180297"
+      "text_digest": "5fdc825d072cdccd32a9f8a41cb83c068c1ed4058d05f1de58e367a374a8ea7a"
     },
     {
       "rule_id": "CNF-19",
@@ -1072,7 +1072,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5b2b566942dc03b131347df4ec9d6f0dea850ccfdc725a72d0567bb43024b187"
+      "text_digest": "fcbad38bab6cc6dbc74f5387cc496fdc600de18f815dba0db86f9c090ecbfb1d"
     },
     {
       "rule_id": "CNF-20",
@@ -1080,7 +1080,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2b6699aad8131bf75079fe45539f41582b3a9335d2766c1a2e4dd4962bd0aa98"
+      "text_digest": "f2bb346c7b2c22ef7abe720f1fa07ad884f705dbcae1605aabed235ffb60ae0a"
     },
     {
       "rule_id": "CNF-21",
@@ -1088,7 +1088,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f16bb76ebd2ac1ce4a16143610e19366d17866bc9dd93d1c14325c604e089352"
+      "text_digest": "8b27eb30e06b20e899352deda909f10debebf3592b40937c8bd755b9ae5dc69a"
     },
     {
       "rule_id": "CNF-22",
@@ -1096,7 +1096,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4d2bd3b1b771ae9df83300e60f167523adac809e5437f8e5186dd34630e1f72c"
+      "text_digest": "7e35865178d603b28c0cce31cbc04df71fc1f05227315efcb61198386375a833"
     },
     {
       "rule_id": "CNF-23",
@@ -1104,7 +1104,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5bd0023eef55a4209598e4cbdd31c7cd3646c1f60bbf15c84c29d5a17d4bf386"
+      "text_digest": "f2891fb4799d8b5fea20a8a265b8e1681f1560a8310a8b31db8603852d7df954"
     },
     {
       "rule_id": "CNF-24",
@@ -1112,7 +1112,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "515413866b82a1331baa2f38e5486805eb935f31aadaf7bb0f310f2fde547534"
+      "text_digest": "711ea4e63906ae83ec08c7a01ab93a2788da0b158d4306630388d18097acf300"
     },
     {
       "rule_id": "CNF-25",
@@ -1120,7 +1120,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0d3a8ba2dc8a72c4a64a73bb1386d1ceba71a5c3c227881f7212df63cf1ed521"
+      "text_digest": "e55be2f1c058ed16bbdca6625231b1acc9e4b03399d6371fc7c65091ca640299"
     },
     {
       "rule_id": "CNF-26",
@@ -1128,7 +1128,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "119590bb56627bcb9c728864e344b32a3c4b37e530525d9e19c09917c7fac880"
+      "text_digest": "a42ed64cc6077da4cc109075dba909d75b6c20a2180b6b3b1596a3bc9bd9ed18"
     },
     {
       "rule_id": "CNF-27",
@@ -1136,7 +1136,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "fee3f56a0a29012fcce0612b0f1e163a58d80bb225858957e4d99423b676f07b"
+      "text_digest": "2952f9993da009eb642cec8a8d6eab9d8e7216d817e05cfe2eb634b43661e5d4"
     },
     {
       "rule_id": "CNF-28",
@@ -1144,7 +1144,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f713e538c282e7ccb3c7f952c1afaccf3358a2f98616ca0f3b7f19f08e79e39d"
+      "text_digest": "19e1e1d31abab3d8c3dfeb5b9ea6b67cbe33d2f563f1c9188a5e164ab58a68f2"
     },
     {
       "rule_id": "CNF-29",
@@ -1152,7 +1152,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "acdff4ef6522bf1d02e8208ae7f304c715a7bad48583af66061a9e0ce68ada76"
+      "text_digest": "737d22422ce8e04acae730838fd3684a5c5e48465f56aa58340626ea10094a8c"
     },
     {
       "rule_id": "CNF-30",
@@ -1160,7 +1160,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "23d5cce0d4c381140e74cb6600ff1614b590311739d804b73bf76f9cdd87390a"
+      "text_digest": "e449e47de9180e8443f5ac93c2e180fdc3afe474eb076cabf9bd632eef8f10eb"
     },
     {
       "rule_id": "CNF-31",
@@ -1168,7 +1168,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0d35f3ce2379a4c2b37b611a2b264fcf34c43bc92c1163f08689ed5e57cacefa"
+      "text_digest": "6baa18f25c7cc532e6ae9b50db91caa3eef2b7d8639d248f3beec87985088731"
     },
     {
       "rule_id": "CNF-32",
@@ -1176,7 +1176,7 @@
       "normative_word": "MAY",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "67c13090b4dfb758cd16823ee4f2c8394155e0ae41f798589723a6dfeff665c0"
+      "text_digest": "1de411d214da25ae2f47cb8d836606ef97563500d84f4f302fef051e2bdfb630"
     },
     {
       "rule_id": "CNF-33",
@@ -1184,7 +1184,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "104f22c83eee6390f237925c7a4f032334b1fa858fa0b2d53b4b68eb6eb606b7"
+      "text_digest": "56ba8f21bfdcb97ad87eeebac74e05bfebe5cb68a011e554979499437dcfec06"
     },
     {
       "rule_id": "CNF-34",
@@ -1192,7 +1192,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "47271755874aa04a08f66e27b33b29bb936ab81b337080fbdca04306aebb6f69"
+      "text_digest": "67a3dfc5aa87d2519ab8e23b56ef11e7f13c9aa6bfb6dad71c61538b422c38f0"
     },
     {
       "rule_id": "CNF-35",
@@ -1200,7 +1200,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "8b58a0c41965fe7c7d676dad2f16e0b8467a7c9248e3d91e5ebdb12521d9f7e5"
+      "text_digest": "b41858cd84735f3f0babdecf32cdd1930042b9bf4c97a8783ba75b478ae333be"
     },
     {
       "rule_id": "CNF-36",
@@ -1208,7 +1208,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ceefa22a0f56b580863961b7e78fc1db07fe8e74d7fa7b788ed0c82f44e1679e"
+      "text_digest": "f546a23afeb469e78a0cda0c05ea013465f71866c047b496f8a810be85c661f3"
     },
     {
       "rule_id": "CNF-37",
@@ -1216,7 +1216,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0ec0d53866bc2c63f62f592de6793bdc4ee96e969a54a760b2c76db788aab45c"
+      "text_digest": "3722c0de9e9c3d569dc71dc63febfa84fe8f17adb8efac8a41cd341a8a509756"
     },
     {
       "rule_id": "CNF-38",
@@ -1224,7 +1224,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c36886ad064568efd3835e80237a03f7710a578c74ef203612245d26d08f8bab"
+      "text_digest": "a9efb8b9f9806a964aaff8f0a3a070dd903f63e592b768786cb79adf6e9b17fa"
     },
     {
       "rule_id": "CNF-39",
@@ -1232,7 +1232,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4359464576b5669cf71002d3c574328d4b93671577b3b788696da07cbb8eaa14"
+      "text_digest": "0640d3e2ae0ed93dcef163d49212b90c5b81cea5e9c3f3641f3eae7dffd0fa53"
     },
     {
       "rule_id": "CNF-40",
@@ -1240,7 +1240,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "dc4d46cf9e24e70e67d81310696ee349a7df87b44284e0a9c153b0423937bd35"
+      "text_digest": "65856a591eaa3c6e09b021d2c144547c47003df521a37f81ced4c4386ceecba8"
     },
     {
       "rule_id": "CNF-41",
@@ -1248,7 +1248,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "a302e224a0d4cd5c13e4add866f6bc37ec674d39d004c436b2a0cd72a42b70a3"
+      "text_digest": "f843283e71f2bee6335694059868ffc026121d67777e9f5f332b631f91915639"
     },
     {
       "rule_id": "CLR-1",
@@ -1256,7 +1256,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "708a9939f572e04f2fcaed39b8de64b42c336f59e091f31b8763a6c73c09dd22"
+      "text_digest": "4d732d7f965ae2b67b26d1dd830719d6384b6b349068ffffb171b745b011d0d6"
     },
     {
       "rule_id": "CLR-2",
@@ -1264,7 +1264,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "d760309776aa31d6cd03f40a505ba249f2d07cdf8dfced9e53003c4034bab1a6"
+      "text_digest": "4ff1d4f3f4a565d903723630a3d94c007cdb994182acdeb0d2feb047a3c7ea3b"
     },
     {
       "rule_id": "CLR-3",
@@ -1272,7 +1272,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "1f77aadb91356876928f2048f73171bd84b67127d68325ed73d6710ece604f10"
+      "text_digest": "0ff259b898b07db51401ad922e70f6ea4e46358b737c104943cced530bfe80a0"
     },
     {
       "rule_id": "CLR-4",
@@ -1280,7 +1280,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "be94bba4dbffe219ef52e61cfdea2307612e3c3147022a1713602e5cc34aba7e"
+      "text_digest": "4f28e0fb00827200330599dce5c5e6f203cd387254adc26ed7ad8c7491c76a66"
     },
     {
       "rule_id": "CLR-5",
@@ -1288,7 +1288,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "207fce8333ee42f160eec5ac779dd7674f988a9964b58b99055f64630711f615"
+      "text_digest": "27c4c2314d4d8208a75de68d3d64b2c3e8d009fc54cd5769d8638f87f16028c3"
     },
     {
       "rule_id": "CLR-6",
@@ -1296,7 +1296,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "e220d147323b6f1c711889d421bc8c4efd25340d280b0055b693281f982d0bf3"
+      "text_digest": "98643ba78745f003e0f879e70251f7cf5e2c52a1ba2cd3a34768f0eb72ccd20a"
     },
     {
       "rule_id": "CLR-7",
@@ -1304,7 +1304,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "78ce7c888b9170a03c4b5cb141251761baf215cf84952bfd7d67c0959752505e"
+      "text_digest": "286a5b36cccf75b1490c12e9e9425c089bd083a896c1732942029322927d3747"
     },
     {
       "rule_id": "CLR-8",
@@ -1312,7 +1312,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "e40530a3ad67fd894ac1a5c736d0495c5eb18c3a7c60f2334ce59c68175c33fa"
+      "text_digest": "9a80da00f83c96d572dcf7b807dc549757d212bfab512d7efa1ce281a57683f5"
     },
     {
       "rule_id": "CLR-9",
@@ -1320,7 +1320,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "42316b95afcb7137a9ac6ecf162de80bbe398a4569337808f948d94936264e9e"
+      "text_digest": "baacde5477e647bb916cda838f79900ab5817cd84dd0556743837d8948abe427"
     },
     {
       "rule_id": "CLR-10",
@@ -1328,7 +1328,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "2e5aac03a47ba29025bcd258eba02d691e923f6c00f347a59fd94eeb58588799"
+      "text_digest": "7a81d9200bd3dea723c6abaae40b85d9a4bff733ca5b430448d3ef806073094f"
     },
     {
       "rule_id": "CLR-11",
@@ -1336,7 +1336,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "35d2ed6d116548594927225478e162cbd8f829ff24725b826a77fa09288b3e41"
+      "text_digest": "0a2f1e4c37f475cf95a3b6d3d6943b2115cec5feed9034a1231e9dafbf8f2438"
     },
     {
       "rule_id": "CLR-12",
@@ -1344,7 +1344,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "3a1443f2019f0d2e8eb5a9337eadcc1ae737f1e9ac9ef17c98a3f7bb71492efd"
+      "text_digest": "2097415ef8097ea709aff6bedad2198054cb790a16599fcc8e29f00a4cfb1dab"
     },
     {
       "rule_id": "CLR-13",
@@ -1352,7 +1352,7 @@
       "normative_word": "MAY",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "ef971450d051bcaf606ce73772875c2d1af271db067b31c11e713785d1b3ee44"
+      "text_digest": "aae10176a3484df82b36ddfa1a1ba6550af56ac1a99e2bc9d9613eae0837ceb1"
     },
     {
       "rule_id": "CLR-14",
@@ -1360,7 +1360,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "524c5fcb1bde4d35a0bc45a91557165788bcac39d1b8927de823d24d0e69b083"
+      "text_digest": "a0b56c2b3b8137c9c97c738908f449bed9be81975c74f238d50e3ec57f807b34"
     },
     {
       "rule_id": "CLR-15",
@@ -1368,7 +1368,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "556765412929b573b91d75989cec2111f6e1550f1bde7084ea4ba88865675dcb"
+      "text_digest": "823a056be049060ba333a664ee28f9c15173cb052b5f012d82460422aacec07d"
     },
     {
       "rule_id": "CLR-16",
@@ -1376,7 +1376,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "0ed5ed664e0ec5b3586d2dc76fd13bd1c6a43d7b50fae0a661da55d08fc6f971"
+      "text_digest": "8a735b7036a2e9054e31920105b3ceced994a0c880724743a020427df3d1d236"
     },
     {
       "rule_id": "CLR-17",
@@ -1384,7 +1384,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "b7bd4bb580d25b6417f39c4b00c286bddc7c1138cf2ea9bd9d110e62a2a1107e"
+      "text_digest": "e6cdcd736bce6dc1ace1bc75f64492fc691b98c3c29d64bb15a4689dfd453abe"
     },
     {
       "rule_id": "CLR-18",
@@ -1392,7 +1392,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "f99a178c0cc2fe55507bc727ed4794f0b847a2f4dcd89dc07cee6a6b599bb561"
+      "text_digest": "1f9622efabf062f383d051914ccdef6a9baf931f3aa202c87f73a4616e89f2e7"
     },
     {
       "rule_id": "CLR-19",
@@ -1400,7 +1400,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "899c6f249d94f0dbd29a27c7a2e3afbee0214279386d15a54037441577a082ec"
+      "text_digest": "d94b753b86c4eb57803fa9830b45c14af4b00aa02994bea02a55d34f08aff65e"
     },
     {
       "rule_id": "CLR-20",
@@ -1408,7 +1408,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "b15b000f12c960de0eb13d99d810943d94f6c989c8e39495f9cf160368110898"
+      "text_digest": "947beb02c829096718e5601ef56ec063634a4c872fdcc818aa4ce5008c445d38"
     },
     {
       "rule_id": "CLR-21",
@@ -1416,7 +1416,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "655d2492a9f66bb35951566d001b2f8fd09c3eeb42f41b078d26236ebf39f82f"
+      "text_digest": "46d9ba041ece5e2323e5ddec9aad8edd02c90ad2cc36b2968ce2023483e8f5e1"
     },
     {
       "rule_id": "SCN-1",
@@ -1424,7 +1424,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "14c1517ff2f85b03f90d0a20aa4b37f9bdd6f958b2368860dd6d44b8a4642a25"
+      "text_digest": "2b1819dbc1bb1b613ab6543a55acd223217107bcb644b82ee60d092e4caf405d"
     },
     {
       "rule_id": "SCN-2",
@@ -1432,7 +1432,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "faa15f1bdc82ad26de50fd4fc6e6b25250d7e8ce575b953fb2781318f441ab69"
+      "text_digest": "7ac9b41d745c9415cceba78512c37cb53fc9ea1676a9b9ad53f82bf71e3c391c"
     },
     {
       "rule_id": "SCN-3",
@@ -1440,7 +1440,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "2ffa7b5b8a7f9cd9fda507afdee5a904a8b750f3a32a42a13a3c3eb0ffdca129"
+      "text_digest": "affb035100dc445debb82dac23e1a3c293dd480de2b868b02e8c5a3a34ca862f"
     },
     {
       "rule_id": "SCN-4",
@@ -1448,7 +1448,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "5b8a2e31b388caa1ead34b646bfe87b0ed1650ea9c1ad3f80eb5afa6e7e092a5"
+      "text_digest": "69e756bd3fc9df81b59c621822bc8ffcfa3bf54513efae7e928c565622477f2e"
     },
     {
       "rule_id": "SCN-5",
@@ -1456,7 +1456,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "920edaca74428f60aa0da930b2ea443c72a0b91e5ee885ff289f9e8d17ecae34"
+      "text_digest": "43d888a76824f724601cac8ff4f433003f2f5e5fe5e6aed3792ccb873d9cf004"
     },
     {
       "rule_id": "SCN-6",
@@ -1464,7 +1464,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "38450f0f7d446636fbdf2e3a2b0ea893cc99b39a10700c23e1c6016a3754230d"
+      "text_digest": "09fc81888a6a714a445d774507130f54bf54af8af37079f140e58aaed299f7a7"
     },
     {
       "rule_id": "SCN-7",
@@ -1472,7 +1472,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "fc248f48fdf0039393d8c598fe1aa10e4ea065641e73d30d756636ba0726a7f2"
+      "text_digest": "4770aba375d935fe35c61534fa8fd5b913362d21bdd51703dc22070b69fbe05f"
     },
     {
       "rule_id": "SCN-8",
@@ -1480,7 +1480,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "f53ba9fc91959d97de9669de120fe7c8f4067992e2cda5c4306855ac0822b857"
+      "text_digest": "deb2aa95ec5d80cbe0b2bb6c58396eb1040b8d8ecaf8e6d18fd208f8b7b91fea"
     },
     {
       "rule_id": "SCN-9",
@@ -1488,7 +1488,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "44666f482edf43cbd7c2038d4bf773e0210b2a171e5e3d46538ff534baa33e4a"
+      "text_digest": "131b968477644fa7b1ab431bbf79905a3a702c62f2d175c15d46363f2bc2f518"
     },
     {
       "rule_id": "SCN-10",
@@ -1496,7 +1496,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "99ef9c9f2e6d3ae52272a84cd8f5993f45ec653a14e7831bf28ef45e6d1e514b"
+      "text_digest": "892afa5cb8fdc884f26352b96ada4193c9ea424dc4f2c7864935d4c3cdbe5673"
     },
     {
       "rule_id": "SCN-11",
@@ -1504,7 +1504,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "fd2325dd625a0f5e25b46d487cf9e2494ee0462bd1c0f8d5cb4017003671a6d4"
+      "text_digest": "d19f5623e2a081123b1e7927332223f21d9897c5dcfee94c31d5d7baa313b4d7"
     },
     {
       "rule_id": "SCN-12",
@@ -1512,7 +1512,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "df1a70f623ae9cb12e1572da10f3e442cd2129fda65f9c838d113b3c7d07604d"
+      "text_digest": "6b894dd00920fe243a70e0c7a03ab9b1cc0eda133be1a51c2029b75e7252f0be"
     },
     {
       "rule_id": "SCN-13",
@@ -1520,7 +1520,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "d1a374f9e52b167714ec9f0b635b23e90a5df75a9a59f62d65c2fcafd5fa5403"
+      "text_digest": "26c50bbdcd0bc051d4af1e02a224449afb80ba590957ef291a7387beff943b05"
     },
     {
       "rule_id": "SCN-14",
@@ -1528,7 +1528,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c2f81ed1d90d5081fdda5c724fa3053d28113a1013a031e1dc21c813b809f85a"
+      "text_digest": "05e64f31139e3e49b720d73f2b1f3efaf35dced2044fe3f8c5bc278d69b136a7"
     },
     {
       "rule_id": "SCN-15",
@@ -1536,7 +1536,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "3d88df116f5215dc121bf2ca6e4a72cba4ad269d9c6a0c83b811f9c860ee563b"
+      "text_digest": "4feee079a35d36c07c47fc152da9654dea20edfba93a2d4346c07ac024202e68"
     },
     {
       "rule_id": "SCN-16",
@@ -1544,7 +1544,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "4e65230e9844ac90d2a1e67ba881434a1337e8393a74a8eb3093df7770dd28a8"
+      "text_digest": "ee28fdd981f0b3dd82298e7b829dfb13ba5d10e8c53d02f8257199acab28d89a"
     },
     {
       "rule_id": "SCN-17",
@@ -1552,7 +1552,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "471faa0a72a107c746b608bf4549da27cbcc5fe8934b6b4b0bdbdf359ffbddbd"
+      "text_digest": "b2ca454f860ed23a3c4c2131a27a301c3702f8f7ba8e20a38c6f5442c3feab9b"
     },
     {
       "rule_id": "SCN-18",
@@ -1560,7 +1560,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "24840d1babf77f99324c6c5dd4d75626f6ea869b0b38c4e31d26e7e918241426"
+      "text_digest": "2b396e7a5feb1e262fcdb770b7ab019c4ef80fcef6d90050eb8d07e68655409c"
     },
     {
       "rule_id": "SCN-19",
@@ -1568,7 +1568,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "64b4eb01e6e29a91d3005fce2ef209c6afd4000dc0c169546bbf7dc16ce67359"
+      "text_digest": "b64288b1681e6f3028aad6871d526210fd918ff56dd5b04b1991ab697347547f"
     },
     {
       "rule_id": "SCN-20",
@@ -1576,7 +1576,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "adf6ac2ccdb0d2170ede5683d87ad241ac1f8a851b1e82a8e81d66b14039db41"
+      "text_digest": "ff7bf0ca995aee3286e330caf11821689b2a330f754810b950ec9c3fc4ca945d"
     },
     {
       "rule_id": "SCN-21",
@@ -1584,7 +1584,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "9fec927042ccb07e9e46eb14d2d236a2289ed65a891ac184395dba81e27b1234"
+      "text_digest": "71f5357e8a23b357277f768755716e9eb57d51e363040c8e8e6b445457dd05bc"
     },
     {
       "rule_id": "SCN-22",
@@ -1592,7 +1592,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c626e6112685ab7a938379f8af69078e45d260645150ae06b3ad565d26a3bf71"
+      "text_digest": "8689a2e9275dc048a55984e2818f6b59b190a5c27e1cb150e4281daa3ea5b566"
     },
     {
       "rule_id": "SCN-23",
@@ -1600,7 +1600,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "ac23b23e4da708e35d5aca07322455d3a864bb69126986c0393338a06e22657d"
+      "text_digest": "564f3021166cf0eb0990692dcd63e02a0bb78d950e483dbe2761f4a345df52dd"
     },
     {
       "rule_id": "SCN-24",
@@ -1608,7 +1608,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "eb385a0124ee59131ce3a799742e15f80293ac2ce805177c4bc4536d82c0c74b"
+      "text_digest": "5aafd9d44539024628c688fe259f5e610990a1395490b026c52a84d56384db63"
     },
     {
       "rule_id": "SCN-25",
@@ -1616,7 +1616,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "9a3a0a1b6e1be0cdd54c2c5e85a446b02c762cfd21dc346389d00f7cff6e121f"
+      "text_digest": "bd881b8fcb2a32738b0edbf4c44f339723b2d960ff35ebfc5597b4146fde2eef"
     },
     {
       "rule_id": "SCN-26",
@@ -1624,7 +1624,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "a3d9997bf68ec3adb445cefbd8dd1a4ac1b39308d030c83882dec113830a4b9a"
+      "text_digest": "aa6feda0fcc62a1a1683270f97d49c37e9a573e6d50d91ac2ee054863770939d"
     },
     {
       "rule_id": "SCN-27",
@@ -1632,7 +1632,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "55295c06b40c8a95346e889da1b68530994171af6722c1956d38e0f7b2cb5625"
+      "text_digest": "3dcd9fdc85c395ddabc8896a9d4cc8d2d6993901d1e672a896d0c212c2403567"
     },
     {
       "rule_id": "SCN-28",
@@ -1640,7 +1640,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c573d324fd6f2d63c965ef640870cd4b9dc2d970a11d403ef928a7de009300b2"
+      "text_digest": "cc906fefbfbdce046db54d48270408d18aaada9c1ff8f79424f8d89e7cf5af4f"
     },
     {
       "rule_id": "SCN-29",
@@ -1648,7 +1648,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "e319b4e201dab431a21a20a709bf023f65905ab2685eb7617df5adf28494d302"
+      "text_digest": "212458a88e5082d2105f5aa532983759db7df466f82a044943e515514eeeb4c0"
     },
     {
       "rule_id": "SCN-30",
@@ -1656,7 +1656,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c8807f034aaa59092554696d2f6175e372588aa23e5864af3f3c6962a7ba2198"
+      "text_digest": "6aba87bed81b6cb5e914843e44617d3592e589132b0ae89a59f22cc36b559260"
     },
     {
       "rule_id": "LOP-1",
@@ -1664,7 +1664,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "11817e4cb53bdbbb3ad04efc1fdde0f277b606801baac020a9813edbda8793ca"
+      "text_digest": "634433b078fbf139f99a0bc59e9b5080b2b2117baa9bc7428af4cf0ce03f744e"
     },
     {
       "rule_id": "LOP-2",
@@ -1672,7 +1672,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c62e00d3d36cf6ddaa279c76873f7423fd56f589b5930633d826d63ce291234e"
+      "text_digest": "348549c3e90eaf8ac43b1f0870cff9b145c0049f2aa162f86fd424da758b8694"
     },
     {
       "rule_id": "LOP-3",
@@ -1680,7 +1680,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "7878166f9c466042c94152668b5c4b63e4a4bd70c84afc6a5837db843c37aae1"
+      "text_digest": "04a28134e9cfc7ee86d6e23200b0d55057bf2907fcab29d0bd278758fd6588d8"
     },
     {
       "rule_id": "LOP-4",
@@ -1688,7 +1688,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "43d496037bd18acef6916f3630ce5cb13256f2938326df21720537e48ae87a6e"
+      "text_digest": "f3950f3257b723d365a28127d4a0198bc6dba589bc2cbb63f15f60d4dd5ef235"
     },
     {
       "rule_id": "LOP-5",
@@ -1696,7 +1696,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "21e8610ecb330108223df03627dfce5a0a4cc071f827621c381916a0a5da4b3f"
+      "text_digest": "8abaee9642997832702a3a78a7fa9a8c1b4d9e6e6dec1c0dd705569f2717ff9d"
     },
     {
       "rule_id": "LOP-6",
@@ -1704,7 +1704,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "25f57ebdaa6d3b9e4dbba97f0a419e4f117f6e61a52c93b5d8345443fca9af4a"
+      "text_digest": "963071ddfbfe9556eb4bea207250629906c9d27255cf5682d6dc59cd5558e39e"
     },
     {
       "rule_id": "LOP-7",
@@ -1712,7 +1712,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "770e9fa245f332137f12d3bcf5b54a3b590a51e9108d97a16b1b4751a28e4b96"
+      "text_digest": "0679882a29ece4e87151d01d6e75465a4b498d4898c916b3d481e5c8f836fa98"
     },
     {
       "rule_id": "LOP-8",
@@ -1720,15 +1720,15 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "fc83d4a6822335da70b26b087ca2f27fd519d69dcd6be8e17c2aa1d7d3d3af08"
+      "text_digest": "83b615d8899a470aee52b8154fd24fb269ef776bb7f10ae701176f03c44679d6"
     },
     {
       "rule_id": "LOP-9",
       "doc": "07_long-operations.md",
       "normative_word": "MUST",
       "level": "L2",
-      "not_testable": "канал уведомлений существует только у контрагента, объявившего его поддержку — у остального контрагента вектор подписки не исполняется",
-      "text_digest": "7cdcc8579014143bf3ec6ca404922baca215f6170aec165dbf034e8ea5f298c6"
+      "not_testable": "the notification channel exists only for a peer advertising support, so the subscription vector cannot run for other peers",
+      "text_digest": "6cf94b23b9b8252eb0782875d58f16ed9483de177c3863af4ab0b71178171dba"
     },
     {
       "rule_id": "LOP-10",
@@ -1736,7 +1736,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c912b6cc06a36b45dd41e764c0e3cf3aa9fe295a86c9b1b1c6a23fd07ec2383f"
+      "text_digest": "2a4683199e980ceeb96a95f4015640254ccdb9dfed6d0536955551bc0f0e090e"
     },
     {
       "rule_id": "LOP-11",
@@ -1744,7 +1744,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "f1c3ee8233cc4a3df2eb1df3d4946779348ae283f25980c155b9fb8d0cacc9a5"
+      "text_digest": "fda7292368fca46b32d438a7f181f07c4001cad0ccda22a2131a83fbcf31de5d"
     },
     {
       "rule_id": "LOP-12",
@@ -1752,7 +1752,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "68da43be634742666e12d6c1b0275e954b65c10970409b1f86a65ba0199c48d2"
+      "text_digest": "f66760210c5c96221d98b93534c2287ae905f51c6eb188a49ded53f5e0c57eee"
     },
     {
       "rule_id": "LOP-13",
@@ -1760,7 +1760,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "15ed6964b31494d6ea956bba10cafd1e11a1f025ce1e40492f758613db947d54"
+      "text_digest": "b498a4f2e6dd0bd00ea03eeed004e88f4cb96bc1e1a9455fdc7a30aa458698ce"
     },
     {
       "rule_id": "LOP-14",
@@ -1768,7 +1768,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "97abf1065016d9f63495820817e475d8a9d967e87f4ececbeb3065e79de0006a"
+      "text_digest": "e605358a0f7731974a1ed0a14fd12d5d7a8f1d2c5d1d76640d222f1299d8749e"
     },
     {
       "rule_id": "LOP-15",
@@ -1776,7 +1776,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "fe5a18ff938746565c4afcbb6f0a3e29ba4b7e404b6e29012b53a8220cc14ebd"
+      "text_digest": "02de9b8db4052781c60afd20e6c06e422b943b92cb2ee402e119565e2115a3fb"
     },
     {
       "rule_id": "LOP-16",
@@ -1784,7 +1784,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "489fd77b69878ce7c83b6a1ebad3c579a5e632df7b73eec1753e5f4e284fec96"
+      "text_digest": "ef2dbd8aebeb5839930a9b70765a1649fffb796d690b76e279c21de6b5182197"
     },
     {
       "rule_id": "LOP-17",
@@ -1792,7 +1792,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "b0ab9d2349a315a1d99d99b5feb78012a55de55ff1429fcc5faf082ec0d2f9bb"
+      "text_digest": "3589d5fa466f1680252103d68b2d7baf79450df7c1b08632d6dfaaf89df63d33"
     },
     {
       "rule_id": "LOP-18",
@@ -1800,7 +1800,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "8c2fe8d831f5b66b464ed21843119136acbdf513fb8ac984fee12fea9afba318"
+      "text_digest": "f7a6dd6a7c02b92b12a603591a5e02b67135ec3c83a2bc01a2c21c53ef335c71"
     },
     {
       "rule_id": "LOP-19",
@@ -1808,7 +1808,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "e1f32aa1cd191bf30da0c84dfa75597ff6f248d0d34a9ae97f413f1428dad34e"
+      "text_digest": "26e015ae121dac86e517cd16d2c3921ab89fc8eee182db0f3eadeb06e0edb858"
     },
     {
       "rule_id": "LOP-20",
@@ -1816,7 +1816,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c2fb36efad43f2843e93801fc1c77ca8e74def660ca25b350d05c0633fe84437"
+      "text_digest": "895b73b8769879b8931aab0670bbc3ac610c603bffbfb32a8334aa6b07a17f60"
     },
     {
       "rule_id": "LOP-21",
@@ -1824,7 +1824,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "c6c487b12479a2057c67341ba75be81c557d736e667e4990425a6c5b7eadd615"
+      "text_digest": "917fc7435be723c2da37db18e49c95cfebc8b13fbf411eb524fc86e477c2a1da"
     },
     {
       "rule_id": "LOP-22",
@@ -1832,7 +1832,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "9d8c885e032f9730d1493acd2b2fee7edcd9addd7081edd389e7353a73ee8a6c"
+      "text_digest": "2bea1aa9c03a7d6108077483dcdf303c802e00274646bf7d280aab2daa6c9d17"
     },
     {
       "rule_id": "LOP-23",
@@ -1840,7 +1840,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "7de893a845cb8a7075d2f0e55d1168d041f5f25571d17a1023c97b7e5c8c75d7"
+      "text_digest": "e321ea61f6adae4b121893b08a563322748d23a025e02c73f0dfdb7d49121ae2"
     },
     {
       "rule_id": "LOP-24",
@@ -1848,7 +1848,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "1f5f1ae28757e119f386bbb6eb8eab8977ba328e4d7bb3234fda8aabd1331beb"
+      "text_digest": "5b64ac8813dda6494e578b6ae538cb52c45703977ce725fa36316f99b3f91c1b"
     },
     {
       "rule_id": "LOP-25",
@@ -1856,7 +1856,7 @@
       "normative_word": "MUST NOT",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "8c9f61ae1fbe37008c2c4663a728af32b787317eb323b48ebae46db3fd9f5ef1"
+      "text_digest": "ada5aa60b35eb53138480c6930ff41b3d53e2005d872044ef60586dadebb8442"
     },
     {
       "rule_id": "LOP-26",
@@ -1864,7 +1864,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "afd5ba9aca7b05936f4c3847f167fd20f7838876658ca5172ec1e0d2adc95625"
+      "text_digest": "fd401cf042379a659ca95c056ae870379b3fa8ce0686a3a2a9d530f82ceb0019"
     },
     {
       "rule_id": "LOP-27",
@@ -1872,7 +1872,7 @@
       "normative_word": "MUST",
       "level": "L2",
       "not_testable": null,
-      "text_digest": "1178405245492c531930f18bf2ad8b78fbba1266b409922d843c0576954e544d"
+      "text_digest": "7cc02a41d4e17f877b5170e146abecba3d66ae80cd79e29df4526579b26d549a"
     },
     {
       "rule_id": "AOB-1",
@@ -1880,7 +1880,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "de66751ed087339b6d3ddbf5bc21b2c378c60e966643e7b93a6eeda302abfc55"
+      "text_digest": "0e41ea96aaa72c2d7ec0adf3cfb8ea483f39cb81453399ee120ec17ebcf81099"
     },
     {
       "rule_id": "AOB-2",
@@ -1888,7 +1888,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "93f7d4c24ac4fe8aa8f941b9c0d45d04bda1d9b737e1abba763748dcf95bdc48"
+      "text_digest": "4c8bb255ad8f31d2d22d8519f916fe66ffe0fda7f6cfee710c4e22225d41079a"
     },
     {
       "rule_id": "AOB-3",
@@ -1896,7 +1896,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "a72abac471bd40f0f863e8dafe67d4266de20aa9e6f4d7eba0b9c799f46799e3"
+      "text_digest": "2a8d2bcc415c4a92eb9fdda5db41098cd5b3cce434c0c0e8c677e4b3f2a677c2"
     },
     {
       "rule_id": "AOB-4",
@@ -1904,7 +1904,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "c6baa340698f66eb51655b47e35315bf7e55652726a0c4b1072aecf582395fd3"
+      "text_digest": "3aeb91e6af53481186a1f961d7ad337c77ebb39fde953d599a8238edb8ec37b5"
     },
     {
       "rule_id": "AOB-5",
@@ -1912,7 +1912,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "bbfe14cdfa8a93c07ef180e33dc91ef5a28a66e3ae1284b5dd92f7a6541d30c9"
+      "text_digest": "37c4d5ba75f231f3ab94ea7e4f9c6c1937f44c6c294de16fde0137bbe71ca3d7"
     },
     {
       "rule_id": "AOB-6",
@@ -1920,7 +1920,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "0ad92efffe5bd02e3f2c2ef909716f15868c479c3ab6ff1d9d689a80f89590d6"
+      "text_digest": "13ebd44888fe4356e8080164d8ad61d9624e473f71c3efd38f1b21f3ff1bb154"
     },
     {
       "rule_id": "AOB-7",
@@ -1928,7 +1928,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "d5aac58c0bdc078af7d57fd13137d2f1ee9477aa079f4035575471929e899fd4"
+      "text_digest": "915fc87337f2705e28ccbc5a28b4b579d4aee8d7c4f1fbca378278502c472749"
     },
     {
       "rule_id": "AOB-8",
@@ -1936,7 +1936,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "83a61aa4e240cac59cd1e098f846651d3b6af79ed9c049260fc66667c03ae678"
+      "text_digest": "d20f3a9eacd63efb1719bcbb8a17648581194da30c2caaafd67d9cf0133a537d"
     },
     {
       "rule_id": "AOB-9",
@@ -1944,7 +1944,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "c42b3d0e96a7f06e6ae59101529cc72b4de6d74c4f7d528310fe4180e014ec9b"
+      "text_digest": "6d32173e7a7c42bef7308b099207148bd1977dadc109b5254a8e0bd541f7029f"
     },
     {
       "rule_id": "AOB-10",
@@ -1952,7 +1952,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "605d31b8739836f31408f91cae0a07ad0e3f5ee577a9aa210802a8c1567c9baa"
+      "text_digest": "3d2e3e28350c2dc84dc2d846c17e7032b65e0632ec0f29fdce0b9ead974dac8b"
     },
     {
       "rule_id": "AOB-11",
@@ -1960,7 +1960,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "604c5b2eacb956e6d70808a8f126470961de0513f660206b61b6e1803cc7ec2e"
+      "text_digest": "f5f86f57ccce337d9ba4bfa63853fa2d4e535c894b40e0944fe468910d273856"
     },
     {
       "rule_id": "AOB-12",
@@ -1968,7 +1968,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "152189834f200cb35ac9be4947c540c19cbde85a34afc5eda990d9f47ae693aa"
+      "text_digest": "e07a8fec162e571f20903349a385f259b7830109f8c573b4a301dd5722954e0a"
     },
     {
       "rule_id": "AOB-13",
@@ -1976,7 +1976,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "22906617c5b6bee2a1f624730a236607faa8099a29bd35aee1640ac91aaf624e"
+      "text_digest": "9a87e48bfb2be1b71b5aa79e55828611148250f3cf1ee1746d42b5bdb447fa1a"
     },
     {
       "rule_id": "AOB-14",
@@ -1984,7 +1984,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "a2679568b560265ef8af148792dc347ce5e62cb124f7b66f71d7f3ec9ca0b31e"
+      "text_digest": "2e7d163887c6e3462ce96cd00603fbf1415221ab30625c926070b2c1b99fcce9"
     },
     {
       "rule_id": "AOB-15",
@@ -1992,7 +1992,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "be880f20ea2e694de6abae07a182131666e605f0d5fb8771ef32e54314bd9512"
+      "text_digest": "3996622512f9e92d8196e28fc11247b046eef5b452abb8514f441761d9b7365e"
     },
     {
       "rule_id": "AOB-16",
@@ -2000,7 +2000,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "b2064e87b36897a5ebff6ce2bbf6d1a15f4dbbf9dc73e3a689c173e0d5082cac"
+      "text_digest": "847c647088180975eb523d64991d447ca1b2836b71248d7ad3c2ea56af58401f"
     },
     {
       "rule_id": "AOB-17",
@@ -2008,7 +2008,7 @@
       "normative_word": "MAY",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "56eaa1d1d3fe40ec7e52c6dae1891dabb67f639e483d33736a5ddf2ce88c92f4"
+      "text_digest": "d77c8be99e17fa367f729bcbc4b0d88f7ca47ba37d4880c9fa481ae667ebc295"
     },
     {
       "rule_id": "AOB-18",
@@ -2016,7 +2016,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "0ee990e5bb5ae7477936e95075d96c60912c618bc77b5f0806d9d4c50dc1179a"
+      "text_digest": "e79544cdc5e90d2fea9991eabaa0865a392f586ef326a9220a039f6c8b73cf40"
     },
     {
       "rule_id": "AOB-19",
@@ -2024,7 +2024,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "f29519bd2db0635d6cc5aa9523c23002521b6c6525c280f7c95e2963330d3af1"
+      "text_digest": "67408cecdd2c54c77ac15b102644a6d81b5a43e208b825f3b54691d33698f06b"
     },
     {
       "rule_id": "AOB-20",
@@ -2032,7 +2032,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "89ffc8bed2eb0a05c9128cb804b38f86788fb5cd861a9e56b42019ce437d39a7"
+      "text_digest": "2a29f3bf802634cf24f98d6bf9ff2d95ef12e690e35a004efba1e8b47569239a"
     },
     {
       "rule_id": "AOB-21",
@@ -2040,7 +2040,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "6e8557def5928cac829322d0842f6fb1501109a2f6a8404d5385dbe00a476d4f"
+      "text_digest": "5abcba590aba8829c5d580e49d71627781e05f570a64b5d916f0aa908827e788"
     },
     {
       "rule_id": "AOB-22",
@@ -2048,7 +2048,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "76bf0a82b0778ce73e4548b840d850254bcfd7b2f171cdf48c6d054e454ea696"
+      "text_digest": "28a842c80337738dbf7e439d968cdfcebdd7828a057ef34e84e3a246aafd263c"
     },
     {
       "rule_id": "AOB-23",
@@ -2056,7 +2056,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "34b63a0f799161dab335a907cf91414a5265cc11ad683bb9476061e0d087b783"
+      "text_digest": "e4a965e24e4f5f8e5c452c2384bbb5d61dbfa8fc303df49617f6d4cdeeaa4e74"
     },
     {
       "rule_id": "AOB-24",
@@ -2064,7 +2064,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "df9e6c44b052bb01344280b2370a3664530d4776abf205287be82a5b50565ecf"
+      "text_digest": "a993969d6fb44c6f25c63a8977a47721fb55848627b9d1d0f6147dba042d39f4"
     },
     {
       "rule_id": "AOB-25",
@@ -2072,7 +2072,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "cdf39e7479a40bb63c95de1354668cf1a6a55bb07ad47723e43b6895c3a515ab"
+      "text_digest": "4e6943bc125c35789cc233f80ab9f7f49cf50ab343cf19cb6749e129bdeda30a"
     },
     {
       "rule_id": "AOB-26",
@@ -2080,7 +2080,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "13e263e9376c8f25cc22294f1221b6e81367b56e93ea7e586d3b0cf910ed1c67"
+      "text_digest": "8d6d82cf9be543c9d71258c458fabf8683c5fe4d48cbfeaf128caf918cbe0efd"
     },
     {
       "rule_id": "AOB-27",
@@ -2088,7 +2088,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "cdc1917419f7eb56dc063b426da2133f7eac8d92d76959717789841c24b50300"
+      "text_digest": "db41b84cb20d1f1fd076fe5d71428aa7933221a4537139b762fa78fa6e721ecd"
     },
     {
       "rule_id": "AOB-28",
@@ -2096,7 +2096,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "588cf6126a58ef019fbf9e758a1e547ae48d1cdded63268e519c7afcd0b86099"
+      "text_digest": "1077273d1294719119c0bd5b4fd38e3246bb6c898d22fc208e1654ca89bfd1f9"
     },
     {
       "rule_id": "AOB-29",
@@ -2104,7 +2104,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "7c65b38e43f5a64d0100ca462b4251e0e293b916bfe386ab1d867c50d28fa5b9"
+      "text_digest": "7b79b9bfa7dbdceaf1d066455ac049801e8fe64e72e320bd05db7f356cd35952"
     },
     {
       "rule_id": "AOB-30",
@@ -2112,7 +2112,7 @@
       "normative_word": "MUST NOT",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "9fec01496d1d26cc3a3246b96bf254f7214d0fb9083850e3d60785a2c736a9df"
+      "text_digest": "45e5e0004a12ce26f93aabc0a6d1c35ade8a1aa552f7c37e39d0a422ed520585"
     },
     {
       "rule_id": "AOB-31",
@@ -2120,7 +2120,7 @@
       "normative_word": "MUST",
       "level": "L3",
       "not_testable": null,
-      "text_digest": "2eb0b166673b26db2d73894dde4afb6b8fe76e48d36a005abaf2131593b75e82"
+      "text_digest": "e8c6c7d16b0e06fddea127db24841fb4a839bd3d40b7e015391738b444289671"
     },
     {
       "rule_id": "AOB-32",
@@ -2128,7 +2128,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d18a87a2f120af16d5465b49ef9febac0f03b1f6ff5eed3eea5e8d8b41d1d703"
+      "text_digest": "608da06cceee3fb93a1d55a3ed7857c4f62ce6025882716262a30397262ec4be"
     },
     {
       "rule_id": "AOB-33",
@@ -2136,7 +2136,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e198b1b2ca05abf72e0625ba5cb89fbd796a81af6868e7cbd9efd66165b60a18"
+      "text_digest": "58f3cd7135e15b66702b13c88baa55f0f0d513bfb9b4bf36e2969f7738aadbf3"
     },
     {
       "rule_id": "AOB-34",
@@ -2144,7 +2144,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "930c82624a20d38eb398a5f01f634649c3e9485ef5fb9323698ceb6cc4597849"
+      "text_digest": "2f822662ec355a70790ea6c542e556e2e37674014105d696b0018bdf2db59e05"
     },
     {
       "rule_id": "AOB-35",
@@ -2152,7 +2152,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "766e2ec18725290f41c8511056673f1c4f9ebd7a56c69885003553b425e47c72"
+      "text_digest": "4a2198fa9a6651cb4e88bff497fc46005e2c6104bd7010a540b9eeb846eefa08"
     },
     {
       "rule_id": "AOB-36",
@@ -2160,7 +2160,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "bd11559b330f83c45b6c41a9022279a27c30ce29295f00ce175b21e21d1e7671"
+      "text_digest": "10568b90e212d8f65ff13a9224a6d97d57620c8836a60221f71c5665fe9a6f77"
     },
     {
       "rule_id": "AOB-37",
@@ -2168,7 +2168,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "60c9c0d6241a952937843a09aa10391ae5eba28d30a48f169cc9e78984ab3d8b"
+      "text_digest": "fcc8b7a402144e34aa50dfc93b8b11cfb9ee99520e7fa7f5a20cb99cc14f46f1"
     },
     {
       "rule_id": "AOB-38",
@@ -2176,7 +2176,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "971d414f4ff9e909db5666710953ba284a8f3723d60c6163f8f3d8174e82190f"
+      "text_digest": "a5524e9f12ab523cd8527054a5a932b13eedac9a52875970431cfc19c86795a8"
     },
     {
       "rule_id": "AOB-39",
@@ -2184,7 +2184,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "db017743f35cc6eca822ed2daebd2d956cc31476b1c5f5a894e657937f609f35"
+      "text_digest": "a00817ddc1aaa857ae8b49f30530859a6d6f08de9764842c6a78122bbfc8a158"
     },
     {
       "rule_id": "AOB-40",
@@ -2192,7 +2192,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "88052ed8ec9da2a7294522dac143576441a2f403b84a2a3548f20e32418f6b35"
+      "text_digest": "f97e09734a5396e1830ca4c4983e78b4af7c61ccedbaf348e23f58836b861ab6"
     },
     {
       "rule_id": "AOB-41",
@@ -2200,7 +2200,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5949cc8e21f8945dc3fd9c2427a480570282620bfdff619a01847f6726fd882a"
+      "text_digest": "5375b3c14156e14d2d964a01486189d58d592c527b69cef172f0bbaf6c42c3aa"
     },
     {
       "rule_id": "AOB-42",
@@ -2208,7 +2208,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f834d087400c9bff0328199aacd64b56b4efc5039a1aca7d9277add527618947"
+      "text_digest": "fdde7853497127356019ec743e785898ca6bdf0a21796ecc7f59e54d9b847e95"
     },
     {
       "rule_id": "AOB-43",
@@ -2216,7 +2216,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "a40a5e6bca8949ca2e58d1d485bb74a8c8b669e78b2213fe86193d64e6b5ee42"
+      "text_digest": "678d1e73fcd4c131fe7431aaed07b5e5f9c7148ca29e8dc33e7ad86849972cc3"
     },
     {
       "rule_id": "AOB-44",
@@ -2224,7 +2224,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c02d3e65b23729608232a9ea291c4d9d8919b376edd9c1db185d08faf961103c"
+      "text_digest": "2f90efa731da3752e27fe1001e2daba15e275f7f7ace340efb7e7e70c61778b2"
     },
     {
       "rule_id": "IDE-1",
@@ -2232,7 +2232,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b154f893a56a4c7860bc4a24d1e8fe6b2966f97ba5ea03bfbc58aeb3bc743d4a"
+      "text_digest": "bae2c1fdf310e19eafca42fa24eaa2d4c0b4d2a83eb5c741ac464519283cc313"
     },
     {
       "rule_id": "IDE-2",
@@ -2240,7 +2240,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "31c846ab1f6c66a8bd58b97360125df2dc183f0462e5b45b9fbcae4245476441"
+      "text_digest": "892ff566b73ef76aeb1dee6dd4864f3e99df7bab915ef8914ead982e7358df00"
     },
     {
       "rule_id": "IDE-3",
@@ -2248,7 +2248,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "19e095925307db3085ac8321d81bd8c3406c9d1af492b3c8d7c8e30118d0e8b9"
+      "text_digest": "00cc86a0f4a487f8daf4456ec6d9778d6afb6ae633cfeb12f0601c3300f9c7b0"
     },
     {
       "rule_id": "IDE-4",
@@ -2256,7 +2256,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4b8c8a4c474572a493cf9bdd62030bb0c6f2932fe55f8583d52fe523715e6956"
+      "text_digest": "ff1da17a78c1e0fcad2cb35ffedab49308fc452056b6b1acdf4ac861a277d879"
     },
     {
       "rule_id": "IDE-5",
@@ -2264,7 +2264,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "132d7fce6dd04ca344670804c8af6b3d6733438f264223790cbe432ad1047100"
+      "text_digest": "ea45516e8e006ef8d52c012883e138cdf6b2a1e67b34a53acba2f9d397cc3e0e"
     },
     {
       "rule_id": "IDE-6",
@@ -2272,7 +2272,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "52b7718d62c3fe929270d51ddc3b7ee7f6046d97b6a9a15fbc1703cf224b8723"
+      "text_digest": "350fc5ac337af6e73d10a016511e2eb6b43bf85850e8236b37772bcf4442383f"
     },
     {
       "rule_id": "IDE-7",
@@ -2280,7 +2280,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3b73e63d462dbbdb74adada667d567e91a1d6b76ac6725d8e501b73ee88bfc34"
+      "text_digest": "c1160ac315096eb9f7553d5e1f7fd07ed2bc407fb47fe607108b4341d4b0b191"
     },
     {
       "rule_id": "IDE-8",
@@ -2288,7 +2288,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6e2a02422a9976b9787bdf6760bb4d3b98bcbbfa0ac84275011b4ecad68cae30"
+      "text_digest": "6150a5d092c2ff2bc02aea18f79e5a01d47ade6c7a3619291d2f5bc7eaa9ca91"
     },
     {
       "rule_id": "IDE-9",
@@ -2296,7 +2296,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b05b25297428054768f79a39b2f8dcff5eff3e970f9d184c80038f2bae274354"
+      "text_digest": "b443540dc3c323d20d4aa5c6764c06b521a96ed6bb5f0bd59a3cfe8037b460c7"
     },
     {
       "rule_id": "IDE-10",
@@ -2304,7 +2304,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "cce9a30cf50909a0339db489d9250e2d936a4cf1fdcabf3d3b07b2babaeb0277"
+      "text_digest": "abc8f379b3ec3bab04f12a04f7e8a629a7900c0197c2d5e7d9c9e5f1e4c4dbcb"
     },
     {
       "rule_id": "IDE-11",
@@ -2312,7 +2312,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d72a1371a9d1e40648fc3c564f88d420a1b635963867a2752765e93ce2541cb0"
+      "text_digest": "b3702fe3352d909616a14752f78b1c89046762f5e056eaa94f73922690b1a419"
     },
     {
       "rule_id": "IDE-12",
@@ -2320,7 +2320,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e8a93aa935763a7cd0045cbec7dfeb9c031b249e2bffa31ed27536da0fe158c8"
+      "text_digest": "ce10a45d37b2166b872030ed2dd725ab1b4ff9226e6059ef17ee41a551633abc"
     },
     {
       "rule_id": "IDE-13",
@@ -2328,7 +2328,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1fdbf28edf0cf0d2bfe7bff63469c70cb2ff045a4d6287502ea8a1d49f07df51"
+      "text_digest": "ec538eb1dff7dcc6011ff9b58b36b9dcb4060306b8b606b95677615fd6352ef7"
     },
     {
       "rule_id": "IDE-14",
@@ -2336,7 +2336,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e8378632be011db168fc4375476beda34506f7ca16575a07798970e1d070e4a2"
+      "text_digest": "9431c9499e3172448a604a54474b4f5c6e7f9baecdcf9c3c47246f8e59880b42"
     },
     {
       "rule_id": "IDE-15",
@@ -2344,7 +2344,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e5449bfdc5fa68e0b4c178cba0f1b2834b398b77b7ffc77ca113d0eefa2a49ed"
+      "text_digest": "5314b914aa4160e65ad166f230974efb611b29787131d3f2c11f7856b8d16cdc"
     },
     {
       "rule_id": "IDE-16",
@@ -2352,7 +2352,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "cbdc61d4f5193de566533f5547a9de47d30a89fcd6ff489b71ebfcd1ecc875ec"
+      "text_digest": "f124d70dd2d1efa4cb4f48d4c468fbf99309a0a4cb8ca8a8a5aa6c3434ba8c28"
     },
     {
       "rule_id": "IDE-17",
@@ -2360,7 +2360,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "15f33bc944c2ecbbbbb42c8d9cd5cfd9f186d1a39f9b6a89b879b54b07c317d4"
+      "text_digest": "2bd2ce36b490444e7ef27fc33032b9e3f4fe81103076d5454ba16bfecf822e64"
     },
     {
       "rule_id": "IDE-18",
@@ -2368,7 +2368,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0ac7fe2591bf90ec3c1ac80f7ecf09c686e580e6d20090172be9fa63d5d4cf22"
+      "text_digest": "f90d7fd6de768ea0c10b8c19c34e91c5bbd75a9dc044a401d941dfb93de510f4"
     },
     {
       "rule_id": "IDE-19",
@@ -2376,7 +2376,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "635e1af2decf3eb78e8c2fecbfb1d83940db6015f0f05fa36eb14e0420efbfee"
+      "text_digest": "ac11a6f701b883eab3ac87b4e3c3492554988007a047349f8389d506cbcdad29"
     },
     {
       "rule_id": "IDE-20",
@@ -2384,7 +2384,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3449064844155d68eb04ba1c875d0c320cc1eae6005965b58d67aaa6b1cdafab"
+      "text_digest": "5f650633801cddb6730b34be681c65b9356fd8822d490f8019ad37965f158c97"
     },
     {
       "rule_id": "IDE-21",
@@ -2392,7 +2392,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "efb480d9a93cb82e39b188750bf7e4ee9ed3e196b8a1d56401a991af4823d743"
+      "text_digest": "11febf7605be921844421030d74b373174c00acddb93864967640e5fde2569db"
     },
     {
       "rule_id": "IDE-22",
@@ -2400,7 +2400,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e5fae2085676e5d4350595c55a12cf52250b63d3c3e81013984e9c9eea79b118"
+      "text_digest": "e5486ea455b5bdf2b5b87661ae81026ec72dd3699d5fa87c1ef9f9539ecb1627"
     },
     {
       "rule_id": "IDE-23",
@@ -2408,7 +2408,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6954b936b08da061e1669db2d255b8b351c6ec5b51e20beed6869c5c0227d974"
+      "text_digest": "140d895ea09baa6edc4e04afa71d96984b8779f4a00ed980a2fa56a8f3e7fc11"
     },
     {
       "rule_id": "IDE-24",
@@ -2416,7 +2416,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "bbcc36a0cba3b32b479a653260d225d62902a8f28015b55d4193fcc3196a6f37"
+      "text_digest": "ad6ad10b22a6bec8826aad6da0f3d8dc31500c4c6a9788dd35bfde2379f9b66f"
     },
     {
       "rule_id": "IDE-25",
@@ -2424,7 +2424,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "79f7f650206b53ef355c7ff4c54bbfbedc50054eecd027e38a189ab9ad435870"
+      "text_digest": "aba7328e4d0bfc1cf334ae6acd40814385cbd61ff7e7ebd34e63843447ca721e"
     },
     {
       "rule_id": "IDE-26",
@@ -2432,7 +2432,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9b4916905a21dcb315cd9ffbd9150d0d815253b2b101310b8954aa8ee7383259"
+      "text_digest": "ed4681795b943a6333166069a33003fd5d082a54f1ae4da2f1b1ad76ad0c0e9d"
     },
     {
       "rule_id": "IDE-27",
@@ -2440,7 +2440,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "86568239c16f96e81670bd2b369cb32c5625ddc0e585cdd9a8c01216b2cd4013"
+      "text_digest": "4eee463d436cf36afe73415460cb2c016ee3c4c7b074974c7af2ee82c450c52a"
     },
     {
       "rule_id": "IDE-28",
@@ -2448,7 +2448,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e4b8f70c4853745b81ee53fc68f10ea05fecbea34031ab3f387397e283ad3495"
+      "text_digest": "fa539908ce534dac0dfe4e3e6a56c92cf9e5ed9068aebddc8d155b08d558949b"
     },
     {
       "rule_id": "IDE-29",
@@ -2456,7 +2456,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6c1a6dac9f3110d5f77520e7b27698dd81c582e798162a1a82c427aca8da3911"
+      "text_digest": "3ac1c169a7f89da62d8d24c2aaec457e43e21982ca91ddd85a646a1908861cf9"
     },
     {
       "rule_id": "IDE-30",
@@ -2464,7 +2464,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ababbe07ca33f3295052bf4a60fd66b87fffcd5b15c5d02645d322b2dfaaf732"
+      "text_digest": "ba78364e7a7775444697ee6fbef0a34ffe23b9803cc62769bb0dbb2231eea343"
     },
     {
       "rule_id": "IDE-31",
@@ -2472,7 +2472,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "bd94b397eba0af5ee49b4deac334bde49d37732a36a505400240009bd7361b1a"
+      "text_digest": "c7bff193595fcd5fca7d220f9c03997b004cd2e5fab2fce78386a03f847dff62"
     },
     {
       "rule_id": "IDE-32",
@@ -2480,7 +2480,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "220d16cf5cd623bfa491bfce4c6eec7ed670ec1919cdbcbfcc06f12a4560aead"
+      "text_digest": "f99f344be46678be0ccbf4fb06ad2295b0e33265b3c97e0e271a3801fcabf65f"
     },
     {
       "rule_id": "IDE-33",
@@ -2488,7 +2488,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5cbdbdf3a0fa9cb16c1962940fb15c7fefa3b4e02e8f5e053d0e3ce0cda83ce9"
+      "text_digest": "dde4cf8b71e5cfcb189d8a24dfd6cb2634c903d8b6f2d0a4d783fc38f69d9b3f"
     },
     {
       "rule_id": "IDE-34",
@@ -2496,7 +2496,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "520c810d6b629b11f9d9cef1a18a096a8884f7c7b86bbb9d2547d4667992b9c4"
+      "text_digest": "1af4c5e6d21504d53687abeb6290eea63339fa48c5d4b67f52b120bc7c730285"
     },
     {
       "rule_id": "IDE-35",
@@ -2504,7 +2504,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "57dcd781eb31e221f5070c518aebaa15481af74605bca9db3c850507df911979"
+      "text_digest": "a876d62e1491b709f851c12adbdbfc9238e6fd3d976db5306a8e732993ac639f"
     },
     {
       "rule_id": "IDE-36",
@@ -2512,7 +2512,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "19035539e823fe7787db6f1d3e514fc09337d25dff70c9b301849cf813a320cf"
+      "text_digest": "72b31053c84066fc55810333b139241c46cf51a23d178ed30231b0b75902f17d"
     },
     {
       "rule_id": "IDE-37",
@@ -2520,7 +2520,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ae9e8379f9b7cd887ca7bd4b4d8ce81c1a59f3316537c12ead1017587d8dd911"
+      "text_digest": "9f35fc5cc6f24d59995cf0cda9dcb4d65e82eceae4733dfcad54e41bd4867eaf"
     },
     {
       "rule_id": "IDE-38",
@@ -2528,7 +2528,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "42b5f7a40c8929abb10fc40207d9d1c03a3ed0f6de1908198d3bdfba49a87830"
+      "text_digest": "bf47e30a1aefcfc0e28d67a32485b4edb7165412fd016cb9ad88828f51569b73"
     },
     {
       "rule_id": "IDE-39",
@@ -2536,7 +2536,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c9d04e83f6fda1830f1727c1b1399ed2aa0b93c09b6e44e5f23e7dae75c9fb57"
+      "text_digest": "6003e94b70ab52a9d294fa3e1cb99f1fe6cdeabce70830475d21f16a2628c6f8"
     },
     {
       "rule_id": "IDE-40",
@@ -2544,7 +2544,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c40899e795e59809e726047c888820d52388efc9edef6c53dd5ca15480eea990"
+      "text_digest": "ec9b214e81408cead90a754668161bde1f5a3976a5806c2a6a3ea1083f979163"
     },
     {
       "rule_id": "IDE-41",
@@ -2552,7 +2552,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9bab07116244efd98d1a64352e97c3383a8ef259861b713824a6a75e1946f34a"
+      "text_digest": "15311376890bfe51a71eae4134761247060955eb005c80221596a5abb1a620d3"
     },
     {
       "rule_id": "IDE-42",
@@ -2560,7 +2560,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4688495b75dffe0c3fbcf8553aebfba2ab1702a426263ef4d4bad4a1619d66b2"
+      "text_digest": "44204d388fe2d6f96a83f21de2e0d74cd14e3a7cb7f414cb31510066dba42e6a"
     },
     {
       "rule_id": "IDE-43",
@@ -2568,47 +2568,47 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "8f992d5d3789c67df00080c45913261dc4466cb265d46f8830d3e3fdbaeb6b6b"
+      "text_digest": "38424254ec9f29dc46f6379fc8cb0f2e73a87e8358c5f9975b9d0349d58fede8"
     },
     {
       "rule_id": "IDE-44",
       "doc": "09_idempotency-errors.md",
       "normative_word": "MUST",
       "level": "L2",
-      "not_testable": "ревизия v1 не вводит ни одного депрекированного core-значения — стадия наблюдаема только начиная с ревизии, депрецирующей первое такое значение",
-      "text_digest": "942b0415b4e8d3b0f125169665a488789f7fdadf239a24e922e4c5d52932407a"
+      "not_testable": "v1 deprecates no core value, so the stage becomes observable only in the first revision that deprecates one",
+      "text_digest": "7624941000acdd532d827bbb01418ae93a77756fba64daa9ee46c7737b4c9c44"
     },
     {
       "rule_id": "IDE-45",
       "doc": "09_idempotency-errors.md",
       "normative_word": "MUST",
       "level": "L2",
-      "not_testable": "та же причина, что IDE-44 — ни одно депрекированное core-значение в ревизии v1 не существует, поведение по нему ненаблюдаемо до первой депрекации",
-      "text_digest": "6f80f5f0818363ec45585ac33141dca96b014122680b5f3907816870a03b8a33"
+      "not_testable": "as in IDE-44, v1 has no deprecated core value whose behavior can be observed",
+      "text_digest": "2fd96b793eaca944ae0b97cbe59574b1c5c1e3d0a40418e89be6712cf923817b"
     },
     {
       "rule_id": "IDE-46",
       "doc": "09_idempotency-errors.md",
       "normative_word": "MUST NOT",
       "level": "L2",
-      "not_testable": "та же причина, что IDE-44 — без депрекированного core-значения в корпусе нет производителя, которого можно поймать на его использовании",
-      "text_digest": "8081c9d2f4006109acd6cbd2de399b3d13e41dccdd81801d22d79b8d6459a84b"
+      "not_testable": "as in IDE-44, the corpus has no deprecated core value against which to check producer use",
+      "text_digest": "04d5df90e7ef67a6813813c9797c9d9be27ece6319388f4ec1d5878156e61e06"
     },
     {
       "rule_id": "IDE-47",
       "doc": "09_idempotency-errors.md",
       "normative_word": "MUST",
       "level": "L2",
-      "not_testable": "та же причина, что IDE-44 — ревизия v1 не несёт ни одного удалённого после окна core-значения, отвергать закрытой схемой пока нечего",
-      "text_digest": "16fee486d1fb37f6e802cbc182d12cfe648e674bfe4fbb7afa2bd7b9bebcc65d"
+      "not_testable": "as in IDE-44, v1 has no core value removed after a deprecation window for the closed schema to reject",
+      "text_digest": "e407f2bca84c08f4810662f5396daf57bb5ff236c156cb52f7973c4dcc690a9d"
     },
     {
       "rule_id": "IDE-48",
       "doc": "09_idempotency-errors.md",
       "normative_word": "MUST NOT",
       "level": "L2",
-      "not_testable": "адресат — автор будущей ревизии, вводящей удаление core-значения; ревизия v1 сама ни одного значения не удаляет и депрекированных значений не имеет",
-      "text_digest": "9e8c122d51cf0fc922718325dce4640f84f455d36c559b6024e0ed4451575f3c"
+      "not_testable": "this addresses a future revision author removing a core value, and v1 neither removes nor deprecates a core value",
+      "text_digest": "201709546af7827bbf06a951f8f2a8f7f0b9f045bd165fe96048b6ef6b434855"
     },
     {
       "rule_id": "SEC-1",
@@ -2616,7 +2616,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "86a71dcfc128ed465ce25b83b838cb86927791397a1fb9c269bfb965613bda75"
+      "text_digest": "97c6333c05ea5e2a503831b12a66637e1e38e5885acc3088fdc005313da75070"
     },
     {
       "rule_id": "SEC-2",
@@ -2624,7 +2624,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d5b3840f97e06ef97899a1c52fe45b84ab334aadd8e4c9ff66ffa6682f4885ad"
+      "text_digest": "887d7952e58244ff059ddcce6c98b308fdd983d90cb7e5be5a5254b55385cbe8"
     },
     {
       "rule_id": "SEC-3",
@@ -2632,7 +2632,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3de1d3f5a6712f480ce7037e70b9aaa87a3f61e161e59eb70d5fe597b145d8e0"
+      "text_digest": "9be959437db49b06ab6a72715f2d2dc581dd08701d5027a39f6833dad8b535e9"
     },
     {
       "rule_id": "SEC-4",
@@ -2640,7 +2640,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "918176690ced818f66516567150f02e306e3ebc141b129872c3483b536fbefed"
+      "text_digest": "30df0b297620cf661302e914c067573689f62d2415eb54cbaa947ed54e0cdbe4"
     },
     {
       "rule_id": "SEC-5",
@@ -2648,7 +2648,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4b269e7984608779cd5b4ca129a843cee86ddec9a9cdd37ea69ee6e4eb4030e8"
+      "text_digest": "161ae46d37e2a1f1b895e121aa9df3cd4b4ffe823cb1faf914f96f949f9967d5"
     },
     {
       "rule_id": "SEC-6",
@@ -2656,7 +2656,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3583bfd14cbd51035df575014515de4a4147d41b8995e7cbcb0a8eb7769ef617"
+      "text_digest": "8bba3ab61375e0ad1662638aef14770952cd016f4e9b07c797cd63b02f9a184f"
     },
     {
       "rule_id": "SEC-7",
@@ -2664,7 +2664,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c8f93ad6b92001520bc48c3543a2c6456a7b896c15ec53e13160d89daacc3166"
+      "text_digest": "7b8d0bc81e96bcabae3e52a70471c93594912e2b666ea175ae40364b33e7f73e"
     },
     {
       "rule_id": "SEC-8",
@@ -2672,7 +2672,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "09e211daf9220ea62765a8185e385f1ceb85dac30a42074966f6d36888991634"
+      "text_digest": "d68331fd92f2a81042f838e47164e4c4b8b26dfc0d2bffd5077b8bab4618cc2b"
     },
     {
       "rule_id": "SEC-9",
@@ -2680,7 +2680,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5845fe0d8796e764022e696f7f93b0fa05581e7036854b1badfe85c4f9258bce"
+      "text_digest": "23bb51d9845172b1073795c38b169552e26478769aafc0e1593280851b6babc3"
     },
     {
       "rule_id": "SEC-10",
@@ -2688,7 +2688,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "622fa4289bea37671097c6039dd7925f3415f04e0647f3a841c855fed926bf71"
+      "text_digest": "9c6702dba7ada18c4aabaea45c681dad3dac531b5f8645b64af20b0b2a6e1a32"
     },
     {
       "rule_id": "SEC-11",
@@ -2696,7 +2696,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "547309df8dc9bc145f74982a615c1e1bd5cdea207a878f159996b8142728216e"
+      "text_digest": "0a3caa755213496e2d3dbfee873fcf0a54b5d5dd05ebf216ba9ce6f5871fbc9b"
     },
     {
       "rule_id": "SEC-12",
@@ -2704,7 +2704,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "66865b8ee83be36290e72625bdfe0a7c37e5843433e163e378d29686281cc15d"
+      "text_digest": "959810a32843353b75dec7af3cc66f2639e6d041f9ea8b973708dd845bed7de4"
     },
     {
       "rule_id": "SEC-13",
@@ -2712,7 +2712,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "fd6966d9edf30d9ee4b079092e2a9faea629ab650bef3205decc5ad3dad61a46"
+      "text_digest": "a0d1a117c52e2c7e42c90f5ce87b6b4c5042a7b903d199e8d7c384b5be1b02dc"
     },
     {
       "rule_id": "SEC-14",
@@ -2720,7 +2720,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "8b0168f52827b4070645427bfac8430cb7d6680dec452e92c656d759bbfe353b"
+      "text_digest": "9f990438ffe5f3f95be42d85fb2f03bf887d5de428afafdfe530a484037aa0f2"
     },
     {
       "rule_id": "SEC-15",
@@ -2728,7 +2728,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b1af3b8630492bd3411f8540624603d9320bdd965d6f535565ef69cc2aee9a3c"
+      "text_digest": "aa259a077b12080765c22b20bdbbd7bb91bf8ce640b717b61482fcaa4b9c778e"
     },
     {
       "rule_id": "SEC-16",
@@ -2736,7 +2736,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b300eca230ff37a8121855b97829f15073a8848c54ead8ae7029666f542db4f2"
+      "text_digest": "14392c6ccdcecf77e9b4281f9f45d373f906406127d9d0e57896b913173c0f82"
     },
     {
       "rule_id": "SEC-17",
@@ -2744,7 +2744,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4f37b9ce3593f54b9f92de6b979e2b4ea86ae53df1c246355cdf33859afcd752"
+      "text_digest": "2328d1b286924806a0d9ef20dd850fef2bc9421f3c77173fdfd29391e7878a6d"
     },
     {
       "rule_id": "SEC-18",
@@ -2752,7 +2752,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "255b28a4c380d8361a516bb0eda48f70839210c9f326b0956cb39b82dd930d6e"
+      "text_digest": "014f2c4a551ac6d71a27c446bdb8982f1f56af1152d3ba193fdabc7b7a79ad83"
     },
     {
       "rule_id": "SEC-19",
@@ -2760,7 +2760,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b4f205acacaa8bacd27d51b7ad3262dd691bbf55d893125f7431da1bad5c9d0b"
+      "text_digest": "c27bedd7b209cb2d84a61720acf5d0d8116c3ba026f308fd86a943ecd753c178"
     },
     {
       "rule_id": "CFH-1",
@@ -2768,7 +2768,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1980afcd298f965c1ba200f96935f8758c2103d9dc803d14f0eba5df955a5b54"
+      "text_digest": "84d6d4a28f18765af9139eb4a3c09f9bf6bf5c0a785be6c71d02e5ca51b03c3b"
     },
     {
       "rule_id": "CFH-2",
@@ -2776,7 +2776,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "246775ffef457713e031e2090859a388c6c199f3e190b69a3fbb0b3210fef23d"
+      "text_digest": "e78bcffe7d565bfa217e8f56b1d4f14cdbdd52951c49d38ae9f80d9970a1ea42"
     },
     {
       "rule_id": "CFH-3",
@@ -2784,7 +2784,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "feeb122258e8a9671919ec079671d5e2ff3a076d9fad54c3fa83fc883e4a3059"
+      "text_digest": "f94e791ba9b7b22926c986c1afba5e9526ef1efb9bc4780c0e6c756e628ef235"
     },
     {
       "rule_id": "CFH-4",
@@ -2792,7 +2792,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "db2059b9b2407108dc3d051c8bd3c34ac7eb005d46a810ea19c5e51f0e39c3dc"
+      "text_digest": "08d12180a4346b0842d51c393e1c4f51664c0b1ffbc4460933b5b2f69c899e39"
     },
     {
       "rule_id": "CFH-5",
@@ -2800,7 +2800,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7eb8e98e37e479e7157489fbab89a8946ca19d711808c24bf768adbcf8c7caa9"
+      "text_digest": "28f32ad57e57a5c225740c78de44996f06fa8453c86eb809f29cfce073de2f4b"
     },
     {
       "rule_id": "CFH-6",
@@ -2808,7 +2808,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "25ca9b621d546cc8e1f2cea15b39e7a16fc731120b38314dcdd56eb41517dc76"
+      "text_digest": "ab4c162695451b8b361b2c1a9ddaf913c8bfc48a421469fefacf2a49475f6c3b"
     },
     {
       "rule_id": "CFH-7",
@@ -2816,7 +2816,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e53907d75f9f5cdf08625eeca62259d0ca44fa3ab582be004418fd509aa0088d"
+      "text_digest": "895ffed6edfd4691c2effdaa4c142ceaeea56154165a6e5adaff19fd8d48a0ec"
     },
     {
       "rule_id": "CFH-8",
@@ -2824,7 +2824,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5ecbb3cf4eb9e5d506a9c6604483580736ee2baf73dbf44e489953672b35bed4"
+      "text_digest": "3ebc264dd624117498d8b33abf6732a4bcebf98fff2989b472a70cc3080b4dbf"
     },
     {
       "rule_id": "CFH-9",
@@ -2832,7 +2832,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3889d3961b8447e07574ee811f84a107136e6edf79a5c038e19e2ed19c299c83"
+      "text_digest": "fcad56712295e5e113361153d146a886acf41f20cde43ba6a204e2f4e48f5029"
     },
     {
       "rule_id": "CFH-10",
@@ -2840,7 +2840,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "614497562e62d7b3a92b87823708279977b55f98fe8655506aa7eb105b048377"
+      "text_digest": "6ecc6c9f3563c0a1bdc6991a6b6603c9838a1f2f0d9a6a1dce45a404cb21531a"
     },
     {
       "rule_id": "CFH-11",
@@ -2848,7 +2848,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9dab72f2f678d073356056e8c4166d2bcd6d3acb8ef619849bcfe898d3c5d1e1"
+      "text_digest": "18701380160f28cc77ad68616571b27dd4a389362aff418636c9b26fbba32c27"
     },
     {
       "rule_id": "CFH-12",
@@ -2856,7 +2856,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2d8cf5ed30cd57f5e025abca4728e3f8a06ebb225d7c2a2fb3ffc7d0c91e4320"
+      "text_digest": "9c2b3bf8de8d4ba986dffa94e0198c04f54d516141fabf9442fc8bb9981a13be"
     },
     {
       "rule_id": "CFH-13",
@@ -2864,7 +2864,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6969cec161744887a699e8026ec5e1b5db9a5f4bba22261cb8bdffd98215b004"
+      "text_digest": "688c4930ba15d17c234e55df9c5d9da742f9852b3e310127a5590299a7e15ccf"
     },
     {
       "rule_id": "CFH-14",
@@ -2872,7 +2872,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7c351d6fdac526ec615602793944802e800cc745324b2b7142fd6c937e3bfa62"
+      "text_digest": "cbb75852c848def9aa91f0cefda639801939a14f1e1920411f023a2d786d3a7f"
     },
     {
       "rule_id": "CFH-15",
@@ -2880,7 +2880,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "dba747ddb94b078060f65759285211a9901fa0dcec37f286c262fa0a2608b6b2"
+      "text_digest": "92d433dac36bbe7de3554cdd1a351521fa84fa7ae6cc7637afb02bd2986a8ff0"
     },
     {
       "rule_id": "CFH-16",
@@ -2888,7 +2888,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ccca3344a82a75cf3538c407891717a78c404a728f0ba46db23f16892b6e7889"
+      "text_digest": "96688dd0326e562317bc77c631ee2152fb03e99a8ce2cfbd56cec500c046d14d"
     },
     {
       "rule_id": "CFH-17",
@@ -2896,7 +2896,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "945599a4d0fb48f8c29894055440a34996b6c8c9f562a656dae157d2017ce589"
+      "text_digest": "d32c8ad45d7c1e0c86716d0f19b1be2c35a16b95831a4c59768857cf87bd913f"
     },
     {
       "rule_id": "CFH-18",
@@ -2904,7 +2904,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ce9f35626879eee720ae949e44e541cb0c17a60daf403d212238370a3beecb63"
+      "text_digest": "e7753ce2338b2e4fd5d8b6113ad995bd1b13e79b0d83080a9d85c1fea90ab52a"
     },
     {
       "rule_id": "CFH-19",
@@ -2912,7 +2912,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6035bca313fc294b804cc2f093e3aea989e6c3e6647ebb96cee129146f22a529"
+      "text_digest": "db5b4fe3b0340a65ebfce9c2ee2a0251fcaae3efd19ea6f617809ac7b0a04073"
     },
     {
       "rule_id": "CFH-20",
@@ -2920,7 +2920,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "e194bf9970cbb352ee61d37868e0d6c8b9c3f3fb701b02777d5b941e73636fb0"
+      "text_digest": "f2a19fbe54c1ae5e92f72672c4bb46c328cf26c8dea39cddcc8075197239cfcb"
     },
     {
       "rule_id": "CFH-21",
@@ -2928,7 +2928,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1f633746e98e523f93ce6c7c190a6d3f29e3d6caaf6be0007d4e4ddfbaf00c3b"
+      "text_digest": "2bb6d8d47ce382f170c8c5cea69ac9d8ba5838eaec974a57d593270ff036cdbf"
     },
     {
       "rule_id": "CFH-22",
@@ -2936,7 +2936,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "61c100b867f04377bf4433a1315150e979ba91bbc76bd6d9b8510dd9090869c4"
+      "text_digest": "a2f69f16d406fc1a922852617b6ea8910105fb1c8bfac9fa3f27e6cf30e52896"
     },
     {
       "rule_id": "CFH-23",
@@ -2944,7 +2944,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "a64779db690fe84ec06b73a1a7156a5ae2b2ef467a625177e6890f29ca89d2de"
+      "text_digest": "677072ea7121aaf014deeb93ca9d0b12aeb540a33463b543763d3f2de4ac0837"
     },
     {
       "rule_id": "CFH-24",
@@ -2952,7 +2952,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "72bbb4a85fe78bc4772125fc2325bccdbdc370fb79b33b77e2ac7b3b5e0ea89c"
+      "text_digest": "9fa1dc01f4eb9fa2d34523ffd2364568c89772eb1db34b13ff55e2a51bae4e63"
     },
     {
       "rule_id": "CFH-25",
@@ -2960,7 +2960,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7737660db86624e485b653be3ad05a0f6d7ecfdcb870c949aafeb95ec9620e9b"
+      "text_digest": "d8d526c785f621723bc2c83fa58469f646873d0073f6c96df3b79f63fe210f4f"
     },
     {
       "rule_id": "CFH-26",
@@ -2968,7 +2968,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "de98f02a1adcaf846b9e7f5fc2229f350be519b9a41c0e8c459ee15f6c60c93b"
+      "text_digest": "1d6950d7f663a1fffb5c6fcb209354a1e1d36445f9c09e539b76797b1ff13f65"
     },
     {
       "rule_id": "CFH-27",
@@ -2976,7 +2976,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "181e23db6a1b46dda38b0e45d356ee173bb4f2e793523f2ef3c77fb310fec10a"
+      "text_digest": "85fae594a82c6a384c0e38b7128ada3caa1bbb99426d2e97de2a6db6da462042"
     },
     {
       "rule_id": "CFH-28",
@@ -2984,7 +2984,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "09b4a70222984fe8d997ee8265a8f4e159fd26feacdef9c5c792f4fe5264acd6"
+      "text_digest": "8da9632acd7aecb8364f0091014a4a87bb734bb28929a6c8b6c55ec7ee1edce7"
     },
     {
       "rule_id": "CFH-29",
@@ -2992,7 +2992,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9ebc0eea00e6f0531f0277a07a37d2b9fbbc4892e710c701dbf19b56203ae5ca"
+      "text_digest": "e2b335a29d83cbbcbdabc9c9529eb4a671b79077bbf60f01fb6c954f5c9e1197"
     },
     {
       "rule_id": "CFH-30",
@@ -3000,7 +3000,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "97484cb61df3e1c4c60dc0286c1e54c16a39511deebdb34eeb087d0a6234171c"
+      "text_digest": "4e3219e33823ab1d2c5f55870dd822767ada151e7114d4aa17f6b21d112cffd5"
     },
     {
       "rule_id": "CFH-31",
@@ -3008,7 +3008,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c02d07ffb4c357834b9110b6f0459228ef280c0fbc87064166e38e3a1f378018"
+      "text_digest": "b2c2e4c50c4c3f680910948d6f7cbfb2923bb7bca7f1067847e2058c09cf404a"
     },
     {
       "rule_id": "CFH-32",
@@ -3016,7 +3016,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "9cf00335a2de9c903d9cd7f1662478e9662c88737f1f41a9ac4a2322d5487abb"
+      "text_digest": "776f56053c3e3400411ffa14b954fd5c87f6f651b0c31306b32b6aa527886f69"
     },
     {
       "rule_id": "CFH-33",
@@ -3024,7 +3024,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "46d6ec2c33bebefd702801c5ca8e06ed3acc06559fa1e8f21011d81112252fc3"
+      "text_digest": "744885a584527177315d2337e85a68375ace70d7af014017d7a673dba7d1697a"
     },
     {
       "rule_id": "CFH-34",
@@ -3032,7 +3032,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3d90fad5b5a6cebb244f4a9cc5509c1860310bc0a04587bc6d73a8138bceb6f4"
+      "text_digest": "a34bd4689ed9f9ad5ccae11c9d0cf8a8062f53bcaeaffe7e7f2257320e0f1390"
     },
     {
       "rule_id": "CFH-35",
@@ -3040,7 +3040,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "fe69f2851e6e991cd92e4064dcdc659d76f3074103f041b07ea036356a1a3623"
+      "text_digest": "4c690442e51eee53705c12e7fd7af0110644813f26e31ee77cfdff7969ff83e3"
     },
     {
       "rule_id": "CFH-36",
@@ -3048,7 +3048,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "89fcc9d1b222e887be8a4801b7aac8de08545f5990b4d28a61ab242322ab932e"
+      "text_digest": "1b98e22cd26f355c66d26e4e6c6f0fa46043f319e3607477f6ef9ad9353e9832"
     },
     {
       "rule_id": "CFH-37",
@@ -3056,7 +3056,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7f38341e4db07b828e6e1d031cc96eca679c5401cfe4c483a2ee1ceacb8b5922"
+      "text_digest": "1f53b8891a4aeb416e7f90984e55951bdb301cfd5508de2f33010a19128e9935"
     },
     {
       "rule_id": "CFH-38",
@@ -3064,7 +3064,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4f5d1e07f453bb5f82f235ed9182ee240f2c6ddf9238af5aae14bce622c82178"
+      "text_digest": "5d206538edbe36b99e1a0f05d3af565236fe9d508846563af7255b315ddd592e"
     },
     {
       "rule_id": "CFH-39",
@@ -3072,7 +3072,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c7e0ce406fed289db819b4c3328b03fbb26a3fce8303ef6490ac8673ddb4978f"
+      "text_digest": "24a3ab7179903361b5c87b4e2681bed9ca4025ba897f4a4f4545eb754ec908e3"
     },
     {
       "rule_id": "CFH-40",
@@ -3080,7 +3080,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d648f39facf6351b9a03e67fe83b3ebc930c101bce799cc81e68c9a8cd5547e0"
+      "text_digest": "b5feb044a11c1d85970013df3adf99f930b1365a63d11e2501a6337f0ba3303f"
     },
     {
       "rule_id": "CFH-41",
@@ -3088,7 +3088,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "5d4b641876a8fbe5f649c52c7c5f1450637c468a39f7a1a7407dc05e322a56c6"
+      "text_digest": "9cfffbae8fe7e64b4386c5a9e4243b7d85c94e622fa883ab76e029f26f4f9cb1"
     },
     {
       "rule_id": "CFH-42",
@@ -3096,7 +3096,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2a6577768dfeccf27eeae534e2f3e8faa3e32f81d064c70862f2f457171c5d0a"
+      "text_digest": "29ecdcf133762ed10bf0f3b9a829eed5747bd4d017d11c581bbe908df60f9780"
     },
     {
       "rule_id": "CFH-43",
@@ -3104,7 +3104,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "999883e8f71e50c6fcb6adc45b2a0856e5a2a5fb58dac624fc3f786d7b7eb101"
+      "text_digest": "ac41b0c9da5571f84ccdd40bbe81f5ec61f7c03059df6dcf83b8875a949e5a54"
     },
     {
       "rule_id": "CFH-44",
@@ -3112,7 +3112,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7556be799a6a7086b3fed98a6f69272a6ee375a5d11b6a42dc3e7e1c9f2c91ad"
+      "text_digest": "b0c2956847cc1c93481d7a7e4e9db9f7b20ab026a0e4d66f2963900c4b8fb951"
     },
     {
       "rule_id": "CFH-45",
@@ -3120,7 +3120,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d0ab57a2e287d81d8f1e2545c0db3bd520e7a2157267109c7e14842a8911703d"
+      "text_digest": "91c81aba70a8ed7cb0cdc5fd1d98ead4759d443d2143c8dca9b10b34a646d686"
     },
     {
       "rule_id": "CFH-46",
@@ -3128,7 +3128,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "132d0e014f91e158b0595abefb95d8fa3d71316ce15b7f3807fe40a3668acd25"
+      "text_digest": "2375802fceaff76feb814c8d063df690ba867fc8634021900f808a3f8769067e"
     },
     {
       "rule_id": "CFH-47",
@@ -3136,7 +3136,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1122080a12da159cbafea804cff4fd834d4664057b91ddacfa915636e0261d45"
+      "text_digest": "cc78ee7135f0dc4485712cecd29f15e4fc3ddfab40dbeac75397de6e2ec37f1f"
     },
     {
       "rule_id": "CFH-48",
@@ -3144,7 +3144,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "d4028d1cc66d68cfbe8fb5d8e32a93fe98ca39417e1b098c578817e6519dae4d"
+      "text_digest": "622e47db06547b969ab2a29a69e1ac233f8169848801c79292e1f307fd199427"
     },
     {
       "rule_id": "CFH-49",
@@ -3152,7 +3152,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f8aaebd1a513ba25e80de2e4e3737a4b3befa220c1f8da260ec2861a5a36ffa7"
+      "text_digest": "61cb19dfcf83993eaf668953db3a9f5c8969ef75fae504e8f806a49bbd2c16be"
     },
     {
       "rule_id": "CFH-50",
@@ -3160,7 +3160,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "163a870aade653fad6969f1557969b7d8bedacc0176ebb9a93aebf3c89a7e729"
+      "text_digest": "efa91f7f2c163351900e1b6431ca35f4f612232a7cfd7f1dbef8e1febad9fa0e"
     },
     {
       "rule_id": "CFH-51",
@@ -3168,7 +3168,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "74209860189c6384bc6468eebb567ef1f4b85d2e5f9398a1ac508d0e70b07295"
+      "text_digest": "17b5e79561e9c48660558df63d3e51ed645558c5d1731f1efb5468d824821729"
     },
     {
       "rule_id": "CFH-52",
@@ -3176,7 +3176,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f20703c42a117497198d2ea9b37a48111df70718805e263e4cbf3b014bdbbfac"
+      "text_digest": "6fcd18b5da633e6337c1c7bafe538a8acf9aa2569b85e07707480cad24183c68"
     },
     {
       "rule_id": "CFH-53",
@@ -3184,7 +3184,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "1aab0a9625614ddeb43061d2f8510c66f3ac0c5ed0b21f8710629a9604656ed2"
+      "text_digest": "fa5e83857894a0fba62aeff496d6d083914397527f0e82f66cd445f6bbadb7b4"
     },
     {
       "rule_id": "CFH-54",
@@ -3192,7 +3192,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "88329164e5c5755d4658ebf6e948028649de5161a03cffa4832f5356d4b3b2a1"
+      "text_digest": "954f9bd22f8fa989729f821c143ed12a03203e4e23aa7cef86e0e765d0b29333"
     },
     {
       "rule_id": "CFH-55",
@@ -3200,7 +3200,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "4b707d6d2a5a6d2a4c97c6599ffa53701ad9c559a712ff8c4b294b423e5c9eb3"
+      "text_digest": "e344e6ba057aaae74b0ca0d7f173c9977689ed4b20742cfb7a945e1f97e3c2f0"
     },
     {
       "rule_id": "HRD-1",
@@ -3208,7 +3208,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "3ae7a1557bff6a6df08b90c35e53a5e204684242e0aa5c8d493e9fbfc677f88d"
+      "text_digest": "a5f7b878225431e03b3a6509bd2a1011065d4a0f653e7518870c784ec9bd004f"
     },
     {
       "rule_id": "HRD-2",
@@ -3216,7 +3216,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "95b35aefe9c0cd6d38c74a4fb60ec9a026a641d7e81a527fa493887cc1bd7cc3"
+      "text_digest": "7a61cdba5c9656bd362072689f3bdf4d3396981c88df3d6fc574bc6d612b5519"
     },
     {
       "rule_id": "HRD-3",
@@ -3224,7 +3224,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b180a07d9d1ab67ba872f3395b8a894cd20bbdc762e3277c101b04e3f4b0ebaa"
+      "text_digest": "edd5d5bedcb051ce1b55c7dd2f1186cbe7d01fc816a8a99eccd95e46ddd02e23"
     },
     {
       "rule_id": "HRD-4",
@@ -3232,7 +3232,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "785c0a6654024ddf036f30ac0d02cd8fd96b58a52fd6c4748badafb6f5aa38f4"
+      "text_digest": "51d74c6779c136730e3e677806e6b702c0e9eeeb275ddbd49f36d4a46e8691f9"
     },
     {
       "rule_id": "HRD-5",
@@ -3240,7 +3240,7 @@
       "normative_word": "MUST NOT",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "2372dceb8c5a60d1a6a60c5116634e4e271cae85f1132ec00216319707599be2"
+      "text_digest": "9a775f72b414195a14964d31bae68b72cf019ce181d5ae439f9516752835bea2"
     },
     {
       "rule_id": "HRD-9",
@@ -3248,7 +3248,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "cfc4fdc407cc4dee2f8727a78e3f6588ab05c0a0c6af7678922387aa136636a1"
+      "text_digest": "83bce95e99841c3e7f5f5c25a5c820453832b55d25fdcab6bcddd71fc6e24f92"
     },
     {
       "rule_id": "HRD-10",
@@ -3256,7 +3256,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ef882e288d3473c6c5e7676547c968a3a8edc9e40d3d0107c0722c8e79ffecd1"
+      "text_digest": "9f9b48f32fecf122d1fdce09f9dbdf8a43961d726621bae85daacf9d7c868f7d"
     },
     {
       "rule_id": "HRD-11",
@@ -3264,7 +3264,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "7d27bc9843dd73917bd077e0752a5b69d681103a2c435424cd20dee9b09b71d8"
+      "text_digest": "6b202d5a678be3b5f12d11b7ef2e18fd6bd8e3c4c1495bfaa4daf4b939b2b391"
     },
     {
       "rule_id": "HRD-12",
@@ -3272,7 +3272,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "f56bf7f55f1cf00e14ae22afc74406212e849ce3c14a39ec51c38a973f6b65d7"
+      "text_digest": "4d6fb71e08fa20e21f356ae118375067555649c59007a8828910912f2929550d"
     },
     {
       "rule_id": "HRD-15",
@@ -3280,7 +3280,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "86bdf455693cbe5b034836c9a09c198c0990d3127420e8ce7dfb28b1940ef659"
+      "text_digest": "b7dff941c07521e4f6faa2576953ecf319c5ecb426f03b1b522f967cd44ad524"
     },
     {
       "rule_id": "HRD-16",
@@ -3288,7 +3288,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "398e17862feec81635a617bda4e8f5ce677c3daa279a83c2fde256d5d5792a84"
+      "text_digest": "2d8ea18e36934fdc9cc16c7153105164aa210a3e70880b9fd159332fea6c6643"
     },
     {
       "rule_id": "HRD-17",
@@ -3296,7 +3296,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "25444d9451b8b72f5ff9eae005833a3a08b5f77b6fa67a0ab1ce951205f876b5"
+      "text_digest": "c8ddc785788d0820cbc6fa28bd1b5869b04a454b040ab58fedbebb072118cdf3"
     },
     {
       "rule_id": "HRD-18",
@@ -3304,7 +3304,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "6d1d4bba3d80035d4a332b6587432e434c9f1e8062748cb4b3b9ff68b3027be3"
+      "text_digest": "cef2f6240d61b7e94952aa26fd3d0a8cf777460bf6e5bb8c7f6b1753342975e9"
     },
     {
       "rule_id": "HRD-21",
@@ -3312,7 +3312,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "c64b0d3d25b9f312bbb86c8b9adefca998ffd8cf0d6f270ace7e85bbd9d8c2cb"
+      "text_digest": "60db6b828ae9a980235a9cb19f3b87a9372f82b2db116c85cf11ecbbf7e34c85"
     },
     {
       "rule_id": "HRD-22",
@@ -3320,7 +3320,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "b91197b02ddfb4b08402660ea63ad29ded4db40738c324d6dc8e96f2984bae78"
+      "text_digest": "17292a0e1337a2126092df994645b40766342b2d97b1c85309e36f73ee64013c"
     },
     {
       "rule_id": "HRD-23",
@@ -3328,7 +3328,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "fc71591aee0d43d8590a593153a5cbc1055e932f3e6700216e4254531da85c20"
+      "text_digest": "8904917924fbdcb771085047a2edbe3b12c74f84e0d69900bcb492f216704bd3"
     },
     {
       "rule_id": "HRD-24",
@@ -3336,7 +3336,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "0227676318dfc3aa60d53df95a562857c3b3eb3a4b0cf68ee9f896330b2fbf5a"
+      "text_digest": "d4d06f6d7230f43ec0216d10431cd26bb8da084b3622fcac94ed0428e7ec1b8c"
     },
     {
       "rule_id": "HRD-25",
@@ -3344,7 +3344,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "936c00a98f5a4f609d648b5e89dc3a48bf6e5bf700b5d6ca8950402818071480"
+      "text_digest": "1d3b84ce6d79f2c9df4fa3f8b92fee66239f8a98fcc997d3e3d9f8ab6725917f"
     },
     {
       "rule_id": "HRD-28",
@@ -3352,7 +3352,7 @@
       "normative_word": "MUST",
       "level": "L1",
       "not_testable": null,
-      "text_digest": "ad44b066317aabb3585f9e57485c5ddd01edbf0223936ac4dfdc3f020d5ebfe8"
+      "text_digest": "28bf5e4dc9409de58db4fde04bd54abd27f2c50f282b6219b56233234a027d6e"
     }
   ]
 }

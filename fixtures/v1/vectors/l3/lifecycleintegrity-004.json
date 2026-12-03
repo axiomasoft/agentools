@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-004",
-  "title": "Снапшот несёт seq и revision",
+  "title": "A snapshot records seq and revision",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

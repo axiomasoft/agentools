@@ -1,6 +1,6 @@
 {
   "id": "confirmation-009",
-  "title": "Аудит решения — единственный носитель: тело события confirmation_resolved журнала, не отдельное хранилище",
+  "title": "Only the confirmation_resolved journal event body records the decision audit",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

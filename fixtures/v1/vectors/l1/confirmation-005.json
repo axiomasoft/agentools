@@ -1,6 +1,6 @@
 {
   "id": "confirmation-005",
-  "title": "Истечение срока ожидания решения переводит действие в expired, решение записано как expire",
+  "title": "The decision deadline moves the action to expired and records an expire decision",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

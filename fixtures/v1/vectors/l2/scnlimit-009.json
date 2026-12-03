@@ -1,6 +1,6 @@
 {
   "id": "scnlimit-009",
-  "title": "Лимит числа исполняемых шагов прогона (64) превышен сценарием из 65 шагов",
+  "title": "A 65-step scenario exceeds the run limit of 64",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -31,7 +31,7 @@ CATEGORY_DEFAULT_RETRYABLE = {
 
 
 def parse_ide31_table(text: str) -> dict[str, dict[str, Any]]:
-    start = text.find("| Код | Категория |")
+    start = text.find("| Code | Category | Producer | When it occurs |")
     if start == -1:
         raise SystemExit("IDE-31 table not found")
     rows: dict[str, dict[str, Any]] = {}
@@ -126,8 +126,8 @@ def load_bounds() -> list[dict]:
         "expression.max_collection_size": (scenario, r"SCN-18[\s\S]*?\*\*(\d+)\*\*"),
         "expression.max_visited_nodes": (scenario, r"SCN-19[\s\S]*?\*\*(\d+)\*\*"),
         "event_store.max_page": (hardening, r"HRD-23[\s\S]*?\[1,(\d+)\]"),
-        "baggage.max_items": (audit, r"AOB-31[\s\S]*?(\d+) элементов"),
-        "baggage.max_bytes": (audit, r"AOB-31[\s\S]*?(\d+) байт"),
+        "baggage.max_items": (audit, r"AOB-31[\s\S]*?(\d+)\s+members"),
+        "baggage.max_bytes": (audit, r"AOB-31[\s\S]*?(\d+)\s+total\s+bytes"),
     }
     for bound in ("tool.max_arguments_bytes", "event_store.max_event_bytes", "tool.max_result_bytes", "audit.max_field_bytes"):
         required[bound] = (hardening, rf"`{re.escape(bound)}`\s+\*\*(\d+)\*\*")

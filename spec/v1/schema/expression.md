@@ -1,28 +1,22 @@
-# Грамматика языка выражений ревизии `v1`
+# Expression grammar for revision `v1`
 
-> Файл — **единственный носитель** грамматики языка выражений и семантики его вычисления.
-> Он нормативен целиком в силу правила `SCN-13` документа `06_scenarios.md`: продукции,
-> таблица приоритетов, семантика типов, закрытый перечень ошибок вычисления и таблица
-> контрольных точек ниже имеют ту же нормативную силу, что строка правила. Дублирование
-> грамматики прозой в любом документе ревизии запрещено тем же правилом.
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Нормативные ключевые слова — по
-> [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> This file defines the expression grammar and its evaluation semantics. Under `SCN-13` in `06_scenarios.md`,
+> the productions, precedence, types, closed list of errors and checkpoints below are normative. The same rule
+> prohibits duplicating the grammar elsewhere. See `README.md` for the status and contents of revision `v1`.
+> Normative keywords follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Язык намеренно минимален: он читает значения и сравнивает их, и ничего больше. Минимальность
-здесь не эстетика, а условие паритета двух реализаций — чем меньше язык, тем меньше площадь,
-на которой PHP и Dart могут разойтись. Импорт готового языка отклонён фактами разведки, а не
-вкусом: у единственного кандидата с полноценным набором соответствия обе реализации на Dart
-частичны, что внесло бы дрейф на уровне спецификации самого языка.
+The language reads and compares values. Its small scope keeps PHP and Dart behavior reproducible. Of the
+candidate languages evaluated, the only one with a complete conformance suite had two partial Dart
+implementations.
 
-Места употребления выражения — два, и оба заданы документом `06`: условие исполнения шага
-(`when`) и значения отображения аргументов (`input_map`, включая `compensate.input_map`).
+Document `06` permits expressions in step conditions (`when`) and argument mappings (`input_map` and
+`compensate.input_map`).
 
 ---
 
-## 1. Продукции
+## 1. Productions
 
-Нотация — ISO/IEC 14977 EBNF; `(* … *)` — комментарий. Пробелы между токенами незначимы и
-отбрасываются разбором.
+The notation is ISO/IEC 14977 EBNF. Comments use `(* … *)`. The parser ignores whitespace between tokens.
 
 ```ebnf
 Expression   = OrExpr ;
@@ -35,7 +29,7 @@ Primary      = "(" , Expression , ")"
              | Reference
              | Literal ;
 
-Missing      = "missing" , "(" , Reference , ")" ;   (* единственная функция языка *)
+Missing      = "missing" , "(" , Reference , ")" ;   (* the only function in the language *)
 
 Reference    = ContextRef | StepsRef ;
 ContextRef   = "$ctx" , "." , Path ;
@@ -54,69 +48,63 @@ Letter       = "A" | … | "Z" | "a" | … | "z" ;
 Digit        = "0" | … | "9" ;
 ```
 
-Приоритет операторов от низкого к высокому: `||` ниже `&&`, `&&` ниже `!`, `!` ниже `==` и
-`!=`. Скобки меняют группировку явно.
+In ascending precedence, the operators are `||`, `&&`, `!`, then `==` and `!=`. Parentheses explicitly group
+expressions.
 
-Конструкции, которых в языке **нет** и появление которых есть синтаксическая ошибка: любые
-функции, кроме `missing`; арифметика; операторы порядка; присваивание; индексация; вызов
-метода; конкатенация; обращение к переменной вне двух корней раздела 2. Расширение языка
-выходит новой датированной ревизией, а не правкой этого файла.
+The parser rejects functions other than `missing`, arithmetic, ordering comparisons, assignment, indexing,
+method calls, concatenation and references outside the roots in section 2. Extending the language requires a
+new dated revision.
 
-## 2. Ссылки на данные
+## 2. Data references
 
-Корней ровно два:
+There are two roots.
 
-- `$ctx.<path>` — контекст прогона сценария (например `$ctx.today`, `$ctx.tenant`);
-- `$steps.<id>.<path>` — результат ранее исполненного шага с идентификатором `<id>`
-  (например `$steps.extract.text`).
+- `$ctx.<path>` reads the scenario run context, for example `$ctx.today` or `$ctx.tenant`.
+- `$steps.<id>.<path>` reads a previous step's result by its `<id>`, for example `$steps.extract.text`.
 
-`<path>` — точечная навигация по полям объекта. Разыменование отсутствующего пути **вне**
-`missing(…)` есть ошибка вычисления, а не «пустое значение»: молчаливый `null` на месте
-опечатки — самая дорогая форма расхождения двух реализаций, потому что она не наблюдается.
-Для безопасной проверки наличия существует ровно одна конструкция — `missing(…)`, аргументом
-которой всегда является укоренённая ссылка, а не голый путь.
+A `<path>` selects object fields separated by dots. Dereferencing an absent path outside `missing(…)` is an
+evaluation error. To test presence safely, pass a rooted reference to `missing(…)`.
 
-Шаг, отказавший и продолженный маршрутом `continue` (`06_scenarios.md` `SCN-11`), результата
-не имеет: ссылка на него ведёт себя как ссылка на неисполненный шаг.
+A step whose failure took the `continue` route has no result (`06_scenarios.md`, `SCN-11`). References to
+that step behave as if it never ran.
 
-## 3. Семантика типов и операторов
+## 3. Types and operators
 
-Равенство **строгое, без приведения типов**:
+Equality between scalar values is strict and performs no type coercion.
 
-- `==` истинно тогда и только тогда, когда операнды одного типа и равны по значению;
-- разнотиповое сравнение даёт `false` и ошибкой **не** является;
-- `!=` есть отрицание `==`;
-- сравнимые типы: строка, число, логическое значение, `null`; числа сравниваются по значению,
-  и `0.9 == 0.90` истинно.
+- `==` is true exactly when the two scalar operands have the same type and equal values.
+- Comparing scalars of different types returns `false`.
+- `!=` negates `==`.
+- Comparable values are strings, numbers, booleans and `null`. Numbers compare by value, so `0.9 == 0.90` is
+true.
 
-Логические операторы применимы **только** к логическим операндам: не-логический операнд у
-`&&`, `||` или `!` есть ошибка типов. Вычисление `&&` и `||` идёт слева направо с сокращением:
-правый операнд не вычисляется, если результат определён левым. Порядок вычисления
-детерминирован — от него зависит, сработает ли лимит обхода, и потому он часть контракта, а не
-свойство реализации.
+The logical operators `&&`, `||` and `!` require boolean operands. Any other evaluated operand raises a type
+error. Both binary operators evaluate left to right and skip the right operand when the left determines the
+result. This order determines the number of nodes visited and forms part of the contract.
 
-## 4. Ошибки вычисления
+For `==` and `!=`, evaluating a list or object as either operand is a type error. This includes mixed
+scalar/collection comparisons and references to the same collection. Short-circuit evaluation can skip the
+comparison.
 
-Перечень закрыт:
+## 4. Evaluation errors
 
-1. разыменование отсутствующего пути вне `missing(…)`;
-2. ошибка типов — не-логический операнд у `&&`, `||`, `!`, либо результат `when`, не
-   являющийся логическим значением;
-3. синтаксическая ошибка разбора;
-4. превышение любого из лимитов вычислителя (`06_scenarios.md` `SCN-16`…`SCN-19`).
+The following list is closed.
 
-Любая из них есть **технический** отказ шага и маршрутизируется `on_technical_fail`
-(`06_scenarios.md` `SCN-6`, `SCN-21`). Семантическим отказом ошибка вычисления не бывает
-никогда: домен здесь ни при чём, не состоялось само вычисление.
+1. Dereferencing an absent path outside `missing(…)`.
+2. a type error in a logical operand, equality operand, or boolean `when` result;
+3. A syntax error during parsing.
+4. Exceeding an evaluator limit (`06_scenarios.md`, `SCN-16`…`SCN-19`).
 
-Вычисление выполняется **обходом дерева разбора** (`06_scenarios.md` `SCN-14`). Ни одна из
-ошибок этого перечня не является поводом обратиться к средствам динамического исполнения
-host-языка — их в контракте нет вовсе.
+All four are technical step failures routed through `on_technical_fail` (`06_scenarios.md`, `SCN-6`,
+`SCN-21`).
 
-## 5. Контрольные точки
+Evaluation walks the parse tree (`06_scenarios.md`, `SCN-14`). The contract does not permit falling back to
+dynamic execution in the host language.
 
-Строки таблицы — нормативные контрольные точки: реализация, расходящаяся с любой из них,
-проваливает соответствующий вектор корпуса. Контекст вычисления для всех строк:
+## 5. Conformance checkpoints
+
+Each row specifies a required outcome and has a corresponding corpus vector. All rows use the following
+context.
 
 ```
 $ctx = {
@@ -129,28 +117,27 @@ $steps = {
   "extract": { "text": "…", "confidence": 0.9, "ok": true },
   "clarify": { "answered": false }
 }
-(поля $ctx.optional и $steps.review НЕ заданы)
+($ctx.optional and $steps.review are absent)
 ```
 
-| # | Выражение | Результат | Что фиксирует |
+| # | Expression | Result | What it checks |
 |:--|:--|:--|:--|
-| E1 | `$ctx.today == "2026-09-03"` | `true` | корень `$ctx`, строковый литерал, `==` |
-| E2 | `$ctx.draft.status == "ready"` | `true` | вложенный путь |
-| E3 | `$steps.extract.confidence == 0.9` | `true` | корень `$steps`, числовой литерал |
+| E1 | `$ctx.today == "2026-09-03"` | `true` | The `$ctx` root, string literal and `==` |
+| E2 | `$ctx.draft.status == "ready"` | `true` | Nested path |
+| E3 | `$steps.extract.confidence == 0.9` | `true` | The `$steps` root and numeric literal |
 | E4 | `$ctx.draft.status != "sent"` | `true` | `!=` |
-| E5 | `$ctx.flag && $steps.extract.ok` | `true` | `&&` над логическими значениями данных |
-| E6 | `!$steps.clarify.answered` | `true` | `!` от `false` |
-| E7 | `$ctx.draft.items == 3 \|\| $ctx.flag` | `true` | `\|\|` с сокращением |
-| E8 | `missing($ctx.optional)` | `true` | `missing`, отсутствующий путь |
-| E9 | `missing($ctx.today)` | `false` | `missing`, существующий путь |
-| E10 | `$ctx.draft.parent == null` | `true` | литерал `null` |
-| E11 | `(missing($steps.review.done) \|\| $ctx.flag) && !$steps.clarify.answered` | `true` | скобки и комбинация |
-| E12 | `$ctx.today == 2026` | `false` | строгое сравнение разных типов |
-| E13 | `$ctx.optional == "x"` | ошибка вычисления (технический отказ) | разыменование отсутствующего пути вне `missing` |
-| E14 | `$ctx.draft.items && true` | ошибка типов (технический отказ) | `&&` над числом |
-| E15 | `$ctx.today == exec("id")` | синтаксическая ошибка (технический отказ) | вызов, которого в языке нет: попытка инъекции host-кода отвергается разбором |
+| E5 | `$ctx.flag && $steps.extract.ok` | `true` | `&&` with boolean values from data |
+| E6 | `!$steps.clarify.answered` | `true` | Negation of `false` with `!` |
+| E7 | `$ctx.draft.items == 3 \|\| $ctx.flag` | `true` | Short-circuit `\|\|` |
+| E8 | `missing($ctx.optional)` | `true` | `missing` on an absent path |
+| E9 | `missing($ctx.today)` | `false` | `missing` on an existing path |
+| E10 | `$ctx.draft.parent == null` | `true` | The `null` literal |
+| E11 | `(missing($steps.review.done) \|\| $ctx.flag) && !$steps.clarify.answered` | `true` | Parenthesized combination |
+| E12 | `$ctx.today == 2026` | `false` | Strict comparison across scalar types |
+| E13 | `$ctx.optional == "x"` | Evaluation error (technical failure) | Absent path outside `missing` |
+| E14 | `$ctx.draft.items && true` | Type error (technical failure) | Number used with `&&` |
+| E15 | `$ctx.today == exec("id")` | Syntax error (technical failure) | The parser rejects calls outside the grammar |
 
-E1–E11 покрывают все конструкции грамматики. E12 фиксирует отсутствие приведения типов,
-E13–E14 — обе категории ошибок данных, E15 — наблюдаемое следствие запрета режима компиляции
-(`06_scenarios.md` `SCN-15`): попытка инъекции не доходит до вычисления, потому что языка для
-неё не существует.
+E1–E11 cover every grammar construct. E12 checks the absence of type coercion. E13 and E14 check both data
+error categories. E15 checks the prohibition on compilation (`06_scenarios.md`, `SCN-15`): an expression
+outside the grammar never reaches evaluation.

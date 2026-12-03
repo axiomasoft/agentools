@@ -10,14 +10,14 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
   final Map<String, _Row> _rows = {};
 
   @override
-  TokenConsumeAdmission consume({
+  Future<TokenConsumeAdmission> consume({
     required String tenantId,
     required String tokenId,
     required String tokenDigestHex,
     required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
-  }) {
+  }) async {
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final existing = _rows[key];
     if (existing == null) {
@@ -37,11 +37,11 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
   }
 
   @override
-  void refineOutcome({
+  Future<void> refineOutcome({
     required String tenantId,
     required String tokenId,
     required TokenConsumeOutcome outcome,
-  }) {
+  }) async {
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final row = _rows[key];
     if (row == null || row.outcome != null) {
@@ -51,7 +51,10 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
   }
 
   @override
-  int cleanup({required DateTime now, required Duration retention}) {
+  Future<int> cleanup({
+    required DateTime now,
+    required Duration retention,
+  }) async {
     if (retention.inSeconds < TokenEnvelope.minRetentionSeconds) {
       throw ArgumentError(
         'Confirmation token retention must cover the maximum clock skew.',

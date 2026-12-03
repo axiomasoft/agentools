@@ -2,10 +2,10 @@ import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('a scenario calls a tool and returns its success', () {
+  test('a scenario calls a tool and returns its success', () async {
     final port = _PostingPort();
 
-    final result = ScenarioRunner().run(
+    final result = await ScenarioRunner().run(
       {
         'scenario_id': 'post-entry',
         'spec_rev': 'v1',
@@ -34,11 +34,11 @@ final class _PostingPort implements ToolPort {
   final calls = <(String, Map<String, dynamic>)>[];
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls.add((tool, arguments));
     return ToolExecutionResult.success({
       'posted': true,

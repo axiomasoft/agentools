@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:agentools/agentools.dart';
 import 'package:agentools_mcp_dart/agentools_mcp_dart.dart';
-import 'package:mcp_dart/mcp_dart.dart' show ErrorCode, McpError;
 import 'package:test/test.dart';
 
 import 'support/mock_mcp_server.dart';
@@ -131,13 +130,7 @@ void main() {
         transport.invokeTool(
           const McpToolInvocation(toolName: 'agentools.smoke', arguments: {}),
         ),
-        throwsA(
-          isA<McpError>().having(
-            (error) => error.code,
-            'code',
-            ErrorCode.requestTimeout.value,
-          ),
-        ),
+        throwsA(isA<McpTransportTimeout>()),
       );
       expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
     });

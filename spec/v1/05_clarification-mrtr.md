@@ -1,188 +1,158 @@
-# 05 — Clarification: уточнение как примитив и единственный биндинг MRTR
+# 05 – Clarification: Clarification as a primitive and the only binding for MRTR
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`; состояния действия и
-> таблица переходов — `03_action-lifecycle.md`; гейт перед записью — `04_confirmation.md`.
-> Нормативные ключевые слова — по [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (composition and status — `README.md`). The basis for the wire protocol is the
+> MCP revision `2026-07-28`, fixed by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, glossary, and
+> conformance levels are defined in `00_overview.md`; the states of operation and the transition table are in
+> `03_action-lifecycle.md`; and the confirmation gate is in `04_confirmation.md`. Key words related to
+> normative requirements are defined according to [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **уточнение** — запрос недостающего для вызова параметра — и его
-**единственный** биндинг на механизм повторного вызова с ответами (MRTR) протокола пина.
-Предмет документа выбран не по механизму, а по границе: уточнение и подтверждение
-предъявляются человеку одинаково и потому смешиваются в реализациях, тогда как их свойства
-противоположны. Уточнение живёт внутри одного логического вызова, его состояние держит
-контрагент и долговечность этого состояния протоколом не обещана; подтверждение висит часами
-и сутками, его состояние держит наш журнал. Смешение стоило бы обеих гарантий сразу:
-подтверждение потеряло бы долговечность, уточнение — дешевизну.
+The document normalizes **clarification** – the request for a missing parameter to trigger – and its
+**unique** binding to the MRTR (Multiple Response Trigger and Response) protocol's mechanism. The subject of
+the document is not defined by the mechanism, but by the boundary: clarification and confirmation are
+presented to the user in the same way, and therefore are mixed in implementations, while their properties
+are opposite. Clarification exists within a single logical call, its state is maintained by the
+counterparty, and its longevity is not guaranteed by the protocol; confirmation hangs for hours or days, and
+its state is maintained by our log. It would be better to guarantee both simultaneously: confirmation would
+lose its longevity, while clarification would lose its cost-effectiveness.
 
-Ревизия здесь ничего не строит поверх протокола: механизм повторного вызова с ответами уже
-описан протоколом пина, и документ нормирует ровно то, что протокол оставляет открытым —
-какую роль этот механизм играет в модели действия, что записывается в журнал, и чего через
-него выражать нельзя.
-RAG:✅ 2026-07-26 — R-11 §3: результат с признаком «требуется ввод» несёт мапу запросов ввода
-и опциональное непрозрачное состояние запроса («Clients MUST NOT inspect, parse, modify…»);
-идентификатор JSON-RPC повторного вызова обязан отличаться от идентификатора исходного; число
-раундов протоколом не ограничено, и клиент вправе не повторять вызов вовсе; режим формы
-ограничен плоским объектом с примитивными свойствами.
-RAG:✅ 2026-07-27 — `findings/P1-mcp-final-delta.md` пункты 4 и 12: признак вида результата
-подтверждён финалом (значения `complete` и `input_required`, отсутствие читается как
-`complete`); таблица допустимых вызовов финала несёт **четыре** метода, а не три — четвёртый
-относится к получению полезной нагрузки задачи.
+The pinned protocol already defines repeated calls carrying input responses. The revision specifies
+their role in an action, the journal record and the boundary with confirmation.
 
-Уровень документа по умолчанию — `L2` (`00_overview.md` §4); объявленных отклонений нет.
-Схема к документу — `schema/clarification.json`.
+The default document level is `L2` (`00_overview.md` §4); there are no declared deviations. The schema for
+the document is `schema/clarification.json`.
 
 ---
 
-## 1. Границы документа
+## 1. Document Boundaries
 
-Документ владеет уточнением как примитивом, его биндингом, записью раунда в журнале,
-ограничениями режима формы и границей с подтверждением. Он **не** нормирует: гейт перед
-записью и решения по нему (документ `04`), состояния действия и переходы между ними
-(документ `03` — здесь только ссылки на маркеры), коды ошибок и правило must-ignore
-(документ `09`), длинные операции и задачи (документ `07`), реализацию клиента (фазы SDK).
+The document clarifies the primitive, its binding, the round's entry in the log, form mode restrictions, and
+the boundary with confirmation. It **does not** standardize: the gate before recording and its associated
+decisions (document `04`), the state of action and transitions between them (document `03` – only references
+to markers), error codes, and the `must-ignore` rule (document `09`), long operations and tasks (document
+`07`), or the client implementation (SDK phases).
 
-## 2. Уточнение как примитив
+## 2. Defining a Primitive
 
-**CLR-1 (MUST, L2).** Реализация MUST трактовать уточнение как запрос недостающего для вызова
-параметра в пределах **одного логического вызова** инструмента и MUST NOT выводить из него
-требование гейта: требование гейта выводится политикой из класса побочного эффекта
-(`04_confirmation.md` `CNF-2`) и уточнением не создаётся и не отменяется.
+**CLR-1 (MUST, L2).** An implementation MUST treat clarification as a request for a missing parameter within
+one logical tool call. It MUST NOT infer a gate requirement from clarification. Policy derives the gate from
+effect class (`04_confirmation.md`, `CNF-2`), and clarification can neither create nor remove it.
 
-**CLR-2 (MUST, L2).** Носителем состояния незавершённого диалога уточнения MUST быть
-непрозрачное состояние запроса, выданное контрагентом. Реализация MUST NOT восстанавливать
-незавершённый диалог из журнала действия: журнал записывает **состоявшийся** раунд как
-недетерминированный ввод (`03_action-lifecycle.md` `ALC-17`) и доказывает, что было спрошено
-и что отвечено, но права продолжить диалог не даёт.
+**CLR-2 (MUST, L2).** The state of an unfinished clarification MUST be the opaque request state issued by
+the counterparty. An implementation MUST NOT resume an unfinished dialogue from the action journal. The
+journal records completed rounds as nondeterministic input (`03_action-lifecycle.md`, `ALC-17`), showing
+what was asked and answered without granting authority to resume.
 
-**CLR-3 (MUST NOT, L2).** Реализация MUST NOT рассчитывать на долговечность состояния
-запроса: протокол не обещает его переживания рестарта контрагента. При утрате состояния
-запроса реализация MUST начать вызов заново с фазы подготовки, включив уже полученные ответы
-в аргументы нового вызова, и MUST NOT трактовать утрату как отказ действия — действие остаётся
-в прежнем состоянии, а потеряна лишь дешёвая часть работы.
+**CLR-3 (MUST NOT, L2).** An implementation MUST NOT assume that request state survives a counterparty
+restart. If it is lost, the implementation MUST restart preparation and include any answers already received
+in the new arguments. It MUST NOT treat lost request state as action failure. The action stays in its
+previous state.
 
-**CLR-4 (MUST, L2).** Исходом уточнения MUST быть набор ответов на запросы ввода. Реализация
-MUST NOT трактовать ответ уточнения как решение по гейту: перечень решений закрыт документом
-`04` (`CNF-25`), и ответа на запрос ввода в нём нет.
+**CLR-4 (MUST, L2).** Clarification MUST return a set of responses to input requests. An implementation MUST
+NOT treat a response as a gate decision. The decisions defined in `04_confirmation.md` (`CNF-25`) do not
+include an input response.
 
-**CLR-5 (MUST, L2).** Отсутствие повторного вызова MUST оставлять действие в том состоянии, в
-котором оно было до раунда. Незавершённый диалог уточнения не вводит ни одного состояния сверх
-закрытого перечня `03_action-lifecycle.md` `ALC-11` и ни одного перехода сверх таблицы
-переходов документа `03`: раунд наблюдается как запись, а не как смена состояния.
+**CLR-5 (MUST, L2).** If the caller does not repeat the call, the action MUST stay in its pre-round state.
+An unfinished dialogue adds no state or transition beyond `03_action-lifecycle.md` `ALC-11` and its
+transition table. A round is recorded without changing state.
 
-Таблица ниже **нормативна**: каждая строка адресуется маркером правила, и при расхождении
-строки с текстом правила нормативен текст правила (`00_overview.md` `OVR-7`).
+The table below is **normative**: each row corresponds to a rule marker, and if a row contains text that
+deviates from the rule, the rule text itself is considered normative (`00_overview.md`, `OVR-7`).
 
-| Свойство | Подтверждение (документ `04`) | Уточнение (этот документ) | Правило |
+| Property | Confirmation (document `04`) | Clarification (this document) | Rule |
 |:--|:--|:--|:--|
-| Предмет | гейт перед записью эффекта | недостающий параметр вызова | CLR-1 |
-| Носитель состояния | журнал действия | непрозрачное состояние запроса контрагента | CLR-2 |
-| Длительность | переживает рестарт, часы и сутки | внутри одного логического вызова, долговечность не обещана | CLR-3 |
-| Исход | решение по гейту из закрытого перечня | набор ответов на запросы ввода | CLR-4 |
-| Незавершённость | действие ждёт в состоянии ожидания решения | действие остаётся в прежнем состоянии | CLR-5 |
+| Purpose | Gate before an external effect | Missing call parameter | CLR-1 |
+| State | Action journal | Peer’s opaque request state | CLR-2 |
+| Duration | Survives restart and can span hours or days | One logical call, with no durability guarantee | CLR-3 |
+| Outcome | Gate decision from a closed set | Responses to input requests | CLR-4 |
+| Pending | Action awaits a decision | Action retains its prior state | CLR-5 |
 
-## 3. Биндинг MRTR
+## 3. MRTR Binding
 
-**CLR-6 (MUST, L2).** Единственным биндингом уточнения MUST быть механизм повторного вызова с
-ответами (MRTR) протокола пина: результат вызова с признаком «требуется ввод» плюс повторный
-вызов того же инструмента с ответами. Второго биндинга ревизия не вводит и точки расширения
-под будущий транспорт не заводит (`00_overview.md` `OVR-4`, `OVR-5`).
+**CLR-6 (MUST, L2).** The only clarification binding MUST be the pinned protocol's multi-round-trip request
+mechanism (MRTR): an input-required result followed by a call to the same tool with the answers. This
+revision defines no second binding or unused extension point for a future transport (`00_overview.md`,
+`OVR-4`, `OVR-5`).
 
-**CLR-7 (MUST, L2).** Результат уточнения MUST нести `resultType` со значением
-`input_required` и мапу запросов ввода, ключ которой адресует один запрашиваемый ввод. Форму
-членов результата задаёт протокол пина; ревизия их не переописывает и добавочных членов
-результата не вводит.
+**CLR-7 (MUST, L2).** A clarification result MUST carry `resultType` equal to `input_required` and a map of
+input requests, each key identifying one requested input. The pinned protocol defines the result members.
+The revision adds none.
 
-**CLR-8 (MUST NOT, L2).** Реализация MUST NOT ожидать результата с признаком «требуется ввод»
-на вызовах сверх тех четырёх, на которых его допускает протокол пина: получение промпта,
-чтение ресурса, вызов инструмента и получение полезной нагрузки задачи. Четвёртая точка
-приложения принадлежит расширению задач и разбирается документом `07`; механизм на ней тот же,
-и второго примитива она не вводит.
+**CLR-8 (MUST NOT, L2).** An implementation MUST NOT expect an input-required result outside the four
+operations permitted by the pin: getting a prompt, reading a resource, calling a tool and retrieving a task
+payload. Document `07` covers the fourth operation, which uses the same mechanism through the tasks
+extension.
 
-**CLR-9 (MUST NOT, L2).** Вызывающий MUST NOT разбирать, изменять и делать предположения о
-содержимом состояния запроса: значение непрозрачно и предъявляется обратно ровно как получено.
-Реализация, выводящая из него срок, принципала или состав аргументов, привязывается к чужому
-формату, который контрагент вправе сменить без предупреждения.
+**CLR-9 (MUST NOT, L2).** The caller MUST NOT parse, alter or assume anything about request-state contents.
+It returns the opaque value exactly as received. The counterparty may change its format without notice,
+including how it represents deadlines, principals or arguments.
 
-**CLR-10 (MUST, L2).** Идентификатор JSON-RPC повторного вызова MUST отличаться от
-идентификатора вызова, породившего запрос ввода. Совпадение идентификаторов делает повторный
-вызов неотличимым от повтора исходного и потому запрещено протоколом.
+**CLR-10 (MUST, L2).** The follow-up call MUST have a JSON-RPC identifier distinct from the call that
+requested the input. Reusing an identifier would make a follow-up indistinguishable from retrying the
+original call and is prohibited by the protocol.
 
-**CLR-11 (MUST, L2).** Повторный вызов MUST предъявлять состояние запроса того раунда, ответы
-на который он несёт, и MUST адресовать каждый ответ тем же ключом, каким был адресован запрос.
-Ответ, адресованный ключом, которого не было в запросах раунда, MUST быть отвергнут: иначе
-диалог перестаёт быть проверяемым и превращается в свободный обмен значениями.
+**CLR-11 (MUST, L2).** The follow-up call MUST present the request state for the round it answers. It MUST
+address each answer using the corresponding input-request key from that round. This binds responses to their
+requests.
 
-**CLR-12 (MUST, L2).** Реализация MUST NOT предполагать протокольного ограничения на число
-раундов — его нет. Собственный бюджет раундов, назначенный рантаймом, MUST выражаться
-типизированной ошибкой исполнения инструмента (документ `09`) с указанием исчерпанного
-бюджета, а не молчаливым прекращением диалога.
+**CLR-12 (MUST, L2).** An implementation MUST NOT assume a protocol limit on the number of rounds. If the
+runtime imposes a round budget, exhausting it MUST produce a typed tool execution error identifying the
+exhausted budget (document `09`).
 
-**CLR-13 (MAY, L2).** Вызывающий MAY не повторять вызов после результата с признаком
-«требуется ввод». Реализация-контрагент MUST NOT трактовать неповторённый вызов как отказ
-действия и MUST NOT удерживать ради него ресурсы дольше срока жизни состояния запроса.
+**CLR-13 (MAY, L2).** A caller MAY choose not to follow up after an input-required result. The counterparty
+MUST NOT treat that as action failure and MUST NOT retain resources for the call beyond the request state's
+lifetime.
 
-## 4. Запись раунда в журнале
+## 4. Round Logging
 
-**CLR-14 (MUST, L2).** Каждый состоявшийся раунд уточнения MUST записываться событием
-`input_recorded` журнала действия (`03_action-lifecycle.md`, переходы `ALC-T2` и `ALC-T5`),
-телом которого является запись раунда схемы `schema/clarification.json`. Ответ человека —
-недетерминированный ввод: без его записи превью и свёртка перестают воспроизводиться
-(`ALC-17`).
+**CLR-14 (MUST, L2).** Every completed clarification round MUST be recorded as an `input_recorded` event
+under `03_action-lifecycle.md` transitions `ALC-T2` and `ALC-T5`, with the round record from
+`schema/clarification.json` as its payload. Human answers are nondeterministic inputs needed to reproduce
+the preview and fold (`ALC-17`).
 
-**CLR-15 (MUST, L2).** Запись раунда MUST нести направление — запрос либо ответ, — номер
-раунда начиная с единицы и снимок протокольных членов раунда как они наблюдались. Реализация
-MUST NOT нормализовать, переводить и сокращать содержимое ответа при записи: записывается
-наблюдение, а не его толкование.
+**CLR-15 (MUST, L2).** The round record MUST include the direction (request or response), round number
+starting at one, and a snapshot of the protocol members as observed. The implementation MUST NOT normalize,
+translate or shorten an answer when recording it.
 
-## 5. Ограничения режима формы
+## 5. Form Mode Restrictions
 
-**CLR-16 (MUST, L2).** Запрашиваемый ввод, выражаемый режимом формы, MUST описываться плоским
-объектом с примитивными свойствами: вложенные объекты и массивы объектов этим режимом не
-выражаются. Реализация, которой нужен непримитивный ввод, MUST разбить его на раунды либо
-получить его вне уточнения.
+**CLR-16 (MUST, L2).** A form-mode input request MUST use a flat object with primitive properties. For
+nonprimitive input, including nested objects and arrays of objects, an implementation MUST split the request
+into rounds or obtain the input outside clarification.
 
-**CLR-17 (MUST NOT, L2).** Реализация MUST NOT обходить ограничение режима формы кодированием
-составного значения в строку — сериализованным документом, списком через разделитель,
-парой «ключ=значение». Закодированное значение не проверяется схемой запроса, и ограничение
-формы перестаёт быть ограничением, оставаясь при этом записанным в журнал как проверенный ввод.
+**CLR-17 (MUST NOT, L2).** An implementation MUST NOT encode a composite value as a string to circumvent
+form-mode restrictions. Examples include serialized documents, delimited lists and key-value pairs. The
+request schema cannot validate the encoded structure.
 
-## 6. Признак вида результата
+## 6. Result Type Identifier
 
-**CLR-18 (MUST, L2).** Вызывающий, встретивший `resultType` неизвестного значения, MUST
-сохранить результат целиком и без потерь по правилу must-ignore документа `09` и MUST NOT
-трактовать его ни как завершение вызова, ни как уточнение. Вызов при этом завершается
-типизированной ошибкой: неизвестный признак вида результата означает, что форма результата
-неизвестна, и продолжать действие по ней не на чем.
+**CLR-18 (MUST, L2).** On an unknown `resultType`, the caller MUST preserve the entire result without loss
+under document `09`'s must-ignore rule. It MUST NOT treat it as either call completion or clarification. The
+call ends with a typed error because the result shape is unknown.
 
-**CLR-19 (MUST, L2).** Отсутствие `resultType` в результате вызова MUST трактоваться как
-значение `complete`. Это умолчание протокола пина, и второго толкования у него нет: трактовка
-отсутствия признака как ошибки разошлась бы с контрагентом, который поле опускает штатно.
+**CLR-19 (MUST, L2).** When a call result omits `resultType`, the implementation MUST interpret it as
+`complete`. This is the pinned protocol default and permits interoperability with peers that omit the field.
 
-## 7. Граница с подтверждением
+## 7. Boundary with Confirmation
 
-**CLR-20 (MUST NOT, L2).** Реализация MUST NOT выражать решение по гейту ответом на запрос
-ввода, и токен подтверждения MUST NOT передаваться как ответ уточнения — он передаётся только
-обычным аргументом вызова (`04_confirmation.md` `CNF-17`). Зеркальное правило со стороны
-подтверждения — `04_confirmation.md` `CNF-1`; здесь нормируется своя сторона границы: чем
-ответ уточнения не является.
+**CLR-20 (MUST NOT, L2).** An implementation MUST NOT convey a gate decision in an input response. A
+confirmation token MUST NOT be sent as a clarification response. It travels only as an ordinary tool-call
+argument (`04_confirmation.md`, `CNF-17`). The corresponding confirmation rule is `04_confirmation.md`
+`CNF-1`.
 
-**CLR-21 (MUST NOT, L2).** Реализация MUST NOT замещать раундом уточнения предъявление
-превью: превью предъявляется предложением гейта (`04_confirmation.md` `CNF-11`). Вопрос
-«согласны ли вы» есть подтверждение независимо от механизма, которым он задан, и заданный
-запросом ввода он теряет токен, срок ожидания и запись аудита решения — то есть всё, что
-делает гейт гейтом.
+**CLR-21 (MUST NOT, L2).** An implementation MUST NOT substitute a clarification round for presenting the
+proposal preview (`04_confirmation.md`, `CNF-11`). Asking for agreement is a confirmation operation and
+requires the token, decision deadline and decision audit record.
 
-## 8. Схемы и примеры
+## 8. Schemas and Examples
 
-`schema/clarification.json` описывает **раунд** уточнения и владеет закрытым перечислением
-направления раунда и открытым перечислением признака вида результата. Внутреннюю форму
-запросов и ответов ввода схема не описывает — их задаёт протокол пина, и снимок хранится как
-наблюдался. Производный закрытый вариант живёт в `schema/authoring/` и сгенерирован
+`schema/clarification.json` describes the **round** of clarification and contains a closed enumeration of
+the round direction and an open enumeration of the result type. The schema does not define the internal
+format of input requests and responses; this is defined by the "ping" protocol, and the captured data is
+stored as observed. The derived closed version resides in `schema/authoring/` and is generated by
 `tools/close_schema.py`.
 
-Пример 1 — раунд, записанный по результату с признаком `input_required`: контрагент запросил
-недостающий ввод и выдал непрозрачное состояние запроса (`CLR-7`, `CLR-9`).
+Example 1: A round recorded with the `input_required` flag: the counterparty requested missing input and
+issued an opaque request state (`CLR-7`, `CLR-9`).
 
 ```json
 // example: clarification.json
@@ -197,7 +167,7 @@ MUST NOT нормализовать, переводить и сокращать 
   "input_requests": {
     "counterparty_id": {
       "mode": "form",
-      "title": "Контрагент не определён однозначно: выберите получателя платежа",
+      "title": "The counterparty is ambiguous. Select the payment recipient.",
       "schema": {
         "type": "string",
         "enum": ["cp-3391", "cp-3392"]
@@ -207,8 +177,8 @@ MUST NOT нормализовать, переводить и сокращать 
 }
 ```
 
-Пример 2 — раунд ответа: повторный вызов предъявил то же состояние запроса, адресовал ответ
-тем же ключом и получил новый идентификатор JSON-RPC (`CLR-10`, `CLR-11`).
+Example 2 – Round 2 response: The subsequent call repeated the same request state, addressed the response
+using the same key, and received a new JSON-RPC identifier (`CLR-10`, `CLR-11`).
 
 ```json
 // example: clarification.json
@@ -225,12 +195,12 @@ MUST NOT нормализовать, переводить и сокращать 
 }
 ```
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §B1 (уточнение — отдельный примитив, MRTR — его единственный биндинг) | CLR-1, CLR-2, CLR-3, CLR-4, CLR-5, CLR-6, CLR-7, CLR-8, CLR-9, CLR-10, CLR-11, CLR-12, CLR-13, CLR-20, CLR-21 |
-| §B1 (граница «уточнение — не гейт» со стороны уточнения) | CLR-1, CLR-4, CLR-20, CLR-21 |
-| §C2 (недетерминированный ввод журналируется) | CLR-14, CLR-15 |
-| §E2 (открытое перечисление признака вида результата) | CLR-18, CLR-19 |
-| §E6 (единственность биндинга: точка расширения только вместе с потребителем) | CLR-6 |
+| §B1 (Note: This is a separate primitive, MRTR – its only binding) | CLR-1, CLR-2, CLR-3, CLR-4, CLR-5, CLR-6, CLR-7, CLR-8, CLR-9, CLR-10, CLR-11, CLR-12, CLR-13, CLR-20, CLR-21 |
+| §B1 (boundary between "clarification" and "gate" from the clarification side) | CLR-1, CLR-4, CLR-20, CLR-21 |
+| §C2 (non-deterministic input is logged) | CLR-14, CLR-15 |
+| §E2 (open enumeration of result type attributes) | CLR-18, CLR-19 |
+| §E6 (Binding Uniqueness: Expansion point only in conjunction with the consumer) | CLR-6 |

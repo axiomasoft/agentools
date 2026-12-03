@@ -1,13 +1,11 @@
 # Local host handoff v1
 
 This is a private integration handoff, not a release or a request sent to an
-external owner. `handoff.json` pins the source contracts and focused local test
-logs by SHA-256. Run `python3 docs/platform/integrations/handoff.py --check`
-to reject missing or stale contract files and the exported evidence index. The
-index records hashes for separate log verification. Focused logs do not replace the
-coordinator's aggregate acceptance receipt. The referenced stdout/stderr logs
-are under `artifacts/implementation/P10.4/` in the plan's evidence bundle;
-`focused-evidence.json` includes the hash of each log.
+external owner. The handoff manifest pins the source contracts by SHA-256.
+Run `python3 spec/platform/v1/contract/integrations/handoff.py --check` to
+verify the pins. Run `python3 -B conformance/platform/host-e2e/run.py` to
+exercise the current checkout against isolated PostgreSQL and emit a fresh
+receipt for the scripted host journeys.
 
 | Boundary | Executed here | Not established |
 | --- | --- | --- |

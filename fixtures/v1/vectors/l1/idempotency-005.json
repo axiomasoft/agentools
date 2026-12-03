@@ -1,6 +1,6 @@
 {
   "id": "idempotency-005",
-  "title": "Коды и категории ошибок остаются типизированными и открытыми для продукта",
+  "title": "Error codes and categories remain typed and open to product extensions",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["IDE-30", "IDE-32", "IDE-34", "IDE-35", "IDE-36", "IDE-37"],

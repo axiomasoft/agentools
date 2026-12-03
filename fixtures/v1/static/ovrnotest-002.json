@@ -1,6 +1,6 @@
 {
   "id": "ovrnotest-002",
-  "title": "Тот же вход с непустой причиной недоступности — статус 'Not testable' назван честно",
+  "title": "The same Not testable rule gives a nonempty reason for the unavailable capability",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

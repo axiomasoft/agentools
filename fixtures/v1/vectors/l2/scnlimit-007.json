@@ -1,6 +1,6 @@
 {
   "id": "scnlimit-007",
-  "title": "Лимит числа элементов коллекции (1000) превышен разыменованием массива из 1001 элемента",
+  "title": "Dereferencing an array of 1001 elements exceeds the collection limit of 1000",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

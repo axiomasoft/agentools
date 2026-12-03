@@ -71,11 +71,8 @@ jobs:
         with:
           name: private-rc-evidence
           path: |
-            verification/artifacts/P9-private-rc.json
-            verification/artifacts/P9-reproducibility.json
-            verification/artifacts/P9-supply-chain-evidence.json
-            verification/findings/P1-P5-execution.json
-            verification/artifacts/P10-*.json
+            verification/artifacts/*.json
+            verification/findings/hardening-execution.json
           retention-days: 7
           if-no-files-found: error
       - name: Require private readiness

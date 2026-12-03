@@ -12,10 +12,12 @@ namespace AgenTools\Schema;
  */
 final class Canonicalizer
 {
+    public const MAX_DEPTH = 512;
+
     public function canonicalize(mixed $value): string
     {
         try {
-            return $this->serialize($value);
+            return $this->serialize($value, 0);
         } catch (CanonicalizationException $exception) {
             throw $exception;
         } catch (\Throwable $exception) {
@@ -31,7 +33,7 @@ final class Canonicalizer
     {
         try {
             (new JsonObjectNameValidator($json))->assertValid();
-            $value = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+            $value = json_decode($json, false, self::MAX_DEPTH + 1, JSON_THROW_ON_ERROR);
         } catch (CanonicalizationException $exception) {
             throw $exception;
         } catch (\JsonException $exception) {
@@ -48,7 +50,7 @@ final class Canonicalizer
      */
     public function decodePreserving(string $json): mixed
     {
-        $value = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+        $value = json_decode($json, false, self::MAX_DEPTH + 1, JSON_THROW_ON_ERROR);
 
         return $this->preserveJsonValue($value);
     }
@@ -84,15 +86,19 @@ final class Canonicalizer
         return $value;
     }
 
-    private function serialize(mixed $value): string
+    private function serialize(mixed $value, int $depth): string
     {
+        if ($depth >= self::MAX_DEPTH && (is_array($value) || $value instanceof \stdClass)) {
+            throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+        }
+
         return match (true) {
             $value === null, is_bool($value), is_string($value) => $this->encodeScalar($value),
             is_int($value), is_float($value) => $this->formatNumber((float) $value),
             is_array($value) => array_is_list($value)
-                ? '[' . implode(',', array_map($this->serialize(...), $value)) . ']'
-                : $this->serializeObject($value),
-            $value instanceof \stdClass => $this->serializeObject(get_object_vars($value)),
+                ? '[' . implode(',', array_map(fn (mixed $item): string => $this->serialize($item, $depth + 1), $value)) . ']'
+                : $this->serializeObject($value, $depth + 1),
+            $value instanceof \stdClass => $this->serializeObject(get_object_vars($value), $depth + 1),
             default => throw new CanonicalizationException('Only JSON values can be canonicalized.'),
         };
     }
@@ -106,7 +112,7 @@ final class Canonicalizer
     }
 
     /** @param array<array-key, mixed> $object */
-    private function serializeObject(array $object): string
+    private function serializeObject(array $object, int $depth): string
     {
         $members = [];
         foreach ($object as $key => $value) {
@@ -122,7 +128,7 @@ final class Canonicalizer
 
         $serialized = [];
         foreach ($members as $key => $value) {
-            $serialized[] = $this->encodeScalar((string) $key) . ':' . $this->serialize($value);
+            $serialized[] = $this->encodeScalar((string) $key) . ':' . $this->serialize($value, $depth);
         }
 
         return '{' . implode(',', $serialized) . '}';

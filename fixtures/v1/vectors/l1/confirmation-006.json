@@ -1,6 +1,6 @@
 {
   "id": "confirmation-006",
-  "title": "Reject: решение по гейту переводит действие в терминальное rejected; hash_at_commit не заполняется",
+  "title": "A reject decision ends the action in rejected and leaves hash_at_commit unset",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "errors-001",
-  "title": "Продуктовый код ошибки вне пространства agentools принимается наравне с кодами ревизии",
+  "title": "A product error code outside the agentools namespace is accepted alongside revision codes",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

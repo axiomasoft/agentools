@@ -66,7 +66,7 @@ Machine and public docs must not claim, without applicable proof rows:
 | Artifact | Role |
 |:--|:--|
 | `release-acceptance-v1.schema.json` | JSON Schema for matrix receipt |
-| `artifacts/P10-acceptance-matrix.json` | Digest-qualified rows + verdicts |
+| `artifacts/acceptance-matrix.json` | Digest-qualified rows + verdicts |
 | `tools/release_acceptance.py` | Deterministic capture/validate |
 
 Namespaces **Agentools semantics**, **JCS oracle**, and **official MCP scenario compatibility**

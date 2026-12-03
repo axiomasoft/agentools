@@ -1,6 +1,6 @@
 {
   "id": "ovrenum-001",
-  "title": "Инлайн-дубль перечисления side_effect в двух узлах схемы вместо одного $defs",
+  "title": "Two schema nodes repeat the side_effect enumeration inline",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "обязано жить одним $defs-узлом (anti-regression №1)"
+    "diagnostic_substring": "must use one $defs node (anti-regression #1)"
   }
 }

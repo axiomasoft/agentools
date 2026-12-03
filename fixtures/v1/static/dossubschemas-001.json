@@ -1,6 +1,6 @@
 {
   "id": "dossubschemas-001",
-  "title": "Авторинг отклоняет схему с 257 физическими подсхемами",
+  "title": "Authoring rejects a schema with 257 physical subschemas",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "число подсхем 257 превышает максимум 256"
+    "diagnostic_substring": "subschema count 257 exceeds maximum 256"
   }
 }

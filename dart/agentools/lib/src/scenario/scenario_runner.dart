@@ -18,39 +18,48 @@ final class ScenarioRunner {
   ScenarioRunner({ExpressionEvaluator? expressions})
     : _expressions = expressions ?? ExpressionEvaluator();
 
-  static const _keyDomain = 'agentools.scenario-step-key.v1';
   final ExpressionEvaluator _expressions;
-  var _executedSteps = 0;
 
   /// Compatible with the caller-provided run key on main; omission starts a new run.
-  ScenarioResult run(
+  Future<ScenarioResult> run(
     Map<String, dynamic> scenario,
     Map<String, dynamic> context,
     ToolPort tools, [
     IdempotencyKey? runKey,
-  ]) => _run(scenario, context, tools, runKey ?? JournalAppender.newEventId());
+  ]) => _ScenarioRun(
+    _expressions,
+  ).execute(scenario, context, tools, runKey ?? JournalAppender.newEventId());
 
   /// Explicit arbitrary run identity; persist it before the first side effect.
-  ScenarioResult runWithId(
+  Future<ScenarioResult> runWithId(
     Map<String, dynamic> scenario,
     Map<String, dynamic> context,
     ToolPort tools, {
     String? runId,
-  }) {
+  }) async {
     final identity = runId ?? JournalAppender.newEventId();
     if (identity.isEmpty) {
       throw ArgumentError('A scenario run identity must not be empty.');
     }
-    return _run(scenario, context, tools, identity);
+    return _ScenarioRun(
+      _expressions,
+    ).execute(scenario, context, tools, identity);
   }
+}
 
-  ScenarioResult _run(
+final class _ScenarioRun {
+  _ScenarioRun(this._expressions);
+
+  static const _keyDomain = 'agentools.scenario-step-key.v1';
+  final ExpressionEvaluator _expressions;
+  int _executedSteps = 0;
+
+  Future<ScenarioResult> execute(
     Map<String, dynamic> scenario,
     Map<String, dynamic> context,
     ToolPort tools,
     Object identity,
-  ) {
-    _executedSteps = 0;
+  ) async {
     if (!const {'v1'}.contains(scenario['spec_rev'])) {
       throw ArgumentError(
         'A scenario must declare a supported specification revision.',
@@ -104,7 +113,7 @@ final class ScenarioRunner {
           context,
           results,
         );
-        final result = _invoke(
+        final result = await _invoke(
           tools,
           _stringField(stepMap, 'tool'),
           arguments,
@@ -115,7 +124,7 @@ final class ScenarioRunner {
           if (_failureAction(stepMap, technical: false) == 'continue') {
             continue;
           }
-          return _handleFailure(
+          return await _handleFailure(
             runId: identity,
             context: context,
             scenarioId: scenarioId,
@@ -141,7 +150,7 @@ final class ScenarioRunner {
         if (_failureAction(stepMap, technical: true) == 'continue') {
           continue;
         }
-        return _handleFailure(
+        return await _handleFailure(
           runId: identity,
           context: context,
           scenarioId: scenarioId,
@@ -158,7 +167,7 @@ final class ScenarioRunner {
     return ScenarioResult(ScenarioOutcome.completed, results);
   }
 
-  ScenarioResult _handleFailure({
+  Future<ScenarioResult> _handleFailure({
     required Object runId,
     required Map<String, dynamic> context,
     required String scenarioId,
@@ -168,7 +177,7 @@ final class ScenarioRunner {
     required ToolPort tools,
     required Map<String, Map<String, dynamic>> results,
     required bool technical,
-  }) {
+  }) async {
     final action = _failureAction(step, technical: technical);
     if (action == 'continue') {
       return ScenarioResult(ScenarioOutcome.failed, const {});
@@ -182,7 +191,7 @@ final class ScenarioRunner {
           results,
         );
         final tool = _stringField(entry.compensate, 'tool');
-        final result = _call(
+        final result = await _call(
           tools,
           tool,
           arguments,
@@ -251,13 +260,13 @@ final class ScenarioRunner {
     return 'at1:${sha256.convert(utf8.encode(Canonicalizer().canonicalize([runId, scenarioId, stepId, operation])))}';
   }
 
-  ToolExecutionResult _invoke(
+  Future<ToolExecutionResult> _invoke(
     ToolPort tools,
     String tool,
     Map<String, dynamic> arguments,
     String key,
     Object? route,
-  ) {
+  ) async {
     var attempts = 1;
     if (route is Map && route['action'] == 'retry') {
       final retryAttempts = route['attempts'];
@@ -274,10 +283,10 @@ final class ScenarioRunner {
       );
     }
 
-    var result = _call(tools, tool, arguments, key);
+    var result = await _call(tools, tool, arguments, key);
     for (var attempt = 1; result.isError && attempt < attempts; attempt++) {
       if (result.error?.code == PayloadLimit.errorCode) break;
-      result = _call(tools, tool, arguments, key);
+      result = await _call(tools, tool, arguments, key);
     }
     return result;
   }
@@ -323,12 +332,12 @@ final class ScenarioRunner {
     return IdempotencyKey('at1:$encoded').value;
   }
 
-  ToolExecutionResult _call(
+  Future<ToolExecutionResult> _call(
     ToolPort tools,
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     if (++_executedSteps > 64) {
       throw ExpressionException(
         'scenario.max_steps',
@@ -339,7 +348,7 @@ final class ScenarioRunner {
       PayloadLimit.arguments.assertFits(
         Canonicalizer().canonicalize(arguments),
       );
-      return tools.call(tool, arguments, idempotencyKey).bounded();
+      return (await tools.call(tool, arguments, idempotencyKey)).bounded();
     } on ToolExecutionException catch (exception) {
       return ToolExecutionResult.failure(exception.error).bounded();
     }

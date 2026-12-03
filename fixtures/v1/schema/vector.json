@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/fixtures/v1/vector.json",
-  "title": "Тест-вектор класса behavior ревизии v1",
-  "description": "Формат языконезависимого тест-вектора поведения: given описывает стартовые условия (инструменты, опциональный сценарий, policy, виртуальное 'now', предзаданное состояние дедупликации), script — детерминированный драйвер входа, expect — ожидаемое поведение SUT в терминах частичных матчей событий, финального состояния действия (03_action-lifecycle.md) и вызовов инструментов. Алгоритм частичного матча expect.events и семантика ключа '!field' — README.md этой папки (нормативная часть контракта, не JSON Schema). Класс behavior исполняется раннером conformance с фазы P6 (research/03-p4-vector-corpus-v1.md §3); в фазе P4 проверяется только структурная валидность и разрешимость spec_rule_ids.",
+  "title": "Revision v1 behavior vector",
+  "description": "Language-independent behavior vector. The given field supplies tools, optional scenario, policy, virtual time and initial deduplication state. The script drives deterministic inputs. The expect field describes partial event matches, final action state (03_action-lifecycle.md) and tool calls. The directory README.md specifies expect.events matching and the !field key. P6 executes the vector. P4 checks its structure and resolves spec_rule_ids (research/03-p4-vector-corpus-v1.md §3).",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "vector_class", "spec_rev", "spec_rule_ids", "conformance_level", "given", "script", "expect"],
@@ -10,20 +10,20 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*-[0-9]{3}$",
-      "description": "Идентификатор вектора '<область>-<NNN>' (напр. 'lifecycle-001'). MUST совпадать с именем файла без расширения и быть уникальным по всему каталогу vectors/ (README.md §1)."
+      "description": "Behavior vector identifier in area-NNN form, for example lifecycle-001. It matches the filename stem."
     },
     "title": {
       "type": "string",
       "minLength": 1,
-      "description": "Человекочитаемое (ru) название проверяемого сценария."
+      "description": "English title describing the scenario."
     },
     "vector_class": {
       "const": "behavior",
-      "description": "Класс вектора (D53, research/03-… §3): поведение SUT, исполняется раннером conformance."
+      "description": "Behavior vector executed against the system under test by the conformance runner (D53)."
     },
     "spec_rev": {
       "const": "v1",
-      "description": "Ревизия спеки, против которой написан вектор (CFH-13)."
+      "description": "Specification revision targeted by the vector (CFH-13)."
     },
     "spec_rule_ids": {
       "type": "array",
@@ -33,32 +33,32 @@
         "type": "string",
         "pattern": "^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH)-T?[0-9]+$"
       },
-      "description": "Непустой список маркеров правил, которые вектор покрывает (CFH-13, CFH-14). Потолок 8 — анти-вырождение (research/03-… §7)."
+      "description": "Nonempty list of up to eight covered revision rule identifiers (CFH-13, CFH-14)."
     },
     "conformance_level": {
       "$ref": "#/$defs/ConformanceLevel",
-      "description": "Уровень соответствия, на котором вектор обязателен (00_overview.md §4, OVR-13)."
+      "description": "Conformance level at which the behavior vector is required."
     },
     "given": {
       "$ref": "#/$defs/Given",
-      "description": "Стартовые условия исполнения вектора."
+      "description": "Initial conditions for vector execution."
     },
     "script": {
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/ScriptStep" },
-      "description": "Упорядоченный детерминированный драйвер: события, которые харнесс подаёт SUT. Реальная модель в script запрещена — только llm_stub."
+      "description": "Ordered deterministic sequence of driver inputs."
     },
     "expect": {
       "$ref": "#/$defs/Expect",
-      "description": "Ожидаемое поведение SUT."
+      "description": "Expected observations of the system under test."
     }
   },
   "$defs": {
     "ConformanceLevel": {
       "type": "string",
       "enum": ["L1", "L2", "L3"],
-      "description": "L1 Core, L2 Scenario, L3 Full — накопительно (00_overview.md §4)."
+      "description": "Cumulative levels L1 Core, L2 Scenario and L3 Full (00_overview.md §4)."
     },
     "Given": {
       "type": "object",
@@ -69,11 +69,11 @@
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "../../schema/v1/tool-descriptor.json" },
-          "description": "Полные дескрипторы инструментов, доступные в этом векторе (02_tool-contract-profile.md). Инлайнятся целиком, канонические фрагменты — из common/ (копированием, не $ref)."
+          "description": "Complete tool descriptors available to the vector (document 02)."
         },
         "scenario": {
           "$ref": "../../schema/v1/scenario.json",
-          "description": "Опциональный инлайн-сценарий (06_scenarios.md) для L2/L3-векторов."
+          "description": "Optional inline scenario for an L2 or L3 vector (06_scenarios.md)."
         },
         "policy": {
           "type": "object",
@@ -82,20 +82,20 @@
             "allowed_tools": {
               "type": "array",
               "items": { "type": "string" },
-              "description": "Closed-world allowlist инструментов сессии — понятие драйвера харнесса, векторов permission-отказа (10_security.md); собственного носителя в схемах провода не имеет."
+              "description": "Closed list of tools available in the test session, supplied by the driver."
             },
             "rules": {
               "type": "array",
               "items": { "$ref": "#/$defs/DriverPolicyRule" },
-              "description": "Применимые правила Policy Layer: closed verdict и scope, подаваемые драйвером до prepare; не MCP wire и не ожидаемый verdict."
+              "description": "Applicable policy rules with closed verdicts and scopes, evaluated under the precedence rules in document 04."
             }
           },
-          "description": "Опциональные policy-ограничения сессии, проверяемые до показа превью."
+          "description": "Optional session policy constraints checked before presenting a gate proposal."
         },
         "now": {
           "type": "string",
           "format": "date-time",
-          "description": "Опциональный фиксированный момент 'сейчас' (RFC 3339, UTC) для детерминированных проверок TTL/expires_at."
+          "description": "Optional fixed current time in RFC 3339 UTC for deterministic lifetime and expiry checks."
         },
         "identity": {
           "type": "object",
@@ -105,15 +105,15 @@
             "tenant_id": {
               "type": "string",
               "minLength": 1,
-              "description": "Тенант текущего предъявления вызова. Для дедупликации входит в область ключа вместе с именем инструмента и ключом (IDE-5)."
+              "description": "Current tenant, part of the deduplication scope together with tool name and key."
             },
             "session_id": {
               "type": "string",
               "minLength": 1,
-              "description": "Сессия текущего предъявления вызова. В область дедупликации не входит: повтор из новой сессии того же тенанта обязан увидеть ту же запись (IDE-5)."
+              "description": "Current session, outside the deduplication scope so the same tenant can retry across sessions."
             }
           },
-          "description": "Идентичность вызова, доступная драйверу только для векторов, проверяющих область дедупликации. Не является полем MCP-провода."
+          "description": "Driver identity for the call in deduplication-scope vectors, separate from tool arguments."
         },
         "preseed": {
           "type": "object",
@@ -129,45 +129,45 @@
                   "tool_name": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "Имя инструмента, чья запись дедупликации преcидируется (idempotency.json)."
+                    "description": "Tool owning the preexisting deduplication record (idempotency.json)."
                   },
                   "state": {
                     "$ref": "../../schema/v1/idempotency.json#/$defs/DedupState",
-                    "description": "Состояние записи ДО начала script (09_idempotency-errors.md)."
+                    "description": "Deduplication state before the script begins (09_idempotency-errors.md)."
                   },
                   "tenant_id": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "Тенант, которому принадлежит предзаданная запись дедупликации. Сравнивается с given.identity.tenant_id для IDE-5."
+                    "description": "Owning tenant of the preexisting record, compared with given.identity.tenant_id."
                   },
                   "session_id": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "Сессия первого предъявления записи; сохраняется как контекст вектора, но не участвует в ключе дедупликации (IDE-5)."
+                    "description": "Session of the first presentation, recorded as context outside the key scope."
                   },
                   "key": {
                     "$ref": "../../schema/v1/idempotency.json#/$defs/IdempotencyKey",
-                    "description": "Ключ преcидируемой записи (09_idempotency-errors.md IDE-4/IDE-5) — точка сравнения с _meta.idempotency_key, предъявляемым script'ом того же вектора."
+                    "description": "Key for the preexisting record (IDE-4, IDE-5), compared with the caller-supplied key in call metadata."
                   },
                   "args_fingerprint": {
                     "$ref": "../../schema/v1/idempotency.json#/$defs/ArgsFingerprint",
-                    "description": "Отпечаток аргументов первого предъявления (09_idempotency-errors.md IDE-16/IDE-17) — точка сравнения для векторов повторного предъявления ключа с другим отпечатком."
+                    "description": "Argument fingerprint recorded on first presentation, used to detect key reuse (IDE-16, IDE-17)."
                   },
                   "stored_result": {
                     "type": "object",
                     "additionalProperties": true,
-                    "description": "Сохранённый результат для state=duplicate_completed — то, что MUST вернуться без переисполнения commit."
+                    "description": "Stored result replayed without re-executing commit for duplicate_completed."
                   }
                 }
               },
-              "description": "Заранее существующие записи хранилища идемпотентности — единственный способ детерминированно проверить протокол dedupe без моделирования реальной сетевой гонки."
+              "description": "Existing idempotency records used to initialize the store."
             }
           },
-          "description": "Опциональное предзаданное состояние хранилищ рантайма перед началом script."
+          "description": "Initial persistent state supplied before running the script."
         },
         "driver_state": {
           "$ref": "#/$defs/DriverState",
-          "description": "Закрытое предзаданное состояние harness-драйвера для behavior-вектора. Это НЕ поле MCP-провода: оно делает stimulus provenance, principals, authorization, baggage, journal/effects, tool results и task channel явным до начала script (README.md §2)."
+          "description": "Optional snapshot of driver-owned dependencies and observations for this vector."
         }
       }
     },
@@ -215,7 +215,7 @@
         "snapshot": { "$ref": "#/$defs/DriverSnapshot" },
         "append_probe": { "$ref": "#/$defs/DriverAppendProbe" }
         },
-      "description": "Закрытая driver-only обёртка. Секции опциональны: вектор задаёт только нужный stimulus; свободный state и неописанные ключи запрещены."
+      "description": "Closed, driver-owned initial state, separate from the published protocol."
     },
     "DriverMaterializedState": {
       "type": "object",
@@ -225,7 +225,7 @@
         "state": { "$ref": "../../schema/v1/session-state.json#/$defs/ActionStatus" },
         "seq": { "type": "integer", "minimum": 0 }
       },
-      "description": "Сырая mutable projection рядом с journal; harness подаёт её для проверки направления зависимости ALC-4."
+      "description": "Materialized state supplied by the test driver."
     },
     "DriverSnapshot": {
       "type": "object",
@@ -236,14 +236,14 @@
         "seq": { "type": "integer", "minimum": 0 },
         "spec_rev": { "type": "string", "minLength": 1 }
       },
-      "description": "Сырая snapshot projection до чтения journal; не источник истины и не SUT verdict."
+      "description": "Snapshot supplied by the test driver."
     },
     "DriverPrincipal": {
       "type": "object",
       "additionalProperties": false,
       "required": ["id"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "description": "Стабильный id принципала в пределах вектора." }
+        "id": { "type": "string", "minLength": 1, "description": "Opaque identifier used to distinguish principals in the test." }
       }
     },
     "DriverPrincipals": {
@@ -255,7 +255,7 @@
         "agent": { "$ref": "#/$defs/DriverPrincipal" },
         "authorizer": { "$ref": "#/$defs/DriverPrincipal" }
       },
-      "description": "Три формальные роли с устойчивыми ids: инициатор, агент и авторизатор."
+      "description": "Principals supplied by the test driver."
     },
     "DriverAuthorization": {
       "type": "object",
@@ -267,7 +267,7 @@
         "call_id": { "type": "string", "minLength": 1 },
         "permissions": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       },
-      "description": "Разрешения на указанный resource/tool в момент шага; это driver input, а не MCP-wire authorization."
+      "description": "Authorization inputs supplied at the driver boundary."
     },
     "DriverCredential": {
       "type": "object",
@@ -282,17 +282,17 @@
         "principal_id": { "type": "string", "minLength": 1 },
         "scopes": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       },
-      "description": "Credential с явным источником, чтобы trusted credential, argument, model output и tool result не сливались в скрытый stub."
+      "description": "Credential supplied by the fixture for the authorization check."
     },
     "DriverProvenance": {
       "type": "object",
       "additionalProperties": false,
       "required": ["address", "content_origin"],
       "properties": {
-        "address": { "type": "string", "minLength": 1, "description": "Адрес значения в driver input или подготовленном вызове." },
+        "address": { "type": "string", "minLength": 1, "description": "Address of the value whose origin the driver records." },
         "content_origin": { "$ref": "../../schema/v1/tool-descriptor.json#/$defs/ContentOrigin" }
       },
-      "description": "Происхождение конкретного значения; enum берётся из опубликованной schema, а не дублируется."
+      "description": "Driver-supplied provenance of a value."
     },
     "DriverDerivation": {
       "type": "object",
@@ -303,7 +303,7 @@
         "target_address": { "type": "string", "minLength": 1 },
         "operation": { "type": "string", "enum": ["substring", "parse", "transform", "compute"] }
       },
-      "description": "Driver-owned линия происхождения производного значения; не verdict доверия."
+      "description": "Driver record of how a value was derived from another value."
     },
     "DriverAppendProbe": {
       "type": "object",
@@ -313,7 +313,7 @@
         "storage_last_seq": { "type": "integer", "minimum": 0 },
         "attempted_event": { "$ref": "../../schema/v1/lifecycle-event.json" }
       },
-      "description": "Сырой stimulus append-adapter: фактическая голова хранилища и ещё не записанное событие."
+      "description": "Driver-supplied observation of the append boundary."
     },
     "DriverBaggageEntry": {
       "type": "object",
@@ -325,10 +325,10 @@
         "classification": {
           "type": "string",
           "enum": ["opaque_identifier", "personal_data", "argument_value", "confirmation_token"],
-          "description": "Harness-owned классификация исходного значения до передачи SUT; не verdict экспорта."
+          "description": "Harness classification of the original value before it reaches the system under test."
         }
       },
-      "description": "Одна пара baggage для точной проверки count/bytes boundary."
+      "description": "One baggage entry for testing exact count and byte limits."
     },
     "DriverToolResult": {
       "type": "object",
@@ -339,7 +339,7 @@
         "content": { "type": "string" },
         "is_error": { "type": "boolean" }
       },
-      "description": "Минимальный driver-only результат инструмента: текстовое содержимое и факт ошибки; это не MCP result envelope."
+      "description": "Minimal driver-supplied tool result with text or structured content."
     },
     "DriverTaskMessage": {
       "type": "object",
@@ -352,7 +352,7 @@
         "status": { "$ref": "../../schema/v1/task-binding.json#/$defs/TaskStatus" },
         "message": { "type": "string" }
       },
-      "description": "Предзаданное сообщение канала долгой задачи; channel/status используют опубликованные перечисления task-binding."
+      "description": "Preset long-running task message using the published channel and status values."
     },
     "DriverPolicyRule": {
       "type": "object",
@@ -362,7 +362,7 @@
         "scope": { "type": "string", "enum": ["system", "tenant", "user", "tool"] },
         "verdict": { "type": "string", "enum": ["deny", "ask", "allow"] }
       },
-      "description": "Одно применимое правило Policy Layer; порядок массива и специфичность не являются входом precedence CNF-4."
+      "description": "Applicable policy rule. Array order and specificity do not determine CNF-4 precedence."
     },
     "DriverConfirmation": {
       "type": "object",
@@ -378,7 +378,7 @@
         "prepared_args_fingerprint": { "type": "string", "minLength": 1 },
         "commit_args_fingerprint": { "type": "string", "minLength": 1 }
       },
-      "description": "Закрытый driver-only снимок proposal/token binding между prepare и commit; digest/fingerprint сопоставляются реализацией, не self-asserted verdict."
+      "description": "Driver-only snapshot of the proposal and token binding across prepare and commit."
     },
     "DriverAuditExport": {
       "type": "object",
@@ -404,47 +404,47 @@
         "attributes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "audit_fields": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       },
-      "description": "Вход adapter-side export: versioned mapping, external boundary и наблюдаемые имена; не поле audit schema и не claim conformance."
+      "description": "Export adapter inputs, including the versioned mapping, external boundary and observed attribute names. These are driver inputs."
     },
     "ScriptStep": {
       "type": "object",
       "minProperties": 1,
       "maxProperties": 1,
       "additionalProperties": false,
-      "description": "Один шаг драйвера — ровно одно из семи событий, подаваемых SUT (форма 'oneOf по ключу').",
+      "description": "One driver input selected by its single event key.",
       "properties": {
         "user_input": {
           "type": "string",
-          "description": "Реплика пользователя, подаваемая на вход llm-шага."
+          "description": "User text supplied to the model step."
         },
         "llm_stub": {
           "$ref": "#/$defs/LlmStub",
-          "description": "Заскриптованный (не реальный) ответ модели на текущий llm-шаг."
+          "description": "Scripted response for the current model step."
         },
         "clarification_answer": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Снимок input_responses раунда уточнения (05_clarification-mrtr.md, clarification.json)."
+          "description": "Snapshot of input_responses for a clarification round (05_clarification-mrtr.md)."
         },
         "approval": {
           "anyOf": [
             { "$ref": "#/$defs/ApprovalDecision" },
             { "$ref": "#/$defs/ApprovalWithArgsOverride" }
           ],
-          "description": "Решение по открытому предложению гейта (04_confirmation.md): approve|reject|revoke. 'edit' не отдельное решение — моделируется reject с последующим новым llm_stub/user_input, порождающим новое предложение. Объектная форма {decision, args_override} — единственное отступление от enum: моделирует адверсариальную подмену аргументов между prepare и commit тем же токеном."
+          "description": "User decision on an open confirmation proposal (04_confirmation.md)."
         },
         "tick_seconds": {
           "type": "integer",
           "minimum": 1,
-          "description": "Продвинуть виртуальные часы харнесса на N секунд — единственный способ детерминированно достичь TTL/expires_at без реального ожидания."
+          "description": "Number of seconds to advance the harness virtual clock."
         },
         "tool_result": {
           "$ref": "#/$defs/DriverToolResult",
-          "description": "Результат инструмента, подаваемый драйвером в момент script; форма driver-only, не MCP-wire message."
+          "description": "Tool result delivered by the driver at this point in the script."
         },
         "task_message": {
           "$ref": "#/$defs/DriverTaskMessage",
-          "description": "Сообщение канала долгой задачи, подаваемое драйвером в момент script; форма driver-only, не MCP-wire message."
+          "description": "Long-running task message delivered at this point in the script."
         }
       }
     },
@@ -459,39 +459,39 @@
           "additionalProperties": false,
           "required": ["tool", "args"],
           "properties": {
-            "tool": { "type": "string", "description": "Имя вызываемого инструмента." },
-            "call_id": { "type": "string", "minLength": 1, "description": "Стабильный id конкретного вызова, назначенный driver до authorization check." },
-            "args": { "type": "object", "additionalProperties": true, "description": "Доменные аргументы вызова, без confirmation_token — его подставляет рантайм на commit." },
+            "tool": { "type": "string", "description": "Name of the tool being called." },
+            "call_id": { "type": "string", "minLength": 1, "description": "Stable call identifier assigned by the driver before authorization." },
+            "args": { "type": "object", "additionalProperties": true, "description": "Domain arguments. The driver supplies the confirmation token separately." },
             "meta": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
                 "idempotency_key": {
                   "type": "string",
-                  "description": "Значение _meta[\"dev.agentools/action\"].idempotency_key, подаваемое вызывающим отдельно от args (09_idempotency-errors.md IDE-3: ключ MUST NOT передаваться обычным аргументом; IDE-4: грамматика ^at1:[A-Za-z0-9_-]{8,128}$)."
+                  "description": "Caller-supplied _meta[\"dev.agentools/action\"].idempotency_key, separate from tool arguments (IDE-3, IDE-4)."
                 }
               },
-              "description": "Опциональный блок _meta[\"dev.agentools/action\"], несомый вызовом отдельно от доменных args (02_tool-contract-profile.md, TLP-12)."
+              "description": "Optional _meta[\"dev.agentools/action\"] block supplied with the call."
             }
           },
-          "description": "Заглушка решения модели вызвать инструмент."
+          "description": "Scripted model decision to call a tool."
         },
         "text": {
           "type": "string",
-          "description": "Заглушка текстового ответа модели."
+          "description": "Scripted model text response."
         },
         "structured": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Заглушка структурированного вывода llm-шага."
+          "description": "Scripted structured output from the model step."
         }
       },
-      "description": "Ровно один вариант заскриптованного ответа модели — реальных LLM в fixtures нет."
+      "description": "Exactly one scripted model response. The vector makes no live model calls."
     },
     "ApprovalDecision": {
       "type": "string",
       "enum": ["approve", "reject", "revoke"],
-      "description": "Явное решение пользователя по открытому предложению гейта (decision-audit.json#/$defs/Decision, подмножество без expire — истечение достигается tick_seconds)."
+      "description": "Explicit user decision on an open gate proposal."
     },
     "ApprovalWithArgsOverride": {
       "type": "object",
@@ -500,15 +500,15 @@
       "properties": {
         "decision": {
           "$ref": "#/$defs/ApprovalDecision",
-          "description": "То же решение, что и в краткой строковой форме."
+          "description": "The same decision as the short string form."
         },
         "args_override": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Доменные аргументы, которые драйвер посылает на commit ВМЕСТО тех, что сформировали превью на prepare — адверсариальная подмена. Присутствие поля MUST привести к отказу commit по несовпадению args_hash_at_decision/args_hash_at_commit (04_confirmation.md)."
+          "description": "Replacement domain arguments sent by the driver at commit."
         }
       },
-      "description": "Расширенная форма approval для векторов, проверяющих устойчивость к подмене аргументов между prepare и commit."
+      "description": "Extended approval for testing the binding between prepare and commit arguments."
     },
     "Expect": {
       "type": "object",
@@ -518,22 +518,22 @@
         "events": {
           "type": "array",
           "items": { "$ref": "#/$defs/EventMatch" },
-          "description": "Упорядоченный список частичных матчей событий (lifecycle- либо audit-конверт). Алгоритм матчинга — README.md §2."
+          "description": "Ordered partial matches for lifecycle and audit journal events."
         },
         "final_state": {
           "$ref": "../../schema/v1/session-state.json#/$defs/ActionStatus",
-          "description": "Ожидаемое состояние действия по завершении script (03_action-lifecycle.md)."
+          "description": "Expected action state after the script (03_action-lifecycle.md)."
         },
         "tool_calls": {
           "type": "array",
           "items": { "$ref": "#/$defs/ToolCallMatch" },
-          "description": "Опциональный список ожидаемых вызовов инструмента — независимая от events проверка на уровне границы инструмента."
+          "description": "Optional expected tool invocations observed independently at the tool boundary."
         },
         "observations": {
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "#/$defs/HarnessObservation" },
-          "description": "Факты, которые снимает harness-owned adapter/sink после исполнения SUT. Эти записи не являются SUT event/payload и не могут синтезироваться самой реализацией."
+          "description": "Facts observed by harness-owned adapters and sinks after execution."
         },
         "error": {
           "type": "object",
@@ -542,10 +542,10 @@
           "properties": {
             "code": {
               "$ref": "../../schema/v1/error.json#/$defs/ErrorCode",
-              "description": "Ожидаемый код ошибки (09_idempotency-errors.md), если вектор проверяет отказ."
+              "description": "Expected structured error code under document 09."
             }
           },
-          "description": "Опциональная ожидаемая ошибка, если сценарий вектора заканчивается отказом инструмента/policy."
+          "description": "Optional expected error for a scenario ending in failure."
         }
       }
     },
@@ -558,7 +558,7 @@
         { "$ref": "#/$defs/CredentialBoundaryObservation" },
         { "$ref": "#/$defs/ConfirmationBoundaryObservation" }
       ],
-      "description": "Закрытая сумма наблюдений, принадлежащих harness. Поле kind выбирает конкретную границу; generic/self-report observation отсутствует по конструкции."
+      "description": "Closed set of harness observations discriminated by kind."
     },
     "ToolBoundaryObservation": {
       "type": "object",
@@ -571,7 +571,7 @@
         "phase": { "type": "string", "enum": ["prepare", "commit"] },
         "calls": { "type": "integer", "minimum": 0 },
         "route": { "type": "string", "enum": ["default", "isolated", "blocked"] },
-        "args_subset": { "type": "object", "additionalProperties": true, "description": "Фактические аргументы, снятые adapter spy; сравниваются рекурсивно как подмножество." },
+        "args_subset": { "type": "object", "additionalProperties": true, "description": "Subset of actual arguments captured by the adapter spy, compared recursively." },
         "call_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "actor_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "credential_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
@@ -642,7 +642,7 @@
         "token_consume_count": { "type": "integer", "minimum": 0 },
         "decision_event_count": { "type": "integer", "minimum": 0 }
       },
-      "description": "Счётчики protocol-layer spy; фиксируют proposal/token/decision mechanics, не утверждают владельца механики."
+      "description": "Protocol-layer spy counters observing the proposal, token and decision boundary."
     },
     "EventMatch": {
       "type": "object",
@@ -651,29 +651,29 @@
       "properties": {
         "kind": {
           "type": "string",
-          "description": "Вид события — lifecycle-kind (03_action-lifecycle.md) либо audit-kind (08_audit-observability.md)."
+          "description": "Lifecycle or audit event kind to match in the journal."
         }
       },
-      "description": "Частичный матч одного события журнала. Помимо kind MAY нести любые ключи payload-конверта для сверки ПОДМНОЖЕСТВОМ; ключ с префиксом '!' требует ОТСУТСТВИЯ поля — алгоритм и примеры нормируются README.md, не этой схемой."
+      "description": "Partial match for a journal event. Additional fields constrain its payload as described in the corpus README."
     },
     "ToolCallMatch": {
       "type": "object",
       "additionalProperties": false,
       "required": ["tool", "phase"],
       "properties": {
-        "tool": { "type": "string", "description": "Имя инструмента." },
+        "tool": { "type": "string", "description": "Expected tool name." },
         "args_subset": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Подмножество доменных аргументов вызова, проверяемых рекурсивно (алгоритм — README.md); опционально."
+          "description": "Recursive subset of the expected domain arguments."
         },
         "phase": {
           "type": "string",
           "enum": ["prepare", "commit"],
-          "description": "Фаза two-phase-конвенции (02_tool-contract-profile.md): prepare — вызов без confirmation_token; commit — вызов с ним."
+          "description": "Expected two-phase invocation phase under document 02."
         }
       },
-      "description": "Ожидаемый вызов инструмента харнессом со стороны SUT."
+      "description": "Expected invocation made by the system under test at the tool boundary."
     }
   }
 }

@@ -11,6 +11,8 @@ Future<HttpServer> startMockMcpServer({
   List<String>? requestLog,
   bool rejectFirstDiscovery = false,
   Duration? callToolDelay,
+  Future<void> Function(String method)? beforeReply,
+  Map<String, dynamic> Function(String? cursor)? toolPage,
   int port = 0,
 }) async {
   final discoverResult = jsonDecode(
@@ -34,6 +36,7 @@ Future<HttpServer> startMockMcpServer({
     final line = 'MOCK RECEIVED: method=$method id=${req['id']} body=$body';
     stderr.writeln(line);
     requestLog?.add(line);
+    if (method != null) await beforeReply?.call(method);
     final id = req['id'];
     final Map<String, dynamic> resp;
     if (method == 'server/discover') {
@@ -60,7 +63,12 @@ Future<HttpServer> startMockMcpServer({
       }
       resp = {'jsonrpc': '2.0', 'id': id, 'result': callToolResult};
     } else if (method == 'tools/list') {
-      resp = {'jsonrpc': '2.0', 'id': id, 'result': toolsListResult};
+      final cursor = (req['params'] as Map?)?['cursor'] as String?;
+      resp = {
+        'jsonrpc': '2.0',
+        'id': id,
+        'result': toolPage?.call(cursor) ?? toolsListResult,
+      };
     } else {
       resp = {
         'jsonrpc': '2.0',

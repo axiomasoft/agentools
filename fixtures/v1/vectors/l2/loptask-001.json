@@ -1,6 +1,6 @@
 {
   "id": "loptask-001",
-  "title": "Длинная операция поверх задачи контрагента: тот же журнал, тот же гейт, те же события реестра эффектов",
+  "title": "A peer task uses the same journal, gate and effect ledger events for a long operation",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

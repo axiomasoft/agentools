@@ -8,7 +8,7 @@ void main() {
   final schemaDirectory = _repoSchemaDirectory();
 
   // AOB-1, AOB-2, AOB-9; audit events live in the action journal with audit.* kinds.
-  test('builds policy evaluated audit event', () {
+  test('builds policy evaluated audit event', () async {
     final exported = <Map<String, dynamic>>[];
     final sink = _RecordingAuditSink(exported);
     final factory = AuditEventFactory(
@@ -17,7 +17,7 @@ void main() {
       auditSink: sink,
     );
 
-    final event = factory.policyEvaluated(
+    final event = await factory.policyEvaluated(
       actionId: 'act-audit-1',
       seq: 2,
       expectedPrevSeq: 1,
@@ -27,7 +27,7 @@ void main() {
       verdict: 'allow',
     );
 
-    expect(event.kind, 'audit.policy_evaluated');
+    expect(event.kind, ActionEventKind.auditPolicyEvaluated);
     expect(event.payload['tool_name'], 'crm_report_list');
     expect(exported, hasLength(1));
   });
@@ -43,7 +43,7 @@ void main() {
         expectedPrevSeq: 0,
         timestamp: '2026-08-05T10:00:00+00:00',
         actor: actor,
-        kind: 'action_created',
+        kind: ActionEventKind.actionCreated,
         eventVersion: 1,
         specRevision: 'v1',
         payload: const {},
@@ -57,7 +57,7 @@ void main() {
         expectedPrevSeq: 1,
         timestamp: '2026-08-05T10:00:01+00:00',
         actor: actor,
-        kind: 'audit.policy_evaluated',
+        kind: ActionEventKind.auditPolicyEvaluated,
         eventVersion: 1,
         specRevision: 'v1',
         payload: {
@@ -72,7 +72,7 @@ void main() {
   });
 
   // AOB-10, AOB-15; cost audit stores integer minor units and currency.
-  test('builds cost recorded audit event', () {
+  test('builds cost recorded audit event', () async {
     final factory = AuditEventFactory(
       clock: FixedClock(DateTime.parse('2026-08-05T12:00:00Z')),
     );
@@ -80,7 +80,7 @@ void main() {
       'input_minor': 2,
       'output_minor': 3,
     });
-    final event = factory.costRecorded(
+    final event = await factory.costRecorded(
       actionId: 'act-1',
       seq: 3,
       expectedPrevSeq: 2,
@@ -88,17 +88,17 @@ void main() {
       costPayload: payload,
     );
 
-    expect(event.kind, 'audit.cost_recorded');
+    expect(event.kind, ActionEventKind.auditCostRecorded);
     expect(event.payload['amount_minor'], 350);
     expect(event.payload['currency'], 'USD');
   });
 
-  test('rejects forbidden payload fields', () {
+  test('rejects forbidden payload fields', () async {
     final factory = AuditEventFactory(
       clock: FixedClock(DateTime.parse('2026-08-05T12:00:00Z')),
     );
-    expect(
-      () => factory.costRecorded(
+    await expectLater(
+      factory.costRecorded(
         actionId: 'act-1',
         seq: 3,
         expectedPrevSeq: 2,
@@ -133,7 +133,7 @@ final class _RecordingAuditSink implements AuditSink {
   final List<Map<String, dynamic>> exported;
 
   @override
-  void export(Map<String, dynamic> auditEvent) {
+  Future<void> export(Map<String, dynamic> auditEvent) async {
     exported.add(auditEvent);
   }
 }

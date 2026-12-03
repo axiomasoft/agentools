@@ -1,6 +1,6 @@
 {
   "id": "hunknown-001",
-  "title": "Адаптер отвечает сообщением неизвестного типа, обмен продолжается вместо отказа",
+  "title": "The adapter returns an unknown message type and the exchange incorrectly continues",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": [

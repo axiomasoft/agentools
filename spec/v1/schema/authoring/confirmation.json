@@ -1,26 +1,26 @@
 {
   "$defs": {
     "Change": {
-      "description": "Одно изменение из превью: над какой сущностью и что именно меняется.",
+      "description": "One preview change identifying the entity and what changes.",
       "properties": {
         "after": {
-          "description": "Значение после изменения. Точная величина записывается целым числом в минорных единицах."
+          "description": "Value after the change. Exact amounts use integers in minor units."
         },
         "before": {
-          "description": "Значение до изменения. Отсутствует при создании сущности."
+          "description": "Value before the change, absent when creating the entity."
         },
         "entity": {
-          "description": "Вид доменной сущности в терминах контура.",
+          "description": "Domain entity type in deployment terms.",
           "minLength": 1,
           "type": "string"
         },
         "entity_id": {
-          "description": "Идентификатор сущности. Отсутствует, когда сущность создаётся применением.",
+          "description": "Entity identifier, absent when commit creates the entity.",
           "minLength": 1,
           "type": "string"
         },
         "field": {
-          "description": "Имя изменяемого свойства сущности.",
+          "description": "Name of the entity property being changed.",
           "minLength": 1,
           "type": "string"
         }
@@ -31,17 +31,17 @@
       "type": "object"
     },
     "PolicyDecision": {
-      "description": "Сведённый вердикт политики с указанием уровня области видимости, давшего решающее правило.",
+      "description": "Effective policy verdict with the scope of the deciding rule.",
       "properties": {
         "effect": {
           "$ref": "#/$defs/PolicyEffect"
         },
         "hardened": {
-          "description": "Признак того, что вердикт строже выведенного из класса побочного эффекта.",
+          "description": "Whether the verdict is stricter than the gate derived from the side-effect class.",
           "type": "boolean"
         },
         "source_scope": {
-          "description": "Уровень области видимости, чей вердикт победил по precedence: контур, тенант, пользователь, инструмент.",
+          "description": "Winning rule's scope under precedence across deployment, tenant, user and tool.",
           "minLength": 1,
           "type": "string"
         }
@@ -52,7 +52,7 @@
       "type": "object"
     },
     "PolicyEffect": {
-      "description": "Вердикт политики о необходимости гейта. Перечисление закрытое: добавление вердикта — намеренно ломающее изменение (правило CNF-3).",
+      "description": "Policy verdict on whether confirmation is required. Adding a verdict to this closed set is a breaking change (CNF-3).",
       "enum": [
         "allow",
         "ask",
@@ -60,22 +60,22 @@
       ]
     },
     "Preview": {
-      "description": "Предъявляемое человеку описание того, что будет исполнено фазой применения.",
+      "description": "Human-readable preview of what commit will execute.",
       "properties": {
         "changes": {
-          "description": "Перечень изменений. Пустой перечень означает отсутствие изменений, а не их неизвестность.",
+          "description": "List of changes. An empty list means there are no changes.",
           "items": {
             "$ref": "#/$defs/Change"
           },
           "type": "array"
         },
         "summary": {
-          "description": "Краткое описание предстоящего изменения для человека.",
+          "description": "Short description of the proposed change.",
           "minLength": 1,
           "type": "string"
         },
         "warnings": {
-          "description": "Предупреждения, относящиеся к предстоящему изменению.",
+          "description": "Warnings associated with the proposed change.",
           "items": {
             "type": "string"
           },
@@ -89,7 +89,7 @@
       "type": "object"
     },
     "ProposalState": {
-      "description": "Состояние предложения. Перечисление закрытое: добавление состояния — намеренно ломающее изменение (правило CNF-27). Состояния действия живут в схеме снапшота документа 03.",
+      "description": "Proposal state. Adding a value to this closed set is a breaking change (CNF-27). Document 03 owns the separate action states.",
       "enum": [
         "pending",
         "approved",
@@ -103,25 +103,25 @@
   "$id": "https://agentools.dev/schema/v1/authoring/confirmation.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Предложение, записанное фазой подготовки действия: превью, вердикт политики, отпечатки аргументов и дескриптора, срок ожидания решения. Файл — единственный носитель перечислений состояния предложения и вердикта политики в схемах ревизии.",
+  "description": "Proposal recorded at prepare, including preview, policy verdict, argument fingerprint, descriptor digest and decision deadline.",
   "properties": {
     "action_id": {
-      "description": "Идентификатор действия, к которому относится предложение.",
+      "description": "Identifier of the action to which the proposal belongs.",
       "minLength": 1,
       "type": "string"
     },
     "args_fingerprint": {
-      "description": "Отпечаток канонизированных аргументов подготовки; механика вычисления — документ 09.",
+      "description": "Fingerprint of the canonicalized prepare arguments, calculated under document 09.",
       "pattern": "^sha-256:[0-9a-f]{64}$",
       "type": "string"
     },
     "descriptor_digest": {
-      "description": "Дайджест дескриптора инструмента на момент подготовки; порядок вычисления — документ 02.",
+      "description": "Tool descriptor digest at prepare, calculated under document 02.",
       "pattern": "^sha-256:[0-9a-f]{64}$",
       "type": "string"
     },
     "expires_at": {
-      "description": "Дедлайн ожидания решения в форме RFC 3339 с зоной UTC.",
+      "description": "Decision deadline as an RFC 3339 timestamp in UTC.",
       "minLength": 20,
       "type": "string"
     },
@@ -134,12 +134,12 @@
       "unevaluatedProperties": false
     },
     "proposal_id": {
-      "description": "Идентификатор предложения. Отличен от идентификатора действия: у одного действия за его жизнь бывает несколько предложений.",
+      "description": "Proposal identifier. One action can have several proposals during its lifetime.",
       "minLength": 1,
       "type": "string"
     },
     "proposal_version": {
-      "description": "Версия предложения. Принадлежит предложению, а не действию; входит в покрытие токена.",
+      "description": "Proposal version bound by the token. Each proposal has its own version.",
       "minimum": 1,
       "type": "integer"
     },
@@ -147,12 +147,12 @@
       "$ref": "#/$defs/ProposalState"
     },
     "superseded_by": {
-      "description": "Идентификатор предложения, заместившего это. Присутствует у предложения в состоянии замещения.",
+      "description": "Identifier of the replacement proposal, present on a superseded proposal.",
       "minLength": 1,
       "type": "string"
     },
     "tool_name": {
-      "description": "Имя инструмента, исполняющего обе фазы действия, по грамматике документа 02.",
+      "description": "Tool that executes both phases, named under document 02.",
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
       "type": "string"
     }
@@ -168,6 +168,6 @@
     "descriptor_digest",
     "preview"
   ],
-  "title": "Предложение гейта подтверждения",
+  "title": "Confirmation gate proposal",
   "type": "object"
 }

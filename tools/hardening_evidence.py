@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture current contract checks and named PHP/Dart tests for P10 acceptance."""
+"""Capture current contract checks and named PHP/Dart tests for release acceptance."""
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from tools.storage_chaos import preflight_dsn
 
-REPORT = "verification/findings/P1-P5-execution.json"
+REPORT = "verification/findings/hardening-execution.json"
 CHECKS = {
     "P1": ("threat_model_v1", "hardening_guarantees_v1", "resource_envelope_v1"),
     "P2": ("confirmation_security", "confirmation_boundary"),

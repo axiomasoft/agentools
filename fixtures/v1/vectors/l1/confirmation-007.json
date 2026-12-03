@@ -1,6 +1,6 @@
 {
   "id": "confirmation-007",
-  "title": "Revoke: решение по гейту, отличное от reject, тоже переводит действие в rejected",
+  "title": "A revoke decision also ends the action in rejected and remains distinguishable from reject",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -6,12 +6,12 @@ import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('happy path consume and spent', () {
+  test('happy path consume and spent', () async {
     final store = InMemoryConfirmationTokenStore();
     final now = DateTime.parse('2026-09-20T10:00:00+00:00');
     final expires = DateTime.parse('2026-09-20T12:00:00+00:00');
     expect(
-      store.consume(
+      await store.consume(
         tenantId: 'tenant-a',
         tokenId: 'jti-1',
         tokenDigestHex: _digest('token-a'),
@@ -21,8 +21,8 @@ void main() {
       ),
       TokenConsumeAdmission.accepted,
     );
-    expect(
-      () => store.consume(
+    await expectLater(
+      store.consume(
         tenantId: 'tenant-a',
         tokenId: 'jti-1',
         tokenDigestHex: _digest('token-a'),
@@ -40,11 +40,11 @@ void main() {
     );
   });
 
-  test('digest jti collision', () {
+  test('digest jti collision', () async {
     final store = InMemoryConfirmationTokenStore();
     final now = DateTime.parse('2026-09-20T10:00:00+00:00');
     final expires = DateTime.parse('2026-09-20T12:00:00+00:00');
-    store.consume(
+    await store.consume(
       tenantId: 'tenant-a',
       tokenId: 'jti-1',
       tokenDigestHex: _digest('token-a'),
@@ -52,8 +52,8 @@ void main() {
       expiresAt: expires,
       now: now,
     );
-    expect(
-      () => store.consume(
+    await expectLater(
+      store.consume(
         tenantId: 'tenant-a',
         tokenId: 'jti-1',
         tokenDigestHex: _digest('token-b'),
@@ -71,9 +71,9 @@ void main() {
     );
   });
 
-  test('cleanup rejects retention below maximum clock skew', () {
-    expect(
-      () => InMemoryConfirmationTokenStore().cleanup(
+  test('cleanup rejects retention below maximum clock skew', () async {
+    await expectLater(
+      InMemoryConfirmationTokenStore().cleanup(
         now: DateTime.parse('2026-09-20T10:00:00+00:00'),
         retention: const Duration(seconds: 299),
       ),

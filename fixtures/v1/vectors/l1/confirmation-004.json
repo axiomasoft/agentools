@@ -1,6 +1,6 @@
 {
   "id": "confirmation-004",
-  "title": "Подмена аргументов между prepare и commit тем же токеном отвергается",
+  "title": "Changing arguments between prepare and commit with the same token is rejected",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

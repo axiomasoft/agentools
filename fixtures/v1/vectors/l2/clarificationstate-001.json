@@ -1,6 +1,6 @@
 {
   "id": "clarificationstate-001",
-  "title": "Task input_required сохраняет непрозрачное состояние диалога",
+  "title": "Task input_required preserves opaque dialogue state",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

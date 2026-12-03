@@ -1,6 +1,6 @@
 {
   "id": "grease-003",
-  "title": "§J9 (провод открыт): дескриптор инструмента с лишним ключом верхнего уровня 'x_catalog_tag' принимается — см. artifact-половину static/grease-001, отвергающую тот же документ закрытой схемой авторинга",
+  "title": "Under §J9 the wire accepts the extra top-level x_catalog_tag that closed authoring rejects in static/grease-001",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["CFH-48", "CFH-49"],

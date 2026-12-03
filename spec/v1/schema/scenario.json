@@ -1,24 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/scenario.json",
-  "title": "Сценарий",
-  "description": "Декларативная цепочка шагов, интерпретируемая обоими рантаймами одинаково. Файл — единственный носитель перечислений маршрута отказа и исхода прогона в схемах ревизии.",
+  "title": "Scenario",
+  "description": "Declarative sequence of steps interpreted by both runtimes. This schema defines step failure routes and scenario outcomes.",
   "type": "object",
   "properties": {
     "scenario_id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
-      "description": "Идентификатор сценария в пространстве имён контура."
+      "description": "Scenario identifier in the deployment namespace."
     },
     "title": {
       "type": "string",
       "minLength": 1,
-      "description": "Название сценария для человека. Нормативной силы не несёт."
+      "description": "Human-readable scenario title."
     },
     "spec_rev": {
       "type": "string",
       "minLength": 1,
-      "description": "Идентификатор ревизии, по правилам которой сценарий истолковывается."
+      "description": "Identifier of the revision under which the scenario is interpreted."
     },
     "steps": {
       "type": "array",
@@ -26,7 +26,7 @@
       "items": {
         "$ref": "#/$defs/Step"
       },
-      "description": "Шаги в порядке исполнения. Порядок задан позицией в массиве: другого носителя порядка у сценария нет."
+      "description": "Steps in execution order, determined by array position."
     }
   },
   "required": [
@@ -37,27 +37,27 @@
   "$defs": {
     "Step": {
       "type": "object",
-      "description": "Один шаг цепочки: вызов инструмента с вычисляемыми аргументами, условием исполнения и маршрутами отказа.",
+      "description": "One step invokes a tool with mapped arguments, an optional condition and failure routes.",
       "properties": {
         "id": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "Идентификатор шага, уникальный в пределах сценария. Он же адрес результата шага в выражениях."
+          "description": "Unique step identifier within the scenario, also used to address its result."
         },
         "tool": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
-          "description": "Имя инструмента по грамматике документа 02."
+          "description": "Tool name under the grammar in document 02."
         },
         "when": {
           "type": "string",
           "minLength": 1,
-          "description": "Условие исполнения шага — выражение, вычисляемое в логическое значение. Отсутствие поля читается как безусловное исполнение."
+          "description": "Boolean expression controlling step execution. An absent condition allows execution."
         },
         "input_map": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Отображение аргументов вызова: значение каждого ключа — выражение либо литерал. Открыто намеренно: состав аргументов задаёт inputSchema инструмента, а не эта схема."
+          "description": "Open argument map. Each key supplies an argument whose value is an expression or literal."
         },
         "on_semantic_fail": {
           "$ref": "#/$defs/FailureRoute"
@@ -76,7 +76,7 @@
     },
     "FailureRoute": {
       "type": "object",
-      "description": "Маршрут отказа шага одного класса. Отсутствие маршрута читается как прекращение прогона.",
+      "description": "Failure route for one failure class. An absent route stops execution.",
       "properties": {
         "action": {
           "$ref": "#/$defs/FailureAction"
@@ -84,7 +84,7 @@
         "attempts": {
           "type": "integer",
           "minimum": 1,
-          "description": "Число повторов шага. Поле имеет смысл только при повторе и опускается при остальных исходах."
+          "description": "Number of retries for the step, applicable only to the retry route."
         }
       },
       "required": [
@@ -92,7 +92,7 @@
       ]
     },
     "FailureAction": {
-      "description": "Исход маршрута отказа. Перечисление закрытое: переход к произвольному шагу в нём отсутствует намеренно (правила SCN-7 и SCN-9).",
+      "description": "Closed set of step failure routes, with no arbitrary jump to another step.",
       "enum": [
         "abort",
         "retry",
@@ -101,17 +101,17 @@
     },
     "Compensation": {
       "type": "object",
-      "description": "Объявление компенсации шага плоскими полями: чем откатывается успешно завершённый шаг.",
+      "description": "Flat declaration of how to compensate a successfully completed step.",
       "properties": {
         "tool": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
-          "description": "Имя инструмента компенсации."
+          "description": "Name of the compensation tool."
         },
         "input_map": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Отображение аргументов компенсации. Открыто по той же причине, что и отображение аргументов шага."
+          "description": "Open argument map for the compensation tool, using the same rules as step arguments."
         }
       },
       "required": [
@@ -119,7 +119,7 @@
       ]
     },
     "ScenarioOutcome": {
-      "description": "Исход прогона сценария. Перечисление закрытое и отличное от состояний действия документа 03: регистр записи различает их намеренно (правила SCN-27 и SCN-28).",
+      "description": "Scenario run outcome. The closed uppercase values distinguish it from the lowercase action states in document 03.",
       "enum": [
         "COMPLETED",
         "FAILED",

@@ -1,6 +1,6 @@
 {
   "id": "idempotency-008",
-  "title": "Тот же ключ другого тенанта не подавляет новое выполнение текущего тенанта",
+  "title": "An identical key in a different tenant allows new execution in the current tenant",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

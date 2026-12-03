@@ -3,7 +3,6 @@
 **Version:** v1  
 **Status:** draft contract (P1.4)  
 **Evidence date:** 2026-09-20  
-**Baseline anchor:** `artifacts/P1-baseline.json` @ commit `8ce43f47735d827be3872bcb8c01d09dd38ed22d`  
 **Inputs:** `threat-model-v1.md` · `compatibility-support-v1.md`
 
 Status enum: `baseline-red` | `baseline-partial` | `designed` | `proved` (only immutable executable evidence).

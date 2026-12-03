@@ -1,6 +1,6 @@
 {
   "id": "longop-003",
-  "title": "Идентификатор задачи журналируется до poll/subscription и не восстанавливается перечислением",
+  "title": "The task identifier is journaled before polling or subscribing and is never recovered by listing tasks",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "scnfailure-004",
-  "title": "Маршруты отказа шага: закрытый перечень, retry с конечным числом попыток, исчерпание = abort, continue сохраняет результат отсутствующим",
+  "title": "Step routes form a closed set. Exhausted retries abort and continue leaves the result absent.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

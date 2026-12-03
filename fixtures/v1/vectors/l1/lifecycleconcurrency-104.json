@@ -1,6 +1,6 @@
 {
   "id": "lifecycleconcurrency-104",
-  "title": "После конфликта журнал перечитывается до решения",
+  "title": "After a conflict the journal is reread before deciding how to proceed",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

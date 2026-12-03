@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:agentools/agentools.dart';
@@ -7,16 +9,20 @@ import 'package:test/test.dart';
 class _HandlerPort implements ToolPort {
   _HandlerPort(this.handler);
 
-  final ToolExecutionResult Function(String, Map<String, dynamic>, String)
+  final FutureOr<ToolExecutionResult> Function(
+    String,
+    Map<String, dynamic>,
+    String,
+  )
   handler;
   var calls = 0;
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls++;
     return handler(tool, arguments, idempotencyKey);
   }
@@ -36,7 +42,7 @@ void main() {
     expect(coordinatorSrc.contains('exactly-once'), isFalse);
   });
 
-  test('fifty coordinator acquires yield one invoke', () {
+  test('fifty coordinator acquires yield one invoke', () async {
     final store = InMemoryDeduplicationStore(
       DeduplicationPolicy(
         retention: const Duration(days: 1),
@@ -46,10 +52,12 @@ void main() {
     );
     IdempotencyCoordinator? subject;
     var inFlight = 0;
-    final port = _HandlerPort((tool, arguments, key) {
+    final port = _HandlerPort((tool, arguments, key) async {
       final coordinator = subject!;
       for (var i = 0; i < 49; i++) {
-        final nested = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
+        final nested = await coordinator.call('pay', {
+          'amount': 1,
+        }, 'at1:abcdefgh');
         if (nested.error?.code == IdempotencyErrorCodes.inFlight) {
           inFlight++;
         }
@@ -68,13 +76,13 @@ void main() {
       actionId: 'action-1',
     );
     subject = coordinator;
-    final result = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final result = await coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(result.isError, isFalse);
     expect(port.calls, 1);
     expect(inFlight, 49);
   });
 
-  test('stale worker cannot complete after in-memory takeover', () {
+  test('stale worker cannot complete after in-memory takeover', () async {
     final store = InMemoryDeduplicationStore(
       DeduplicationPolicy(
         retention: const Duration(days: 1),
@@ -95,7 +103,11 @@ void main() {
       }, canonicalizer),
       actionId: 'action-1',
     );
-    final first = store.acquire(request, now, const Duration(seconds: 30));
+    final first = await store.acquire(
+      request,
+      now,
+      const Duration(seconds: 30),
+    );
     now = now.add(const Duration(seconds: 31));
     final port = _HandlerPort(
       (tool, arguments, key) => ToolExecutionResult.success({'ok': true}),
@@ -112,11 +124,11 @@ void main() {
       actionId: 'action-1',
       clock: () => now,
     );
-    final result = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final result = await coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(result.error?.code, IdempotencyErrorCodes.ambiguousEffect);
     expect(port.calls, 0);
-    expect(
-      () => store.complete(
+    await expectLater(
+      store.complete(
         first.lease!,
         StoredToolResult(value: {'stale': true}),
         StoredResultDigest.fromJcs('{"stale":true}'),

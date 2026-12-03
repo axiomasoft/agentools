@@ -210,6 +210,9 @@ final class ExpressionEvaluator
 
     private static function valuesEqual(mixed $left, mixed $right): bool
     {
+        if (is_array($left) || is_object($left) || is_array($right) || is_object($right)) {
+            throw new ExpressionException(null, 'Equality operators require scalar operands or null.');
+        }
         if (is_int($left) && is_float($right)) {
             return self::integerEqualsFloat($left, $right);
         }

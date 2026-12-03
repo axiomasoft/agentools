@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-007",
-  "title": "Hash input исключает prev_hash и использует JCS",
+  "title": "Hash input excludes prev_hash and uses JCS",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

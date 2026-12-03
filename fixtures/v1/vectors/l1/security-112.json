@@ -1,6 +1,6 @@
 {
   "id": "security-112",
-  "title": "SEC-12: допустимое состояние — наблюдаемая provenance в журнале",
+  "title": "SEC-12 positive case for journaled provenance",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

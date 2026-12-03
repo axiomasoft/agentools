@@ -1,176 +1,149 @@
-# 01 — Extension Identity & Negotiation: идентичность расширения и объявление
+# 01 — Extension Identity & Negotiation: Extension Identity and Declaration
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`. Нормативные ключевые
-> слова — по [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (composition and status — `README.md`). The basis for the wire protocol is the
+> MCP revision `2026-07-28`, fixed by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, glossary, and
+> conformance levels are defined in `00_overview.md`. Normative keywords are defined according to
+> [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ отвечает на первый вопрос, который контрагент задаёт о AgenTools: **что это за
-расширение, как оно называется, где объявляется и что происходит, когда вторая сторона о
-нём не знает**. Идентичность — единственное место ревизии, где приватность пакета
-встречается с процедурными правилами SEP-2133, и единственное место, где объявляется
-вендорный префикс, из которого выводятся адреса всех схем ревизии.
+The document addresses the first question raised by the counterparty about AgenTools: **what it is, what it
+is called, where it is defined, and what happens when the other party is unaware of it.** Identity is the
+only place where the privacy of the package meets the procedural rules of SEP-2133, and it is the only place
+where the vendor prefix is declared, from which all revision addresses are derived.
 
-Уровень документа по умолчанию — `L1` (`00_overview.md` §4); отклонений от него в
-документе нет. Схема к документу — `schema/extension-declaration.json`.
+The default document level is `L1` (`00_overview.md` §4); there are no deviations from this level in the
+document. The schema for the document is `schema/extension-declaration.json`.
 
 ---
 
-## 1. Категория расширения: Unofficial по SEP-2133
+## 1. Extension Category: Unofficial (as per SEP-2133)
 
-SEP-2133 (статус `Final`) вводит Extensions Track и две категории расширений. Категория
-**Unofficial** описана дословно как «not recognized by MCP governance and may be
-introduced and governed by developers outside the MCP organization», и юридические
-требования SEP-2133 (лицензия, CLA, раздел о товарных знаках) адресованы **только**
-расширениям Official-трека внутри организации MCP.
-RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 8 (SEP-2133, Final), статус
-`confirmed` против пина.
+SEP-2133 (status `Final`) introduces the Extensions Track and two categories of extensions. The
+**Unofficial** category is described verbatim as "not recognized by MCP governance and may be introduced and
+governed by developers outside the MCP organization," and the legal requirements of SEP-2133 (license, CLA,
+section on trademarks) are addressed **only** to extensions within the Official-track of the MCP
+organization.
+RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 8 (SEP-2133, Final), status `confirmed` against pin.
 
-**EXT-1 (MUST, L1).** Автор ревизии MUST объявлять AgenTools расширением MCP категории
-`Unofficial per SEP-2133`. Категория объявлена этим правилом и второго носителя не имеет:
-манифест реализации, README пакета и объявление на проводе её не переобъявляют, а
-ссылаются на неё.
+**EXT-1 (MUST, L1).** The revision author MUST declare AgenTools an MCP extension in the category
+`Unofficial per SEP-2133`. This rule owns that declaration. Implementation manifests, package READMEs and
+wire declarations refer to it.
 
-**EXT-2 (MUST NOT, L1).** Автор ревизии MUST NOT выводить из категории `Unofficial`
-обязательства Official-трека (лицензия, CLA, товарные знаки) и MUST NOT утверждать
-признание расширения governance MCP. Причина отсутствия обязательств названа однострочно:
-требования SEP-2133 адресованы Official-расширениям в организации MCP, а AgenTools в неё
-не входит — поэтому приватность пакета не создаёт конфликта с SEP-2133.
+**EXT-2 (MUST NOT, L1).** The revision author MUST NOT infer Official-track obligations concerning
+licensing, CLAs or trademarks from the `Unofficial` category and MUST NOT claim MCP governance recognition.
+SEP-2133 addresses Official extensions within the MCP organization. AgenTools is outside that organization,
+so a private package does not conflict with SEP-2133.
 
-**EXT-3 (MUST, L1).** Реализация, объявившая расширение, MUST исполнять его нормы наравне
-с нормами ядра протокола — так, как если бы они были частью ядра спеки. Категория
-`Unofficial` ослабляет процедурный статус расширения, но не силу его норм для стороны,
-которая его объявила.
+**EXT-3 (MUST, L1).** An implementation that declares the extension MUST follow its rules as it follows the
+core protocol rules. The `Unofficial` category describes procedural status and leaves the declaring party's
+obligations intact.
 
-## 2. Идентификатор расширения и версионирование
+## 2. Extension Identifier and Versioning
 
-**EXT-4 (MUST, L1).** Идентификатор расширения — `dev.agentools/core`. Это единственный
-идентификатор ревизии `v1`; второго расширения (например отдельного идентификатора
-под сценарии или аудит) ревизия не вводит.
+**EXT-4 (MUST, L1).** The extension identifier is `dev.agentools/core`. Revision `v1` defines only this
+identifier, including for scenarios and audit.
 
-**EXT-5 (MUST, L1).** Ломающее изменение MUST выражаться НОВЫМ идентификатором
-(`dev.agentools/core-v2`) по правилу SEP-2133. Ломающим считается изменение, из-за которого
-существующая соответствующая реализация откажет или начнёт вести себя неверно: удаление или
-переименование поля, смена типа поля, смена семантики существующего поведения, добавление
-нового обязательного поля.
-RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 10 (SEP-2133, Final), состав
-определения ломающего изменения и форма суффикса `-v2` подтверждены дословно.
+**EXT-5 (MUST, L1).** Under SEP-2133, a breaking change MUST use a new extension identifier, such as
+`dev.agentools/core-v2`. A change is breaking if an existing conforming implementation would fail or behave
+incorrectly. Removing or renaming a field, changing its type, changing existing behavior or adding a
+required field are breaking changes.
+RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 10 (SEP-2133, Final), the definition of the breaking change and the `-v2` suffix format are confirmed verbatim.
 
-**EXT-6 (MUST NOT, L1).** Версия MUST NOT входить в ключ данных расширения: формы
-`dev.agentools/action-v1`, `dev.agentools/action/v1` и любой иной версионный суффикс имени
-ключа запрещены. Версионирование уже несут три оси — датированная ревизия спеки, поле
-`specRevision` объявления (§5) и суффикс идентификатора расширения (`EXT-5`); четвёртая ось
-даёт только рассинхрон.
+**EXT-6 (MUST NOT, L1).** The extension data key MUST NOT include a version. This excludes
+`dev.agentools/action-v1`, `dev.agentools/action/v1` and every other version suffix on the key. The dated
+specification revision, the declaration's `specRevision` field (§5) and the extension identifier suffix
+(`EXT-5`) already carry version information. Another version could diverge from them.
 
-**EXT-7 (MUST, L1).** Единственный ключ данных расширения — `dev.agentools/action`: объект
-со всеми полями профиля инструмента и вызова. Второго ключа данных ревизия не вводит; состав
-объекта нормирует документ `02`.
+**EXT-7 (MUST, L1).** The sole extension data key is `dev.agentools/action`. Its object contains the fields
+for the tool profile and invocation specified in document `02`.
 
-## 3. Грамматика собственных ключей `_meta`
+## 3. Grammar of `_meta` keys
 
-Грамматика ключа `_meta` задана ядром протокола и в пине выражена дословно: префикс
-опционален, а если задан — это серия labels, разделённых точками, за которой следует `/`;
-label начинается буквой и заканчивается буквой или цифрой, внутри допускает буквы, цифры и
-дефисы; имя после `/`, если непусто, начинается и заканчивается алфавитно-цифровым символом
-и допускает внутри дефис, подчёркивание и точку.
-RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 11, источник `schema.json`
-(`$defs.MetaObject.description`, коммит `9d700ed6`), статус `confirmed`.
+The `_meta` key grammar is defined by the protocol core and is explicitly stated in the pin: the prefix is
+optional, and if specified, it represents a series of labels separated by periods, followed by a `/`; a
+label must start and end with a letter or digit, and may contain letters, digits, and hyphens; the name
+after `/` must not be empty and must start and end with an alphanumeric character, and may contain hyphens,
+underscores, and periods.
+RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 11, source `schema.json` (`$defs.MetaObject.description`), commit `9d700ed6`, status `confirmed`.
 
-**EXT-8 (MUST, L1).** Собственный ключ `_meta` ревизии MUST соответствовать регулярному
-выражению `^dev\.agentools/(?:[A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9])$` — это
-сужение грамматики протокола до одного фиксированного префикса. Грамматика протокола в той же
-машинной форме:
+**EXT-8 (MUST, L1).** A revision-owned `_meta` key MUST match
+`^dev\.agentools/(?:[A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9])$`. This restricts the protocol
+grammar to a single prefix. The full protocol grammar is
 `^(?:(?:[A-Za-z]|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9])(?:\.(?:[A-Za-z]|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]))*/)?(?:[A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9])?$`.
-Правило машинно проверяемо и проверяется линтером ревизии на всех артефактах: спецификация,
-схемы, примеры, тест-векторы.
+The revision linter checks keys across specification documents, schemas, examples and vectors.
 
-Обе формы записаны без сочетания символов `]` и `(` подряд намеренно: линтер ревизии ищет
-markdown-ссылки регулярным выражением по всему файлу и на такой последовательности внутри
-регулярного выражения даёт ложную ошибку «битая ссылка». Классы символов, разделённые
-альтернативой, дают эквивалентный язык без этой последовательности.
+Both forms are intentionally written without consecutive occurrences of the `]` and `(` characters: the
+linter for the revision searches for Markdown links using a regular expression throughout the file, and such
+a sequence within the regular expression produces a false "broken link" error. Classes of characters
+separated by an alternative provide an equivalent language without this sequence.
 
-**EXT-9 (MUST NOT, L1).** Автор ревизии MUST NOT вводить ключ, префикс которого попадает в
-резерв MCP: второй label префикса не может быть `modelcontextprotocol` или `mcp`, то есть
-ключ не соответствует выражению
-`^[A-Za-z][A-Za-z0-9-]*\.(?:modelcontextprotocol|mcp)(?:[./])`. Префикс `dev.agentools`
-этому резерву не принадлежит: его второй label — `agentools`.
+**EXT-9 (MUST NOT, L1).** The revision author MUST NOT introduce a key with an MCP-reserved prefix. The
+second prefix label cannot be `modelcontextprotocol` or `mcp`, so a key cannot match
+`^[A-Za-z][A-Za-z0-9-]*\.(?:modelcontextprotocol|mcp)(?:[./])`. The second label of `dev.agentools` is
+`agentools`.
 
-**EXT-10 (MUST NOT, L1).** Реализация MUST NOT нести данные профиля вне ключей, объявленных
-этим документом. Ключ без префикса (голое имя в `_meta`) и ключ с чужим вендорным префиксом
-данными AgenTools не являются, даже если их содержимое структурно совпадает с профилем.
+**EXT-10 (MUST NOT, L1).** An implementation MUST NOT carry profile data outside the keys this document
+declares. An unprefixed name in `_meta` or a key with another vendor's prefix does not carry AgenTools data,
+even when its structure matches the profile.
 
-## 4. Вендорный префикс и база `$id` схем
+## 4. Vendor Prefix and `$id` Schema Base
 
-**EXT-11 (MUST, L1).** Вендорный префикс ревизии — `dev.agentools`, база `$id` схем —
-`https://agentools.dev/schema/v1/`; обе величины объявлены ЗДЕСЬ и только здесь, а
-каждая схема ревизии MUST выводить свой `$id` конкатенацией базы с именем файла (для схем
-авторинга — базы, сегмента `authoring/` и имени файла). Второго носителя префикса и базы
-ревизия не имеет: смена издателя стоит замены одной строки этого правила, а не переписывания
-норм и схем.
+**EXT-11 (MUST, L1).** This rule defines the vendor prefix `dev.agentools` and the schema `$id` base
+`https://agentools.dev/schema/v1/`. Every schema MUST derive its `$id` by appending its filename to the
+base. Authoring schemas insert `authoring/` before the filename. A change of publisher changes this
+declaration, from which the identifiers are derived.
 
-Владелец подтвердил выбор `agentools.dev` и сохранил `dev.agentools` решением D144 (Q-5).
-Возможная закрытость пакета этот namespace не меняет; решение фиксирует идентификаторы
-ревизии, но само по себе не является заявлением о публикации или товарном знаке (Q-10).
+The owner confirmed the selection of `agentools.dev` and retained `dev.agentools` according to decision D144
+(Q-5). This decision does not change the namespace's potential for closure; it simply records the revision
+identifiers, but does not constitute a statement of publication or trademark (Q-10).
 
-**EXT-12 (MUST NOT, L1).** Реализация MUST NOT загружать схему ревизии по её `$id`: `$id` —
-идентификатор пространства имён, а не адрес загрузки, и все ссылки между схемами ревизии
-резолвятся офлайн (`00_overview.md` `OVR-17`). Смена базы `$id` поэтому не меняет ни одной
-ссылки внутри ревизии.
+**EXT-12 (MUST NOT, L1).** An implementation MUST NOT fetch a revision schema by its `$id`. That identifier
+names a namespace. Every schema reference resolves offline (`00_overview.md`, `OVR-17`), so changing the
+`$id` base does not change references within the revision.
 
-## 5. Объявление расширения и negotiation
+## 5. Extension Announcement and Negotiation
 
-Место объявления задано пином протокола: карта `extensions` живёт внутри объекта
-возможностей, а объект возможностей клиента передаётся **в каждом запросе** внутри
-per-request `_meta` под ключом `io.modelcontextprotocol/clientCapabilities`; возможности
-сервера объявляются в ответе `server/discover`. Ключ карты — идентификатор расширения,
-значение — объект его настроек, пустой объект означает поддержку без настроек.
-RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 9, источник `schema.json`
-(`$defs.ClientCapabilities.properties.extensions` через `$defs.RequestMetaObject`):
-per-request-размещение подтверждено схемой пина.
+The location of the capability is specified by a protocol pin: the `extensions` map resides within the
+client's capability object, and the client's capability object is passed **in each request** within the
+`_meta` section for per-request communication, under the key `io.modelcontextprotocol/clientCapabilities`.
+The server's capabilities are declared in the `server/discover` response. The key of the map is the
+identifier of the extension, and the value is the object containing its configuration. An empty object
+indicates support without configuration.
+RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 9, source `schema.json` (`$defs.ClientCapabilities.properties.extensions` via `$defs.RequestMetaObject`): per-request placement is confirmed by the pin schema.
 
-**EXT-13 (MUST, L1).** Сторона, поддерживающая расширение, MUST объявлять его записью карты
-`capabilities.extensions`: клиент — в каждом запросе, внутри per-request `_meta`; сервер — в
-ответе `server/discover`. Объявление MUST NOT подразумеваться из предыдущих запросов:
-отсутствие записи в конкретном запросе означает отсутствие объявления в этом запросе.
+**EXT-13 (MUST, L1).** A supporting party MUST advertise the extension in the `capabilities.extensions` map.
+Clients include it in per-request `_meta` on every request. Servers include it in their `server/discover`
+response. A party MUST NOT infer a declaration from a previous request. An absent entry means that the
+current request has no declaration.
 
-**EXT-14 (MUST, L1).** Объявляющая сторона MUST нести в объекте настроек поле
-`specRevision` — идентификатор ревизии AgenTools, которую она реализует. Получатель,
-не увидевший `specRevision`, MUST трактовать объявление как объявление НЕИЗВЕСТНОЙ ревизии
-и вести себя как с контрагентом без расширения (`EXT-15`), а не угадывать ревизию по своей
-собственной.
+**EXT-14 (MUST, L1).** A declaring party MUST include the AgenTools revision it implements in the settings
+object's `specRevision` field. A receiver that finds no `specRevision` MUST treat the declared revision as
+unknown and follow `EXT-15` as it would for a peer without the extension.
 
-**EXT-15 (MUST, L1).** Сторона, поддерживающая расширение, при отсутствии объявления у
-контрагента MUST либо вернуться к поведению ядра протокола, либо отклонить запрос
-типизированной ошибкой, если расширение обязательно для запрошенной операции. Исход по
-умолчанию — возврат к поведению ядра; отказ допускается только там, где операция без
-расширения не имеет смысла (например commit действия, требующего подтверждения). Класс и
-форма ошибки нормируются документом `09`.
-RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 10 (SEP-2133, Final), формула
-graceful degradation подтверждена дословно.
+**EXT-15 (MUST, L1).** When a peer omits the declaration, a supporting party MUST fall back to core behavior
+or return a typed error if the requested operation requires the extension. Core behavior is the default.
+Refusal is permitted only when the operation is meaningless without the extension, such as committing an
+action that requires confirmation. Document `09` specifies the error class and form.
+RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 10 (SEP-2133, Final), the graceful degradation formula is confirmed verbatim.
 
-**EXT-16 (MUST NOT, L1).** Реализация MUST NOT отвергать сообщение только на основании
-отсутствия объявления расширения или неизвестного идентификатора расширения в карте, и
-MUST NOT интерпретировать запись с идентификатором, отличным от `dev.agentools/core` и его
-версионных преемников, как объявление AgenTools. Неизвестная запись обрабатывается по
-правилу must-ignore (документ `09`).
+**EXT-16 (MUST NOT, L1).** An implementation MUST NOT reject a message solely because the extension
+declaration is missing or the map contains an unknown identifier. It MUST NOT interpret any identifier other
+than `dev.agentools/core` or its versioned successors as an AgenTools declaration. Apply must-ignore to
+unknown entries as described in document `09`.
 
-**EXT-17 (MUST NOT, L1).** Реализация MUST NOT кэшировать объявление расширения, полученное
-в ответе `server/discover`, по правилам кэширования списочных результатов: пин протокола не
-даёт результату `server/discover` полей срока жизни и области кэша, которые есть у
-списочных результатов. Объявление действительно для того обмена, в котором получено.
-RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 3, источник `schema.json`
-(`$defs.DiscoverResult.properties`: полей срока жизни кэша нет), статус `changed`
-относительно разведки; основание правила взято из схемы пина.
+**EXT-17 (MUST NOT, L1).** An implementation MUST NOT apply list-result caching rules to an extension
+declaration in a `server/discover` response. The pinned protocol does not attach the list-result lifetime
+and cache-scope fields to that response. The declaration is valid for the exchange in which it was received.
+RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 3, source `schema.json` (`$defs.DiscoverResult.properties`: no cache expiration fields), status `changed` relative to reconnaissance; the rule basis is taken from the pin schema.
 
-## 6. Схема объявления и примеры
+## 6. Declaration Schema and Examples
 
-Схема `schema/extension-declaration.json` описывает **форму карты** объявленных расширений:
-ключ — идентификатор, значение — объект настроек. Схема опубликована и потому открыта:
-неизвестные записи она принимает (`00_overview.md` §5, `DR-01` §J9), а грамматику ключа
-проверяет правило `EXT-8` и линтер ревизии. Закрытый вариант живёт в
-`schema/authoring/extension-declaration.json` и пишется генератором.
+The `schema/extension-declaration.json` schema describes the **format of the map** for declared extensions:
+the key is the identifier, and the value is a configuration object. The schema is published and therefore
+open: it accepts unknown entries (`00_overview.md` §5, `DR-01` §J9), and the key's grammar is checked by the
+`EXT-8` rule and the revision linter. The closed version resides in
+`schema/authoring/extension-declaration.json` and is generated.
 
-Пример 1 — корректное объявление расширения стороной, реализующей ревизию `v1`:
+Example 1 – Correctly declaring an extension by the party implementing revision `v1`:
 
 ```json
 // example: extension-declaration.json
@@ -181,14 +154,14 @@ RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 3, источни�
 }
 ```
 
-Пример 2 — объявление с НЕВАЛИДНЫМ ключом: `agentools/v1` нарушает `EXT-8` (префикс не равен
-`dev.agentools`), не равен идентификатору `EXT-4` и несёт версионный суффикс имени вопреки
-`EXT-6`. Грамматике `_meta` самого протокола этот ключ при этом удовлетворяет — reverse-DNS
-там `SHOULD`, а не `MUST`; невалиден он именно по нормам ревизии, и это ровно та разница,
-ради которой `EXT-8` существует. Обе реализации обязаны вести себя одинаково: сообщение принимается
-(открытый провод, must-ignore), но объявлением AgenTools эта запись НЕ является — сторона
-работает так, будто расширение не объявлено (`EXT-15`, `EXT-16`). Линтер ревизии тот же
-ключ отвергает: терпимость — на проводе, строгость — у линтера.
+Example 2 – Announcement with an INVALID key: `agentools/v1` violates `EXT-8` (prefix is not equal to
+`dev.agentools`), is not equal to identifier `EXT-4`, and carries a versioned suffix in the name, contrary
+to `EXT-6`. This key satisfies the `_meta` grammar of the protocol itself – `SHOULD` in reverse-DNS, rather
+than `MUST`; it is invalid precisely according to revision standards, and this is exactly the difference for
+which `EXT-8` exists. Both implementations must behave the same way: the message is accepted (open channel,
+must-ignore), but the AgenTools announcement does not make this entry valid – the side behaves as if the
+extension is not declared (`EXT-15`, `EXT-16`). The revision linter rejects the same key: tolerance on the
+channel, strictness on the linter.
 
 ```json
 // example: extension-declaration.json
@@ -199,15 +172,15 @@ RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 3, источни�
 }
 ```
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §A1 (расширение MCP по SEP-2133, а не «слой рядом») | EXT-1, EXT-2, EXT-3, EXT-13 |
-| §A2 (префикс `dev.agentools`, версия не в ключе) | EXT-4, EXT-5, EXT-6, EXT-7, EXT-8, EXT-9, EXT-10 |
-| §A3 (modern-only: объявление только в терминах пина `2026-07-28`) | EXT-13, EXT-17 |
-| §E3 (must-ignore для неизвестной записи) | EXT-16 |
-| §E5 (офлайн-резолвинг ссылок схем) | EXT-12 |
-| §E6 (точка расширения только вместе с потребителем) | EXT-4, EXT-7 |
-| D46 (единственный носитель вендорного префикса и базы `$id`) | EXT-11, EXT-12 |
-| SEP-2133 graceful degradation и версионирование идентификатором | EXT-5, EXT-15 |
+| §A1 (MCP extension using SEP-2133, not "layer adjacent") | EXT-1, EXT-2, EXT-3, EXT-13 |
+| §A2 (prefix `dev.agentools`, version not in key) | EXT-4, EXT-5, EXT-6, EXT-7, EXT-8, EXT-9, EXT-10 |
+| §A3 (modern-only: announcement only in terms of PIN `2026-07-28`) | EXT-13, EXT-17 |
+| §E3 (must-ignore for unknown records) | EXT-16 |
+| §E5 (offline resolution of link schemes) | EXT-12 |
+| §E6 (extension point only in conjunction with the consumer) | EXT-4, EXT-7 |
+| D46 (single vendor prefix and `$id` base) | EXT-11, EXT-12 |
+| SEP-2133: Graceful degradation and versioning with identifier | EXT-5, EXT-15 |

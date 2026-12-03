@@ -22,7 +22,7 @@ See also [PHP SDK](php-sdk.md), [Installation](../installation.md), and [Testing
 
 Core never imports the testkit. Do not construct a production object that defaults to an in-memory store.
 
-`platform_models.dart` is optional. `LlmPort.respond` stays synchronous. Do not cast a `Future<ModelResponse>` into `respond`. The model port does not execute tools. The contract text is `spec/platform/v1/models/transport.md`.
+`platform_models.dart` is optional. Await `LlmPort.respond` to obtain its legacy map result. The model port does not execute tools. The contract text is `spec/platform/v1/models/transport.md`.
 
 ## Scenario run
 
@@ -35,16 +35,16 @@ import 'package:agentools/agentools.dart';
 
 final class SlotTools implements ToolPort {
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     return ToolExecutionResult.success({'reservation_id': tool});
   }
 }
 
-final result = ScenarioRunner().run(
+final result = await ScenarioRunner().run(
   {
     'scenario_id': 'pay',
     'spec_rev': 'v1',
@@ -65,6 +65,10 @@ The same `spec_rev` rule as PHP applies. This checkout accepts `v1`.
 ## SQL stores
 
 `SqlEventStore`, `SqlIdempotencyStore`, and `SqlConfirmationTokenStore` are in the core library. Each requires an executor you inject. The package does not open PostgreSQL by itself. The `postgres` pub dependency is a dev dependency of this package, for its own tests.
+
+When migrating synchronous adapters, change each I/O override from `T` to `Future<T>` and complete it after the write or read finishes. Await scenario runs, confirmation, tool calls, probes, journal appends and audit exports, including in error handlers and tests. The reducer, canonicalizer, expression evaluator and token envelope retain synchronous signatures.
+
+Implement `SqlExecutor.execute` using the driver's asynchronous query API. Event appends require `TransactionalSqlExecutor.transaction`. Pass a transaction-scoped session to the callback, await it, commit on success and roll back on error. With package:postgres, implement this method using `connection.runTx`. The SDK integration test exercises all three SQL stores and a loopback HTTP tool through the public package.
 
 Apply the v1 schema before you point an executor at it. PostgreSQL 18. See [PostgreSQL](postgres.md).
 

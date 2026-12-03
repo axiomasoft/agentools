@@ -6,31 +6,31 @@ import '../idempotency/stored_tool_result.dart';
 
 /// Fenced deduplication persistence. Production stores must CAS on lease_token.
 abstract interface class IdempotencyStore {
-  IdempotencyAcquisition acquire(
+  Future<IdempotencyAcquisition> acquire(
     IdempotencyRequest request,
     DateTime now,
     Duration leaseDuration,
   );
 
-  IdempotencyLease heartbeat(
+  Future<IdempotencyLease> heartbeat(
     IdempotencyLease lease,
     DateTime now,
     Duration leaseDuration,
   );
 
-  void complete(
+  Future<void> complete(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
     DateTime now,
   );
 
-  void fail(
+  Future<void> fail(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
     DateTime now,
   );
 
-  int cleanup(DateTime now);
+  Future<int> cleanup(DateTime now);
 }

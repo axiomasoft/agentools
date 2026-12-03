@@ -1,6 +1,6 @@
 {
   "id": "audit-008",
-  "title": "Baggage с раскрывающим tenant значением отвергается",
+  "title": "Baggage containing a revealing tenant value is rejected",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

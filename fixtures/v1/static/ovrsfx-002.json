@@ -1,6 +1,6 @@
 {
   "id": "ovrsfx-002",
-  "title": "Инструмент write: side_effect='write', гейт confirmation='confirm' — требование выведено верно",
+  "title": "A write tool with side_effect=write correctly derives confirmation=confirm",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

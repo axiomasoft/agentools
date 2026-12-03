@@ -1,6 +1,6 @@
 {
   "id": "security-116",
-  "title": "SEC-16: допустимое состояние — session-wide scope вместо per-call scope",
+  "title": "SEC-16 positive case for per-call scope",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

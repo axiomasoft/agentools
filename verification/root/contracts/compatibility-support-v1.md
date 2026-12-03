@@ -3,7 +3,6 @@
 **Version:** v1  
 **Status:** draft contract (P1.3)  
 **Evidence date:** 2026-09-20  
-**Baseline anchor:** `artifacts/P1-baseline.json` @ commit `8ce43f47735d827be3872bcb8c01d09dd38ed22d`
 
 Support is a tuple **(artifact version, spec revision, platform/dependency range, evidence date)** —
 never a bare version list. No migration writes occur in P1.

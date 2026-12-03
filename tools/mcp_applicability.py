@@ -99,7 +99,7 @@ def classify(row: dict[str, Any]) -> dict[str, Any]:
             "invokeTool and clarification-resume boundaries"
         )
     receipt = (
-        f"conformance/reports/mcp-official/{scenario}.json"
+        f"out/evidence/conformance/mcp-official/{scenario}.json"
         if applicability == "applicable"
         else None
     )

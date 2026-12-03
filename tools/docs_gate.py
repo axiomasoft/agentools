@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10.2 documentation truth gate: manifest, lexicon and matrix linkage."""
+"""documentation truth gate: manifest, lexicon and matrix linkage."""
 
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ from tools.gate_common import canonical_json, now_iso, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
-MATRIX = PLAN / "artifacts/P10-acceptance-matrix.json"
-ARTIFACT = PLAN / "artifacts/P10-docs.json"
-FINDING = PLAN / "findings/P10-docs.md"
+MATRIX = PLAN / "artifacts/acceptance-matrix.json"
+ARTIFACT = PLAN / "artifacts/docs.json"
+FINDING = PLAN / "findings/docs.md"
 
 SCHEMA_VERSION = "release-docs-receipt/v1"
 
@@ -146,7 +146,7 @@ def render_finding(doc: dict[str, Any]) -> str:
     err_lines = [f"- {e}" for e in doc.get("errors", [])] or ["- none"]
     return "\n".join(
         [
-            "# P10.2 documentation gate",
+            "# documentation gate",
             "",
             f"**Verdict:** {doc.get('verdict')}",
             f"**Documents:** {len(doc.get('documents', []))}",
@@ -183,7 +183,7 @@ class DocsGateTests(unittest.TestCase):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("run", help="scan docs and write P10-docs.json")
+    sub.add_parser("run", help="scan docs and write docs.json")
     sub.add_parser("test", help="run unit tests")
     args = parser.parse_args(argv)
     if args.command == "run":

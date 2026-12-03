@@ -74,7 +74,9 @@ field types and numeric amounts at runtime.
 
 `package:agentools/platform_models.dart` exposes typed ModelRequest, ModelResponse,
 ModelEvent, capability evidence and a proposal-only async ModelTransport. It is a
-separate optional import. Existing synchronous LlmPort.respond and ToolPort-based
-ScenarioRunner stay unchanged; asynchronous results are never cast to respond.
+separate optional import. `LlmPort.respond` asynchronously returns its legacy result map.
+Await `ScenarioRunner.run` and `ToolPort.call` for their execution results.
 See [transport contract](../../spec/platform/v1/models/transport.md) and its shared
 PHP/Dart fixtures. This API alone proves no provider support or durable loop.
+
+For journal writes, migrate string kind literals to `ActionEventKind` members, for example `await journal.append(ActionEventKind.actionStarted)`. Parse stored or extension values with `JournalEventKind.fromWire(value)`. Use `event.kind.wire` when serializing custom projections. Upcasters can recognize extension kinds and return a core kind before reduction. Stored names and journal hashes retain their wire representation.

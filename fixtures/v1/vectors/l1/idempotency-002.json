@@ -1,6 +1,6 @@
 {
   "id": "idempotency-002",
-  "title": "Предзаданная запись duplicate_completed возвращает сохранённый результат без переисполнения",
+  "title": "A preexisting duplicate_completed record returns the stored result without re-execution",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

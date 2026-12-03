@@ -67,6 +67,31 @@ void main() {
     );
   });
 
+  test('shared collection comparisons are type errors', () {
+    final cases =
+        jsonDecode(
+              File(
+                '../../conformance/tests/fixtures/expression-collections.json',
+              ).readAsStringSync(),
+            )
+            as List;
+    for (final item in cases.cast<Map<String, dynamic>>()) {
+      expect(
+        () => ExpressionEvaluator().evaluate(
+          item['expression'] as String,
+          item['context'] as Map<String, dynamic>,
+        ),
+        throwsA(
+          isA<ExpressionException>().having(
+            (e) => e.message,
+            'message',
+            contains('scalar'),
+          ),
+        ),
+      );
+    }
+  });
+
   test('matches the shared numeric expression cases', () {
     final fixture = File(
       '../../conformance/tests/fixtures/expression-numbers.json',

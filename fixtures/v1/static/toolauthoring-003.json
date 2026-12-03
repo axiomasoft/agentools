@@ -1,6 +1,6 @@
 {
   "id": "toolauthoring-003",
-  "title": "TLP-28: one-fault raw schema отклоняется",
+  "title": "TLP-28 rejects a raw schema with one defect",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "голым enum"
+    "diagnostic_substring": "bare enum"
   }
 }

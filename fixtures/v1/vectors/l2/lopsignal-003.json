@@ -1,6 +1,6 @@
 {
   "id": "lopsignal-003",
-  "title": "Смена статуса задачи — единственный сигнал хода, доставленный опросом либо уведомлением, трактуется одинаково; процент выполнения не обещается",
+  "title": "A task status change is the sole progress signal. Polls and notifications have the same meaning and give no percentage guarantee.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

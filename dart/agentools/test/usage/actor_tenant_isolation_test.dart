@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 import 'support/ledger_confirmation.dart';
 
 void main() {
-  test('the same idempotency key does not replay across tenants', () {
+  test('the same idempotency key does not replay across tenants', () async {
     final store = InMemoryDeduplicationStore(
       DeduplicationPolicy(
         retention: const Duration(days: 1),
@@ -17,17 +17,17 @@ void main() {
     const key = 'at1:usage-tenant-1';
     const arguments = {'amount_minor': 100};
 
-    final first = _coordinator(
+    final first = await _coordinator(
       store,
       port,
       'tenant-a',
     ).call('ledger_entry_post', arguments, key);
-    final other = _coordinator(
+    final other = await _coordinator(
       store,
       port,
       'tenant-b',
     ).call('ledger_entry_post', arguments, key);
-    final replay = _coordinator(
+    final replay = await _coordinator(
       store,
       port,
       'tenant-a',
@@ -39,17 +39,17 @@ void main() {
     expect(port.calls, 2);
   });
 
-  test('another tenant actor cannot commit a confirmation token', () {
+  test('another tenant actor cannot commit a confirmation token', () async {
     final bench = LedgerConfirmation()..approvals.granted = true;
-    final token = bench.prepare();
+    final token = await bench.prepare();
     final owner = bench.actors.actor;
     bench.actors.actor = AuthenticatedActor(
       id: LedgerConfirmation.commitPrincipal,
       tenantId: 'tenant-b',
     );
 
-    expect(
-      () => bench.commit(token),
+    await expectLater(
+      bench.commit(token),
       throwsA(
         isA<ConfirmationFailure>().having(
           (failure) => failure.error.code,
@@ -60,21 +60,21 @@ void main() {
     );
 
     bench.actors.actor = owner;
-    final committed = bench.commit(token);
+    final committed = await bench.commit(token);
     expect(committed.actionId, token.actionId);
     expect(committed.toolName, LedgerConfirmation.toolName);
   });
 
-  test('another actor cannot commit a different principal', () {
+  test('another actor cannot commit a different principal', () async {
     final bench = LedgerConfirmation()..approvals.granted = true;
-    final token = bench.prepare();
+    final token = await bench.prepare();
     bench.actors.actor = AuthenticatedActor(
       id: 'intruder-1',
       tenantId: LedgerConfirmation.tenantId,
     );
 
-    expect(
-      () => bench.commit(token),
+    await expectLater(
+      bench.commit(token),
       throwsA(
         isA<ConfirmationFailure>().having(
           (failure) => failure.error.code,
@@ -108,11 +108,11 @@ final class _SharedPort implements ToolPort {
   var calls = 0;
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls++;
     return ToolExecutionResult.success({'receipt': calls});
   }

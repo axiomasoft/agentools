@@ -72,3 +72,5 @@ The fourth argument keeps the `IdempotencyKey` derivation. A string `runId` sele
 ## License
 
 `proprietary` in `php/composer.json`. Do not publish the package.
+
+The reference `RegistryToolPort` hides and rejects tools with empty permission hints. To expose a specific unrestricted tool to bound subjects, pass `allowWithoutPermissions: true` when registering that tool. Tools with hints still require all listed grants.

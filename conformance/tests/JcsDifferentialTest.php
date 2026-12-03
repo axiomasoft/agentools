@@ -15,7 +15,7 @@ final class JcsDifferentialTest extends TestCase
         exec('php ' . escapeshellarg($bin), $output, $code);
         self::assertSame(0, $code, implode("\n", $output));
         $report = json_decode(
-            (string) file_get_contents($root . '/conformance/reports/jcs-parity.json'),
+            (string) file_get_contents($root . '/out/evidence/conformance/jcs-parity.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

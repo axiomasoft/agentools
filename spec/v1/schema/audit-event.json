@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/audit-event.json",
-  "title": "Аудит-событие журнала действия",
-  "description": "Запись аудита в журнале действия. Конверт подключается ссылкой на lifecycle-event.json: собственных определений полей конверта файл не заводит, а объявляет их состав ссылками на определения документа 03. Файл — единственный носитель перечисления видов аудит-события и формы блока корреляции трассировки в схемах ревизии. Состав payload зависит от вида события и нормируется таблицей документа 08.",
+  "title": "Action journal audit event",
+  "description": "Audit entry in the action journal. The envelope references lifecycle-event.json. This schema defines audit kinds and the trace correlation block. The table in document 08 gives the payload for each kind.",
   "type": "object",
   "allOf": [
     {
@@ -61,27 +61,27 @@
   ],
   "$defs": {
     "AuditEventKind": {
-      "description": "Вид аудит-события. Перечисление открытое: виды ревизии плюс ветка продуктового расширения. Каждый вид ревизии имеет названного производителя — правило, при исполнении которого он возникает (таблица документа 08). В перечислении видов события документа 03 вид аудита проходит веткой расширения, поэтому свёртка состояния его не трактует.",
+      "description": "Audit event kind. The open enumeration contains the revision kinds and a product extension branch. Each revision kind has a producing rule in document 08. Document 03 folds these events through its extension branch without changing action state.",
       "oneOf": [
         {
           "const": "audit.policy_evaluated",
-          "description": "Вычислен вердикт политики по вызову: имя инструмента, класс его побочного эффекта и сам вердикт."
+          "description": "Policy evaluation, with the tool name, side-effect class and verdict."
         },
         {
           "const": "audit.cost_recorded",
-          "description": "Записана стоимость вызова модели: потребление токенов, сумма в минорных единицах, валюта и версия таблицы цен."
+          "description": "Recorded model call cost, with token usage, amount in minor units, currency and price table version."
         },
         {
           "const": "audit.limit_exceeded",
-          "description": "Превышен лимит вычислителя выражений либо прогона сценария."
+          "description": "An expression evaluation or scenario run exceeded a limit."
         },
         {
           "const": "audit.scenario_run_finished",
-          "description": "Прогон сценария завершён: единственная запись о его исходе, собственного журнала прогон не заводит."
+          "description": "A scenario run ended. This event is its sole outcome record."
         },
         {
           "const": "audit.compensation_executed",
-          "description": "Шаг прогона развёрнут компенсацией: принадлежность развёрнутого шага прогону."
+          "description": "A step was compensated. This event identifies the step and the run it belongs to."
         },
         {
           "type": "string",
@@ -89,19 +89,19 @@
           "not": {
             "pattern": "^audit\\."
           },
-          "description": "Продуктовое расширение вида аудита: двухуровневый префикс контура. Пространство audit. исключено из ветки: вид ревизии удовлетворял бы двум веткам сразу, и форма oneOf перестала бы быть однозначной."
+          "description": "A product-defined audit kind with a two-part prefix. Excluding the audit. namespace keeps the extension and core branches disjoint."
         }
       ]
     },
     "AuditPayload": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Тело аудит-события. Открыто намеренно: состав зависит от вида события и нормируется таблицей документа 08, а не этой схемой. Перечисленные свойства — поля, употребляемые видами ревизии.",
+      "description": "Open audit body. The table in document 08 defines the payload for each kind. These properties describe the fields used by revision events.",
       "properties": {
         "tool_name": {
           "type": "string",
           "minLength": 1,
-          "description": "Имя инструмента, к вызову которого относится запись."
+          "description": "Name of the tool whose invocation produced the record."
         },
         "side_effect": {
           "$ref": "side-effect.json#/$defs/SideEffect"
@@ -112,52 +112,52 @@
         "tokens_in": {
           "type": "integer",
           "minimum": 0,
-          "description": "Потребление токенов на входе вызова модели, как оно записано в журнале.",
+          "description": "Input tokens for the model call, as recorded in the journal.",
           "maximum": 9007199254740991
         },
         "tokens_out": {
           "type": "integer",
           "minimum": 0,
-          "description": "Потребление токенов на выходе вызова модели, как оно записано в журнале.",
+          "description": "Output tokens for the model call, as recorded in the journal.",
           "maximum": 9007199254740991
         },
         "amount_minor": {
           "type": "integer",
-          "description": "Денежная величина целым в минорных единицах валюты. Числа с плавающей точкой в аудите не употребляются.",
+          "description": "Integer monetary amount in minor currency units.",
           "maximum": 9007199254740991,
           "minimum": -9007199254740991
         },
         "currency": {
           "type": "string",
           "pattern": "^[A-Z]{3}$",
-          "description": "Код валюты по ISO 4217."
+          "description": "ISO 4217 currency code."
         },
         "price_table_version": {
           "type": "string",
           "minLength": 1,
-          "description": "Версия таблицы цен, по которой получена сумма. Без неё сумма невоспроизводима."
+          "description": "Version of the price table used to calculate the recorded amount."
         },
         "limit_name": {
           "type": "string",
           "minLength": 1,
-          "description": "Имя лимита, превышение которого наблюдалось."
+          "description": "Name of the limit that was exceeded."
         },
         "limit_value": {
           "type": "integer",
           "minimum": 0,
-          "description": "Значение лимита, действовавшее в момент наблюдения.",
+          "description": "Limit in effect at the time of observation.",
           "maximum": 9007199254740991
         },
         "observed": {
           "type": "integer",
           "minimum": 0,
-          "description": "Наблюдённая величина, превысившая лимит.",
+          "description": "Observed quantity that exceeded the limit.",
           "maximum": 9007199254740991
         },
         "scenario_id": {
           "type": "string",
           "minLength": 1,
-          "description": "Идентификатор сценария, к прогону которого относится запись."
+          "description": "Identifier of the scenario whose run produced the record."
         },
         "outcome": {
           "$ref": "scenario.json#/$defs/ScenarioOutcome"
@@ -165,12 +165,12 @@
         "step_id": {
           "type": "string",
           "minLength": 1,
-          "description": "Идентификатор шага прогона."
+          "description": "Identifier of the step within the run."
         },
         "stopped_at_step_id": {
           "type": "string",
           "minLength": 1,
-          "description": "Идентификатор шага, на котором остановлен разворот компенсаций."
+          "description": "Identifier of the step where compensation stopped."
         },
         "trace": {
           "$ref": "#/$defs/TraceContext"
@@ -179,17 +179,17 @@
     },
     "TraceContext": {
       "type": "object",
-      "description": "Блок корреляции записи журнала с телеметрией. Живёт в payload, потому что перечень полей конверта закрыт документом 03. Пара идентификаторов — то, чем связывается span подготовки со span'ом применения.",
+      "description": "Correlation between a journal entry and telemetry, stored in the payload of the closed event envelope.",
       "properties": {
         "trace_id": {
           "type": "string",
           "pattern": "^[0-9a-f]{32}$",
-          "description": "Идентификатор трассы в форме W3C Trace Context: 16 байт строчными шестнадцатеричными цифрами."
+          "description": "W3C Trace Context trace identifier, 16 bytes encoded in lowercase hexadecimal."
         },
         "span_id": {
           "type": "string",
           "pattern": "^[0-9a-f]{16}$",
-          "description": "Идентификатор span'а, контекст которого сохранён в журнале: 8 байт строчными шестнадцатеричными цифрами."
+          "description": "Identifier of the span whose context is saved in the journal, 8 bytes encoded in lowercase hexadecimal."
         }
       },
       "required": [

@@ -12,6 +12,32 @@ use PHPUnit\Framework\TestCase;
 
 final class CanonicalizerTest extends TestCase
 {
+    public function testSharedContainerDepthBoundary(): void
+    {
+        $raw = file_get_contents(dirname(__DIR__, 3) . '/conformance/tests/fixtures/canonicalization-depth.json');
+        self::assertIsString($raw);
+        /** @var list<array{containers: int, accepted: bool}> $cases */
+        $cases = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+        $canonicalizer = new Canonicalizer();
+        foreach ($cases as $case) {
+            $value = null;
+            $json = 'null';
+            for ($i = 0; $i < $case['containers']; ++$i) {
+                $value = $i % 2 ? ['x' => $value] : [$value];
+                $json = $i % 2 ? '{"x":' . $json . '}' : '[' . $json . ']';
+            }
+            foreach ([fn () => $canonicalizer->canonicalize($value), fn () => $canonicalizer->canonicalizeJson($json)] as $encode) {
+                try {
+                    self::assertSame($json, $encode());
+                    self::assertTrue($case['accepted']);
+                } catch (CanonicalizationException $error) {
+                    self::assertFalse($case['accepted']);
+                    self::assertSame('agentools.validation.canonicalization_failed', $error->error->code);
+                }
+            }
+        }
+    }
+
     /** AOB-32; official RFC 8785 vector: cyberphone/json-canonicalization arrays.json. */
     public function testItMatchesTheOfficialArraysVector(): void
     {

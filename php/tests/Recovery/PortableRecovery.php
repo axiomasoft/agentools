@@ -98,7 +98,7 @@ final class PortableRecovery
         };
         if (!is_int($case['elapsed_seconds'])) { throw new \RuntimeException('Invalid fixture clock'); }
         $now=$start->modify('+'.$case['elapsed_seconds'].' seconds');
-        $coordinator=new IdempotencyCoordinator($store,new ToolIdempotencyCatalog(['write'=>$cap]),$port,$canonicalizer,'tenant-a','action',probe:$probe,clock:static fn ()=>$now);
+        $coordinator=new IdempotencyCoordinator($store,new ToolIdempotencyCatalog(['write'=>$cap]),$port,$canonicalizer,'tenant-a','action',probe:$probe,clock:new \AgenTools\TestKit\FixedClock($now));
         $args=['amount'=>$case['changed_hash']?2:1]; $first=$coordinator->call('write',$args,'at1:abcdefgh'); $second=$coordinator->call('write',$args,'at1:abcdefgh');
         return ['accepted'=>!$first->isError(),'calls'=>$port->calls,'code'=>$first->error?->code,
             'replay_equal'=>$first->value===$second->value && $first->error?->code===$second->error?->code];

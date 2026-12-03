@@ -1,6 +1,6 @@
 {
   "id": "scnorder-002",
-  "title": "Прямая ссылка на следующий шаг отвергается до первого вызова",
+  "title": "A forward reference to the next step is rejected before the first call",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["SCN-9"],

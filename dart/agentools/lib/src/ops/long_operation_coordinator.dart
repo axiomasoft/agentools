@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import '../journal/action_status.dart';
 import '../journal/folded_action.dart';
 import 'cooperative_cancellation.dart';
@@ -28,25 +29,31 @@ final class LongOperationCoordinator {
   ];
 
   /// LOP-10; task id must be journaled before the first status poll or subscription.
-  JournalAppender bindTask(JournalAppender journal, TaskBinding binding) {
+  Future<JournalAppender> bindTask(
+    JournalAppender journal,
+    TaskBinding binding,
+  ) async {
     if (_firstObservationMade) {
       throw StateError(
         'Task binding must be recorded before the first status observation.',
       );
     }
 
-    journal.append('task_bound', payload: binding.boundPayload());
+    await journal.append(
+      ActionEventKind.taskBound,
+      payload: binding.boundPayload(),
+    );
     _taskBoundRecorded = true;
     return journal;
   }
 
   /// LOP-12; maps a counterparty status to journal events. A status outside
   /// [RemoteTaskStatus] is passed as `null` and appends nothing.
-  JournalAppender observeTaskStatus(
+  Future<JournalAppender> observeTaskStatus(
     JournalAppender journal,
     RemoteTaskStatus? status, {
     Map<String, dynamic>? inputPayload,
-  }) {
+  }) async {
     _firstObservationMade = true;
     if (!_taskBoundRecorded && status != RemoteTaskStatus.working) {
       throw StateError(
@@ -60,43 +67,48 @@ final class LongOperationCoordinator {
     final state = journal.journal().state();
     final events = _statusMapper.map(status, state, inputPayload: inputPayload);
     for (final event in events) {
-      journal.append(event.kind, payload: event.payload);
+      await journal.append(event.kind, payload: event.payload);
     }
     return journal;
   }
 
   /// LOP-15..LOP-16; binding loss may require reconciliation when an effect is unresolved.
-  JournalAppender recordBindingLost(
+  Future<JournalAppender> recordBindingLost(
     JournalAppender journal,
     TaskBinding binding,
-  ) {
-    journal.append('task_binding_lost', payload: binding.lostPayload());
+  ) async {
+    await journal.append(
+      ActionEventKind.taskBindingLost,
+      payload: binding.lostPayload(),
+    );
     return journal;
   }
 
   /// LOP-20; cancellation is requested cooperatively and does not change state by itself.
-  JournalAppender requestCancellation(JournalAppender journal) {
-    journal.append('cancellation_requested');
+  Future<JournalAppender> requestCancellation(JournalAppender journal) async {
+    await journal.append(ActionEventKind.cancellationRequested);
     return journal;
   }
 
-  JournalAppender recordCancelledIfAllowed(JournalAppender journal) {
+  Future<JournalAppender> recordCancelledIfAllowed(
+    JournalAppender journal,
+  ) async {
     final state = journal.journal().state();
     if (!_cancellation.canRecordCancelled(state)) {
       return journal;
     }
 
-    journal.append('action_cancelled');
+    await journal.append(ActionEventKind.actionCancelled);
     return journal;
   }
 
   /// LOP-3..LOP-5; synchronous path uses action state instead of task status.
-  JournalAppender runSynchronously(
+  Future<JournalAppender> runSynchronously(
     JournalAppender journal,
-    List<({String kind, Map<String, dynamic> payload})> events,
-  ) {
+    List<({JournalEventKind kind, Map<String, dynamic> payload})> events,
+  ) async {
     for (final event in events) {
-      journal.append(event.kind, payload: event.payload);
+      await journal.append(event.kind, payload: event.payload);
     }
     return journal;
   }

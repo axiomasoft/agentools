@@ -1,6 +1,6 @@
 {
   "id": "clarification-008",
-  "title": "Запрашиваемый ввод режима формы плоский; кодирование составного значения строкой не проходит как валидный раунд",
+  "title": "Form input is flat. Encoding a compound value as a string fails round validation.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

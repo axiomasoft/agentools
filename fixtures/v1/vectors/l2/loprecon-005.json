@@ -1,6 +1,6 @@
 {
   "id": "loprecon-005",
-  "title": "Утрата привязки к задаче при незавершённом эффекте переводит действие в reconciliation_required; выход — ровно один из двух записанных исходов эффекта",
+  "title": "Losing the task binding with an outstanding effect enters reconciliation_required. Either of the two recorded effect outcomes resolves it.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

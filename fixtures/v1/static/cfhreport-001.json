@@ -1,6 +1,6 @@
 {
   "id": "cfhreport-001",
-  "title": "Failed L3 обязан быть перечислен",
+  "title": "The report must list a failed L3 vector",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "непройденных L3"
+    "diagnostic_substring": "non-passing L3 vectors"
   }
 }

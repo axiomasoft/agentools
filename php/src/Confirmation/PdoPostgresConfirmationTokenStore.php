@@ -49,7 +49,7 @@ SQL;
         string $purpose,
         \DateTimeImmutable $expiresAt,
         \DateTimeImmutable $now,
-    ): TokenConsumeAdmission {
+    ): void {
         $statement = $this->pdo->prepare(self::CONSUME_SQL);
         $statement->execute([
             'tenant_id' => $tenantId,
@@ -61,7 +61,7 @@ SQL;
         ]);
         $returned = $statement->fetchColumn();
         if (is_string($returned) && $returned === $tokenId) {
-            return TokenConsumeAdmission::Accepted;
+            return;
         }
         $existing = $this->pdo->prepare(self::SELECT_DIGEST_SQL);
         $existing->execute(['tenant_id' => $tenantId, 'token_id' => $tokenId]);
@@ -72,9 +72,9 @@ SQL;
         throw ConfirmationFailure::spent();
     }
 
-    public function refineOutcome(string $tenantId, string $tokenId, string $outcome): void
+    public function refineOutcome(string $tenantId, string $tokenId, TokenConsumeOutcome $outcome): void
     {
-        $refined = TokenConsumeOutcome::refinement($outcome);
+        $refined = TokenConsumeOutcome::refinement($outcome->value);
         $statement = $this->pdo->prepare(self::REFINE_SQL);
         $statement->execute([
             'tenant_id' => $tenantId,

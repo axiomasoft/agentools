@@ -1,6 +1,6 @@
 {
   "id": "clarification-011",
-  "title": "Независимый повторный вызов после утраты состояния запроса (не MRTR-раунд одного цикла, контраст с clarification-002): вызов начинается заново с фазы подготовки, уже полученный ответ свёрнут в аргументы, действие не отказывает",
+  "title": "After request state is lost, an independent call restarts at prepare with the earlier answer in its arguments and succeeds (compare clarification-002)",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

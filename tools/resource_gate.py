@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portable resource gates, fingerprint-bound timing, and P8 aggregate receipt."""
+"""Portable resource gates, fingerprint-bound timing, and Adversarial aggregate receipt."""
 
 from __future__ import annotations
 
@@ -32,17 +32,17 @@ MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
 PHP_WORKER = REPO / "benchmarks/php/run_workload.php"
 DART_PKG = REPO / "dart/agentools"
 DART_WORKER = DART_PKG / "benchmark/run_workload.dart"
-BASELINE = PLAN / "artifacts/P8-resource-baseline.json"
-GATE = PLAN / "artifacts/P8-adversarial-gate.json"
-FINDING_BASELINE = PLAN / "findings/P8-resource-baseline.md"
-FINDING_GATE = PLAN / "findings/P8-adversarial-gate.md"
+BASELINE = PLAN / "artifacts/resource-baseline.json"
+GATE = PLAN / "artifacts/adversarial-gate.json"
+FINDING_BASELINE = PLAN / "findings/resource-baseline.md"
+FINDING_GATE = PLAN / "findings/adversarial-gate.md"
 CHILD_RECEIPTS = {
-    "property": PLAN / "artifacts/P8-property-fuzz.json",
-    "mutation": PLAN / "artifacts/P8-mutation-baseline.json",
-    "schedule": PLAN / "artifacts/P8-storage-chaos.json",
+    "property": PLAN / "artifacts/property-fuzz.json",
+    "mutation": PLAN / "artifacts/mutation-baseline.json",
+    "schedule": PLAN / "artifacts/storage-chaos.json",
     "resource": BASELINE,
-    "package": PLAN / "artifacts/P7-package-gate.json",
-    "conformance": REPO / "conformance/reports/p6-integrated.json",
+    "package": PLAN / "artifacts/package-gate.json",
+    "conformance": REPO / "out/evidence/conformance/integrated-conformance.json",
 }
 DEFERRED_CARRIERS = {
     "AV-019": "verification/root/contracts/ci-supply-chain-v1.md",
@@ -437,14 +437,17 @@ def collect_portable(php_env: dict[str, str] | None = None, php_cwd: Path | None
             env=env,
             cwd=cwd,
         )
-        rows[f"{sdk}.RL-003"] = probe_bound(
+        collection = probe_bound(
             sdk,
-            {"op": "expression", "source": "$ctx.items == null", "context": {"items": list(range(8))}},
-            {"op": "expression", "source": "$ctx.items == null", "context": {"items": list(range(1000))}},
-            {"op": "expression", "source": "$ctx.items == null", "context": {"items": list(range(1001))}},
+            {"op": "expression", "source": "$ctx.items", "context": {"items": list(range(999))}},
+            {"op": "expression", "source": "$ctx.items", "context": {"items": list(range(1000))}},
+            {"op": "expression", "source": "$ctx.items", "context": {"items": list(range(1001))}},
             env=env,
             cwd=cwd,
         )
+        if collection["over"].get("code") != "expression.max_collection_size":
+            collection["verdict"] = "red"
+        rows[f"{sdk}.RL-003"] = collection
         rows[f"{sdk}.RL-004"] = probe_bound(
             sdk,
             {"op": "expression", "source": and_chain(2), "max_visited": 8},
@@ -608,7 +611,7 @@ def collect_timing(fp: dict[str, Any]) -> dict[str, Any]:
         "BW-SNAP-001": {
             "status": "baseline_pending",
             "owner": "P8.4",
-            "reason": "snapshot/restore correctness stays in P8-storage-chaos; host timing is not compared",
+            "reason": "snapshot/restore correctness stays in storage-chaos; host timing is not compared",
         },
     }
     return {"workloads": workloads, "pending_workloads": pending}
@@ -687,7 +690,7 @@ def child_state(path: Path) -> dict[str, Any]:
     named = payload.get("verdict")
     status = payload.get("status")
     errors = payload.get("errors") or []
-    if path.name == "p6-integrated.json":
+    if path.name == "integrated-conformance.json":
         verdict = "green" if payload.get("schema_version") else "red"
         status = verdict
     else:
@@ -804,7 +807,7 @@ def aggregate_receipt(resource: dict[str, Any]) -> dict[str, Any]:
     if missing or extra or stale or portable_red or growth_red or not critical_green or not mismatch_ok or not band_ok:
         verdict = "red"
     return {
-        "schema": "p8-adversarial-gate/v1",
+        "schema": "adversarial-gate/v1",
         "generated_at": now_iso(),
         "manifest_sha256": sha256_file(MANIFEST),
         "verdict": verdict,
@@ -831,9 +834,9 @@ def aggregate_receipt(resource: dict[str, Any]) -> dict[str, Any]:
 def write_findings(resource: dict[str, Any], gate: dict[str, Any]) -> None:
     FINDING_BASELINE.parent.mkdir(parents=True, exist_ok=True)
     FINDING_BASELINE.write_text(
-        "# P8.5 resource envelopes\n\n"
+        "# resource envelopes\n\n"
         f"**Date:** {resource['generated_at'][:10]}\n"
-        f"**Receipt:** `artifacts/P8-resource-baseline.json` (`{resource['schema']}`)\n"
+        f"**Receipt:** `artifacts/resource-baseline.json` (`{resource['schema']}`)\n"
         f"**Fingerprint:** `{resource['fingerprint']['digest']}`\n"
         f"**Host:** {resource['fingerprint']['os']} {resource['fingerprint']['kernel']} "
         f"{resource['fingerprint']['arch']} / {resource['fingerprint']['cpu']}\n\n"
@@ -847,13 +850,13 @@ def write_findings(resource: dict[str, Any], gate: dict[str, Any]) -> None:
         )
         + "\nTiming workloads use warmup "
         f"{WARMUP} and {SAMPLES} one-call samples. `BW-IDC-001` / `BW-SNAP-001` stay "
-        "`baseline_pending` against P8.4 schedule evidence.\n",
+        "`baseline_pending` against schedule evidence.\n",
         encoding="utf-8",
     )
     FINDING_GATE.write_text(
-        "# P8 aggregate adversarial receipt\n\n"
+        "# Adversarial aggregate adversarial receipt\n\n"
         f"**Date:** {gate['generated_at'][:10]}\n"
-        f"**Receipt:** `artifacts/P8-adversarial-gate.json` (`{gate['schema']}`)\n"
+        f"**Receipt:** `artifacts/adversarial-gate.json` (`{gate['schema']}`)\n"
         f"**Verdict:** {gate['verdict']}\n"
         f"**Producer-ready for P9/P10:** {gate['producer_readiness']}\n\n"
         f"Coverage: missing={gate['coverage']['missing']} extra={gate['coverage']['extra']} "
@@ -864,7 +867,7 @@ def write_findings(resource: dict[str, Any], gate: dict[str, Any]) -> None:
             f"| {name} | {row.get('verdict')} | `{row.get('digest')}` |\n"
             for name, row in gate["namespaces"].items()
         )
-        + "\nDeferred: AV-019 (P9 CI contract), AV-020 (P10 release-acceptance contract).\n",
+        + "\nDeferred: AV-019 (CI contract), AV-020 (release-acceptance contract).\n",
         encoding="utf-8",
     )
 
@@ -881,7 +884,7 @@ def build_receipts() -> tuple[dict[str, Any], dict[str, Any]]:
     if any(item["verdict"] == "red" for item in portable["growth"].values()):
         portable_verdict = "red"
     resource = {
-        "schema": "p8-resource-baseline/v1",
+        "schema": "resource-baseline/v1",
         "generated_at": now_iso(),
         "manifest_sha256": sha256_file(MANIFEST),
         "verdict": portable_verdict,
@@ -1068,7 +1071,7 @@ class ResourceGateTests(unittest.TestCase):
 
     def test_package_private_local_receipt_covers_av010(self) -> None:
         resource = {
-            "schema": "p8-resource-baseline/v1",
+            "schema": "resource-baseline/v1",
             "verdict": "green",
             "limits": [],
             "growth": {"php": {"verdict": "green"}, "dart": {"verdict": "green"}},
@@ -1097,7 +1100,7 @@ class ResourceGateTests(unittest.TestCase):
 
     def test_aggregate_stale_child_is_red(self) -> None:
         resource = {
-            "schema": "p8-resource-baseline/v1",
+            "schema": "resource-baseline/v1",
             "verdict": "green",
             "limits": [],
             "growth": {"php": {"verdict": "green"}, "dart": {"verdict": "green"}},
@@ -1117,7 +1120,7 @@ class ResourceGateTests(unittest.TestCase):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="P8.5 resource envelopes and aggregate gate")
+    parser = argparse.ArgumentParser(description="resource envelopes and aggregate gate")
     parser.add_argument("command", choices=("test", "run"))
     args = parser.parse_args(argv)
     if args.command == "test":

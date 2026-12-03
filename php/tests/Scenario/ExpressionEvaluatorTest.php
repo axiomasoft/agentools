@@ -57,6 +57,23 @@ final class ExpressionEvaluatorTest extends TestCase
         self::assertFalse($evaluator->evaluate('$ctx.zero == null', ['zero' => 0]));
     }
 
+    public function testSharedCollectionComparisonsAreTypeErrors(): void
+    {
+        $json = file_get_contents(dirname(__DIR__, 3) . '/conformance/tests/fixtures/expression-collections.json');
+        self::assertIsString($json);
+        /** @var list<array{expression: string, context: array<string, mixed>}> $cases */
+        $cases = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        foreach ($cases as $case) {
+            try {
+                (new ExpressionEvaluator())->evaluate($case['expression'], $case['context']);
+                self::fail('Expected scalar operands for ' . $case['expression']);
+            } catch (ExpressionException $error) {
+                self::assertNull($error->limitName);
+                self::assertStringContainsString('scalar', $error->getMessage());
+            }
+        }
+    }
+
     public function testSharedNumericExpressions(): void
     {
         $path = dirname(__DIR__, 3) . '/conformance/tests/fixtures/expression-numbers.json';

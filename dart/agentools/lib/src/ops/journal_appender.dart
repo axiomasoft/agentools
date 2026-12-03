@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import 'dart:math';
 
 import '../contracts/audit_sink.dart';
@@ -59,19 +60,19 @@ final class JournalAppender {
     ).join();
   }
 
-  JournalAppender append(
-    String kind, {
+  Future<JournalAppender> append(
+    JournalEventKind kind, {
     Map<String, dynamic> payload = const {},
     int? eventEpoch,
-  }) {
-    if (kind.startsWith('audit.')) {
+  }) async {
+    if (kind.wire.startsWith('audit.')) {
       _redaction.assertPayload(payload);
     }
     final events = _journal.events;
     final expected = events.isEmpty ? 0 : events.last.seq;
     final uncommitted = UncommittedEvent(
       eventId: newEventId(),
-      kind: kind,
+      kind: kind.wire,
       eventVersion: 1,
       specRevision: specRevision,
       actor: actor,
@@ -95,29 +96,34 @@ final class JournalAppender {
       previousHash: state.previousHash,
     );
     _journal.append(candidate, _reducer);
-    _store.append(tenantId, actionId, expected, [uncommitted]);
-    final page = _store.load(tenantId, actionId, afterSeq: expected, limit: 1);
+    await _store.append(tenantId, actionId, expected, [uncommitted]);
+    final page = await _store.load(
+      tenantId,
+      actionId,
+      afterSeq: expected,
+      limit: 1,
+    );
     for (final committed in page.events) {
       _journal = _journal.append(committed, _reducer);
-      _exportAudit(committed);
+      await _exportAudit(committed);
     }
     return this;
   }
 
-  void _exportAudit(ActionEvent event) {
-    if (!event.kind.startsWith('audit.') || _auditSink == null) {
+  Future<void> _exportAudit(ActionEvent event) async {
+    if (!event.kind.wire.startsWith('audit.') || _auditSink == null) {
       return;
     }
     try {
-      _auditSink.export(_redaction.redactDocument(event.toMap()));
+      await _auditSink.export(_redaction.redactDocument(event.toMap()));
     } catch (_) {}
   }
 
-  bool _needsEpoch(String kind) {
-    return kind == 'effect_requested' ||
-        kind == 'effect_confirmed' ||
-        kind == 'effect_failed' ||
-        kind == 'epoch_started';
+  bool _needsEpoch(JournalEventKind kind) {
+    return kind == ActionEventKind.effectRequested ||
+        kind == ActionEventKind.effectConfirmed ||
+        kind == ActionEventKind.effectFailed ||
+        kind == ActionEventKind.epochStarted;
   }
 
   static String _formatAtom(DateTime value) {

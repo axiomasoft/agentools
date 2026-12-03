@@ -1,21 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/effect-registry.json",
-  "title": "Проекция реестра эффектов действия",
-  "description": "Проекция событий реестра эффектов: по ней путь применения выясняет, был ли эффект уже применён, до любого повтора. Файл — единственный носитель перечисления состояний эффекта в схемах ревизии.",
+  "title": "Action effect ledger projection",
+  "description": "Projection of recorded effect events. The commit path uses the ledger to determine whether an effect has already been applied.",
   "type": "object",
   "properties": {
     "action_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Идентификатор действия, которому принадлежит реестр."
+      "description": "Identifier of the action that owns the ledger."
     },
     "effects": {
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/EffectRecord"
       },
-      "description": "Карта эффектов действия, ключ — детерминированный идентификатор эффекта. Множество ключей открыто по построению."
+      "description": "Open map of effects keyed by deterministic effect identifier."
     }
   },
   "required": [
@@ -25,17 +25,17 @@
   "$defs": {
     "EffectRecord": {
       "type": "object",
-      "description": "Свёртка событий одного эффекта: запрос и его исход.",
+      "description": "Folded request and outcome events for one effect.",
       "properties": {
         "effect_id": {
           "type": "string",
           "minLength": 1,
-          "description": "Детерминированный идентификатор эффекта: не зависит от времени, случайности и номера попытки."
+          "description": "Deterministic effect identifier independent of time, randomness and attempt number."
         },
         "tool_name": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
-          "description": "Имя инструмента, применяющего эффект, по грамматике документа 02."
+          "description": "Tool that applies the effect, named under document 02."
         },
         "status": {
           "$ref": "#/$defs/EffectStatus"
@@ -43,27 +43,27 @@
         "epoch": {
           "type": "integer",
           "minimum": 1,
-          "description": "Эпоха исполнителя, записавшего последнее событие этого эффекта."
+          "description": "Epoch of the worker that recorded the last event for this effect."
         },
         "requested_seq": {
           "type": "integer",
           "minimum": 1,
-          "description": "Номер события запроса эффекта в журнале действия."
+          "description": "Sequence number of the effect request in the action journal."
         },
         "resolved_seq": {
           "type": "integer",
           "minimum": 1,
-          "description": "Номер события исхода эффекта в журнале действия. Отсутствует, пока исход не записан."
+          "description": "Sequence number of the effect outcome in the action journal, absent while the outcome is unknown."
         },
         "idempotency_key": {
           "type": "string",
           "minLength": 1,
-          "description": "Идемпотентный ключ применения, предъявленный вызывающим; механика ключа — документ 09."
+          "description": "Caller-supplied commit idempotency key, defined in document 09."
         },
         "external_ref": {
           "type": "string",
           "minLength": 1,
-          "description": "Ссылка на след эффекта во внешней системе, если контрагент её вернул."
+          "description": "External reference returned by the peer, if available."
         }
       },
       "required": [
@@ -74,7 +74,7 @@
       ]
     },
     "EffectStatus": {
-      "description": "Состояние эффекта в реестре. Перечисление закрытое: за запросом следует ровно один из двух исходов (правило ALC-24).",
+      "description": "Effect state in the ledger. A request can have one recorded outcome in this closed set.",
       "enum": [
         "requested",
         "confirmed",

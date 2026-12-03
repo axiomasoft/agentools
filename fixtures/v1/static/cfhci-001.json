@@ -1,6 +1,6 @@
 {
   "id": "cfhci-001",
-  "title": "Четыре слоя CI идут строго по порядку и не превращают отсутствующий предмет в зелёный слой",
+  "title": "The four CI layers run in order and explicitly report inapplicable layers",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

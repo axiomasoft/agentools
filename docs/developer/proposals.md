@@ -1,31 +1,5 @@
 # Proposals
 
-These changes need a coordinated update to a published contract, a verification
-gate, or an owner decision.
-
-## Translate the normative specification and fixtures to English
-
-`spec/v1/*.md` and the `title`/`description` fields of many `fixtures/v1`
-vectors are written in Russian, as are messages of `tools/spec_lint.py`,
-`tools/close_schema.py`, `tools/rules_index.py` and `tools/ci_gate.py`.
-The spec documents are pinned by `spec/v1/revision.lock.json` and the
-semantic manifest, so translation must be done as one reviewed change that
-regenerates the lock, the rule index and the coverage report together.
-
-## Rename release-evidence artifacts away from plan phase numbers
-
-Release receipts, suite owner identifiers and gate messages use historical
-phase numbers. Introduce descriptive names for the package gate, private
-release candidate and acceptance matrix in a coordinated migration. Update
-readers and regenerate the receipts together so their digests remain valid.
-
-## Move platform contract data out of `docs/platform`
-
-`docs/platform/*.json`, `downstream-contracts.zip` and the Python helpers in
-that directory are inputs of `tools/platform_gate.py` and the package
-consumer tests, not documentation. Move them to `spec/platform/v1/contract/`
-(or similar) and keep only prose in `docs/`.
-
 ## Decide the repository visibility and license wording
 
 The GitHub repository is public while `LICENSE` calls the code confidential

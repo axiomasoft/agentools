@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-002",
-  "title": "Политический deny остаётся отдельным закрытым вердиктом",
+  "title": "Policy deny remains a distinct verdict in the closed set",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

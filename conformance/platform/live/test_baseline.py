@@ -10,6 +10,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
+from baseline import benchmark
 import probe
 
 
@@ -28,7 +29,7 @@ def valid(now):
 
 class Cases(unittest.TestCase):
     def test_baseline_record(self):
-        value=json.loads((ROOT/'docs/platform/baseline.json').read_text())
+        value=benchmark()
         self.assertEqual(value['tier'],'contract-scripted')
         self.assertEqual(value['live_provider'],'not_run')
         self.assertIsNone(value['provider_pricing'])

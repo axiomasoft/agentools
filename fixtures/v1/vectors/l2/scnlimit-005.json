@@ -1,6 +1,6 @@
 {
   "id": "scnlimit-005",
-  "title": "Лимит глубины дерева разбора (32 уровня) превышен вложенными скобками",
+  "title": "Nested parentheses exceed the parse-tree depth limit of 32",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

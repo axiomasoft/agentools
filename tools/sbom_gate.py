@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P9.4 SPDX SBOM, SLSA provenance and conditional GitHub attestation evidence."""
+"""SPDX SBOM, SLSA provenance and conditional GitHub attestation evidence."""
 
 from __future__ import annotations
 
@@ -24,12 +24,12 @@ from tools.gate_common import canonical_json, sha256_bytes, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
-RC_ARTIFACT = PLAN / "artifacts/P9-reproducibility.json"
+RC_ARTIFACT = PLAN / "artifacts/reproducibility.json"
 RC_CONTRACT = PLAN / "root/contracts/release-candidate-v1.md"
 LOCK_PATH = REPO / ".ci/supply-chain-lock.json"
-CAPABILITY_FINDING = PLAN / "findings/P9-ci-capabilities.md"
-ARTIFACT_PATH = PLAN / "artifacts/P9-supply-chain-evidence.json"
-FINDING_PATH = PLAN / "findings/P9-supply-chain-evidence.md"
+CAPABILITY_FINDING = PLAN / "findings/ci-capabilities.md"
+ARTIFACT_PATH = PLAN / "artifacts/supply-chain-evidence.json"
+FINDING_PATH = PLAN / "findings/supply-chain-evidence.md"
 WORKFLOW_CI = REPO / ".github/workflows/ci.yml"
 
 SCHEMA_VERSION = "supply-chain-evidence/v1"
@@ -407,7 +407,7 @@ def load_rc_receipt() -> dict[str, Any]:
         raise SbomError(f"missing RC artifact: {RC_ARTIFACT}")
     payload = json.loads(RC_ARTIFACT.read_text(encoding="utf-8"))
     if payload.get("status") != "green" or not payload.get("reproducibility_match"):
-        raise SbomError("P9.3 reproducibility artifact is not green")
+        raise SbomError("reproducibility artifact is not green")
     return payload
 
 

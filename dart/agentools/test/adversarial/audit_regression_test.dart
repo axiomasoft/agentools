@@ -28,11 +28,11 @@ class RecordingTools implements ToolPort {
   final calls = <(String, Map<String, dynamic>, String)>[];
   bool throwUndo = false;
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     IdempotencyKey(idempotencyKey);
     calls.add((tool, arguments, idempotencyKey));
     if (tool == 'undo' && throwUndo) throw StateError('transport failed');
@@ -52,39 +52,42 @@ class RecordingTools implements ToolPort {
 class RecordingApplier implements EffectApplier {
   int calls = 0;
   @override
-  void apply(EffectRecord effect) {
+  Future<void> apply(EffectRecord effect) async {
     calls++;
   }
 }
 
 void main() {
-  test('audit payload cannot persist or export nested arbitrary data', () {
-    for (final value in fixtures['audit_invalid'] as List) {
-      final payload = Map<String, dynamic>.from(value as Map);
-      final store = InMemoryEventStore();
-      expect(
-        () => store.append('tenant', 'action', 0, [
-          event('audit-regression', payload),
-        ]),
-        throwsA(isA<EventStoreFailure>()),
-      );
-      expect(store.load('tenant', 'action').events, isEmpty);
-      expect(
-        () => AuditRedaction().redactDocument({
-          'kind': 'audit.policy_evaluated',
-          'payload': payload,
-        }),
-        throwsA(isA<EventStoreFailure>()),
-      );
-    }
-    for (final value in fixtures['audit_valid'] as List) {
-      final store = InMemoryEventStore();
-      store.append('tenant', 'action', 0, [
-        event('audit-valid', Map<String, dynamic>.from(value as Map)),
-      ]);
-      expect(store.load('tenant', 'action').events, hasLength(1));
-    }
-  });
+  test(
+    'audit payload cannot persist or export nested arbitrary data',
+    () async {
+      for (final value in fixtures['audit_invalid'] as List) {
+        final payload = Map<String, dynamic>.from(value as Map);
+        final store = InMemoryEventStore();
+        await expectLater(
+          store.append('tenant', 'action', 0, [
+            event('audit-regression', payload),
+          ]),
+          throwsA(isA<EventStoreFailure>()),
+        );
+        expect((await store.load('tenant', 'action')).events, isEmpty);
+        expect(
+          () => AuditRedaction().redactDocument({
+            'kind': 'audit.policy_evaluated',
+            'payload': payload,
+          }),
+          throwsA(isA<EventStoreFailure>()),
+        );
+      }
+      for (final value in fixtures['audit_valid'] as List) {
+        final store = InMemoryEventStore();
+        await store.append('tenant', 'action', 0, [
+          event('audit-valid', Map<String, dynamic>.from(value as Map)),
+        ]);
+        expect((await store.load('tenant', 'action')).events, hasLength(1));
+      }
+    },
+  );
 
   test('JCS agrees with independent ECMAScript number oracle', () {
     for (final c in (fixtures['jcs'] as List).cast<Map<String, dynamic>>()) {
@@ -97,7 +100,7 @@ void main() {
 
   test(
     'invalid lifecycle never commits; current revision works through effect committer',
-    () {
+    () async {
       final store = InMemoryEventStore();
       final writer = JournalAppender(
         store: store,
@@ -106,15 +109,14 @@ void main() {
         actor: Actor(type: 'user', id: 'u'),
         clock: FixedClock(DateTime.utc(2026, 10, 8)),
       );
-      expect(
-        () => writer.append('action_completed'),
+      await expectLater(
+        writer.append(ActionEventKind.actionCompleted),
         throwsA(isA<LifecycleException>()),
       );
-      expect(store.load('tenant', 'action').events, isEmpty);
-      writer
-          .append('action_created')
-          .append('action_started')
-          .append('epoch_started');
+      expect((await store.load('tenant', 'action')).events, isEmpty);
+      await (await (await writer.append(ActionEventKind.actionCreated)).append(
+        ActionEventKind.actionStarted,
+      )).append(ActionEventKind.epochStarted);
       final journal = writer.journal();
       expect(journal.events.first.specRevision, 'v1');
       final applier = RecordingApplier();
@@ -125,14 +127,14 @@ void main() {
         expectedPrevSeq: 3,
         timestamp: '2026-10-08T10:00:00Z',
         actor: Actor(type: 'user', id: 'u'),
-        kind: 'effect_requested',
+        kind: ActionEventKind.effectRequested,
         eventVersion: 1,
         specRevision: 'v1',
         payload: {'effect_id': 'effect'},
         epoch: 1,
       );
       expect(
-        EffectCommitter().commit(journal, request, applier).state().seq,
+        (await EffectCommitter().commit(journal, request, applier)).state().seq,
         4,
       );
       expect(applier.calls, 1);
@@ -157,26 +159,24 @@ void main() {
 
   test(
     'scenario keys compose; retry identity and compensation context survive',
-    () {
+    () async {
       final tools = RecordingTools();
       final runner = ScenarioRunner();
       final scenario = Map<String, dynamic>.from(fixtures['scenario'] as Map);
       expect(
-        runner
-            .runWithId(
-              scenario,
-              {'resource': 'resource-1'},
-              tools,
-              runId: 'persisted-run-1',
-            )
-            .outcome,
+        (await runner.runWithId(
+          scenario,
+          {'resource': 'resource-1'},
+          tools,
+          runId: 'persisted-run-1',
+        )).outcome,
         ScenarioOutcome.compensated,
       );
       expect(tools.calls.last.$2, {'resource': 'resource-1'});
       final keys = tools.calls.map((c) => c.$3).toList();
       expect(keys, fixtures['scenario_keys']);
       tools.calls.clear();
-      runner.runWithId(
+      await runner.runWithId(
         scenario,
         {'resource': 'resource-1'},
         tools,
@@ -184,7 +184,7 @@ void main() {
       );
       expect(tools.calls.map((c) => c.$3).toList(), keys);
       tools.calls.clear();
-      runner.runWithId(
+      await runner.runWithId(
         scenario,
         {'resource': 'resource-1'},
         tools,
@@ -192,12 +192,14 @@ void main() {
       );
       expect(tools.calls.first.$3, isNot(keys.first));
       expect(
-        runner.runWithId(scenario, {}, tools).outcome,
+        (await runner.runWithId(scenario, {}, tools)).outcome,
         ScenarioOutcome.compensationFailed,
       );
       tools.throwUndo = true;
       expect(
-        runner.runWithId(scenario, {'resource': 'resource-1'}, tools).outcome,
+        (await runner.runWithId(scenario, {
+          'resource': 'resource-1',
+        }, tools)).outcome,
         ScenarioOutcome.compensationFailed,
       );
       final coordinator = IdempotencyCoordinator(
@@ -221,15 +223,21 @@ void main() {
       ];
       tools.calls.clear();
       expect(
-        runner
-            .runWithId(scenario, {}, coordinator, runId: 'resume-identity')
-            .outcome,
+        (await runner.runWithId(
+          scenario,
+          {},
+          coordinator,
+          runId: 'resume-identity',
+        )).outcome,
         ScenarioOutcome.completed,
       );
       expect(
-        runner
-            .runWithId(scenario, {}, coordinator, runId: 'resume-identity')
-            .outcome,
+        (await runner.runWithId(
+          scenario,
+          {},
+          coordinator,
+          runId: 'resume-identity',
+        )).outcome,
         ScenarioOutcome.completed,
       );
       expect(tools.calls, hasLength(1));

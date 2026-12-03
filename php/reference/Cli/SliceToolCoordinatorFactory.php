@@ -31,21 +31,12 @@ final class SliceToolCoordinatorFactory
             $port,
             $tenantId,
             $actionId,
-            static fn (): \DateTimeImmutable => $clock->now(),
+            $clock,
         );
 
         return new CoordinatorBundle(
             new SliceToolCoordinator($port, $idempotency, $service, $collector, new ConfirmationMetrics(), new Canonicalizer(), $actionId),
             $collector,
         );
-    }
-}
-
-final readonly class CoordinatorBundle
-{
-    public function __construct(
-        public SliceToolCoordinator $coordinator,
-        public DeliveryCollector $collector,
-    ) {
     }
 }

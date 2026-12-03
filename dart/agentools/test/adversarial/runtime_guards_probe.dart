@@ -17,7 +17,7 @@ void main() {
       expectedPrevSeq: -1,
       timestamp: '2026-10-08T10:00:00Z',
       actor: actor,
-      kind: 'action_created',
+      kind: ActionEventKind.actionCreated,
       eventVersion: 0,
       specRevision: 'v1',
       payload: {},

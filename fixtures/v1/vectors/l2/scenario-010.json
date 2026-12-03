@@ -1,6 +1,6 @@
 {
   "id": "scenario-010",
-  "title": "Провал компенсации останавливает разворот и сохраняет отдельный исход",
+  "title": "Failed compensation stops the unwind and records a distinct outcome",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

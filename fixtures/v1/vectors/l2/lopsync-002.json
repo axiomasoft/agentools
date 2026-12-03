@@ -1,6 +1,6 @@
 {
   "id": "lopsync-002",
-  "title": "Длинная операция синхронным путём без расширения задач: незавершённость наблюдается состоянием действия, а не статусом внешнего объекта",
+  "title": "On the synchronous path without Tasks, action state shows whether a long operation is outstanding",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

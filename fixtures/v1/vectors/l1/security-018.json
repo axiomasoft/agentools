@@ -1,6 +1,6 @@
 {
   "id": "security-018",
-  "title": "SEC-18: запрещённое состояние — audit decision как второй носитель authorisation",
+  "title": "SEC-18 negative case for the sole decision audit record",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

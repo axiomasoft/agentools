@@ -3,8 +3,8 @@
   "spec_revision": "v1",
   "generated_by": "tools/semantic_manifest.py",
   "source_digests": {
-    "error_schema_sha256": "bd2c3ec03a0b4192e12ff88853c15a1a0a4beaac5c3a165635d6170cdb0acbbf",
-    "error_table_doc_sha256": "05576be4e91365725ec9e8547551a6351bbf5fca823780ca2d955a21aa7413e4",
+    "error_schema_sha256": "455f7b27e9d3f9bed8b7fab6250a05fee90eba0b76d447243a66c2c2769879b6",
+    "error_table_doc_sha256": "19c2697d3979d849d81efd48a06c278b872bbe23fda3dd7b13cfa7cf53de3669",
     "hardening_glob": "fixtures/hardening/*-v1.json"
   },
   "canonicalization_profile": "RFC8785",
@@ -19,7 +19,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "5024d1c952c4bbe6280263638ca0a5d5b72aa2b6cb19c34f229c626af11ee474"
+      "source_digest": "dd5bceaaa57666878d804aa27d0da8b6ed7f52e6931f5fe9e1e808fdf7549e5a"
     },
     {
       "code": "agentools.budget.clarification_rounds_exhausted",
@@ -30,7 +30,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "7f862d733dd916dc555e19780e83bbc4be759992201c47ea55789021a80e575c"
+      "source_digest": "6179653be2a0d7443c351b24c43629af9542874629e642022361f2b29ff5b7b0"
     },
     {
       "code": "agentools.budget.event_page_limit",
@@ -41,7 +41,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "5838e369aa55de179a539f277672178e75f5da99eb39551206e9b6db3978012f"
+      "source_digest": "f31ea661be5c7d718c5f1813beda34adace7a3612b7010380f11700f6466cc29"
     },
     {
       "code": "agentools.budget.limit_exceeded",
@@ -52,7 +52,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "3909987538f60e042b7fc5cc9c81ef471fd82fcba4eeb43d72703f294b7a7056"
+      "source_digest": "950a7071d160591d0e497327b0c0a0345047d6dcce3e9b844bc7592d74437a64"
     },
     {
       "code": "agentools.conflict.confirmation_token_collision",
@@ -74,7 +74,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "2b8da604d9415d6215b16589b832631763ed4cfcc21d626edf521454c6a665d0"
+      "source_digest": "09b4ad0f9e0d2928b75ab9a20db871154881d27362bff64f123fd2a939e9e464"
     },
     {
       "code": "agentools.conflict.event_id_collision",
@@ -85,7 +85,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "061918baba44945fa39f1884e1fb83b8904758e8e29e37cf44576182ac9ed602"
+      "source_digest": "8e1503217ab7e2eb1a10a146acc0927a0471267d7266f3bd4b9617d358ec16ca"
     },
     {
       "code": "agentools.conflict.idempotency_in_flight",
@@ -96,7 +96,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "c4d250924d12d0bf42922dc415449d846c7ec27f3ed760a96969552e3f5d3d11"
+      "source_digest": "e310f4d655c141394bb7ce6f7fd689193b9375ab3d6c0e2a87d380283f0097ee"
     },
     {
       "code": "agentools.conflict.idempotency_lost_lease",
@@ -108,7 +108,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "90d3f2aeb3f4669c0dd2f1e1717d9b924b1fd185db443bdba2863ee46b6d7a1a"
+      "source_digest": "2c30e945cb7e5913759d16def8c2357c2e153eb453e149906b73bbb05cb17949"
     },
     {
       "code": "agentools.conflict.version_conflict",
@@ -119,7 +119,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "1d0fff7ea981e3fd16036df68d5265e24110ada701afd2b5e50f91d05b487e98"
+      "source_digest": "f14e18812ba54ba78678cea341661c059305442a12f03c228f889c2dbd040d39"
     },
     {
       "code": "agentools.permission.confirmation_approval_missing",
@@ -174,7 +174,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "b22bb5beab37499c622e8c18b6a2616635ca1a506a8ba2433b165832422ae8b2"
+      "source_digest": "4114641d248174e2ad502c2a5ecd2c425b43bb4bf99c23a325c9f7a935b10449"
     },
     {
       "code": "agentools.permission.confirmation_quorum_insufficient",
@@ -229,7 +229,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "32994d6f7d47ef1202ad060674323d83929de47b9d8b0a970113000973764c91"
+      "source_digest": "29084af2e7dd1e6428092fc1e072de485da95385667e8b944a657cdadc2d5e97"
     },
     {
       "code": "agentools.precondition.confirmation_approval_mismatch",
@@ -263,7 +263,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "1237086e082b4fd3f44fae3eae30eb58e02565d1004ddf905309547bb8e2a7e3"
+      "source_digest": "d677c0e8e069c37c5b498c82550795b9c996fcb0122f84d2480194b15cca7653"
     },
     {
       "code": "agentools.precondition.confirmation_expired",
@@ -274,7 +274,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "122051fcc86ab97a96d66a09a113c8ec328cf23965967c97e02a338b4c89fbb5"
+      "source_digest": "f1dd8b5f845bd2703cc123a5cb2e65f6f760019c5ab94ffe400353fb2693de9c"
     },
     {
       "code": "agentools.precondition.confirmation_policy_changed",
@@ -318,7 +318,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "0a2007271018bf4698f6e558ad883834ef337bbf307b7c8313c710699fd28591"
+      "source_digest": "9711350b6af7b692977fbbeaf3f21a77bb7d3950fa90e0d4e0e9743f91ff44bd"
     },
     {
       "code": "agentools.precondition.descriptor_drift",
@@ -329,7 +329,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "43e1631af1a4a6d1328f65424b715658a8802fb5c2650a3af3895054a5513eb6"
+      "source_digest": "e286ccf71b399d55fd0de566f22ad5395ad7de41888f79f7bc14ac65c5c9bc24"
     },
     {
       "code": "agentools.precondition.extension_unsupported",
@@ -340,7 +340,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "962b4927aed8d62fac67e8388b6d7161369bcd1d2307ddbfebd03e07710b813f"
+      "source_digest": "5edae81f212b85261b480a69a5806cc760acc386309f2555588a8346a91386b7"
     },
     {
       "code": "agentools.precondition.idempotency_ambiguous_effect",
@@ -351,7 +351,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "ff4c63e9885c3dbef3bc57e2dd3f4906c53e829cbcd2d131970e8c6bb25f7102"
+      "source_digest": "be61eac4196e8057afd8d24efd5c9ed87572c965634f3305b28433c0d7c87a90"
     },
     {
       "code": "agentools.precondition.idempotency_capability_unknown",
@@ -362,7 +362,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "b3ee0ed08829528189f0ea09fee5c805ed3999d00c8969e0b6cef1a4c2bc3ebc"
+      "source_digest": "1f5eec09c0c65e34631a7d7b14debb2f670ab0cc750498ff5697d385ab96ecb0"
     },
     {
       "code": "agentools.precondition.task_input_required_while_applying",
@@ -373,7 +373,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "83369361efc45d92e946c2b75658b9335c22b253c9ac39d417bf892ecba49a7c"
+      "source_digest": "e151ef0cd1bd69910088ef8a7672891ae8196a3474668acba0e5a13109f6ab23"
     },
     {
       "code": "agentools.validation.audit_forbidden_field",
@@ -396,7 +396,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "510882b40b249216e684bcaf5393fff1b7b1a450a369732b015b870a34ab2662"
+      "source_digest": "729dc0dbfa7dc00a084aaae509ad53c54e467debe795e3fac9d369d4cd47e5c3"
     },
     {
       "code": "agentools.validation.confirmation_token_invalid",
@@ -418,7 +418,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "92c0affc168e6d8c7f9ce30c3985e55ffdee5db2c805c22d2b6308b57bead9db"
+      "source_digest": "a00d8caf2313c9ba57fe33e0cd9dd21780e7491ee08e9ed3e3bee68905847491"
     },
     {
       "code": "agentools.validation.event_batch_limit",
@@ -440,7 +440,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "37b9d62ba9232b46e78be9840d95b1415dfe824cf1f50f66db7e4e0c0d9979da"
+      "source_digest": "597cc5d7302cf1f9f1ac2d0fb70fa535125216fb069145a5948f6670769ed9f4"
     },
     {
       "code": "agentools.validation.event_id_seq_derived",
@@ -462,7 +462,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "ea9af27f407a766b954f1f052dfe2cfa3147eb57f3978853f4a4b3e88ad20eed"
+      "source_digest": "bb8d353450e9639b285ebeeefc5c5095f9cb20e70cb8c6376576dd98c836c7d0"
     },
     {
       "code": "agentools.validation.idempotency_key_missing",
@@ -473,7 +473,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "7e8a6357069d7fa2e0c1d618d9aac83d8c8ab513263483ab6c9a21b32af4daf8"
+      "source_digest": "adb6294716106a3c821867fd93d9a2a378cf09e2c6b469f96e8128d8871f8a8e"
     },
     {
       "code": "agentools.validation.idempotency_key_reuse",
@@ -484,7 +484,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "6e41c93ab10bab18cf7773a5813839d67cebda1b950da0ddf68bf4e7e4aff8d8"
+      "source_digest": "88f4e50a326497bcd57a62d2b16338d09af8de3ec2491a91708b46250c876bc5"
     },
     {
       "code": "agentools.validation.metric_label_forbidden",
@@ -506,7 +506,7 @@
       ],
       "safe_context_keys": [],
       "source": "spec/v1/09_idempotency-errors.md#IDE-31",
-      "source_digest": "6f4926e520f5886a8f049b1e21a5e43094a20da44152288ede68d8be454c54ff"
+      "source_digest": "e6d98e68a1891cf817fc27f0ef97b762632b004e5b206d361722cf5728b0eb73"
     }
   ],
   "case_retryability": [
@@ -1686,5 +1686,5 @@
       "capability": "unknown"
     }
   ],
-  "manifest_digest": "4f3723fb468213a1becaad6ead39dbdca3d7607773cffe05c12bdbe8bed4e8ba"
+  "manifest_digest": "a0ba6b910d71f8378e8a06ddd54872f1e1bc9987013b3844a6f2a9a18f253afb"
 }

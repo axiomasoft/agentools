@@ -1,6 +1,6 @@
 {
   "id": "confdual-102",
-  "title": "Разные ids, а не роли, удовлетворяют dual control",
+  "title": "Distinct principal IDs satisfy dual control independently of role names",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

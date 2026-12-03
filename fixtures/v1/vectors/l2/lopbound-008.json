@@ -1,6 +1,6 @@
 {
   "id": "lopbound-008",
-  "title": "Статус input_required обрабатывается как уточнение по MRTR; тот же статус у действия в applying — типизированная ошибка; отмена вне ScenarioOutcome",
+  "title": "MRTR handles input_required. The same status while applying returns a typed error. Cancellation is outside ScenarioOutcome.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -19,20 +19,23 @@ final class JsonObjectNameValidator
     public function assertValid(): void
     {
         $this->skipWhitespace();
-        $this->parseValue();
+        $this->parseValue(0);
         $this->skipWhitespace();
         if ($this->offset !== $this->length) {
             throw new CanonicalizationException('The JSON text is invalid.');
         }
     }
 
-    private function parseValue(): void
+    private function parseValue(int $depth): void
     {
         $this->skipWhitespace();
         $token = $this->json[$this->offset] ?? '';
+        if ($depth >= Canonicalizer::MAX_DEPTH && ($token === '{' || $token === '[')) {
+            throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+        }
         match ($token) {
-            '{' => $this->parseObject(),
-            '[' => $this->parseArray(),
+            '{' => $this->parseObject($depth + 1),
+            '[' => $this->parseArray($depth + 1),
             '"' => $this->parseString(),
             't' => $this->consumeLiteral('true'),
             'f' => $this->consumeLiteral('false'),
@@ -42,7 +45,7 @@ final class JsonObjectNameValidator
         };
     }
 
-    private function parseObject(): void
+    private function parseObject(int $depth): void
     {
         ++$this->offset;
         $this->skipWhitespace();
@@ -68,7 +71,7 @@ final class JsonObjectNameValidator
                 throw new CanonicalizationException('The JSON text is invalid.');
             }
             ++$this->offset;
-            $this->parseValue();
+            $this->parseValue($depth);
             $this->skipWhitespace();
             $token = $this->json[$this->offset] ?? '';
             if ($token === '}') {
@@ -83,7 +86,7 @@ final class JsonObjectNameValidator
         }
     }
 
-    private function parseArray(): void
+    private function parseArray(int $depth): void
     {
         ++$this->offset;
         $this->skipWhitespace();
@@ -93,7 +96,7 @@ final class JsonObjectNameValidator
         }
 
         while (true) {
-            $this->parseValue();
+            $this->parseValue($depth);
             $this->skipWhitespace();
             $token = $this->json[$this->offset] ?? '';
             if ($token === ']') {

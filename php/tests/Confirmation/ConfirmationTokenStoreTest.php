@@ -6,7 +6,6 @@ namespace AgenTools\Tests\Confirmation;
 
 use AgenTools\Confirmation\ConfirmationFailure;
 use AgenTools\TestKit\InMemoryConfirmationTokenStore;
-use AgenTools\Confirmation\TokenConsumeAdmission;
 use PHPUnit\Framework\TestCase;
 
 final class ConfirmationTokenStoreTest extends TestCase
@@ -16,7 +15,7 @@ final class ConfirmationTokenStoreTest extends TestCase
         $store = new InMemoryConfirmationTokenStore();
         $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
         $expires = new \DateTimeImmutable('2026-09-20T12:00:00+00:00');
-        self::assertSame(TokenConsumeAdmission::Accepted, $store->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now));
+        $store->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now);
 
         $this->expectException(ConfirmationFailure::class);
         $store->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now);
@@ -63,9 +62,7 @@ final class ConfirmationTokenStoreTest extends TestCase
         $first = new InMemoryConfirmationTokenStore();
         $first->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now);
         $second = new InMemoryConfirmationTokenStore();
-        self::assertSame(
-            TokenConsumeAdmission::Accepted,
-            $second->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now),
-        );
+        $second->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now);
+        self::assertSame(1, $second->cleanup($expires->modify('+1 day'), new \DateInterval('PT1H')));
     }
 }

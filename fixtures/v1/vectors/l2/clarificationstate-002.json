@@ -1,6 +1,6 @@
 {
   "id": "clarificationstate-002",
-  "title": "Task payload — допустимая точка input_required, не второй примитив",
+  "title": "A task payload can deliver the same input_required mechanism",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

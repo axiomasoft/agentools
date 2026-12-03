@@ -16,7 +16,7 @@ void main() {
       expectedPrevSeq: previous,
       timestamp: '2026-08-03T09:14:22.118Z',
       actor: Actor(type: 'system', id: 'worker-1'),
-      kind: kind,
+      kind: JournalEventKind.fromWire(kind),
       eventVersion: 1,
       specRevision: 'v1',
       payload: payload,
@@ -37,9 +37,9 @@ void main() {
   }
 
   // ALC-24, ALC-25; registry entry is written before product code can invoke an effect.
-  test('records the effect before calling the external port', () {
+  test('records the effect before calling the external port', () async {
     final applier = _RecordingApplier();
-    final updated = EffectCommitter().commit(
+    final updated = await EffectCommitter().commit(
       journal(),
       event(
         4,
@@ -59,7 +59,7 @@ void main() {
   });
 
   // ALC-25; a confirmed effect is never sent to the external port twice.
-  test('skips an already confirmed effect', () {
+  test('skips an already confirmed effect', () async {
     var current = journal();
     for (final item in [
       event(
@@ -81,7 +81,7 @@ void main() {
     }
 
     final applier = _CountingApplier();
-    final result = EffectCommitter().commit(
+    final result = await EffectCommitter().commit(
       current,
       event(
         6,
@@ -122,7 +122,7 @@ final class _RecordingApplier implements EffectApplier {
   EffectRecord? received;
 
   @override
-  void apply(EffectRecord effect) {
+  Future<void> apply(EffectRecord effect) async {
     received = effect;
   }
 }
@@ -131,7 +131,7 @@ final class _CountingApplier implements EffectApplier {
   var calls = 0;
 
   @override
-  void apply(EffectRecord effect) {
+  Future<void> apply(EffectRecord effect) async {
     calls++;
   }
 }

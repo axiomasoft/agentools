@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-006",
-  "title": "Deny политики не подменяет механику гейта",
+  "title": "Policy deny leaves the gate protocol intact",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

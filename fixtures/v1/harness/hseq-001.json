@@ -1,6 +1,6 @@
 {
   "id": "hseq-001",
-  "title": "Корректный обмен L1-вектора с runner-owned probe: start -> ready -> config -> run -> event -> probe -> result -> stop",
+  "title": "Valid L1 exchange with a runner-owned probe: start → ready → config → run → event → probe → result → stop",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "confdual-001",
-  "title": "Один и тот же principal не удовлетворяет dual control",
+  "title": "One principal cannot satisfy dual control",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

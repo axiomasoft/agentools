@@ -1,326 +1,274 @@
-# 08 — Audit & Observability: собственная таксономия аудита, канонизация JCS, span links, стоимость, baggage
+# 08 — Audit & Observability: Custom audit taxonomy, JCS canonicalization, span links, cost, and baggage
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`; конверт события, свёртка и
-> хеш-цепочка журнала — `03_action-lifecycle.md`; гейт перед записью и аудит решения —
-> `04_confirmation.md`; сценарии, лимиты и компенсации — `06_scenarios.md`. Нормативные
-> ключевые слова — по [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (contents and status — `README.md`). The basis for the wire protocol is the MCP
+> revision `2026-07-28`, as recorded by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, glossary,
+> and conformance levels are defined in `00_overview.md`; the event envelope, correlation, and log hashing are
+> described in `03_action-lifecycle.md`; the confirmation gate and decision audit are detailed in
+> `04_confirmation.md`; and scenarios, limits, and compensation are outlined in `06_scenarios.md`. Key terms
+> according to [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **аудит и наблюдаемость**: собственную таксономию аудит-событий, их место в
-журнале действия, канонизацию JSON, которой пользуются дайджест дескриптора, ключ
-идемпотентности, хеш-цепочка журнала и golden-сравнения, а также границу между записью,
-доказывающей факт, и телеметрией, помогающей отладке.
+The document standardizes **audit and observability**: a custom taxonomy of audit events, their placement in
+the action log, JSON canonicalization used by the descriptor aggregator, an idempotency key, a log hash
+chain, and golden comparisons, as well as the distinction between a record that proves a fact and telemetry
+that aids debugging.
 
-Форму документа задают три факта. Первый: внешний словарь семантических соглашений для
-атрибутов вызова модели **не стабилизирован** — ни один его атрибут не имеет статуса Stable, а
-переименования идут через флаг совместимости; словарь такой зрелости нормативной схемой не
-становится, поэтому схема аудита — собственная, а перевод в чужой словарь вынесен в отдельный
-адаптер с собственной версией маппинга. Второй: метрики стоимости внешний словарь не даёт
-вовсе, поэтому стоимость считается своей формулой из записанного потребления токенов. Третий:
-ожидание решения по гейту измеряется часами и сутками, а span такой длительности не переживает
-ни перезапуск процесса, ни агрегаты бэкенда — поэтому долгий гейт span не держит, а связывает
-два span'а ссылкой через сохранённый в журнале контекст.
-RAG:✅ 2026-07-26 — R-11 §12: атрибуты вызова модели вынесены в отдельный репозиторий
-семантических соглашений, на июль 2026 **ни один из них не Stable** (все Development), переход
-на новые имена — через opt-in флаг совместимости; метрики стоимости в словаре нет вовсе; для долгих
-человеко-гейтированных операций практика — не держать span открытым, а связывать span links
-через сохранённый trace-контекст; лимиты W3C Baggage — не более 64 элементов и не более
-8192 байт суммарно.
+The document's structure is defined by three facts:
 
-Уровень документа по умолчанию — `L3` (`00_overview.md` §4). Объявленное отклонение одно:
-раздел канонизации — `L1`, потому что от неё зависит паритет ключей идемпотентности и
-дайджестов между двумя реализациями, а реализация уровня ядра пользуется ею с первого вектора.
-Схема к документу — `schema/audit-event.json`; состояний и переходов документ не вводит.
+First: the external vocabulary of semantic agreements for model call attributes is **not stabilized** – none of its attributes have a "Stable" status, and renaming occurs through a compatibility flag; this vocabulary does not become a normative schema, so the audit schema is custom, and the translation into a foreign vocabulary is done through a separate adapter with its own mapping version.
+
+Second: the external vocabulary does not provide any cost metrics, so the cost is calculated using the recorded token consumption.
+
+Third, waiting for a gate decision can take hours or days. An open span across that interval would
+outlive a process restart and distort backend aggregates. The journal preserves the context needed to
+link a new commit span to the completed prepare span.
+
+The default document level is `L3` (`00_overview.md` §4). The explicitly defined exception is the
+"canonicalization" section, which is `L1` because it depends on the parity of idempotent and digest keys
+between two implementations, and the core implementation uses it from the outset. The schema for the
+document is `schema/audit-event.json`; the document does not define states or transitions.
 
 ---
 
-## 1. Границы документа
+## 1. Document Boundaries
 
-Документ владеет таксономией аудит-событий и их местом в журнале, составом того, что в аудит не
-попадает, полем корреляции трассировки, правилами span'ов вокруг гейта, собственной метрикой
-стоимости, ограничениями baggage, канонизацией JSON и сериализационным видом golden-файла.
+The document defines the taxonomy of audit events and their location in the log, the composition of what is
+excluded from the audit, the trace correlation field, the rules for spans around the gate, the custom cost
+metric, baggage limitations, JSON canonicalization, and the serialized format of the golden file.
 
-Он **не** нормирует: конверт события, свёртку и таблицу переходов (документ `03` — единственный
-носитель), механику гейта и запись аудита решения (документ `04`), формулу ключа
-идемпотентности и коды типизированных ошибок (документ `09`), процедуру двухступенчатого
-сравнения golden и версионирование фикстур (документ `11`), срок хранения журнала, физическое
-хранилище и модель доступа к нему (`00_overview.md` §9), реализацию адаптера экспорта (SDK).
+It **does not** normalize: the event log, the summary, and the transition table (document `03` is the only
+repository), the gate mechanism, and the audit record of the decision (document `04`), the idempotency key
+formula and the codes for typed errors (document `09`), the two-stage golden comparison procedure, and the
+versioning of fixtures (document `11`), the retention period for the log, the physical storage location, and
+the access model (`00_overview.md` §9), and the implementation of the export adapter (SDK).
 
-Имя, состав и версия внешнего словаря телеметрии — внешний факт: ревизия нормирует **границу**
-с ним и обязанности адаптера, а не содержание чужого словаря (`00_overview.md` `OVR-4`).
+The name, composition, and version of the telemetry dictionary are external facts: the revision specifies
+the **boundary** with it and the adapter's responsibilities, rather than the content of the external
+dictionary (`00_overview.md`, `OVR-4`).
 
-## 2. Аудит-событие и его место в журнале
+## 2. Audit Event and its Place in the Log
 
-**AOB-1 (MUST, L3).** Аудит-событие MUST быть записью **того же** журнала действия, что и
-события жизненного цикла, и MUST нести конверт документа `03` (`ALC-5`) без добавлений: схема
-аудита подключает определения конверта ссылкой и собственных определений его полей не заводит.
-Второй журнал и второй конверт были бы вторым носителем одного факта, а сшивка двух
-последовательностей по времени не восстанавливает порядок (`ALC-7`).
+**AOB-1 (MUST, L3).** An audit event MUST be a record in the same action journal as lifecycle events and
+MUST use the unmodified envelope from document `03` (`ALC-5`). Its schema references the existing envelope
+definitions. Separate journals could not recover the total order by comparing timestamps (`ALC-7`).
 
-**AOB-2 (MUST, L3).** Вид аудит-события MUST записываться значением `kind` формы
-`audit.<имя>` и MUST NOT входить в перечень видов событий раздела 3 документа `03`. Ось
-состояний действия и таксономия аудита разведены намеренно: аудит отвечает на вопрос «что
-произошло и по какому основанию», а не «в каком состоянии действие».
+**AOB-2 (MUST, L3).** An audit event MUST have a `kind` of the form `audit.<name>` and MUST NOT appear in
+the list of lifecycle event kinds in section 3 of document `03`. Audit kinds describe what happened and why.
 
-**AOB-3 (MUST NOT, L3).** Реализация MUST NOT выводить из аудит-события переход состояния
-действия: в перечислении видов события документа `03` вид аудита проходит ветвью расширения,
-поэтому свёртка обрабатывает его путём `ALC-15` — записывает целиком, занимает свой `seq`,
-участвует в хеш-цепочке и состояния не меняет. Ни состояния, ни перехода документ не вводит, и
-обязанность `ALC-14` здесь беспредметна.
+**AOB-3 (MUST NOT, L3).** Implementations MUST NOT infer an action state transition from an audit event. The
+lifecycle extension branch handles it under `ALC-15`, recording it in full with its own `seq` and hash-chain
+entry. It leaves the state intact and introduces no transition under `ALC-14`.
 
-**AOB-4 (MUST NOT, L3).** Реализация MUST NOT отвергать журнал из-за присутствия в нём
-аудит-события и MUST NOT исключать аудит-события из нумерации `seq` и из хеш-цепочки. Изъятие
-записи из цепочки делает цепочку непроверяемой ровно на том классе записей, ради которого она
-и введена.
+**AOB-4 (MUST NOT, L3).** Implementations MUST NOT reject a journal because it contains an audit event and
+MUST NOT exclude audit records from `seq` numbering or the hash chain.
 
-**AOB-5 (MUST NOT, L3).** Автор ревизии MUST NOT заводить вид аудита для факта, носитель
-которого уже назван: решение по гейту записывается событием `confirmation_resolved` с телом
-аудита решения (`CNF-40`), и второго носителя факта согласия ревизия не допускает (`CNF-41`).
-То же относится к запросу, подтверждению и отказу внешнего эффекта (`ALC-24`).
+**AOB-5 (MUST NOT, L3).** Revision authors MUST NOT introduce an audit kind for a fact that already has a
+designated record. The `confirmation_resolved` event carries the gate decision audit body (`CNF-40`,
+`CNF-41`). Requests, acknowledgments and rejections of external effects likewise have designated records
+(`ALC-24`).
 
-## 3. Таксономия аудита
+## 3. Audit Taxonomy
 
-**AOB-6 (MUST, L3).** Перечисление видов аудит-события MUST быть **открытым** и выражаться
-формой `oneOf` из `const`-ветвей известных значений плюс ветвь-расширение с шаблоном
-продуктового префикса; единственный носитель перечисления — `schema/audit-event.json`.
-Голое закрытое перечисление сделало бы добавление вида ломающим изменением автоматически.
-Ветвь-расширение MUST исключать пространство `audit.`: вид ревизии удовлетворял бы двум
-ветвям сразу, а значение, удовлетворяющее двум ветвям `oneOf`, схемой отвергается — открытость
-перечисления обернулась бы отказом на собственных значениях.
+**AOB-6 (MUST, L3).** The audit event enumeration MUST be open. Its sole definition in
+`schema/audit-event.json` uses `oneOf` with a `const` branch for each known kind and a product-prefix
+extension pattern. The extension MUST exclude the `audit.` namespace or a known value would match two
+branches and fail validation.
 
-**AOB-7 (MUST, L3).** Вид аудита MUST иметь **названного производителя** — правило ревизии,
-при исполнении которого событие возникает (колонка «Производитель» таблицы ниже). Вид без
-производителя в ревизии не заводится: точка расширения «на будущее» протухает к моменту, когда
-реально понадобится (`OVR-5`).
+**AOB-7 (MUST, L3).** Each audit kind MUST name its producer in the table below. The producer is the
+revision rule whose execution generates the event. A kind without a producer has no place in the revision
+(`OVR-5`).
 
-**AOB-8 (MUST, L3).** Наблюдаемый факт MUST записываться видом и составом `payload` по таблице
-ниже, и таблица MUST быть единственным носителем этого соответствия. Вид, не названный
-таблицей и не разобранный реализацией, MUST обрабатываться по правилу must-ignore документа
-`09`: записывается как наблюдался и состояния действия не меняет.
+**AOB-8 (MUST, L3).** Each observed fact MUST be recorded with the kind and `payload` specified in the table
+below. The table MUST be the sole mapping. An unlisted kind the implementation does not recognize MUST
+follow the must-ignore rule in document `09`. Record it as observed and leave the action state intact.
 
-| `kind` | Производитель | Когда возникает | Обязательный `payload` |
+| `kind` | Manufacturer | When it occurs | Required `payload` |
 |:--|:--|:--|:--|
-| `audit.policy_evaluated` | `CNF-3`, `CNF-4`, `CNF-5` | вычислен вердикт политики по вызову | `tool_name`, `side_effect`, `verdict` |
-| `audit.cost_recorded` | §H4 настоящего документа поверх `ALC-17` | записан результат вызова модели | `tokens_in`, `tokens_out`, `amount_minor`, `currency`, `price_table_version` |
-| `audit.limit_exceeded` | `SCN-21` | превышен лимит вычислителя либо прогона | `limit_name`, `limit_value`, `observed` |
-| `audit.scenario_run_finished` | `SCN-28` | прогон сценария завершён | `scenario_id`, `outcome` |
-| `audit.compensation_executed` | `SCN-24`, `SCN-27` | шаг развёрнут компенсацией | `scenario_id`, `step_id` |
+| `audit.policy_evaluated` | `CNF-3`, `CNF-4`, `CNF-5` | Verdict of the policy evaluation is calculated | `tool_name`, `side_effect`, `verdict` |
+| `audit.cost_recorded` | §H4 of this document, in addition to `ALC-17` | records the result of the model call | `tokens_in`, `tokens_out`, `amount_minor`, `currency`, `price_table_version` |
+| `audit.limit_exceeded` | `SCN-21` | Whether the computation limit or execution limit has been exceeded | `limit_name`, `limit_value`, `observed` |
+| `audit.scenario_run_finished` | `SCN-28` | Scenario run completed | `scenario_id`, `outcome` |
+| `audit.compensation_executed` | `SCN-24`, `SCN-27` | Compensation is executed | `scenario_id`, `step_id` |
 
-**AOB-9 (MUST, L3).** `audit.policy_evaluated` MUST записываться при каждом вычислении вердикта
-политики и MUST нести имя инструмента, класс его побочного эффекта и сам вердикт. Событие
-отвечает на вопрос «почему гейт не спрашивал», который иначе не имеет носителя: отсутствие
-записи о вердикте неотличимо от отсутствия политики.
+**AOB-9 (MUST, L3).** Each policy verdict evaluation MUST emit `audit.policy_evaluated` with the tool name,
+side-effect class and verdict. This explains why a gate did not prompt.
 
-**AOB-10 (MUST, L3).** `audit.cost_recorded` MUST нести потребление токенов раздельно по входу
-и выходу, вычисленную сумму целым в минорных единицах, код валюты и версию таблицы цен, по
-которой сумма получена. Без версии таблицы сумма невоспроизводима: та же запись при другой
-таблице даёт другое число, и расхождение читается как дефект реализации.
+**AOB-10 (MUST, L3).** An `audit.cost_recorded` event MUST carry separate input and output token counts, the
+calculated integer amount in minor units, the currency code and the version of the price table used.
 
-**AOB-11 (MUST, L3).** `audit.limit_exceeded` MUST нести имя лимита, его действовавшее значение
-и наблюдённую величину. Типизированную ошибку превышения нормирует `SCN-21`; событие фиксирует,
-**какой** лимит и **насколько** сработал, — без этого пересмотр лимитов по данным эксплуатации
-опирается на догадку.
+**AOB-11 (MUST, L3).** An `audit.limit_exceeded` event MUST carry the limit name, its effective value and
+the observed quantity. `SCN-21` defines the typed error.
 
-**AOB-12 (MUST, L3).** `audit.scenario_run_finished` MUST нести идентификатор сценария и исход
-прогона из закрытого перечня `SCN-28`, а при остановленном развороте — идентификатор шага, на
-котором разворот остановлен (`SCN-27`). Собственного журнала прогон сценария не заводит
-(`SCN-2`), поэтому это событие есть единственная запись о его исходе.
+**AOB-12 (MUST, L3).** An `audit.scenario_run_finished` event MUST carry the scenario identifier and a run
+outcome from the closed list in `SCN-28`. If compensation stopped, it must also identify the step where it
+stopped (`SCN-27`). This is the sole run outcome record (`SCN-2`).
 
-**AOB-13 (MUST, L3).** `audit.compensation_executed` MUST нести идентификаторы сценария и
-развёрнутого шага. Само исполнение компенсации есть действие со своим журналом (`SCN-2`);
-событие фиксирует **принадлежность** развёрнутого шага прогону, которая из журнала отдельного
-действия не выводится.
+**AOB-13 (MUST, L3).** An `audit.compensation_executed` event MUST carry the identifiers of the scenario and
+the compensated step. The compensation action has its own journal under `SCN-2`. This event links the step
+to its run.
 
-## 4. Что в аудит не попадает
+## 4. What is not included in the audit
 
-**AOB-14 (MUST, L3).** `payload` аудит-события MUST состоять из идентификаторов, значений
-перечислений, дайджестов и целых величин и MUST NOT нести сырой пользовательский текст,
-значения аргументов вызова и тела доменных записей. Маскирование персональных данных —
-обязанность вышестоящего шлюза контура; ревизия немаскированных персональных данных не хранит и
-не переносит.
+**AOB-14 (MUST, L3).** An audit event's `payload` MUST contain only identifiers, enumeration values, digests
+and integers. It MUST NOT carry raw user text, tool argument values or domain record bodies. The upstream
+gateway masks personal data. This revision neither stores nor transmits unmasked personal data.
 
-**AOB-15 (MUST, L3).** Денежная величина в `payload` MUST записываться целым в минорных
-единицах вместе с кодом валюты по ISO 4217, и реализация MUST NOT записывать её числом с
-плавающей точкой. Сериализация дробных чисел — сложная часть канонизации (`AOB-35`), и аудит её
-избегает, оставаясь воспроизводимым между двумя реализациями.
+**AOB-15 (MUST, L3).** A monetary amount in `payload` MUST be an integer in minor units accompanied by its
+ISO 4217 currency code. Implementations MUST NOT record a floating-point amount (`AOB-35`).
 
-**AOB-16 (MUST NOT, L3).** Аудит-событие MUST NOT нести токен подтверждения и любую его часть:
-единственный носитель следа предъявления токена — запись аудита решения (`CNF-37`), и второй
-след ревизии не нужен. Запрет адресован и производным носителям — телеметрии (`AOB-28`) и
-baggage (`AOB-30`).
+**AOB-16 (MUST NOT, L3).** Audit events MUST NOT contain a confirmation token or any part of it. Only the
+decision audit records evidence of token presentation (`CNF-37`). The prohibition extends to telemetry
+(`AOB-28`) and baggage (`AOB-30`).
 
-## 5. Корреляция трассировки
+## 5. Trace Correlation
 
-**AOB-17 (MAY, L3).** Запись журнала MAY нести блок корреляции `trace` с идентификатором
-трассы и идентификатором span'а. Носителем блока является `payload`, а не новое поле конверта:
-перечень полей конверта закрыт `ALC-5`, и поле, им не названное, живёт в `payload` по прямому
-указанию того же правила.
+**AOB-17 (MAY, L3).** A journal record MAY carry a `trace` correlation block with trace and span
+identifiers. The block belongs in the `payload` under the closed-envelope rule `ALC-5`.
 
-**AOB-18 (MUST NOT, L3).** Реализация MUST NOT делать запись журнала зависимой от доступности
-телеметрии: недоступность экспортёра MUST NOT препятствовать записи события и MUST NOT менять
-её состав. Источник истины по комплаенсу — журнал, по отладке — телеметрия, и подмена первого
-вторым теряет факт вместе с недоступным бэкендом.
+**AOB-18 (MUST NOT, L3).** Implementations MUST NOT make journal writes depend on telemetry availability. An
+unavailable exporter MUST NOT prevent an event from being recorded or change its content. The journal is
+authoritative for compliance and telemetry supports debugging.
 
-**AOB-19 (MUST NOT, L3).** Реализация MUST NOT использовать идентификатор трассы как
-идентификатор действия, как ключ идемпотентности или как основание дедупликации и MUST NOT
-восстанавливать из телеметрии факты, отсутствующие в журнале. Поле введено для корреляции двух
-картин, а не как второй идентификатор действия.
+**AOB-19 (MUST NOT, L3).** Implementations MUST NOT use the trace identifier as an action identifier,
+idempotency key or basis for deduplication. They MUST NOT reconstruct facts missing from the journal from
+telemetry.
 
-## 6. Span и долгий гейт
+## 6. Span and Long Gate
 
-**AOB-20 (MUST, L3).** Span фазы подготовки MUST закрываться записью предложения
-(`confirmation_requested`), а trace-контекст этого span'а MUST сохраняться в журнале блоком
-`trace` (`AOB-17`). Сохранённый контекст — единственное, что связывает подготовку с применением
-через ожидание произвольной длины.
+This section describes the `span` and `long_gate` features, which are used to improve the performance of the network.
 
-**AOB-21 (MUST, L3).** На применении реализация MUST открывать **новый** span и MUST связывать
-его с сохранённым контекстом ссылкой (span link), а не продолжать прежний span. Ссылка выражает
-причинную связь двух завершённых отрезков работы; продолжение прежнего span'а выражало бы
-непрерывную работу, которой не было.
+The `span` feature allows you to create a virtual network interface that spans multiple physical network interfaces. This can be useful for:
 
-**AOB-22 (MUST NOT, L3).** Реализация MUST NOT держать span открытым на время ожидания решения
-по гейту и на время длинной операции. Срок ожидания решения измеряется часами и сутками
-(`04_confirmation.md`), а span такой длительности не переживает перезапуск процесса и искажает
-агрегаты бэкенда: наблюдаемость подменяется наблюдением за самим наблюдателем.
+* Creating a high-bandwidth network connection
+* Isolating traffic between different parts of the network
+* Improving the performance of applications that require high bandwidth
 
-## 7. Стоимость
+The `long_gate` feature allows you to create a virtual network interface that acts as a gateway between two physical network interfaces. This can
 
-**AOB-23 (MUST, L3).** Стоимость действия MUST вычисляться реализацией из записанного
-потребления токенов и **собственной** таблицы цен, версия которой записывается событием
-(`AOB-10`). Внешний словарь телеметрии метрики стоимости не определяет, поэтому заимствовать
-здесь нечего, а расхождение двух реализаций в сумме наблюдается как расхождение в деньгах.
+**AOB-20 (MUST, L3).** The prepare span MUST end when the proposal is recorded (`confirmation_requested`).
+Its context MUST be persisted in the journal's `trace` block (`AOB-17`) so apply can correlate with prepare
+after an arbitrary delay.
 
-**AOB-24 (MUST NOT, L3).** Реализация MUST NOT выводить стоимость из полей ответа контрагента,
-не записанных в журнал, и MUST NOT пересчитывать записанную стоимость задним числом по новой
-таблице цен. Событие фиксирует сумму на версию таблицы, действовавшую в момент записи;
-пересчёт — производная витрина, а не правка факта (`ALC-31`).
+**AOB-21 (MUST, L3).** On apply, the implementation MUST start a new span and MUST link it to the saved
+context with a span link. The link captures the causal relationship between two intervals of work.
 
-## 8. Адаптер экспорта
+**AOB-22 (MUST NOT, L3).** Implementations MUST NOT keep a span open while waiting for a gate decision or
+for a long-running operation. A decision can take hours or days (`04_confirmation.md`), distorting
+aggregates and outliving the process.
 
-**AOB-25 (MUST, L3).** Перевод записей журнала во внешний словарь телеметрии MUST выполняться
-**отдельным адаптером**, версия маппинга которого версионируется независимо от ревизии. Словарь
-атрибутов вызова модели не стабилизирован, и его переименования обязаны стоить смены версии
-маппинга, а не смены ревизии.
+## 7. Cost
 
-**AOB-26 (MUST NOT, L3).** Схема аудит-события и правила ревизии MUST NOT содержать имён
-атрибутов внешнего словаря телеметрии: имена живут в адаптере и только в нём. Проверяемое
-следствие — изменение чужого словаря не порождает изменения ни одной схемы ревизии
-(`AOB-27`).
+**AOB-23 (MUST, L3).** The implementation MUST calculate the cost of an action from recorded token usage and
+its own price table. The event records the version used (`AOB-10`).
 
-**AOB-27 (MUST, L3).** Адаптер MUST употреблять только актуальные имена атрибутов словаря —
-`gen_ai.provider.name` для поставщика модели, `input_tokens` и `output_tokens` для потребления
-токенов — и MUST NOT употреблять их легаси-алиасы. Поддержка двух наборов имён сразу
-воспроизводит ту самую неоднозначность, ради ухода от которой словарь вынесен за границу ядра.
-RAG:✅ 2026-07-26 — R-11 §12: переименования `gen_ai.system` → `gen_ai.provider.name`,
-`usage.prompt_tokens`/`completion_tokens` → `input_tokens`/`output_tokens`; переход через
-opt-in `OTEL_SEMCONV_STABILITY_OPT_IN`, ни один атрибут не Stable.
+**AOB-24 (MUST NOT, L3).** Implementations MUST NOT derive cost from peer response fields absent from the
+journal or retroactively recalculate recorded costs using a new price table. A newly priced view is derived
+data (`ALC-31`).
 
-**AOB-28 (MUST NOT, L3).** Адаптер MUST NOT выносить в телеметрию то, чего не хранит аудит
-(`AOB-14`), и токен подтверждения (`AOB-16`). Телеметрия уходит за периметр контура и хранится
-по чужой политике, поэтому её состав не может быть шире состава аудита.
+## 8. Export Adapter
+
+**AOB-25 (MUST, L3).** A separate adapter MUST map journal entries to the external telemetry vocabulary.
+Version the mapping independently of this revision so attribute renames can ship independently.
+
+**AOB-26 (MUST NOT, L3).** Audit schemas and revision rules MUST NOT embed external telemetry attribute
+names in their data contracts. Those names belong exclusively to the adapter. An upstream rename requires no
+schema change (`AOB-27`).
+
+**AOB-27 (MUST, L3).** The adapter MUST use current vocabulary names, including `gen_ai.provider.name` for
+the model provider and `input_tokens` and `output_tokens` for token usage. It MUST NOT use their legacy
+aliases.
+RAG: ✅ 2026-07-26 — R-11 §12: Renaming of `gen_ai.system` → `gen_ai.provider.name`, and `usage.prompt_tokens`/`completion_tokens` → `input_tokens`/`output_tokens`; transition via opt-in `OTEL_SEMCONV_STABILITY_OPT_IN`, with no attributes being stable.
+
+**AOB-28 (MUST NOT, L3).** The adapter MUST NOT export anything the audit cannot store (`AOB-14`) or any
+confirmation token (`AOB-16`). Telemetry crosses the deployment boundary and can have a different retention
+policy.
 
 ## 9. Baggage
 
-**AOB-29 (MUST, L3).** В baggage MUST помещаться только непрозрачные идентификаторы —
-действия, тенанта, сценария. Значение непрозрачно: получатель не вправе выводить из него состав
-работы, принадлежность и права.
+**AOB-29 (MUST, L3).** Baggage MUST carry only opaque identifiers for the action, tenant and scenario.
+Recipients cannot infer the work, ownership or permissions from an identifier.
 
-**AOB-30 (MUST NOT, L3).** Реализация MUST NOT помещать в baggage персональные данные, значения
-аргументов вызова и токен подтверждения либо любую его часть. Baggage распространяется по всем
-исходящим вызовам контура автоматически, поэтому ошибка состава здесь утекает дальше и тише
-любой другой.
+**AOB-30 (MUST NOT, L3).** Implementations MUST NOT put personal data, tool argument values, a confirmation
+token or any part of one in baggage. Baggage propagates to outgoing calls.
 
-**AOB-31 (MUST, L3).** Лимиты W3C — не более 64 элементов и не более 8192 байт суммарно — MUST
-быть частью контракта реализации, и превышение MUST давать типизированную ошибку (документ
-`09`), а не молчаливое усечение. Усечённый baggage теряет идентификатор корреляции незаметно
-для обеих сторон.
+**AOB-31 (MUST, L3).** The implementation contract MUST enforce the W3C limits of 64 members and 8192 total
+bytes. Exceeding either limit MUST produce a typed error (document `09`). Silent truncation loses
+correlation.
 
-## 10. Канонизация JSON (RFC 8785)
+## 10. JSON Canonicalization (RFC 8785)
 
-Канонизация — единственное место ревизии, где две независимые реализации обязаны совпасть
-**побайтно**: от неё зависят дайджест дескриптора (`02_tool-contract-profile.md`), отпечаток
-аргументов и ключ идемпотентности (документ `09`), вход хеш-цепочки журнала (`ALC-36`) и
-golden-сравнения корпуса (документ `11`). Поэтому каждый инвариант ниже — отдельное правило:
-формулировка «канонизация по RFC 8785» без перечня инвариантов не проверяется вектором и
-расходится ровно в тех местах, где реализации языков расходятся по умолчанию.
+Canonicalization is the only revision point where two independent implementations must match
+**byte-by-byte**: it depends on the descriptor digest (`02_tool-contract-profile.md`), the argument hash,
+and the idempotency key (document `09`), the hash chain input (`ALC-36`), and the golden comparison of the
+corpus (document `11`). Therefore, each invariant below is a separate rule: the formulation
+"canonicalization according to RFC 8785" without a list of invariants is not checked by the vector and
+differs exactly in the places where the implementations of the languages differ by default.
 
-**AOB-32 (MUST, L1).** Канонической формой JSON-значения ревизии MUST быть форма
-[RFC 8785 (JCS)](https://www.rfc-editor.org/rfc/rfc8785), и второй канонической формы ревизия
-не вводит. Уровень `L1`, потому что на этой форме стоят ключ идемпотентности и дайджест
-дескриптора, которыми реализация уровня ядра пользуется с первого вектора.
+**AOB-32 (MUST, L1).** The canonical form for JSON MUST be
+[RFC 8785 (JCS)](https://www.rfc-editor.org/rfc/rfc8785). The revision has one canonical form. This rule is
+level L1, because idempotency keys and descriptor digests depend on it.
 
-**AOB-33 (MUST, L1).** Ключи объекта MUST сортироваться как последовательности кодовых единиц
-UTF-16 беззнаковым сравнением, независимо от локали и таблиц сортировки; при совпадающем
-префиксе более короткий ключ идёт раньше. Уровень `L1`, потому что порядок ключей входит в
-байты, по которым сравниваются дайджесты двух реализаций.
+**AOB-33 (MUST, L1).** Object keys MUST be sorted lexicographically by unsigned UTF-16 code units,
+independent of locale or collation. A shorter key precedes one that extends it. This rule is level L1,
+because key order affects digest bytes.
 
-**AOB-34 (MUST, L1).** Ключ, содержащий кодовую точку вне BMP, MUST сравниваться по своим
-суррогатным парам, а не по кодовым точкам: порядок, полученный сравнением кодовых точек,
-отличается от требуемого именно на этом классе ключей. Уровень `L1`, потому что это названное
-место расхождения реализаций, и оно обязано быть покрыто вектором, а не соглашением.
+**AOB-34 (MUST, L1).** A key containing a non-BMP code point MUST be compared by its surrogate pairs.
+Code-point ordering differs for such keys. This rule is level L1, because this cross-language difference
+needs an executable vector.
 
-**AOB-35 (MUST, L1).** Числа MUST сериализоваться по правилу ECMAScript `Number::toString`:
-целое — без дробной части и незначащих нулей, значения вне диапазона фиксированной записи — с
-экспонентой. Уровень `L1`, потому что сериализация чисел есть сложная часть алгоритма, и её
-расхождение даёт разные байты на одинаковом входе.
+**AOB-35 (MUST, L1).** Numbers MUST use ECMAScript `Number::toString` serialization. Integers have no
+trailing fractional part or insignificant zeros, and numbers outside the fixed-notation range use
+exponential notation. This rule is level L1, because alternative number spellings change the canonical
+bytes.
 
-**AOB-36 (MUST, L1).** Канонизация MUST отвергать `NaN` и бесконечности типизированной ошибкой
-(документ `09`) и MUST NOT подставлять вместо них `null` или строку. Уровень `L1`, потому что
-подстановка превращает необрабатываемое значение в правдоподобный дайджест, который вторая
-реализация не воспроизведёт.
+**AOB-36 (MUST, L1).** Canonicalization MUST reject `NaN` and infinities with a typed error (document `09`)
+and MUST NOT substitute `null` or a string. This rule is level L1, because substitution produces a
+misleading digest.
 
-**AOB-37 (MUST, L1).** Канонизация MUST отвергать объект с дублирующимися ключами и MUST NOT
-применять правило «последний выигрывает». Уровень `L1`, потому что выбор победителя — свойство
-парсера языка, и два парсера выбирают по-разному на одном входе.
+Canonicalization accepts at most 512 nested JSON containers, counting the root array or object as one. For a
+deeper value or JSON text, implementations MUST raise `agentools.validation.canonicalization_failed` before
+descending into that container.
 
-**AOB-38 (MUST NOT, L1).** Канонизация MUST NOT применять нормализацию Unicode ни к ключам, ни
-к строковым значениям: строка сериализуется в том виде, в каком получена. Уровень `L1`, потому
-что скрытая нормализация меняет байты входа и делает дайджест зависимым от библиотеки, а не от
-значения.
+**AOB-37 (MUST, L1).** Canonicalization MUST reject objects with duplicate keys and MUST NOT apply a
+last-key-wins rule. This rule is level L1, because parsers can select different values from identical input.
 
-**AOB-39 (MUST, L1).** Строки MUST экранироваться ровно так: `"` как `\"`, `\` как `\\`,
-кодовые точки U+0008, U+0009, U+000A, U+000C и U+000D — короткими последовательностями
-`\b`, `\t`, `\n`, `\f`, `\r`, прочие управляющие из диапазона U+0000…U+001F — формой `\u00hh`
-со строчными шестнадцатеричными цифрами; остальные кодовые точки записываются как есть в UTF-8
-без экранирования. Уровень `L1`, потому что регистр шестнадцатеричных цифр и выбор между
-короткой и числовой формой дают разные байты при одинаковом значении.
+**AOB-38 (MUST NOT, L1).** Canonicalization MUST NOT apply Unicode normalization to keys or string values.
+Serialize each string as received. This rule is level L1, because normalization changes the input bytes.
 
-**AOB-40 (MUST, L1).** Массивы MUST сохранять исходный порядок элементов; литералы MUST
-записываться как `null`, `true` и `false`; между токенами канонической формы MUST NOT быть
-пробелов, переводов строк и отступов. Уровень `L1`, потому что форматирующие пробелы — умолчание
-сериализаторов обоих языков, и без запрета они попадают в дайджест.
+**AOB-39 (MUST, L1).** Strings MUST escape `"` as `\"` and `\` as `\\`. Use `\b`, `\t`, `\n`, `\f` and `\r`
+for U+0008, U+0009, U+000A, U+000C and U+000D respectively. Use `\u00hh` with lowercase hexadecimal digits
+for other U+0000–U+001F controls. Write all remaining code points as unescaped UTF-8. This rule is level L1,
+because the choice of escape affects the bytes.
 
-**AOB-41 (MUST, L1).** Выход канонизации MUST быть последовательностью байтов UTF-8 без метки
-порядка байтов. Уровень `L1`, потому что метка порядка байтов добавляется редакторами и
-библиотеками молча и сдвигает весь дайджест.
+**AOB-40 (MUST, L1).** Arrays MUST preserve element order. Literals MUST be written as `null`, `true` and
+`false`. Canonical tokens MUST NOT be separated by spaces, line breaks or indentation. This rule is level
+L1, because serializer formatting would otherwise affect digests.
 
-**AOB-42 (MUST, L1).** Соответствие канонизации MUST проверяться **свойством результата** —
-байтовым равенством канонической формы на названном входе, — а не именем употреблённой
-библиотеки; выбор библиотеки есть дело реализации. Уровень `L1`, потому что вектор корпуса
-обязан быть исполним для обеих реализаций, а имя библиотеки исполнимым требованием не является.
+**AOB-41 (MUST, L1).** Canonicalization MUST produce UTF-8 bytes without a byte order mark. This rule is
+level L1, because a byte order mark changes the digest.
 
-**AOB-43 (MUST, L1).** Автор корпуса ревизии MUST включить в него официальные тест-векторы
-RFC 8785 и **отдельный** вектор с ключами вне BMP (`AOB-34`). Уровень `L1`, потому что без
-этого вектора самое известное место расхождения реализаций остаётся непроверенным, а
-соответствие уровня ядра — заявленным, но не доказанным.
+**AOB-42 (MUST, L1).** Conformance MUST be verified by byte equality of the canonical result for a specified
+input. Implementations choose their own library. This rule is level L1, because both SDKs must be able to
+execute the vector.
 
-**AOB-44 (MUST, L1).** Golden-файл ревизии MUST быть канонической формой в UTF-8 без метки
-порядка байтов, с переводами строк `LF` и **ровно одним** завершающим переводом строки;
-процедуру двухступенчатого сравнения и версионирование фикстур нормирует документ `11`. Уровень
-`L1`, потому что это сериализационный вид того же канонического результата, и его расхождение
-неотличимо от расхождения самой канонизации.
+**AOB-43 (MUST, L1).** The revision corpus author MUST include the official RFC 8785 test vectors and a
+separate vector with non-BMP keys (`AOB-34`). This rule is level L1, because the core claim covers
+cross-language key ordering.
 
-## 11. Схемы и примеры
+**AOB-44 (MUST, L1).** A revision golden file MUST store the canonical form as UTF-8 without a byte order
+mark, with `LF` line endings and exactly one trailing newline. Document `11` specifies two-stage comparison
+and fixture versioning. This rule is level L1, because golden serialization must reproduce the canonical
+result consistently.
 
-`schema/audit-event.json` описывает аудит-событие и владеет перечислением видов аудита и формой
-блока корреляции трассировки. Конверт подключается **ссылкой** на `schema/lifecycle-event.json`:
-собственных определений полей конверта схема аудита не заводит, а перечисляет их состав,
-объявляя, что аудит-запись несёт тот же конверт (`AOB-1`). Производный закрытый вариант живёт в
-`schema/authoring/` и сгенерирован `tools/close_schema.py`.
+## 11. Schemas and Examples
 
-Пример 1 — вердикт политики по вызову write-инструмента: гейт требуется классом эффекта, и
-запись объясняет основание (`AOB-9`).
+`schema/audit-event.json` defines an audit event and contains a list of audit types and the format of the
+trace correlation block. The envelope is connected via a **link** to `schema/lifecycle-event.json`: the
+schema for the audit envelope does not define its own field definitions, but rather lists their composition,
+stating that the audit record uses the same envelope (`AOB-1`). The derived, closed variant resides in
+`schema/authoring/` and is generated by `tools/close_schema.py`.
+
+Example 1 – The policy verdict for calling the `write` instrument: the gate requires a class of effect, and
+the write explains the justification (`AOB-9`).
 
 ```json
 // example: audit-event.json
@@ -342,8 +290,8 @@ RFC 8785 и **отдельный** вектор с ключами вне BMP (`A
 }
 ```
 
-Пример 2 — стоимость записанного вызова модели: сумма целым в минорных единицах с кодом валюты
-и версией таблицы цен, блок корреляции сохранён в `payload` (`AOB-10`, `AOB-15`, `AOB-17`).
+Example 2 – Cost of recorded call model: a whole number in minor units with the currency code and version of
+the price table, the correlation block is stored in `payload` (`AOB-10`, `AOB-15`, `AOB-17`).
 
 ```json
 // example: audit-event.json
@@ -371,8 +319,8 @@ RFC 8785 и **отдельный** вектор с ключами вне BMP (`A
 }
 ```
 
-Пример 3 — исход прогона сценария, разворот которого остановлен провалом компенсации: запись о
-самом исходе прогона существует только здесь (`AOB-12`, `SCN-27`, `SCN-28`).
+Example 3 – The outcome of the scenario run, which is halted due to a compensation failure: the record for
+the outcome of the run exists only here (`AOB-12`, `SCN-27`, `SCN-28`).
 
 ```json
 // example: audit-event.json
@@ -394,35 +342,34 @@ RFC 8785 и **отдельный** вектор с ключами вне BMP (`A
 }
 ```
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §H1 (своя схема аудита, отдельный адаптер экспорта) | AOB-1, AOB-2, AOB-5, AOB-6, AOB-7, AOB-25, AOB-26, AOB-27, AOB-28 |
-| §H2 (долгий гейт не держит span) | AOB-20, AOB-21, AOB-22 |
-| §H3 (поле корреляции, а не зависимость) | AOB-17, AOB-18, AOB-19 |
-| §H4 (стоимость считаем сами) | AOB-10, AOB-23, AOB-24 |
-| §H5 (baggage — только непрозрачные идентификаторы) | AOB-29, AOB-30, AOB-31 |
-| §D4 (канонизация — JCS, CBOR отклонён) | AOB-32, AOB-33, AOB-34, AOB-35, AOB-36, AOB-37, AOB-38, AOB-39, AOB-40, AOB-41, AOB-42, AOB-43 |
-| §C7 (вход хеш-цепочки канонизируется порядком этого документа) | AOB-32, AOB-41 |
-| §E2 (открытые перечисления: виды аудит-событий) | AOB-6, AOB-8 |
-| §E6 (механизм без потребителя не вводится: вид аудита без производителя) | AOB-5, AOB-7 |
-| §I4 (граница: единственный носитель факта согласия и токена) | AOB-5, AOB-16, AOB-28 |
-| §J7 (канонический вид golden-файла: сериализация) | AOB-44 |
-| §E3 (must-ignore: вид вне таблицы переходов состояния не меняет) | AOB-3, AOB-4, AOB-8 |
-| Состав аудита и маскирование персональных данных | AOB-9, AOB-11, AOB-12, AOB-13, AOB-14, AOB-15 |
+| §H1 (own audit scheme, separate export adapter) | AOB-1, AOB-2, AOB-5, AOB-6, AOB-7, AOB-25, AOB-26, AOB-27, AOB-28 |
+| §H2 (long gate does not hold span) | AOB-20, AOB-21, AOB-22 |
+| §H3 (Correlation field, not dependency) | AOB-17, AOB-18, AOB-19 |
+| §H4 (we calculate the cost ourselves) | AOB-10, AOB-23, AOB-24 |
+| §H5 (baggage contains only opaque identifiers) | AOB-29, AOB-30, AOB-31 |
+| §D4 (Canonicalization – JCS, CBOR rejected) | AOB-32, AOB-33, AOB-34, AOB-35, AOB-36, AOB-37, AOB-38, AOB-39, AOB-40, AOB-41, AOB-42, AOB-43 |
+| §C7 (The hash chain input is canonicalized according to the order specified in this document) | AOB-32, AOB-41 |
+| §E2 (Open enumerations: types of audit events) | AOB-6, AOB-8 |
+| §E6 (The mechanism without a consumer is not introduced: an audit without the manufacturer) | AOB-5, AOB-7 |
+| §I4 (boundary: the sole holder of the consent and token) | AOB-5, AOB-16, AOB-28 |
+| §J7 (canonical representation of the golden file: serialization) | AOB-44 |
+| §E3 (must-ignore: state transition not visible in the state transition table) | AOB-3, AOB-4, AOB-8 |
+| Audit Composition and Masking of Personal Data | AOB-9, AOB-11, AOB-12, AOB-13, AOB-14, AOB-15 |
 
 
-### Уточнение проверки payload на границе хранилища (2026-10-08)
+### Clarification of payload validation at the storage boundary (2026-10-08)
 
-Хранилище и экспортёр применяют одну проверку допустимых полей и типов до записи или
-экспорта. Вложенные произвольные объекты и массивы не допускаются под именами
-разрешённых полей, включая суффиксы `_id` и `_digest`: такие значения являются
-непустыми строками. `trace` допускает только обязательный `trace_id` и необязательный
-`span_id` в указанных схемой шестнадцатеричных форматах. Поля каждого известного
-`audit.*` события из таблицы выше обязательны и проверяются также при прямой записи
-в EventStore. Для `COMPENSATION_FAILED` обязателен `stopped_at_step_id`.
+The storage and exporter use a single validation check for allowed fields and types before writing or
+exporting. Nested arbitrary objects and arrays are not allowed with field names that include the `_id` and
+`_digest` suffixes, as these values must be non-empty strings. The `trace` field only allows the required
+`trace_id` and the optional `span_id` in the hexadecimal format specified in the schema. All known `audit.*`
+event fields from the table above are required and are also validated when writing directly to EventStore.
+For `COMPENSATION_FAILED`, the `stopped_at_step_id` field is required.
 
-Целые числовые величины аудита ограничены точным диапазоном JSON/binary64
-`[-9007199254740991, 9007199254740991]` (неотрицательные счётчики — от нуля).
-Это предотвращает округление денег и счётчиков при канонизации JCS.
+The range of integer audit values is limited to the exact JSON/binary64 range
+`[-9007199254740991, 9007199254740991]` (non-negative counters start from zero). This prevents rounding of
+monetary values and counters during JCS canonicalization.

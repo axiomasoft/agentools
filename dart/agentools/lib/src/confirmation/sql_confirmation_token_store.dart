@@ -39,15 +39,15 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
 ''';
 
   @override
-  TokenConsumeAdmission consume({
+  Future<TokenConsumeAdmission> consume({
     required String tenantId,
     required String tokenId,
     required String tokenDigestHex,
     required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
-  }) {
-    final inserted = _executor.execute(consumeSql, {
+  }) async {
+    final inserted = await _executor.execute(consumeSql, {
       'tenant_id': tenantId,
       'token_id': tokenId,
       'token_digest': tokenDigestHex,
@@ -59,7 +59,7 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
         inserted.rows.first['token_id'] == tokenId) {
       return TokenConsumeAdmission.accepted;
     }
-    final existing = _executor.execute(selectDigestSql, {
+    final existing = await _executor.execute(selectDigestSql, {
       'tenant_id': tenantId,
       'token_id': tokenId,
     });
@@ -75,12 +75,12 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
   }
 
   @override
-  void refineOutcome({
+  Future<void> refineOutcome({
     required String tenantId,
     required String tokenId,
     required TokenConsumeOutcome outcome,
-  }) {
-    _executor.execute(refineSql, {
+  }) async {
+    await _executor.execute(refineSql, {
       'tenant_id': tenantId,
       'token_id': tokenId,
       'outcome': outcome.wireValue,
@@ -88,13 +88,16 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
   }
 
   @override
-  int cleanup({required DateTime now, required Duration retention}) {
+  Future<int> cleanup({
+    required DateTime now,
+    required Duration retention,
+  }) async {
     if (retention.inSeconds < TokenEnvelope.minRetentionSeconds) {
       throw ArgumentError(
         'Confirmation token retention must cover the maximum clock skew.',
       );
     }
-    final result = _executor.execute(cleanupSql, {
+    final result = await _executor.execute(cleanupSql, {
       'retention_seconds': retention.inSeconds,
       'now': now.toUtc().toIso8601String(),
     });

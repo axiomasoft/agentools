@@ -1,6 +1,6 @@
 {
   "id": "grease-004",
-  "title": "GREASE: неизвестное значение confirmation-политики MUST NOT ослаблять гейт, выведенный из side_effect (must-ignore, OVR-20/TLP-14/IDE-39)",
+  "title": "GREASE preserves the gate derived from side_effect for an unknown confirmation policy (OVR-20, TLP-14, IDE-39)",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["OVR-20", "TLP-14", "IDE-39"],

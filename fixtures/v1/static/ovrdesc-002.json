@@ -1,6 +1,6 @@
 {
   "id": "ovrdesc-002",
-  "title": "Тот же узел без нормативного слова: description поясняет форму, не вводит требование",
+  "title": "The same schema description explains the shape without normative keywords",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

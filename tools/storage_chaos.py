@@ -29,7 +29,7 @@ REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
 SCHEDULES = REPO / "fixtures/hardening/adversarial/storage-schedules.v1.json"
-RECEIPT = PLAN / "artifacts/P8-storage-chaos.json"
+RECEIPT = PLAN / "artifacts/storage-chaos.json"
 PHP_WORKER = REPO / "php/tests/Adversarial/storage_worker.php"
 DART_WORKER = REPO / "dart/agentools/test/adversarial/storage_worker.dart"
 SQL_FILES = {
@@ -118,7 +118,7 @@ def preflight_dsn(raw: str | None, *, connect: bool = False) -> dict[str, str]:
 def psql_exec(info: dict[str, str], sql: str, *, schema: str | None = None) -> str:
     env = os.environ.copy()
     env["PGPASSWORD"] = info["password"]
-    env["PGAPPNAME"] = "agentools-p8-controller"
+    env["PGAPPNAME"] = "agentools-storage-controller"
     body = sql
     if schema:
         if not SCHEMA_RE.match(schema):
@@ -792,7 +792,7 @@ def emit_receipt(
     identity: dict[str, str],
 ) -> dict[str, Any]:
     return {
-        "schema": "p8-storage-chaos/v1",
+        "schema": "storage-chaos/v1",
         "verdict": "green",
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "manifest_sha256": sha256_file(MANIFEST),

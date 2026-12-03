@@ -8,12 +8,12 @@ const _tenant = 'test-tenant';
 
 void main() {
   // CNF-18; arguments shown at prepare cannot be swapped at commit.
-  test('rejects changed arguments', () {
+  test('rejects changed arguments', () async {
     final protocol = _protocol();
     final token = protocol.prepare(_proposal(), _now(), _tenant);
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('changed'),
         currentDescriptor: _digest(),
@@ -32,7 +32,7 @@ void main() {
   });
 
   // CNF-19; expiry is a structured tool-execution error.
-  test('rejects expired tokens', () {
+  test('rejects expired tokens', () async {
     final protocol = _protocol();
     final token = protocol.prepare(
       _proposal(expiry: Duration(hours: 1)),
@@ -40,8 +40,8 @@ void main() {
       _tenant,
     );
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -60,10 +60,10 @@ void main() {
   });
 
   // CNF-20; the same token cannot execute the action twice.
-  test('rejects a presented token', () {
+  test('rejects a presented token', () async {
     final protocol = _protocol();
     final token = protocol.prepare(_proposal(), _now(), _tenant);
-    protocol.commit(
+    await protocol.commit(
       token: token.value,
       actualArguments: _fingerprint('prepared'),
       currentDescriptor: _digest(),
@@ -72,8 +72,8 @@ void main() {
       authorizer: _authorized(),
     );
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -92,12 +92,12 @@ void main() {
   });
 
   // CNF-21; a token is covered by the only principal allowed to commit.
-  test('rejects a foreign principal', () {
+  test('rejects a foreign principal', () async {
     final protocol = _protocol();
     final token = protocol.prepare(_proposal(), _now(), _tenant);
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -116,7 +116,7 @@ void main() {
   });
 
   // CNF-33, CNF-34; dual control compares principal ids, not roles.
-  test('rejects the proposer in dual control mode', () {
+  test('rejects the proposer in dual control mode', () async {
     final protocol = _protocol();
     final proposal = _proposal(
       principal: 'proposer-1',
@@ -124,8 +124,8 @@ void main() {
     );
     final token = protocol.prepare(proposal, _now(), _tenant);
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -140,12 +140,12 @@ void main() {
   });
 
   // CNF-35, CNF-36; permission is evaluated again at commit, not cached from prepare.
-  test('reauthorizes at commit', () {
+  test('reauthorizes at commit', () async {
     final protocol = _protocol();
     final token = protocol.prepare(_proposal(), _now(), _tenant);
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -228,7 +228,7 @@ void main() {
   });
 
   // CNF-38; mismatched decision and commit hashes deny commit even when the token matches.
-  test('rejects commit when decision audit hashes mismatch', () {
+  test('rejects commit when decision audit hashes mismatch', () async {
     final protocol = _protocol();
     final token = protocol.prepare(_proposal(), _now(), _tenant);
     final decisionHash = _fingerprint('prepared');
@@ -245,8 +245,8 @@ void main() {
       argsHashAtCommit: commitHash,
     );
 
-    expect(
-      () => protocol.commit(
+    await expectLater(
+      protocol.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -330,10 +330,10 @@ CommitAuthorizer _authorized() => _AllowAllAuthorizer();
 
 final class _AllowAllAuthorizer implements CommitAuthorizer {
   @override
-  bool isAllowed(String principal, String toolName) => true;
+  Future<bool> isAllowed(String principal, String toolName) async => true;
 }
 
 final class _DeniedAuthorizer implements CommitAuthorizer {
   @override
-  bool isAllowed(String principal, String toolName) => false;
+  Future<bool> isAllowed(String principal, String toolName) async => false;
 }

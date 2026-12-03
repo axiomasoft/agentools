@@ -28,14 +28,16 @@ final class AuditRedaction
         foreach ($payload as $key => $value) {
             $name = (string) $key;
             PayloadLimit::AuditText->assertFits($name);
-            $allowed = isset(self::ALLOW[$name])
-                || str_ends_with($name, '_id')
-                || str_ends_with($name, '_digest');
+            $identifier = str_ends_with($name, '_id') || str_ends_with($name, '_digest');
+            $allowed = isset(self::ALLOW[$name]) || $identifier;
             if (!$allowed || in_array($name, self::DENY, true)) {
                 throw EventStoreFailure::auditForbiddenField($name);
             }
             if (is_string($value)) {
                 PayloadLimit::AuditText->assertFits($value);
+            }
+            if ($identifier && (!is_string($value) || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $value))) {
+                throw EventStoreFailure::auditForbiddenField($name);
             }
             if ($name === 'trace') {
                 if (!is_array($value) || !isset($value['trace_id']) || array_diff(array_keys($value), ['trace_id', 'span_id']) !== []) {

@@ -17,6 +17,9 @@ from tools import private_release_gate as release  # noqa: E402
 
 class AuditInfrastructureTests(unittest.TestCase):
     def test_release_capture_preserves_matrix_digest_until_inputs_change(self):
+        from tools.tests.release_inputs import release_inputs
+
+        self.enterContext(release_inputs(release))
         with tempfile.TemporaryDirectory() as directory:
             artifact = Path(directory) / 'matrix.json'
             finding = Path(directory) / 'matrix.md'

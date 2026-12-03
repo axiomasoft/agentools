@@ -1,3 +1,4 @@
+import '../journal/action_event_kind.dart';
 import '../contracts/audit_sink.dart';
 import '../contracts/clock.dart';
 import '../journal/action_event.dart';
@@ -24,7 +25,7 @@ final class AuditEventFactory {
   final AuditRedaction _redaction;
   final String specRevision;
 
-  ActionEvent policyEvaluated({
+  Future<ActionEvent> policyEvaluated({
     required String actionId,
     required int seq,
     required int expectedPrevSeq,
@@ -32,13 +33,13 @@ final class AuditEventFactory {
     required String toolName,
     required String sideEffect,
     required String verdict,
-  }) {
-    return _build(
+  }) async {
+    return await _build(
       actionId: actionId,
       seq: seq,
       expectedPrevSeq: expectedPrevSeq,
       actor: actor,
-      kind: 'audit.policy_evaluated',
+      kind: ActionEventKind.auditPolicyEvaluated,
       payload: {
         'tool_name': toolName,
         'side_effect': sideEffect,
@@ -47,24 +48,24 @@ final class AuditEventFactory {
     );
   }
 
-  ActionEvent costRecorded({
+  Future<ActionEvent> costRecorded({
     required String actionId,
     required int seq,
     required int expectedPrevSeq,
     required Actor actor,
     required Map<String, Object> costPayload,
-  }) {
-    return _build(
+  }) async {
+    return await _build(
       actionId: actionId,
       seq: seq,
       expectedPrevSeq: expectedPrevSeq,
       actor: actor,
-      kind: 'audit.cost_recorded',
+      kind: ActionEventKind.auditCostRecorded,
       payload: costPayload,
     );
   }
 
-  ActionEvent limitExceeded({
+  Future<ActionEvent> limitExceeded({
     required String actionId,
     required int seq,
     required int expectedPrevSeq,
@@ -72,13 +73,13 @@ final class AuditEventFactory {
     required String limitName,
     required int limitValue,
     required int observed,
-  }) {
-    return _build(
+  }) async {
+    return await _build(
       actionId: actionId,
       seq: seq,
       expectedPrevSeq: expectedPrevSeq,
       actor: actor,
-      kind: 'audit.limit_exceeded',
+      kind: ActionEventKind.auditLimitExceeded,
       payload: {
         'limit_name': limitName,
         'limit_value': limitValue,
@@ -87,14 +88,14 @@ final class AuditEventFactory {
     );
   }
 
-  ActionEvent _build({
+  Future<ActionEvent> _build({
     required String actionId,
     required int seq,
     required int expectedPrevSeq,
     required Actor actor,
-    required String kind,
+    required JournalEventKind kind,
     required Map<String, Object> payload,
-  }) {
+  }) async {
     _redaction.assertPayload(Map<String, dynamic>.from(payload));
     final event = ActionEvent(
       eventId: JournalAppender.newEventId(),
@@ -114,7 +115,7 @@ final class AuditEventFactory {
       'https://agentools.dev/schema/v1/audit-event.json',
     );
     try {
-      _auditSink?.export(document);
+      await _auditSink?.export(document);
     } catch (_) {}
     return event;
   }

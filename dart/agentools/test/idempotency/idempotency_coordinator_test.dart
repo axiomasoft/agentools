@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agentools/agentools.dart';
 import 'package:agentools/agentools_testkit.dart';
 import 'package:test/test.dart';
@@ -5,16 +7,20 @@ import 'package:test/test.dart';
 class _HandlerPort implements ToolPort {
   _HandlerPort(this.handler);
 
-  final ToolExecutionResult Function(String, Map<String, dynamic>, String)
+  final FutureOr<ToolExecutionResult> Function(
+    String,
+    Map<String, dynamic>,
+    String,
+  )
   handler;
   var calls = 0;
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls++;
     return handler(tool, arguments, idempotencyKey);
   }
@@ -26,7 +32,8 @@ class _Probe implements ExternalEffectProbe {
   final StoredToolResult? result;
 
   @override
-  StoredToolResult? find(String tool, String idempotencyKey) => result;
+  Future<StoredToolResult?> find(String tool, String idempotencyKey) async =>
+      result;
 }
 
 class _SlowProbe implements ExternalEffectProbe {
@@ -35,7 +42,7 @@ class _SlowProbe implements ExternalEffectProbe {
   final void Function() onFind;
 
   @override
-  StoredToolResult? find(String tool, String idempotencyKey) {
+  Future<StoredToolResult?> find(String tool, String idempotencyKey) async {
     onFind();
     return null;
   }
@@ -49,9 +56,12 @@ DeduplicationPolicy _policy() {
   );
 }
 
-void plantInFlight(InMemoryDeduplicationStore store, DateTime now) {
+Future<void> plantInFlight(
+  InMemoryDeduplicationStore store,
+  DateTime now,
+) async {
   final canonicalizer = Canonicalizer();
-  store.acquire(
+  await store.acquire(
     IdempotencyRequest(
       scope: IdempotencyScope(
         tenantId: 'tenant-1',
@@ -91,7 +101,7 @@ void main() {
   for (final outcome in ['success', 'failure']) {
     test(
       'oversized arguments leave the key free and oversized $outcome replays',
-      () {
+      () async {
         final port = _HandlerPort((tool, arguments, key) {
           final large = 'é' * 524288;
           if (outcome == 'failure') {
@@ -115,13 +125,17 @@ void main() {
           ),
           port: port,
         );
-        final denied = coordinator.call('pay', {
+        final denied = await coordinator.call('pay', {
           '_meta': 'é' * 131072,
         }, 'at1:abcdefgh');
         expect(denied.error?.code, 'agentools.budget.limit_exceeded');
         expect(port.calls, 0);
-        final result = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
-        final replay = coordinator.call('pay', {'amount': 1}, 'at1:abcdefgh');
+        final result = await coordinator.call('pay', {
+          'amount': 1,
+        }, 'at1:abcdefgh');
+        final replay = await coordinator.call('pay', {
+          'amount': 1,
+        }, 'at1:abcdefgh');
         expect(result.error?.code, 'agentools.budget.limit_exceeded');
         expect(replay.error?.toMap(), result.error?.toMap());
         expect(port.calls, 1);
@@ -129,12 +143,12 @@ void main() {
     );
   }
 
-  test('unknown high-risk denies before insert', () {
+  test('unknown high-risk denies before insert', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final port = _HandlerPort(
       (tool, arguments, key) => ToolExecutionResult.success({'ok': true}),
     );
-    final result = _coordinator(
+    final result = await _coordinator(
       store: store,
       catalog: ToolIdempotencyCatalog({}, {'pay': 'write'}),
       port: port,
@@ -143,7 +157,7 @@ void main() {
     expect(result.error?.code, IdempotencyErrorCodes.capabilityUnknown);
     expect(port.calls, 0);
 
-    final later = _coordinator(
+    final later = await _coordinator(
       store: store,
       catalog: ToolIdempotencyCatalog(
         {'pay': ToolIdempotencyCapability.nativeKey},
@@ -155,14 +169,14 @@ void main() {
     expect(port.calls, 1);
   });
 
-  test('native_key forwards the durable key', () {
+  test('native_key forwards the durable key', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final seen = <String>[];
     final port = _HandlerPort((_, _, key) {
       seen.add(key);
       return ToolExecutionResult.success({'ok': true});
     });
-    final result = _coordinator(
+    final result = await _coordinator(
       store: store,
       catalog: ToolIdempotencyCatalog(
         {'pay': ToolIdempotencyCapability.nativeKey},
@@ -174,10 +188,10 @@ void main() {
     expect(seen, ['at1:abcdefgh']);
   });
 
-  test('at-most-once takeover stores ambiguous without invoke', () {
+  test('at-most-once takeover stores ambiguous without invoke', () async {
     final store = InMemoryDeduplicationStore(_policy());
     var now = DateTime.parse('2026-09-20T10:00:00Z');
-    plantInFlight(store, now);
+    await plantInFlight(store, now);
     final port = _HandlerPort(
       (tool, arguments, key) => ToolExecutionResult.success({'ok': true}),
     );
@@ -191,18 +205,18 @@ void main() {
       clock: () => now,
     );
     now = now.add(const Duration(seconds: 31));
-    final second = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final second = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(second.error?.code, IdempotencyErrorCodes.ambiguousEffect);
     expect(port.calls, 0);
-    final replay = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final replay = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(replay.error?.code, IdempotencyErrorCodes.ambiguousEffect);
     expect(port.calls, 0);
   });
 
-  test('read-before-write missing probe is ambiguous on takeover', () {
+  test('read-before-write missing probe is ambiguous on takeover', () async {
     final store = InMemoryDeduplicationStore(_policy());
     var now = DateTime.parse('2026-09-20T10:00:00Z');
-    plantInFlight(store, now);
+    await plantInFlight(store, now);
     final port = _HandlerPort(
       (tool, arguments, key) => ToolExecutionResult.success({'ok': true}),
     );
@@ -216,15 +230,15 @@ void main() {
       clock: () => now,
     );
     now = now.add(const Duration(seconds: 31));
-    final second = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final second = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(second.error?.code, IdempotencyErrorCodes.ambiguousEffect);
     expect(port.calls, 0);
   });
 
-  test('read-before-write probe replays stored result', () {
+  test('read-before-write probe replays stored result', () async {
     final store = InMemoryDeduplicationStore(_policy());
     var now = DateTime.parse('2026-09-20T10:00:00Z');
-    plantInFlight(store, now);
+    await plantInFlight(store, now);
     final port = _HandlerPort(
       (tool, arguments, key) => ToolExecutionResult.success({'ok': true}),
     );
@@ -239,7 +253,7 @@ void main() {
       probe: _Probe(StoredToolResult(value: {'probed': true})),
     );
     now = now.add(const Duration(seconds: 31));
-    final second = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final second = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(second.isError, isFalse);
     expect(second.value, {'probed': true});
     expect(port.calls, 0);
@@ -248,10 +262,10 @@ void main() {
   // IDE lease fencing: the lease renewed after a takeover must start when the
   // tool call starts, not when the takeover began, or a slow probe lets the
   // lease lapse mid-call and a second worker repeats the external effect.
-  test('lease after a slow takeover probe covers the tool call', () {
+  test('lease after a slow takeover probe covers the tool call', () async {
     final store = InMemoryDeduplicationStore(_policy());
     var now = DateTime.parse('2026-09-20T10:00:00Z');
-    plantInFlight(store, now);
+    await plantInFlight(store, now);
     final catalog = ToolIdempotencyCatalog(
       {'pay': ToolIdempotencyCapability.readBeforeWrite},
       {'pay': 'write'},
@@ -267,10 +281,10 @@ void main() {
       probe: _Probe(null),
     );
     ToolExecutionResult? rivalResult;
-    final port = _HandlerPort((tool, arguments, key) {
+    final port = _HandlerPort((tool, arguments, key) async {
       // Mid-call, just past a lease that started before the probe.
       now = now.add(const Duration(seconds: 5));
-      rivalResult = rival.call('pay', {'amount': 1}, 'at1:abcdefgh');
+      rivalResult = await rival.call('pay', {'amount': 1}, 'at1:abcdefgh');
       return ToolExecutionResult.success({'ok': true});
     });
     final subject = _coordinator(
@@ -284,7 +298,7 @@ void main() {
     );
     now = now.add(const Duration(seconds: 31));
 
-    final result = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final result = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
 
     expect(result.isError, isFalse);
     expect(port.calls, 1);
@@ -292,10 +306,10 @@ void main() {
     expect(rivalPort.calls, 0);
   });
 
-  test('native_key takeover reinvokes the tool', () {
+  test('native_key takeover reinvokes the tool', () async {
     final store = InMemoryDeduplicationStore(_policy());
     var now = DateTime.parse('2026-09-20T10:00:00Z');
-    plantInFlight(store, now);
+    await plantInFlight(store, now);
     final port = _HandlerPort(
       (tool, arguments, key) => ToolExecutionResult.success({'ok': true}),
     );
@@ -309,14 +323,14 @@ void main() {
       clock: () => now,
     );
     now = now.add(const Duration(seconds: 31));
-    final second = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final second = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(second.isError, isFalse);
     expect(port.calls, 1);
   });
 
   // IDE-12, IDE-13, IDE-23; a thrown tool-execution error is stored and
   // replayed, not left in flight.
-  test('thrown tool error is stored and replayed', () {
+  test('thrown tool error is stored and replayed', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final port = _HandlerPort(
       (tool, arguments, key) => throw ToolExecutionException(
@@ -336,8 +350,8 @@ void main() {
       ),
       port: port,
     );
-    final first = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
-    final second = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final first = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final second = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(first.error?.code, 'acme.validation.amount_too_large');
     expect(second.error?.code, 'acme.validation.amount_too_large');
     expect(port.calls, 1);
@@ -345,7 +359,7 @@ void main() {
 
   // IDE-14, HRD-17, HRD-18; an unknown failure keeps the lease: a retry inside
   // it is in flight, later takeover follows capability.
-  test('unexpected error keeps the lease', () {
+  test('unexpected error keeps the lease', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final port = _HandlerPort(
       (tool, arguments, key) => throw StateError('connection reset'),
@@ -358,11 +372,11 @@ void main() {
       ),
       port: port,
     );
-    expect(
-      () => subject.call('pay', {'amount': 1}, 'at1:abcdefgh'),
+    await expectLater(
+      subject.call('pay', {'amount': 1}, 'at1:abcdefgh'),
       throwsStateError,
     );
-    final retry = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+    final retry = await subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
     expect(retry.error?.code, IdempotencyErrorCodes.inFlight);
     expect(port.calls, 1);
   });

@@ -1,6 +1,6 @@
 {
   "id": "scnoutcome-012",
-  "title": "Исход прогона сценария (прописными) отличен от состояния действия (строчными); требование ввода на шаге не есть отказ шага",
+  "title": "Uppercase scenario outcomes are distinct from lowercase action states. An input request is not a step failure.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

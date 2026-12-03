@@ -34,12 +34,12 @@ final class SdkConformanceEngine {
     _seed = seed;
   }
 
-  void run(
+  Future<void> run(
     String vectorId,
     Map<String, dynamic> vector,
     ProbeFn probe,
     EmitFn emit,
-  ) {
+  ) async {
     final given = vector['given'];
     final script = vector['script'];
     final ruleIds = vector['spec_rule_ids'];
@@ -66,7 +66,7 @@ final class SdkConformanceEngine {
       return;
     }
     if (given['scenario'] is Map) {
-      _scenario(
+      await _scenario(
         vectorId,
         Map<String, dynamic>.from(given['scenario'] as Map),
         script.cast<Map<String, dynamic>>(),
@@ -76,7 +76,7 @@ final class SdkConformanceEngine {
       return;
     }
     if (_hasTaskState(state)) {
-      _longOperation(
+      await _longOperation(
         vectorId,
         state,
         script.cast<Map<String, dynamic>>(),
@@ -94,7 +94,7 @@ final class SdkConformanceEngine {
             (tool['_meta'] as Map)[ExtensionIdentity.dataKey] as Map,
           )
         : <String, dynamic>{};
-    _action(
+    await _action(
       vectorId,
       given,
       call,
@@ -265,13 +265,13 @@ final class SdkConformanceEngine {
     }
   }
 
-  void _scenario(
+  Future<void> _scenario(
     String id,
     Map<String, dynamic> scenario,
     List<Map<String, dynamic>> script,
     ProbeFn probe,
     EmitFn emit,
-  ) {
+  ) async {
     final runner = ScenarioRunner();
     final tools = HarnessToolPort(probe, id);
     final context = script.isNotEmpty && script.first['context'] is Map
@@ -284,7 +284,7 @@ final class SdkConformanceEngine {
       final runKey = IdempotencyKey(
         'at1:${sha256.convert(utf8.encode('$_seed$id')).toString().substring(0, 32)}',
       );
-      final result = runner.run(scenario, context, tools, runKey);
+      final result = await runner.run(scenario, context, tools, runKey);
       for (final step in _list(scenario['steps'])) {
         if (step is Map) {
           _event(emit, id, 'step_started', {'step_id': step['id']});
@@ -307,12 +307,12 @@ final class SdkConformanceEngine {
     }
   }
 
-  void _longOperation(
+  Future<void> _longOperation(
     String id,
     Map<String, dynamic> state,
     List<Map<String, dynamic>> script,
     EmitFn emit,
-  ) {
+  ) async {
     final coordinator = LongOperationCoordinator();
     final actor = Actor(type: 'agent', id: 'agent-conformance');
     final clock = FixedClock(DateTime.parse(_clockIso));
@@ -323,21 +323,21 @@ final class SdkConformanceEngine {
       actor: actor,
       clock: clock,
     );
-    journal.append('action_created');
-    journal.append('action_started');
+    await journal.append(ActionEventKind.actionCreated);
+    await journal.append(ActionEventKind.actionStarted);
 
     final task = state['task_channel'] is Map
         ? Map<String, dynamic>.from(state['task_channel'] as Map)
         : <String, dynamic>{};
     if (task.isNotEmpty) {
-      coordinator.bindTask(
+      await coordinator.bindTask(
         journal,
         TaskBinding(
           actionId: 'act-$id',
           taskId: task['task_id']?.toString() ?? 'task-1',
         ),
       );
-      coordinator.observeTaskStatus(
+      await coordinator.observeTaskStatus(
         journal,
         RemoteTaskStatus.tryParse(task['state']?.toString() ?? 'working'),
       );
@@ -354,7 +354,7 @@ final class SdkConformanceEngine {
     _result(emit, id, 'completed');
   }
 
-  void _action(
+  Future<void> _action(
     String id,
     Map<String, dynamic> given,
     Map<String, dynamic> call,
@@ -363,7 +363,7 @@ final class SdkConformanceEngine {
     List<Map<String, dynamic>> script,
     ProbeFn probe,
     EmitFn emit,
-  ) {
+  ) async {
     final guard = CredentialGuard(
       resourceAudience: _driverResourceAudience,
       trustedIssuers: _driverTrustedIssuers,
@@ -413,13 +413,13 @@ final class SdkConformanceEngine {
     );
 
     if (toolName.isNotEmpty || policy == PolicyVerdict.ask) {
-      journal.append('action_created');
-      journal.append('action_started');
+      await journal.append(ActionEventKind.actionCreated);
+      await journal.append(ActionEventKind.actionStarted);
     }
     for (final step in script) {
       if (step.containsKey('user_input')) {
-        journal.append(
-          'input_recorded',
+        await journal.append(
+          ActionEventKind.inputRecorded,
           payload: {'name': 'user_input', 'value': step['user_input']},
         );
       }
@@ -471,7 +471,7 @@ final class SdkConformanceEngine {
     }
 
     if (journal.journal().state().status != ActionStatus.completed) {
-      journal.append('action_completed');
+      await journal.append(ActionEventKind.actionCompleted);
       final events = journal.journal().events;
       if (events.isNotEmpty) {
         _emitJournalEvent(emit, id, events.last);
@@ -482,7 +482,7 @@ final class SdkConformanceEngine {
   }
 
   void _emitJournalEvent(EmitFn emit, String id, ActionEvent event) {
-    final payload = <String, dynamic>{'kind': event.kind};
+    final payload = <String, dynamic>{'kind': event.kind.wire};
     final array = event.toMap();
     for (final field in [
       'seq',
@@ -517,7 +517,7 @@ final class SdkConformanceEngine {
         type: actor['type']?.toString() ?? 'system',
         id: actor['id']?.toString() ?? 'runtime',
       ),
-      kind: event['kind']?.toString() ?? 'unknown',
+      kind: JournalEventKind.fromWire(event['kind']?.toString() ?? 'unknown'),
       eventVersion: event['event_version'] as int? ?? 1,
       specRevision: event['spec_rev']?.toString() ?? _specRevision,
       payload: event['payload'] is Map

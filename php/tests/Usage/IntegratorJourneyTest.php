@@ -94,6 +94,13 @@ final class IntegratorJourneyTest extends TestCase
             self::assertSame(ToolErrorCode::ConfirmationAuthorizationDenied->value, $failure->error->code);
             self::assertSame(ErrorCategory::PERMISSION, $failure->error->category);
         }
+        $host->allowCommit = true;
+        try {
+            $host->service->commit($denied->value, $arguments);
+            self::fail('A denied presentation must remain spent.');
+        } catch (ConfirmationFailure $failure) {
+            self::assertSame(ToolErrorCode::ConfirmationTokenSpent->value, $failure->error->code);
+        }
         self::assertSame(1, $port->calls);
     }
 

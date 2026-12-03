@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/fixtures/v1/harness-case.json",
-  "title": "Тест-вектор класса harness ревизии v1",
-  "description": "Формат вектора, проверяющего самотест раннера conformance над протоколом обмена (11_conformance-harness.md): transcript несёт упорядоченную последовательность сообщений harness-протокола по фазам start → config → (golden_pair)? → run × N → stop (CFH-3), а expect называет исход, который самотест раннера MUST вынести над этой последовательностью. Класс harness исполняется самотестом раннера с фазы P6 (research/03-p4-vector-corpus-v1.md §3); в фазе P4 проверяется только структурная валидность каждого сообщения против schema/harness-protocol.json и разрешимость spec_rule_ids (оговорка честности D26).",
+  "title": "Revision v1 harness vector",
+  "description": "Harness protocol self-test format (11_conformance-harness.md). The transcript supplies messages in start → config → (golden_pair)? → run × N → stop order (CFH-3). The expect field gives the required runner verdict. P6 exercises the transcript. P4 checks each message against schema/harness-protocol.json and resolves spec_rule_ids (research/03-p4-vector-corpus-v1.md §3, D26).",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "vector_class", "spec_rev", "spec_rule_ids", "conformance_level", "transcript", "expect"],
@@ -10,20 +10,20 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*-[0-9]{3}$",
-      "description": "Идентификатор вектора '<область>-<NNN>'. MUST совпадать с именем файла без расширения и быть уникальным по всему каталогу harness/ (README.md §1)."
+      "description": "Vector identifier in area-NNN form, unique in the corpus and equal to the filename stem."
     },
     "title": {
       "type": "string",
       "minLength": 1,
-      "description": "Человекочитаемое (ru) название проверяемого случая протокола."
+      "description": "English title describing the protocol case."
     },
     "vector_class": {
       "const": "harness",
-      "description": "Класс вектора (D53): транскрипт harness-протокола, самотест раннера."
+      "description": "Harness transcript exercised by the runner self-test (D53)."
     },
     "spec_rev": {
       "const": "v1",
-      "description": "Ревизия спеки, против которой написан вектор (CFH-13)."
+      "description": "Specification revision targeted by the vector (CFH-13)."
     },
     "spec_rule_ids": {
       "type": "array",
@@ -33,29 +33,29 @@
         "type": "string",
         "pattern": "^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH)-T?[0-9]+$"
       },
-      "description": "Непустой список маркеров правил, которые вектор покрывает (CFH-13, CFH-14). Потолок 8 — анти-вырождение."
+      "description": "Nonempty list of up to eight rule identifiers covered by the vector (CFH-13, CFH-14)."
     },
     "conformance_level": {
       "type": "string",
       "enum": ["L1", "L2", "L3"],
-      "description": "Уровень соответствия, на котором вектор обязателен (00_overview.md §4)."
+      "description": "Conformance level at which the vector is required (00_overview.md §4)."
     },
     "transcript": {
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/TranscriptEntry" },
-      "description": "Упорядоченный обмен по последовательности фаз start → config → (golden_pair)? → run × N → stop (CFH-3); ровно одно сообщение на строку в реальном обмене (CFH-1), здесь — один элемент массива на сообщение."
+      "description": "Ordered exchange through start, config, optional golden pair delivery, runs and stop (CFH-3)."
     },
     "mcp_errors": {
       "type": "array",
       "minItems": 2,
       "maxItems": 2,
       "items": { "$ref": "#/$defs/McpError" },
-      "description": "Test-only вход simulated MCP peer для CFH-55: два фактических core error name/code. Это не сообщение harness-протокола и не поле MCP-провода."
+      "description": "Test-only simulated MCP peer input for CFH-55 containing the two pinned core error names and codes, separate from harness messages."
     },
     "expect": {
       "$ref": "#/$defs/Expect",
-      "description": "Ожидаемый вывод самотеста раннера над этим транскриптом."
+      "description": "Expected runner self-test assessment of the transcript."
     }
   },
   "$defs": {
@@ -67,14 +67,14 @@
         "direction": {
           "type": "string",
           "enum": ["runner_to_adapter", "adapter_to_runner"],
-          "description": "Направление сообщения в обмене (CFH-1): раннер → адаптер либо адаптер → раннер."
+          "description": "Message direction between runner and adapter (CFH-1)."
         },
         "message": {
           "$ref": "../../schema/v1/harness-protocol.json",
-          "description": "Само сообщение harness-протокола, структурно валидное против опубликованной схемы обмена."
+          "description": "Harness protocol message conforming to the published exchange schema."
         }
       },
-      "description": "Один элемент обмена: кто говорит и что именно."
+      "description": "Sender and message for one transcript entry."
     },
     "McpError": {
       "type": "object",
@@ -99,12 +99,12 @@
         "outcome": {
           "type": "string",
           "enum": ["conformant", "violation"],
-          "description": "conformant — транскрипт удовлетворяет всем правилам harness-протокола; violation — транскрипт нарушает названное правило (самотест обязан ОБНАРУЖИТЬ нарушение, а не пропустить его — CFH-6, CFH-54)."
+          "description": "Whether the transcript conforms to the harness rules or violates one."
         },
         "violated_rule": {
           "type": "string",
           "pattern": "^CFH-T?[0-9]+$",
-          "description": "Обязательное при outcome=violation правило документа 11, которое транскрипт демонстративно нарушает."
+          "description": "Rule from document 11 whose violation the runner is expected to detect when the outcome is violation."
         }
       }
     }

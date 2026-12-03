@@ -1,6 +1,6 @@
 {
   "id": "security-106",
-  "title": "SEC-6: допустимое состояние — confirmation token в роли access token",
+  "title": "SEC-6 positive case for separating access and confirmation tokens",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

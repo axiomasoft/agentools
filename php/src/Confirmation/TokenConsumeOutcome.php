@@ -27,7 +27,7 @@ enum TokenConsumeOutcome: string
         };
     }
 
-    /** Validates a refinement passed through the string-typed store contract. */
+    /** Parses a final outcome from its storage representation. */
     public static function refinement(string $outcome): self
     {
         $refined = self::tryFrom($outcome);

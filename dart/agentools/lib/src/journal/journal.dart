@@ -1,3 +1,4 @@
+export 'action_event_kind.dart';
 export 'action_event.dart';
 export 'action_journal.dart';
 export 'action_reducer.dart';

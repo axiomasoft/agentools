@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AgenTools\Tests\Idempotency;
 
+use AgenTools\Contracts\Clock;
+use AgenTools\TestKit\FixedClock;
 use AgenTools\Contracts\IdempotencyStore;
 use AgenTools\Contracts\ToolPort;
 use AgenTools\Error\ToolExecutionResult;
@@ -99,9 +101,7 @@ final class FencingGateTest extends TestCase
         self::assertNotNull($first->lease);
         $later = $now->add(new \DateInterval('PT31S'));
         $calls = 0;
-        $clock = static function () use ($later): \DateTimeImmutable {
-            return $later;
-        };
+        $clock = new FixedClock($later);
         $coordinator = $this->coordinator(
             $store,
             new ToolIdempotencyCatalog(['pay' => ToolIdempotencyCapability::AtMostOnceOnly], ['pay' => 'write']),
@@ -135,7 +135,7 @@ final class FencingGateTest extends TestCase
         IdempotencyStore $store,
         ToolIdempotencyCatalog $catalog,
         callable $handler,
-        ?\Closure $clock = null,
+        ?Clock $clock = null,
     ): IdempotencyCoordinator {
         $port = new class ($handler) implements ToolPort {
             /** @param callable(string, array<string, mixed>, string): ToolExecutionResult $handler */

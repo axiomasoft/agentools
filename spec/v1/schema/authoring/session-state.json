@@ -1,7 +1,7 @@
 {
   "$defs": {
     "ActionStatus": {
-      "description": "Состояние действия. Перечисление закрытое: добавление состояния — намеренно ломающее изменение, выходящее новой датированной ревизией (правило ALC-11).",
+      "description": "Action state. Adding a state to this closed enumeration requires a new dated revision under ALC-14.",
       "enum": [
         "created",
         "running",
@@ -19,30 +19,30 @@
   "$id": "https://agentools.dev/schema/v1/authoring/session-state.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Проекция состояния действия с жизненным циклом, отдельным от журнала. Файл — единственный носитель перечисления состояний действия в схемах ревизии. Источником истины проекция не является: расхождение со свёрткой журнала разрешается в пользу журнала — правило ALC-34.",
+  "description": "Action lifecycle projection kept separately from the journal. This schema defines the action states.",
   "properties": {
     "action_id": {
-      "description": "Идентификатор действия, состояние которого спроецировано.",
+      "description": "Identifier of the projected action.",
       "minLength": 1,
       "type": "string"
     },
     "epoch": {
-      "description": "Текущая эпоха исполнителя действия на момент проекции.",
+      "description": "Current worker epoch at the time of projection.",
       "minimum": 1,
       "type": "integer"
     },
     "projected_at": {
-      "description": "Время построения проекции в форме RFC 3339 с зоной UTC. Свойством журнала не является.",
+      "description": "Projection creation time as an RFC 3339 timestamp in UTC, independent of journal ordering.",
       "minLength": 20,
       "type": "string"
     },
     "seq": {
-      "description": "Номер события, на котором построена проекция: продолжение свёртки начинается со следующего номера.",
+      "description": "Sequence number through which the projection was built. Folding resumes at the next event.",
       "minimum": 1,
       "type": "integer"
     },
     "spec_rev": {
-      "description": "Идентификатор ревизии спеки, по правилам которой выполнена свёртка.",
+      "description": "Specification revision used to fold the journal.",
       "minLength": 1,
       "type": "string"
     },
@@ -56,6 +56,6 @@
     "seq",
     "spec_rev"
   ],
-  "title": "Снапшот состояния действия",
+  "title": "Action state snapshot",
   "type": "object"
 }

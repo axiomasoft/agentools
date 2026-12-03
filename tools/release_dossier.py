@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10.4 final release dossier and residual-risk ledger (stdlib-only)."""
+"""final release dossier and residual-risk ledger (stdlib-only)."""
 
 from __future__ import annotations
 
@@ -18,13 +18,13 @@ from tools import release_acceptance as ra
 from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
 
 PLAN = REPO / "verification"
-MATRIX_ART = PLAN / "artifacts/P10-acceptance-matrix.json"
-DOCS_ART = PLAN / "artifacts/P10-docs.json"
-CONSUMER_ART = PLAN / "artifacts/P10-consumer-acceptance.json"
-P9_RC = PLAN / "artifacts/P9-private-rc.json"
-ARTIFACT = PLAN / "artifacts/P10-release-dossier.json"
-FINDING_DOSSIER = PLAN / "findings/P10-release-dossier.md"
-FINDING_RESIDUAL = PLAN / "findings/P10-residual-risks.md"
+MATRIX_ART = PLAN / "artifacts/acceptance-matrix.json"
+DOCS_ART = PLAN / "artifacts/docs.json"
+CONSUMER_ART = PLAN / "artifacts/consumer-acceptance.json"
+PRIVATE_RC = PLAN / "artifacts/private-rc.json"
+ARTIFACT = PLAN / "artifacts/release-dossier.json"
+FINDING_DOSSIER = PLAN / "findings/release-dossier.md"
+FINDING_RESIDUAL = PLAN / "findings/residual-risks.md"
 
 SCHEMA_VERSION = "release-dossier/v1"
 
@@ -146,10 +146,10 @@ def build_dossier() -> dict[str, Any]:
     matrix_errors = ra.validate_matrix(committed)
     docs = load_json(DOCS_ART)
     consumer = load_json(CONSUMER_ART)
-    p9 = load_json(P9_RC)
+    p9 = load_json(PRIVATE_RC)
     residuals = build_residuals(live_matrix)
     verdicts = compute_verdicts(live_matrix, docs, consumer, p9, residuals)
-    p9_subjects = {
+    rc_subjects = {
         row["subject_id"]: {
             "archive_digest": row["archive_digest"]["digest"],
             "content_manifest_digest": row["content_manifest_digest"],
@@ -162,17 +162,17 @@ def build_dossier() -> dict[str, Any]:
         "source_commit": live_matrix.get("source_commit"),
         "matrix": {
             "live_digest": sha256_bytes(canonical_json(live_matrix).encode("utf-8")),
-            "committed_digest": sha256_file(MATRIX_ART),
+            "captured_digest": sha256_file(MATRIX_ART),
             "recompute_errors": matrix_errors,
             "verdicts": live_matrix.get("verdicts"),
         },
         "child_receipts": {
-            "P10_matrix": child_receipt(MATRIX_ART),
-            "P10_docs": child_receipt(DOCS_ART),
-            "P10_consumer": child_receipt(CONSUMER_ART),
-            "P9_private_rc": child_receipt(P9_RC),
+            "acceptance_matrix": child_receipt(MATRIX_ART),
+            "documentation": child_receipt(DOCS_ART),
+            "consumer": child_receipt(CONSUMER_ART),
+            "private_rc": child_receipt(PRIVATE_RC),
         },
-        "subjects": p9_subjects,
+        "subjects": rc_subjects,
         "residuals": residuals,
         "coverage": {
             "residual_ids": sorted(r["id"] for r in residuals),
@@ -203,7 +203,7 @@ def validate_dossier(doc: dict[str, Any]) -> list[str]:
         errors.append(f"coverage missing: {missing[:3]}")
     if extra:
         errors.append(f"coverage extra: {extra[:3]}")
-    p9 = load_json(P9_RC)
+    p9 = load_json(PRIVATE_RC)
     for sid, row in (doc.get("subjects") or {}).items():
         live = next((s for s in p9.get("subjects", []) if s["subject_id"] == sid), None)
         if not live:
@@ -225,7 +225,7 @@ def validate_dossier(doc: dict[str, Any]) -> list[str]:
 def render_dossier(doc: dict[str, Any]) -> str:
     v = doc["verdicts"]
     lines = [
-        "# P10.4 release dossier",
+        "# release dossier",
         "",
         f"**Generated:** {doc.get('generated_at')}",
         f"**Source commit:** `{doc.get('source_commit')}`",
@@ -247,7 +247,7 @@ def render_dossier(doc: dict[str, Any]) -> str:
 
 def render_residuals(doc: dict[str, Any]) -> str:
     lines = [
-        "# P10 residual risks",
+        "# Residual risks",
         "",
         f"**Count:** {len(doc.get('residuals', []))}",
         "",
@@ -284,6 +284,11 @@ def cmd_validate(_: argparse.Namespace) -> int:
 
 
 class ReleaseDossierTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from tools.tests.release_inputs import release_inputs
+
+        self.enterContext(release_inputs(sys.modules[__name__]))
+
     def test_disposition_vocab(self) -> None:
         self.assertIn("accepted-non-guarantee", RESIDUAL_DISPOSITIONS)
 
@@ -298,8 +303,6 @@ class ReleaseDossierTests(unittest.TestCase):
         self.assertTrue(any("manifest_sha256" in e for e in validate_dossier(doc)))
 
     def test_promoted_private_ready_without_consumer_fails(self) -> None:
-        if not CONSUMER_ART.is_file():
-            self.skipTest("consumer artifact missing")
         doc = build_dossier()
         doc["verdicts"]["private_ready"] = "green"
         if load_json(CONSUMER_ART).get("verdict") != "green":
@@ -314,7 +317,7 @@ class ReleaseDossierTests(unittest.TestCase):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("capture", help="build P10-release-dossier.json")
+    sub.add_parser("capture", help="build release-dossier.json")
     sub.add_parser("validate", help="validate committed dossier")
     sub.add_parser("test", help="run unit tests")
     args = parser.parse_args(argv)

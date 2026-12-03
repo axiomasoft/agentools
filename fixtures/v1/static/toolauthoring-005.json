@@ -1,6 +1,6 @@
 {
   "id": "toolauthoring-005",
-  "title": "TLP-31: one-fault raw schema отклоняется",
+  "title": "TLP-31 rejects a raw schema with one defect",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "tuple обязан"
+    "diagnostic_substring": "tuple must"
   }
 }

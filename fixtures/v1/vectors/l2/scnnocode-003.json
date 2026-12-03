@@ -1,6 +1,6 @@
 {
   "id": "scnnocode-003",
-  "title": "Вызов host-кода в условии отвергается синтаксическим разбором до вычисления",
+  "title": "Parsing rejects a host-language call in a condition before evaluation",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["SCN-4", "SCN-13", "SCN-14", "SCN-15"],

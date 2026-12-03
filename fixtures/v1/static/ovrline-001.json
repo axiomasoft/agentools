@@ -1,6 +1,6 @@
 {
   "id": "ovrline-001",
-  "title": "Строка правила без уровня — грамматика '**<ID> (<СЛОВО>, <Ln>).** <текст>' нарушена",
+  "title": "A rule line without its level violates the **<ID> (<WORD>, <Ln>).** <text> grammar",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -14,6 +14,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "не соответствует грамматике"
+    "diagnostic_substring": "does not match the grammar"
   }
 }

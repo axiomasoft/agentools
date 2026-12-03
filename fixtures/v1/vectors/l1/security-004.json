@@ -1,6 +1,6 @@
 {
   "id": "security-004",
-  "title": "SEC-4: запрещённое состояние — сквозной токен нижнего API",
+  "title": "SEC-4 negative case for downstream token forwarding",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

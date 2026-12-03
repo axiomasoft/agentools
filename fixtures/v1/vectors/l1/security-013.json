@@ -1,6 +1,6 @@
 {
   "id": "security-013",
-  "title": "SEC-13: запрещённое состояние — слияние user и agent principal",
+  "title": "SEC-13 negative case for distinct user and agent principals",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

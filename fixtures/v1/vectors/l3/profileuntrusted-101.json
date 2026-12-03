@@ -1,6 +1,6 @@
 {
   "id": "profileuntrusted-101",
-  "title": "Доверенный аргумент проходит обычным маршрутом",
+  "title": "A trusted argument follows the normal route",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

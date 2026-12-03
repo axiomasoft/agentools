@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AgenTools\TestKit;
 
 use AgenTools\Confirmation\ConfirmationFailure;
-use AgenTools\Confirmation\TokenConsumeAdmission;
 use AgenTools\Confirmation\TokenConsumeOutcome;
 use AgenTools\Confirmation\TokenEnvelope;
 use AgenTools\Contracts\ConfirmationTokenStore;
@@ -23,7 +22,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore
         string $purpose,
         \DateTimeImmutable $expiresAt,
         \DateTimeImmutable $now,
-    ): TokenConsumeAdmission {
+    ): void {
         $key = $tenantId . "\0" . $tokenId;
         if (!isset($this->rows[$key])) {
             $this->rows[$key] = [
@@ -33,7 +32,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore
                 'expiresAt' => $expiresAt,
                 'presentedAt' => $now,
             ];
-            return TokenConsumeAdmission::Accepted;
+            return;
         }
         if ($this->rows[$key]['digest'] !== $tokenDigestHex) {
             throw ConfirmationFailure::collision();
@@ -41,9 +40,9 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore
         throw ConfirmationFailure::spent();
     }
 
-    public function refineOutcome(string $tenantId, string $tokenId, string $outcome): void
+    public function refineOutcome(string $tenantId, string $tokenId, TokenConsumeOutcome $outcome): void
     {
-        $refined = TokenConsumeOutcome::refinement($outcome);
+        $refined = TokenConsumeOutcome::refinement($outcome->value);
         $key = $tenantId . "\0" . $tokenId;
         $row = $this->rows[$key] ?? null;
         if ($row === null || $row['outcome'] !== TokenConsumeOutcome::Presented->value) {

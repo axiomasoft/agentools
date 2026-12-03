@@ -100,5 +100,5 @@ reports cover the same case set with zero failures.
 
 `conformance/mcp/bin/run` runs the pinned official MCP conformance package
 (`conformance/mcp/package-lock.json`) against the Dart MCP transport and
-writes `conformance/reports/mcp-official/`. Install it with
+writes `out/evidence/conformance/mcp-official/`. Install it with
 `npm ci --ignore-scripts --prefix conformance/mcp`.

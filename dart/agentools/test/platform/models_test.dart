@@ -67,7 +67,7 @@ final class FixturePort implements legacy.LlmPort {
   final Map<String, dynamic> output;
   Map<String, dynamic>? received;
   @override
-  Map<String, dynamic> respond(Map<String, dynamic> input) {
+  Future<Map<String, dynamic>> respond(Map<String, dynamic> input) async {
     received = input;
     return output;
   }
@@ -129,13 +129,13 @@ void main() {
       }
     }
   });
-  test('CM-030 legacy respond arrays remain unchanged', () {
+  test('CM-030 legacy respond arrays remain unchanged', () async {
     for (final exchange
         in (shared('CM-030')['legacy_exchanges'] as List)
             .cast<Map<String, dynamic>>()) {
       final port = FixturePort(exchange['output'] as Map<String, dynamic>);
       final input = exchange['input'] as Map<String, dynamic>;
-      expect(port.respond(input), exchange['output']);
+      expect(await port.respond(input), exchange['output']);
       expect(identical(port.received, input), isTrue);
     }
   });

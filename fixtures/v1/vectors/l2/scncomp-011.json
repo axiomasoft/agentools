@@ -1,6 +1,6 @@
 {
   "id": "scncomp-011",
-  "title": "Провал самой компенсации останавливает разворот и фиксирует шаг остановки — исход COMPENSATION_FAILED",
+  "title": "A compensation failure stops the unwind, records the stopping step and yields COMPENSATION_FAILED",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

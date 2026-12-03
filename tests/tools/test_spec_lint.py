@@ -36,7 +36,7 @@ class CoverageCarrierTests(unittest.TestCase):
             self.assertEqual([], errors)
             self.assertEqual("untouched\n", untouched.read_text(encoding="utf-8"))
             rendered = (current_fixtures / "coverage.md").read_text(encoding="utf-8")
-            self.assertIn("ревизии `v1`", rendered)
+            self.assertIn("revision `v1`", rendered)
             self.assertIn("spec/v1 --coverage --write", rendered)
 
 

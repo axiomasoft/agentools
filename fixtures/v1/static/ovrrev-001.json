@@ -1,6 +1,6 @@
 {
   "id": "ovrrev-001",
-  "title": "Статус ревизии живёт строкой в README ревизии, а не в имени каталога (v1 неизменно)",
+  "title": "The revision README records its status while the directory keeps its v1 name",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

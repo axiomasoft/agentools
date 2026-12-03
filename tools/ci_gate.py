@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Единый носитель четырёх слоёв conformance-гейта.
+"""Run one or all four conformance gate layers, in order.
 
-Workflow намеренно вызывает только этот файл: локальная и CI-проверка должны иметь
-один порядок и состав, иначе два одинаково названных «зелёных» результата разойдутся.
-"""
+CI and local checks use this entry point to execute the same checks and
+stop on the first failing layer."""
 
 from __future__ import annotations
 
@@ -37,14 +36,14 @@ def run_checks(layer: int, title: str, checks: list[tuple[str, list[str]]]) -> i
         completed += 1
         if result.returncode != 0:
             print(
-                f"layer {layer}: {title} · проверок: {completed} · FAIL: {label}",
+                f'layer {layer}: {title} · checks: {completed} · FAIL: {label}',
                 file=sys.stderr,
             )
             # Интерфейс gate намеренно двоичный: детали (включая 2 — ошибка
             # раннера) уже напечатаны дочерней командой, а CI нужен один
             # предсказуемый красный код для любого слоя.
             return 1
-    print(f"layer {layer}: {title} · проверок: {completed}")
+    print(f'layer {layer}: {title} · checks: {completed}')
     return 0
 
 
@@ -56,42 +55,42 @@ def registered_sdks() -> list[dict[str, str]]:
     """
     path = ROOT / "conformance/sdks.json"
     if not path.exists():
-        print("  → реестр SDK ещё не создан (P6.8); зарегистрированных SDK: 0")
+        print('→ The SDK registry has not yet been created (P6.8); number of registered SDKs: 0')
         return []
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
         entries = document["sdks"]
     except (OSError, json.JSONDecodeError, KeyError, TypeError) as error:
-        raise ValueError(f"нечитаемый реестр SDK {path}: {error}") from error
+        raise ValueError(f'Unreadable SDK registry: {path}: {error}') from error
     if not isinstance(entries, list):
-        raise ValueError("conformance/sdks.json: sdks должен быть массивом")
+        raise ValueError('conformance/sdks.json: The `sdks` field should be an array.')
     result: list[dict[str, str]] = []
     for entry in entries:
         if not isinstance(entry, dict):
-            raise ValueError("conformance/sdks.json: запись SDK должна быть object")
+            raise ValueError('conformance/sdks.json: The SDK entry should be an object.')
         required = ("id", "adapter_command", "test_command")
         if any(not isinstance(entry.get(key), str) or not entry[key] for key in required):
-            raise ValueError("conformance/sdks.json: SDK требует непустые id, adapter_command и test_command")
+            raise ValueError('conformance/sdks.json: The SDK requires non-empty `id`, `adapter_command`, and `test_command` values.')
         result.append({key: entry[key] for key in required})
-    print(f"  → зарегистрированных SDK: {len(result)}")
+    print(f'→ Registered SDKs: {len(result)}')
     return result
 
 
 def layer_one() -> int:
-    return run_checks(1, "lint и структура ревизии", [
-        ("нормативный lint", command("python3", "tools/spec_lint.py", REVISION)),
-        ("структура фикстур", command("python3", "tools/spec_lint.py", "--fixtures-check", FIXTURES)),
+    return run_checks(1, 'lint and revision structure', [
+        ('specification lint', command("python3", "tools/spec_lint.py", REVISION)),
+        ('fixture structure', command("python3", "tools/spec_lint.py", "--fixtures-check", FIXTURES)),
     ])
 
 
 def layer_two() -> int:
     # Ветка C DR-02 §6: ручных DTO пока нет, поэтому свежесть SDK-части не
     # подменяется вымышленной проверкой. Этот факт печатается до результата слоя.
-    print("  → SDK-часть слоя 2 — без предмета, ожидает решения владельца по `DR-02` §6")
-    return run_checks(2, "свежесть производных артефактов ревизии", [
-        ("индекс правил", command("python3", "tools/rules_index.py", "--check", REVISION)),
-        ("закрытые схемы авторинга", command("python3", "tools/close_schema.py", REVISION, "--check")),
-        ("отчёт покрытия", command("python3", "tools/spec_lint.py", REVISION, "--coverage", "--check")),
+    print("Layer 2 SDK generation check is inapplicable: the SDKs use handwritten types (DR-02 §6).")
+    return run_checks(2, 'Freshness of derived artifacts from the revision', [
+        ('rule index', command("python3", "tools/rules_index.py", "--check", REVISION)),
+        ('closed authoring schemas', command("python3", "tools/close_schema.py", REVISION, "--check")),
+        ('coverage report', command("python3", "tools/spec_lint.py", REVISION, "--coverage", "--check")),
     ])
 
 
@@ -103,25 +102,25 @@ def layer_three() -> int:
     try:
         sdks = registered_sdks()
     except ValueError as error:
-        print(f"layer 3: некорректный реестр SDK · проверок: 0 · FAIL: {error}", file=sys.stderr)
+        print(f'Layer 3: Incorrect SDK registry · Checks: 0 · FAIL: {error}', file=sys.stderr)
         return 1
-    checks.extend((f"тесты SDK {sdk['id']}", shlex.split(sdk["test_command"])) for sdk in sdks)
-    return run_checks(3, "модульные и интеграционные тесты раннера и SDK", checks)
+    checks.extend((f"SDK tests {sdk['id']}", shlex.split(sdk["test_command"])) for sdk in sdks)
+    return run_checks(3, 'modular and integration tests for the Runner and SDK', checks)
 
 
 def layer_four() -> int:
     # Lockstep идёт первым: без общего якоря ревизии последующие прогоны SDK
     # не доказывают, что исполняют тот же замороженный корпус.
     checks = [
-        ("lockstep ревизии и манифестов SDK", command(
+        ('lockstep revisions and manifests for the SDK', command(
             "php", "conformance/bin/lockstep", "--revision-dir", REVISION,
         )),
-        ("selftest harness-протокола", command(
+        ('self-test harness protocol', command(
             "php", "conformance/bin/harness-selftest", "--cases", f"{FIXTURES}/harness",
         )),
-        ("P6 integrated gate", command("php", "conformance/bin/p6-gate")),
+        ("integrated conformance gate", command("php", "conformance/bin/integrated-gate")),
     ]
-    return run_checks(4, "эталонный conformance, golden, harness и SDK", checks)
+    return run_checks(4, 'reference conformance, golden, harness, and SDK', checks)
 
 
 LAYERS = {1: layer_one, 2: layer_two, 3: layer_three, 4: layer_four}
@@ -130,8 +129,8 @@ LAYERS = {1: layer_one, 2: layer_two, 3: layer_three, 4: layer_four}
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--layer", type=int, choices=sorted(LAYERS), help="запустить один слой")
-    group.add_argument("--all", action="store_true", help="запустить слои 1→4 и остановиться на первом отказе")
+    group.add_argument("--layer", type=int, choices=sorted(LAYERS), help='run one layer')
+    group.add_argument("--all", action="store_true", help='Run layers 1-4 and stop at the first failure.')
     args = parser.parse_args()
 
     sequence = sorted(LAYERS) if args.all else [args.layer]

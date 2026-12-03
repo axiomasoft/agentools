@@ -21,7 +21,7 @@ use AgenTools\Tool\ToolDescriptor;
  */
 final class RegistryToolPort implements ToolPort
 {
-    /** @var array<string, array{descriptor: ToolDescriptor, handler: ToolHandler}> */
+    /** @var array<string, array{descriptor: ToolDescriptor, handler: ToolHandler, allowWithoutPermissions: bool}> */
     private array $tools = [];
 
     /** @var array<string, mixed>|null */
@@ -36,11 +36,12 @@ final class RegistryToolPort implements ToolPort
     }
 
     /** @param ToolHandler $handler */
-    public function register(ToolDescriptor $descriptor, callable $handler): void
+    public function register(ToolDescriptor $descriptor, callable $handler, bool $allowWithoutPermissions = false): void
     {
         $this->tools[$descriptor->name] = [
             'descriptor' => $descriptor,
             'handler' => $handler,
+            'allowWithoutPermissions' => $allowWithoutPermissions,
         ];
     }
 
@@ -66,7 +67,7 @@ final class RegistryToolPort implements ToolPort
 
         $visible = [];
         foreach ($this->tools as $entry) {
-            if ($this->isPermitted($entry['descriptor'])) {
+            if ($this->isPermitted($entry['descriptor'], $entry['allowWithoutPermissions'])) {
                 $visible[] = $entry['descriptor'];
             }
         }
@@ -107,7 +108,7 @@ final class RegistryToolPort implements ToolPort
             ));
         }
 
-        if (!$this->isPermitted($entry['descriptor'])) {
+        if (!$this->isPermitted($entry['descriptor'], $entry['allowWithoutPermissions'])) {
             return ToolExecutionResult::failure(new ToolError(
                 'agentools.permission.tool_not_allowed',
                 ErrorCategory::PERMISSION,
@@ -152,11 +153,11 @@ final class RegistryToolPort implements ToolPort
         }
     }
 
-    private function isPermitted(ToolDescriptor $descriptor): bool
+    private function isPermitted(ToolDescriptor $descriptor, bool $allowWithoutPermissions): bool
     {
         $required = $descriptor->actionProfile->permissionsHint ?? [];
         if ($required === []) {
-            return true;
+            return $allowWithoutPermissions;
         }
 
         $granted = $this->authorization['permissions'] ?? null;

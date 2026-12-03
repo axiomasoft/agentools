@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-002",
-  "title": "Чтение старой версии применяет апкаст",
+  "title": "Reading an older version applies an upcast",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

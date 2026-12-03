@@ -1,6 +1,6 @@
 {
   "id": "ovrboundary-001",
-  "title": "00_overview.md явно удерживает границы ревизии, субъект каждой нормы и запрет точек расширения без потребителя",
+  "title": "00_overview.md names the revision boundaries and each rule's subject and prohibits extension points without a consumer",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

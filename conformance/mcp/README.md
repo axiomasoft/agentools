@@ -26,4 +26,4 @@ Unscored and added-after-release rows are excluded from the frozen denominator.
 The committed summary keeps applicability and execution status as independent axes
 and reports `7/7 applicable; 7/32 frozen required client scenarios applicable`.
 This is a bounded compatibility result, not a full certification. Raw receipts live
-under `conformance/reports/mcp-official/`.
+under `out/evidence/conformance/mcp-official/`.

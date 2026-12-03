@@ -28,7 +28,7 @@ CORPUS_DIR = REPO / "fixtures/hardening/adversarial/corpus/v1"
 CASES_PATH = CORPUS_DIR / "cases.jsonl"
 META_PATH = CORPUS_DIR / "meta.json"
 REGRESSION_DIR = REPO / "fixtures/hardening/adversarial/regressions"
-RECEIPT = PLAN / "artifacts/P8-property-fuzz.json"
+RECEIPT = PLAN / "artifacts/property-fuzz.json"
 ORACLE_INPUT = REPO / "conformance/oracles/jcs/input"
 ORACLE_OUTPUT = REPO / "conformance/oracles/jcs/output"
 PHP_EVAL = REPO / "php/tests/Adversarial/eval_case.php"
@@ -288,7 +288,7 @@ def write_receipt(rows: list[dict[str, Any]], extra: dict[str, Any] | None = Non
     meta = json.loads(META_PATH.read_text(encoding="utf-8"))
     failed = [row for row in rows if not row["match"]]
     receipt = {
-        "schema": "p8-property-fuzz/v1",
+        "schema": "property-fuzz/v1",
         "generator_version": GENERATOR_VERSION,
         "manifest_sha256": sha256_file(MANIFEST),
         "corpus_sha256": sha256_file(CASES_PATH),

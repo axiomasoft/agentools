@@ -1,6 +1,6 @@
 {
   "id": "toolauthoring-001",
-  "title": "TLP-26: one-fault raw schema отклоняется",
+  "title": "TLP-26 rejects a raw schema with one defect",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "published schema закрыта"
+    "diagnostic_substring": "published schema is closed"
   }
 }

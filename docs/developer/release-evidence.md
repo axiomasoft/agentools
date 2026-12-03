@@ -39,7 +39,9 @@ flowchart TD
 | Release decision packet | `tools/private_release_gate.py capture` / `validate` | decision packet |
 
 Contracts for these gates are in `verification/root/contracts/`; receipts are
-written to `verification/artifacts/`. A receipt describes the commit and host
+written to the ignored `verification/artifacts/` directory. Run `conformance/bin/integrated-gate` to create the conformance reports under `out/evidence/conformance/`.
+
+Automation consuming phase-prefixed receipts must regenerate them for its candidate and use the descriptive filenames, including `package-gate.json`, `private-rc.json` and `acceptance-matrix.json`. Platform receipts now identify the subsystem in `owner`. A receipt describes the commit and host
 it was produced on; copying it to another commit does not make it current.
 
 To reproduce locally you need every dependency (`bash scripts/ci-bootstrap.sh`),

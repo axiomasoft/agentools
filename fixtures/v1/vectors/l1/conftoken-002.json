@@ -1,6 +1,6 @@
 {
   "id": "conftoken-002",
-  "title": "Commit отклоняет токен другого principal",
+  "title": "Commit rejects a token for another principal",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

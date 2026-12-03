@@ -3,8 +3,8 @@
 This is a local handoff for owners, not a claim of remote compatibility or a
 request sent to another repository. The private `downstream-contracts.zip` bundle
 contains this handoff and its referenced contract inputs in repository-relative
-paths. Regenerate it with `python3 docs/platform/export_contract.py` and verify
-with `python3 docs/platform/export_contract.py --check`. It is a contract bundle,
+paths. Regenerate it with `python3 spec/platform/v1/contract/export_contract.py` and verify
+with `python3 spec/platform/v1/contract/export_contract.py --check`. It is a contract bundle,
 not a runnable application or a substitute for the full test checkout. All external pins and
 owner implementations below remain unverified until each owner supplies and tests
 them against the current candidate.

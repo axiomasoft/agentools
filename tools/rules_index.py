@@ -1,36 +1,12 @@
 #!/usr/bin/env python3
-"""rules_index.py — детерминированный генератор индекса правил ревизии `v1`.
+"""Generate or check the deterministic RFC 2119 rule index for revision v1.
 
-Использование:
-    python3 tools/rules_index.py --write <revision_dir>
-    python3 tools/rules_index.py --check <revision_dir>
-
-Индекс `rules.json` — производный артефакт (`research/00-user-intent.md` §3 п.2):
-из markdown ревизии по одному проходу вытаскивается запись на каждое нормативное
-правило (`{rule_id, doc, normative_word, level, not_testable, text_digest}`).
-Ручная правка `rules.json` запрещена — `--check` ловит расхождение (пустой diff —
-единственный признак того, что файл действительно порождён этим генератором, а не
-подправлен вручную «на глаз»).
-
-Грамматика строки правила и таблица «маркер → документ» — ОДИН носитель,
-`tools/spec_lint.py` (`RULE_LINE_RE_2026_08`/`RULE_PREFIXES_2026_08`): этот генератор
-их ИМПОРТИРУЕТ, а не копирует второй раз — второй носитель одной грамматики есть
-ровно тот anti-regression-дефект (правило в двух формах сразу), который вся
-ревизия обязана не воспроизводить (`research/00-user-intent.md` §4 №3).
-
-`text_digest` — `sha256hex` НОРМАЛИЗОВАННОГО нормативного абзаца: строка правила и
-все последующие НЕпустые строки до первой пустой, пробельные последовательности
-(включая перевод строки внутри абзаца) схлопнуты в один пробел. Абзац, а не одна
-строка — единица дайджеста, потому что список условий правила (нумерованный список
-после ведущего предложения) переносится на следующие строки и является частью
-нормативного текста (`research/02-…-v1.md` §3).
-
-Порядок записей детерминирован: сперва по документу (порядок `DOCS_2026_08` —
-позиция в ревизии, не алфавит), затем по ЧИСЛОВОЙ части маркера (`int`, не
-лексикографически — иначе `ALC-10` встал бы перед `ALC-2`).
-
-Без сетевых обращений, stdlib-only (D14).
-"""
+Pass --write or --check followed by the revision directory. Each rules.json
+entry records rule_id, doc, normative_word, level, not_testable and text_digest.
+The grammar and document order come from spec_lint. The SHA-256 digest covers
+the rule line and all subsequent nonblank lines up to the paragraph break,
+with each whitespace run normalized to a space. Entries sort by document
+position and then by numeric rule identifier. No network access is required."""
 import hashlib
 import json
 import re
@@ -112,9 +88,7 @@ def render(index):
 
 def usage():
     print(
-        "Использование:\n"
-        "  python3 tools/rules_index.py --write <revision_dir>\n"
-        "  python3 tools/rules_index.py --check <revision_dir>",
+        'Usage:\n  python3 tools/rules_index.py --write <revision_dir>\n  python3 tools/rules_index.py --check <revision_dir>',
         file=sys.stderr,
     )
     return 2
@@ -135,7 +109,7 @@ def main():
 
     revision_dir = Path(args[0])
     if not revision_dir.is_dir():
-        print(f"Ошибка: {revision_dir} не является директорией", file=sys.stderr)
+        print(f'Error: {revision_dir} is not a directory', file=sys.stderr)
         return 2
 
     index = build_index(revision_dir)
@@ -144,17 +118,17 @@ def main():
 
     if mode == "write":
         out_path.write_text(rendered, encoding="utf-8")
-        print(f"rules_index: записано {len(index['rules'])} правил в {out_path}")
+        print(f"rules_index: {len(index['rules'])} rules recorded in {out_path}")
         return 0
 
     if not out_path.is_file():
-        print(f"rules_index: отсутствует {out_path} — запусти --write сначала", file=sys.stderr)
+        print(f'rules_index: not found {out_path} — run --write first', file=sys.stderr)
         return 1
     current = out_path.read_text(encoding="utf-8")
     if current != rendered:
-        print(f"rules_index: {out_path} расходится со сгенерированным (--check)", file=sys.stderr)
+        print(f'rules_index: {out_path} differs from generated output (--check)', file=sys.stderr)
         return 1
-    print(f"rules_index: OK, расхождений нет ({len(index['rules'])} правил)")
+    print(f"rules_index: OK, no discrepancies found ({len(index['rules'])} rules)")
     return 0
 
 

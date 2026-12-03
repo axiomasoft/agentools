@@ -5,7 +5,7 @@ import 'package:agentools/agentools.dart';
 
 import 'sdk_conformance_engine.dart';
 
-void main(List<String> args) {
+Future<void> main(List<String> args) async {
   final engine = SdkConformanceEngine();
   String? protocol;
   String? revision;
@@ -101,7 +101,7 @@ void main(List<String> args) {
           final fresh = SdkConformanceEngine();
           fresh.bindSpecRevision(revision);
           fresh.configure(fixedClock, fixedSeed);
-          fresh.run(vectorId, vector, (probe) {
+          await fresh.run(vectorId, vector, (probe) {
             _emit(probe);
             final reply = stdin.readLineSync();
             if (reply == null) {

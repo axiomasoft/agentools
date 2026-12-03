@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-106",
-  "title": "Первая запись hash-chain не несёт prev_hash",
+  "title": "The first hash-chain record omits prev_hash",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

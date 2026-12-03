@@ -1,6 +1,6 @@
 {
   "id": "clarification-004",
-  "title": "resultType неизвестного значения: результат сохраняется целиком, вызов завершается типизированной ошибкой",
+  "title": "An unknown resultType preserves the full result and ends the call with a typed error",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

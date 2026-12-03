@@ -97,11 +97,11 @@ final class ConfirmationProtocol
         );
 
         if (!$authorizer->isAllowed($principal, $parsed->toolName)) {
-            $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::AuthorizationDenied->value);
+            $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::AuthorizationDenied);
             throw ConfirmationFailure::authorizationDenied();
         }
 
-        $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::Authorized->value);
+        $this->store->refineOutcome($envelope->tenantId, $envelope->jti, TokenConsumeOutcome::Authorized);
         return $parsed;
     }
 }

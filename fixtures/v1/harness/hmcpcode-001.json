@@ -1,6 +1,6 @@
 {
   "id": "hmcpcode-001",
-  "title": "CFH-55: раннер получает точные core-коды MCP pin",
+  "title": "CFH-55 accepts the exact core error codes for the MCP pin",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": ["CFH-55"],

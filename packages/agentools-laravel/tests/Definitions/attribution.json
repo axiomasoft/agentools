@@ -4,7 +4,7 @@
   "donor_source_copied": false,
   "donor_license": "not applicable: zero donor code copied",
   "target_license": "proprietary",
-  "source": "docs/platform/bootstrap.json#reuse_decisions",
+  "source": "spec/platform/v1/contract/bootstrap.json#reuse_decisions",
   "disposition": "new target implementation; existing Core/PG/SDK reused in place",
   "rows": [
     {

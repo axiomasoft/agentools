@@ -1,6 +1,6 @@
 {
   "id": "hgoldenctrl-001",
-  "title": "Контрольная golden-пара (CFH-41): доставленный эталон заведомо не равен канонической форме входа",
+  "title": "In the CFH-41 control pair, the delivered reference deliberately differs from the canonical input",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": [

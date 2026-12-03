@@ -1,6 +1,6 @@
 {
   "id": "ovrlegacy-002",
-  "title": "Тот же термин внутри огороженного блока «Out of scope by design» — разрешённое исключение D45",
+  "title": "The same term is allowed inside the fenced Out of scope by design block under D45",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "security-010",
-  "title": "SEC-10: запрещённое состояние — схемно валидный, но недоверенный аргумент",
+  "title": "SEC-10 negative case for a schema-valid untrusted argument",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -28,6 +28,20 @@ final class RegistryToolPortTest extends TestCase
         self::assertSame(['ok' => true], $result->value);
     }
 
+    public function testUnrestrictedToolsRequireExplicitRegistration(): void
+    {
+        $port = new RegistryToolPort();
+        $handler = static fn (): ToolExecutionResult => ToolExecutionResult::success(['ok' => true]);
+        $port->register($this->descriptor([]), $handler);
+        $port->bindSubject($this->principals(), $this->authorization([]));
+        self::assertSame([], $port->discover());
+        self::assertSame('agentools.permission.tool_not_allowed', $port->call('demo_read_note', [], 'idem')->error?->code);
+
+        $port->register($this->descriptor([]), $handler, allowWithoutPermissions: true);
+        self::assertCount(1, $port->discover());
+        self::assertSame(['ok' => true], $port->call('demo_read_note', [], 'idem')->value);
+    }
+
     /** Negative 2/4: tools outside the permission set are absent from the catalog. */
     public function testItHidesToolsFromCatalogWhenPermissionMissing(): void
     {

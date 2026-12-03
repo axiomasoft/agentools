@@ -26,7 +26,7 @@ PLAN = REPO / "verification"
 MANIFEST = REPO / "fixtures/hardening/adversarial/manifest.v1.json"
 MUTATION_DIR = REPO / "fixtures/hardening/adversarial/mutations"
 CATALOG_PATH = MUTATION_DIR / "catalog.v1.json"
-RECEIPT = PLAN / "artifacts/P8-mutation-baseline.json"
+RECEIPT = PLAN / "artifacts/mutation-baseline.json"
 INFECTION_CONFIG = REPO / "php/infection.json5"
 
 PHP_UNIT = ["php", "vendor/bin/phpunit", "--no-output"]
@@ -36,13 +36,13 @@ PHP_UNIT = ["php", "vendor/bin/phpunit", "--no-output"]
 def patches() -> list[dict[str, Any]]:
     return [
         {"id": "MUT-CNF-AUTH-BYPASS", "sdk": "php", "path": "php/src/Confirmation/ConfirmationProtocol.php", "search": "if (!$authorizer->isAllowed($principal, $parsed->toolName)) {", "replace": "if (false && !$authorizer->isAllowed($principal, $parsed->toolName)) {", "phpunit": ["tests/Confirmation/DurableReplayGateTest.php", "tests/Confirmation/ConfirmationProtocolTest.php"]},
-        {"id": "MUT-CNF-AUTH-BYPASS", "sdk": "dart", "path": "dart/agentools/lib/src/confirmation/confirmation_protocol.dart", "search": "if (!authorizer.isAllowed(principal, parsed.toolName)) {", "replace": "if (false && !authorizer.isAllowed(principal, parsed.toolName)) {", "dart_test": ["test/confirmation/durable_replay_gate_test.dart", "test/confirmation/confirmation_protocol_test.dart"]},
+        {"id": "MUT-CNF-AUTH-BYPASS", "sdk": "dart", "path": "dart/agentools/lib/src/confirmation/confirmation_protocol.dart", "search": "if (!(await authorizer.isAllowed(principal, parsed.toolName))) {", "replace": "if (false && !(await authorizer.isAllowed(principal, parsed.toolName))) {", "dart_test": ["test/confirmation/durable_replay_gate_test.dart", "test/confirmation/confirmation_protocol_test.dart"]},
         {"id": "MUT-CNF-CLOCK-FORGE", "sdk": "php", "path": "php/src/Confirmation/TokenEnvelope.php", "search": "if ($now->getTimestamp() - $skew >= $exp->getTimestamp()) {", "replace": "if (false && $now->getTimestamp() - $skew >= $exp->getTimestamp()) {", "phpunit": ["tests/Confirmation/TokenEnvelopeTest.php"]},
         {"id": "MUT-CNF-CLOCK-FORGE", "sdk": "dart", "path": "dart/agentools/lib/src/confirmation/token_envelope.dart", "search": "if (nowUtc.millisecondsSinceEpoch ~/ 1000 - skew >=", "replace": "if (false && nowUtc.millisecondsSinceEpoch ~/ 1000 - skew >=", "dart_test": ["test/confirmation/token_envelope_test.dart"]},
         {"id": "MUT-TKN-SKIP-VERIFY", "sdk": "php", "path": "php/src/Confirmation/TokenEnvelope.php", "search": "if (!hash_equals(hash_hmac('sha256', $signingInput, $key->secret, true), $mac)) {", "replace": "if (false && !hash_equals(hash_hmac('sha256', $signingInput, $key->secret, true), $mac)) {", "phpunit": ["tests/Confirmation/TokenEnvelopeTest.php"]},
         {"id": "MUT-TKN-SKIP-VERIFY", "sdk": "dart", "path": "dart/agentools/lib/src/confirmation/token_envelope.dart", "search": "if (!_constantTimeEquals(expected, mac)) {", "replace": "if (false && !_constantTimeEquals(expected, mac)) {", "dart_test": ["test/confirmation/token_envelope_test.dart"]},
         {"id": "MUT-TKN-SKIP-CONSUME", "sdk": "php", "path": "php/src/Confirmation/ConfirmationProtocol.php", "search": "        $this->store->consume(\n            $envelope->tenantId,\n            $envelope->jti,", "replace": "        if (false) $this->store->consume(\n            $envelope->tenantId,\n            $envelope->jti,", "phpunit": ["tests/Confirmation/DurableReplayGateTest.php"]},
-        {"id": "MUT-TKN-SKIP-CONSUME", "sdk": "dart", "path": "dart/agentools/lib/src/confirmation/confirmation_protocol.dart", "search": "    _store.consume(", "replace": "    if (false) _store.consume(", "dart_test": ["test/confirmation/durable_replay_gate_test.dart"]},
+        {"id": "MUT-TKN-SKIP-CONSUME", "sdk": "dart", "path": "dart/agentools/lib/src/confirmation/confirmation_protocol.dart", "search": "    await _store.consume(", "replace": "    if (false) _store.consume(", "dart_test": ["test/confirmation/durable_replay_gate_test.dart"]},
         {"id": "MUT-IDC-STALE-FENCE", "sdk": "php", "path": "php/testkit/InMemoryDeduplicationStore.php", "search": "            || $record['lease']->token !== $lease->token", "replace": "            || (false && $record['lease']->token !== $lease->token)", "phpunit": ["tests/Idempotency/LeaseFenceTest.php"]},
         {"id": "MUT-IDC-STALE-FENCE", "sdk": "dart", "path": "dart/agentools/lib/src/idempotency/in_memory_deduplication_store.dart", "search": "        record.lease!.token != lease.token) {", "replace": "        false && record.lease!.token != lease.token) {", "dart_test": ["test/idempotency/lease_fence_test.dart"]},
         {"id": "MUT-IDC-UNKNOWN-ALLOW", "sdk": "php", "path": "php/src/Idempotency/IdempotencyCoordinator.php", "search": "        if ($capability === ToolIdempotencyCapability::Unknown && $this->catalog->isHighRisk($tool)) {", "replace": "        if (false && $capability === ToolIdempotencyCapability::Unknown && $this->catalog->isHighRisk($tool)) {", "phpunit": ["tests/Idempotency/IdempotencyCoordinatorTest.php"]},
@@ -180,7 +180,7 @@ def run_all() -> dict[str, Any]:
     killed = [row for row in results if row['killed']]
     survivors = [row for row in results if not row['killed']]
     receipt = {
-        'schema': 'p8-mutation-baseline/v1',
+        'schema': 'mutation-baseline/v1',
         'manifest_sha256': sha256_file(MANIFEST),
         'catalog_sha256': sha256_file(CATALOG_PATH),
         'workspace_unchanged': before == after,

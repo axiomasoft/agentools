@@ -1,6 +1,6 @@
 {
   "id": "cfhbaseline-103",
-  "title": "GREASE outcome не превращён в baseline entry",
+  "title": "A GREASE outcome stays outside the baseline",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

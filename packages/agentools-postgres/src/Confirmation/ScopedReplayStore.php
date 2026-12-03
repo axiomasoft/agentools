@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AgenToolsPlatform\Postgres\Confirmation;
 
-use AgenTools\Confirmation\{PdoPostgresConfirmationTokenStore, TokenConsumeAdmission};
+use AgenTools\Confirmation\{PdoPostgresConfirmationTokenStore, TokenConsumeOutcome};
 use AgenTools\Contracts\ConfirmationTokenStore;
 use AgenToolsPlatform\Postgres\Runtime\Connection;
 use PDO;
@@ -22,15 +22,15 @@ final readonly class ScopedReplayStore implements ConfirmationTokenStore
     }
 
     public function consume(string $tenantId, string $tokenId, string $tokenDigestHex, string $purpose,
-        \DateTimeImmutable $expiresAt, \DateTimeImmutable $now): TokenConsumeAdmission
+        \DateTimeImmutable $expiresAt, \DateTimeImmutable $now): void
     {
-        return $this->db->transaction(function () use ($tenantId, $tokenId, $tokenDigestHex, $purpose, $expiresAt, $now): TokenConsumeAdmission {
+        $this->db->transaction(function () use ($tenantId, $tokenId, $tokenDigestHex, $purpose, $expiresAt, $now): void {
             $this->scope();
-            return $this->store->consume($tenantId, $tokenId, $tokenDigestHex, $purpose, $expiresAt, $now);
+            $this->store->consume($tenantId, $tokenId, $tokenDigestHex, $purpose, $expiresAt, $now);
         });
     }
 
-    public function refineOutcome(string $tenantId, string $tokenId, string $outcome): void
+    public function refineOutcome(string $tenantId, string $tokenId, TokenConsumeOutcome $outcome): void
     {
         $this->db->transaction(function () use ($tenantId, $tokenId, $outcome): void {
             $this->scope();

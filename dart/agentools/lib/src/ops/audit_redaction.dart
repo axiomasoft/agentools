@@ -3,6 +3,8 @@ import '../persistence/event_store_failure.dart';
 
 /// Redacts audit documents before AuditSink export. Tokens and PII never leave.
 final class AuditRedaction {
+  static final _identifierValue = RegExp(r'^[A-Za-z0-9._:-]{1,128}$');
+
   static const _allow = {
     'tool_name',
     'side_effect',
@@ -36,15 +38,17 @@ final class AuditRedaction {
     for (final entry in payload.entries) {
       final name = entry.key;
       PayloadLimit.auditText.assertFits(name);
-      final allowed =
-          _allow.contains(name) ||
-          name.endsWith('_id') ||
-          name.endsWith('_digest');
+      final identifier = name.endsWith('_id') || name.endsWith('_digest');
+      final allowed = _allow.contains(name) || identifier;
       if (!allowed || _deny.contains(name)) {
         throw EventStoreFailure.auditForbiddenField(name);
       }
       final value = entry.value;
       if (value is String) PayloadLimit.auditText.assertFits(value);
+      if (identifier &&
+          (value is! String || !_identifierValue.hasMatch(value))) {
+        throw EventStoreFailure.auditForbiddenField(name);
+      }
       if (name == 'trace') {
         if (value is! Map ||
             !value.containsKey('trace_id') ||

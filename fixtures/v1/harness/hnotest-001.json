@@ -1,6 +1,6 @@
 {
   "id": "hnotest-001",
-  "title": "Исход not_testable несёт обязательную причину недоступной возможности контрагента",
+  "title": "The not_testable outcome gives the required reason for the unavailable peer capability",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": [

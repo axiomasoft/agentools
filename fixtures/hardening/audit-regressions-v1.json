@@ -20,6 +20,19 @@
       "tool_name": "reserve",
       "side_effect": "erp.close_period",
       "verdict": "allow"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "customer_id": "org:unit.1_a-2",
+      "receipt_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "actor_id": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
     }
   ],
   "audit_invalid": [
@@ -114,6 +127,36 @@
       "side_effect": "write",
       "verdict": "allow",
       "currency": "USD\n"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "customer_id": "demo@example.invalid"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "customer_digest": "demo@example.invalid"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "actor_id": "First Last"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "actor_id": "a\n"
+    },
+    {
+      "tool_name": "reserve",
+      "side_effect": "write",
+      "verdict": "allow",
+      "scenario_id": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
     }
   ],
   "jcs": [

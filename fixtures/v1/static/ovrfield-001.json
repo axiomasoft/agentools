@@ -1,6 +1,6 @@
 {
   "id": "ovrfield-001",
-  "title": "Имя поля в описании профиля инструмента — компромат: side_effect (англ.), а не 'класс_эффекта'",
+  "title": "The tool descriptor uses the English wire field name side_effect",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

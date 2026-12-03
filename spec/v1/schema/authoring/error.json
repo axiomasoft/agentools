@@ -1,193 +1,193 @@
 {
   "$defs": {
     "ErrorCategory": {
-      "description": "Категория отказа: словарь доменных отказов инструмента. Перечисление открытое — категории ядра плюс ветвь продуктового расширения с двухуровневым префиксом контура. Отображение категории на класс отказа шага и умолчание обратимости приводит таблица документа 09.",
+      "description": "Domain failure category for a tool. The open enumeration includes core categories and product extensions.",
       "oneOf": [
         {
           "const": "validation",
-          "description": "Аргументы не прошли схему либо доменное правило."
+          "description": "Arguments failed schema validation or a domain rule."
         },
         {
           "const": "permission",
-          "description": "Прав на запрошенную операцию нет."
+          "description": "The principal lacks permission for the operation."
         },
         {
           "const": "not_found",
-          "description": "Ссылка на отсутствующую сущность."
+          "description": "A referenced entity is absent."
         },
         {
           "const": "conflict",
-          "description": "Гонка, дубль либо конфликт версий."
+          "description": "Concurrent work, a duplicate or a version conflict."
         },
         {
           "const": "precondition",
-          "description": "Наблюдаемое состояние не допускает запрошенное действие."
+          "description": "Observed state prevents the requested action."
         },
         {
           "const": "unavailable",
-          "description": "Контрагент недоступен либо не ответил вовремя."
+          "description": "The peer is unavailable or timed out."
         },
         {
           "const": "budget",
-          "description": "Бюджет прогона либо количественный лимит исчерпан."
+          "description": "A run budget or quantitative limit was exhausted."
         },
         {
           "const": "internal",
-          "description": "Непредвиденный сбой рантайма."
+          "description": "An unexpected runtime failure."
         },
         {
-          "description": "Продуктовая категория контура: двухуровневый префикс. В обязательное покрытие соответствия не входит.",
+          "description": "Product-defined category with a two-part prefix, outside mandatory coverage of core values.",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
           "type": "string"
         }
       ]
     },
     "ErrorCode": {
-      "description": "Код ошибки: строка формы вендор.категория.slug. Перечисление открытое — коды ревизии плюс ветвь продуктового расширения. Каждый код ревизии имеет названного производителя — правило, при исполнении которого отказ возникает (таблица документа 09).",
+      "description": "Error code of the form vendor.category.slug. The open enumeration contains revision codes and product extensions.",
       "oneOf": [
         {
           "const": "agentools.validation.idempotency_key_missing",
-          "description": "Вызов инструмента, объявившего идемпотентное применение, предъявлен без ключа идемпотентности."
+          "description": "A tool declaring idempotent commit was called without an idempotency key."
         },
         {
           "const": "agentools.conflict.idempotency_in_flight",
-          "description": "По тому же ключу идемпотентности уже идёт работа; отказ повторяем позже."
+          "description": "Work with the same idempotency key is still in progress. The caller can retry later."
         },
         {
           "const": "agentools.validation.idempotency_key_reuse",
-          "description": "Тот же ключ идемпотентности предъявлен с другим отпечатком аргументов."
+          "description": "The same key was presented with a different argument fingerprint."
         },
         {
           "const": "agentools.conflict.version_conflict",
-          "description": "Ожидаемый номер предыдущего события журнала не равен фактическому."
+          "description": "The expected previous journal sequence differs from the actual sequence."
         },
         {
           "const": "agentools.precondition.descriptor_drift",
-          "description": "Дайджест дескриптора инструмента изменился между подготовкой и применением."
+          "description": "The tool descriptor digest changed between prepare and commit."
         },
         {
           "const": "agentools.precondition.confirmation_args_mismatch",
-          "description": "Отпечаток аргументов, покрытый токеном, не совпал с отпечатком фактически предъявленных аргументов."
+          "description": "The fingerprint bound to the token differs from the actual commit argument fingerprint."
         },
         {
           "const": "agentools.precondition.confirmation_expired",
-          "description": "Срок токена подтверждения истёк к моменту применения."
+          "description": "The confirmation token expired before commit."
         },
         {
           "const": "agentools.precondition.confirmation_token_spent",
-          "description": "Токен подтверждения предъявлен повторно и уже погашен."
+          "description": "The confirmation token has been presented again and is now fully redeemed."
         },
         {
           "const": "agentools.permission.confirmation_principal_mismatch",
-          "description": "Токен подтверждения предъявлен принципалом, отличным от покрытого токеном."
+          "description": "The attestation token was presented by a principal different from the one covered by the token."
         },
         {
           "const": "agentools.permission.foreign_access_token",
-          "description": "Предъявленный токен доступа выпущен не для этой реализации."
+          "description": "The access token was issued for a different recipient."
         },
         {
           "const": "agentools.precondition.extension_unsupported",
-          "description": "Расширение обязательно для запрошенной операции, а контрагент его не объявил."
+          "description": "The operation requires an extension that the peer did not declare."
         },
         {
           "const": "agentools.budget.clarification_rounds_exhausted",
-          "description": "Исчерпан бюджет раундов уточнения, назначенный рантаймом."
+          "description": "The runtime's clarification round budget is exhausted."
         },
         {
           "const": "agentools.validation.unknown_result_type",
-          "description": "Признак вида результата неизвестен, и форма результата не определена."
+          "description": "The result discriminator is unknown and the result cannot be interpreted."
         },
         {
           "const": "agentools.budget.limit_exceeded",
-          "description": "Превышен количественный лимит вычислителя выражений либо прогона сценария."
+          "description": "An expression evaluator or scenario run exceeded a quantitative limit."
         },
         {
           "const": "agentools.precondition.task_input_required_while_applying",
-          "description": "Задача запросила недостающий ввод у действия, уже запросившего внешний эффект."
+          "description": "The task requested input after the action requested an external effect."
         },
         {
           "const": "agentools.budget.baggage_limit_exceeded",
-          "description": "Превышен лимит числа элементов либо суммарного размера baggage."
+          "description": "Baggage exceeded the member count or total byte limit."
         },
         {
           "const": "agentools.validation.canonicalization_failed",
-          "description": "Вход канонизации несёт NaN, бесконечность либо дублирующиеся ключи объекта."
+          "description": "The JSON value cannot be canonicalized, for example because of a nonfinite number, duplicate object keys or excessive container depth."
         },
         {
           "const": "agentools.conflict.idempotency_lost_lease",
-          "description": "Lease idempotency потерян до complete/fail; эффект не исполняется."
+          "description": "The worker lost its idempotency lease before completion or failure."
         },
         {
           "const": "agentools.precondition.idempotency_ambiguous_effect",
-          "description": "Внешний эффект неоднозначен после takeover или crash window."
+          "description": "The external effect is ambiguous after takeover or interruption."
         },
         {
           "const": "agentools.precondition.idempotency_capability_unknown",
-          "description": "Инструмент high-risk без объявленной idempotency capability."
+          "description": "A high-risk tool has no declared idempotency capability."
         },
         {
           "const": "agentools.conflict.event_id_collision",
-          "description": "Тот же event_id с другим content hash."
+          "description": "An event_id is already present with a different content hash."
         },
         {
           "const": "agentools.conflict.event_batch_partial_overlap",
-          "description": "Часть batch event_id уже закоммичена, часть — нет."
+          "description": "Only part of the batch has already been committed."
         },
         {
           "const": "agentools.validation.event_batch_empty",
-          "description": "Пустой batch append."
+          "description": "The append batch is empty."
         },
         {
           "const": "agentools.validation.event_batch_limit",
-          "description": "Batch превышает лимит 64."
+          "description": "The append batch exceeds 64 events."
         },
         {
           "const": "agentools.validation.event_id_duplicate_in_batch",
-          "description": "Дублирующийся event_id внутри batch."
+          "description": "An event_id is duplicated within the batch."
         },
         {
           "const": "agentools.validation.event_id_seq_derived",
-          "description": "event_id выведен из seq (запрещённый шаблон)."
+          "description": "The event_id uses a prohibited sequence-derived form."
         },
         {
           "const": "agentools.validation.event_stream_identity",
-          "description": "Отсутствует tenant_id или action_id потока."
+          "description": "A stream is missing its tenant_id or action_id."
         },
         {
           "const": "agentools.validation.audit_forbidden_field",
-          "description": "Audit payload содержит запрещённое поле."
+          "description": "The audit payload contains a forbidden field."
         },
         {
           "const": "agentools.validation.metric_label_forbidden",
-          "description": "Metric label из deny-list."
+          "description": "A metric label appears on the deny-list."
         },
         {
           "const": "agentools.budget.event_page_limit",
-          "description": "limit load вне [1,1000]."
+          "description": "The load page limit is outside [1,1000]."
         },
         {
           "const": "agentools.validation.confirmation_token_invalid",
-          "description": "Токен malformed или подпись не сходится."
+          "description": "The confirmation token is malformed or its signature is invalid."
         },
         {
           "const": "agentools.precondition.confirmation_record_missing",
-          "description": "Authoritative confirmation record отсутствует."
+          "description": "The authoritative confirmation record is missing."
         },
         {
           "const": "agentools.permission.confirmation_context_mismatch",
-          "description": "Tenant/context не совпал с записью."
+          "description": "The tenant or context differs from the record."
         },
         {
           "const": "agentools.permission.confirmation_policy_denied",
-          "description": "Политика отсутствует или disabled."
+          "description": "The policy is missing or disabled."
         },
         {
           "const": "agentools.precondition.confirmation_policy_changed",
-          "description": "Политика изменилась или downgraded."
+          "description": "The current policy changed or was downgraded."
         },
         {
           "const": "agentools.permission.confirmation_approval_missing",
-          "description": "Требуемое approval evidence отсутствует."
+          "description": "Required approval evidence is absent."
         },
         {
           "const": "agentools.precondition.confirmation_approval_stale",
@@ -195,15 +195,15 @@
         },
         {
           "const": "agentools.precondition.confirmation_approval_mismatch",
-          "description": "Approval tuple не совпал."
+          "description": "The approval tuple differs from the expected binding."
         },
         {
           "const": "agentools.permission.confirmation_quorum_insufficient",
-          "description": "Недостаточно distinct approvers."
+          "description": "There are too few distinct approvers."
         },
         {
           "const": "agentools.permission.confirmation_separation_violation",
-          "description": "Proposer учтён при separation."
+          "description": "The proposer was counted despite the separation requirement."
         },
         {
           "const": "agentools.permission.confirmation_authorization_denied",
@@ -211,22 +211,22 @@
         },
         {
           "const": "agentools.permission.confirmation_token_key_denied",
-          "description": "Signing key denied или rotated."
+          "description": "The signing key was denied or rotated."
         },
         {
           "const": "agentools.permission.confirmation_token_binding_mismatch",
-          "description": "Token binding не совпал с record."
+          "description": "The token binding differs from the stored record."
         },
         {
           "const": "agentools.precondition.confirmation_token_not_yet_valid",
-          "description": "nbf в будущем."
+          "description": "The not-before time is in the future."
         },
         {
           "const": "agentools.conflict.confirmation_token_collision",
-          "description": "Коллизия token digest при insert."
+          "description": "The token digest collided on insertion."
         },
         {
-          "description": "Продуктовый код отказа доменного инструмента. Пространство agentools. исключено из ветви: код ревизии удовлетворял бы двум ветвям сразу, и форма oneOf перестала бы быть однозначной.",
+          "description": "A domain tool's product error code. The agentools namespace is reserved for revision-defined codes.",
           "not": {
             "pattern": "^agentools\\."
           },
@@ -239,7 +239,7 @@
   "$id": "https://agentools.dev/schema/v1/authoring/error.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Форма отказа состоявшегося вызова инструмента: доменного либо валидационного. Форма сближена с RFC 7807 Problem Details, роль члена type исполняет строковый код. Файл — единственный носитель перечислений кода и категории ошибки в схемах ревизии. Протокольные ошибки транспорта и уровня JSON-RPC этой схемой не описываются.",
+  "description": "A domain or validation failure from an executed tool call. The structured result follows the problem-details shape described in document 09.",
   "properties": {
     "category": {
       "$ref": "#/$defs/ErrorCategory"
@@ -249,25 +249,25 @@
     },
     "context": {
       "additionalProperties": true,
-      "description": "Структурированный контекст отказа, уже замаскированный от персональных данных по составу, допущенному документом 08. Открыт намеренно: состав зависит от кода, а не от этой схемы.",
+      "description": "Structured context with personal data already masked under document 08.",
       "type": "object"
     },
     "detail": {
-      "description": "Пояснение конкретного экземпляра отказа по-русски.",
+      "description": "Human-readable explanation of this failure instance.",
       "minLength": 1,
       "type": "string"
     },
     "example_of_valid_call": {
       "additionalProperties": true,
-      "description": "Форма корректного вызова инструмента: то, чем модель заменяет отвергнутое, а не повтор отвергнутых аргументов.",
+      "description": "Example of a valid tool call that the model can use to correct rejected input.",
       "type": "object"
     },
     "retryable": {
-      "description": "Обратимость экземпляра отказа. Значение экземпляра авторитетнее умолчания его категории, приведённого таблицей документа 09.",
+      "description": "Whether this failure instance can be retried. The instance takes precedence over its category default.",
       "type": "boolean"
     },
     "title": {
-      "description": "Краткое человекочитаемое описание класса отказа по-русски.",
+      "description": "Short human-readable description of the failure class.",
       "minLength": 1,
       "type": "string"
     }
@@ -278,6 +278,6 @@
     "retryable",
     "title"
   ],
-  "title": "Объект ошибки исполнения инструмента",
+  "title": "Tool execution error object",
   "type": "object"
 }

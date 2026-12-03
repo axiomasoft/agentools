@@ -1,6 +1,6 @@
 {
   "id": "audit-010",
-  "title": "65 baggage entries дают типизированный лимитный отказ",
+  "title": "65 baggage entries return a typed limit error",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

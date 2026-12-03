@@ -23,14 +23,14 @@ IdempotencyRequest _request(String jcs) {
 }
 
 void main() {
-  test('fifty acquires yield one winner', () {
+  test('fifty acquires yield one winner', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-09-20T10:00:00Z');
     var winner = 0;
     var inFlight = 0;
     for (var i = 0; i < 50; i++) {
-      final acquisition = store.acquire(
+      final acquisition = await store.acquire(
         request,
         now,
         LeaseDuration.defaultDuration,
@@ -46,24 +46,32 @@ void main() {
     expect(inFlight, 49);
   });
 
-  test('in-flight is immediate and carries no lease', () {
+  test('in-flight is immediate and carries no lease', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    store.acquire(request, now, LeaseDuration.defaultDuration);
-    final second = store.acquire(request, now, LeaseDuration.defaultDuration);
+    await store.acquire(request, now, LeaseDuration.defaultDuration);
+    final second = await store.acquire(
+      request,
+      now,
+      LeaseDuration.defaultDuration,
+    );
     expect(second.state, DeduplicationState.concurrentInFlight);
     expect(second.error?.code, IdempotencyErrorCodes.inFlight);
     expect(second.error?.retryable, isTrue);
     expect(second.lease, isNull);
   });
 
-  test('fingerprint reuse is a caller error', () {
+  test('fingerprint reuse is a caller error', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    store.acquire(_request('{"amount":1}'), now, LeaseDuration.defaultDuration);
-    expect(
-      () => store.acquire(
+    await store.acquire(
+      _request('{"amount":1}'),
+      now,
+      LeaseDuration.defaultDuration,
+    );
+    await expectLater(
+      store.acquire(
         _request('{"amount":2}'),
         now,
         LeaseDuration.defaultDuration,
@@ -78,21 +86,29 @@ void main() {
     );
   });
 
-  test('takeover fences stale complete fail and heartbeat', () {
+  test('takeover fences stale complete fail and heartbeat', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    final first = store.acquire(request, now, const Duration(seconds: 30));
+    final first = await store.acquire(
+      request,
+      now,
+      const Duration(seconds: 30),
+    );
     expect(first.lease?.attempt, 1);
     final later = now.add(const Duration(seconds: 31));
-    final takeover = store.acquire(request, later, const Duration(seconds: 30));
+    final takeover = await store.acquire(
+      request,
+      later,
+      const Duration(seconds: 30),
+    );
     expect(takeover.takeover, isTrue);
     expect(takeover.lease?.attempt, 2);
     final stale = first.lease!;
     final result = StoredToolResult(value: {'ok': true});
     final digest = StoredResultDigest.fromJcs('{"ok":true}');
-    expect(
-      () => store.complete(stale, result, digest, later),
+    await expectLater(
+      store.complete(stale, result, digest, later),
       throwsA(
         isA<IdempotencyFailure>().having(
           (failure) => failure.error.code,
@@ -101,8 +117,8 @@ void main() {
         ),
       ),
     );
-    expect(
-      () => store.fail(
+    await expectLater(
+      store.fail(
         stale,
         StoredToolResult(
           error: ToolExecutionError(
@@ -123,8 +139,8 @@ void main() {
         ),
       ),
     );
-    expect(
-      () => store.heartbeat(stale, later, const Duration(seconds: 30)),
+    await expectLater(
+      store.heartbeat(stale, later, const Duration(seconds: 30)),
       throwsA(
         isA<IdempotencyFailure>().having(
           (failure) => failure.error.code,
@@ -133,18 +149,20 @@ void main() {
         ),
       ),
     );
-    store.heartbeat(takeover.lease!, later, const Duration(seconds: 30));
+    await store.heartbeat(takeover.lease!, later, const Duration(seconds: 30));
   });
 
-  test('completed error replay and expiry', () {
+  test('completed error replay and expiry', () async {
     final store = InMemoryDeduplicationStore(
       _policy(const Duration(seconds: 1)),
     );
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    final lease = store
-        .acquire(request, now, LeaseDuration.defaultDuration)
-        .lease;
+    final lease = (await store.acquire(
+      request,
+      now,
+      LeaseDuration.defaultDuration,
+    )).lease;
     expect(lease, isNotNull);
     final error = ToolExecutionError(
       code: 'billing.validation.period_closed',
@@ -152,16 +170,20 @@ void main() {
       retryable: false,
       title: 'Period is closed',
     );
-    store.fail(
+    await store.fail(
       lease!,
       StoredToolResult(error: error),
       StoredResultDigest.fromJcs('{"error":"period_closed"}'),
       now,
     );
-    final replay = store.acquire(request, now, LeaseDuration.defaultDuration);
+    final replay = await store.acquire(
+      request,
+      now,
+      LeaseDuration.defaultDuration,
+    );
     expect(replay.state, DeduplicationState.duplicateCompleted);
     expect(replay.storedResult?.error?.code, error.code);
-    final fresh = store.acquire(
+    final fresh = await store.acquire(
       request,
       now.add(const Duration(seconds: 2)),
       LeaseDuration.defaultDuration,
@@ -170,15 +192,15 @@ void main() {
     expect(fresh.takeover, isFalse);
   });
 
-  test('in-progress survives record ttl cleanup', () {
+  test('in-progress survives record ttl cleanup', () async {
     final store = InMemoryDeduplicationStore(
       _policy(const Duration(seconds: 1)),
     );
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    store.acquire(request, now, const Duration(seconds: 30));
-    expect(store.cleanup(now.add(const Duration(seconds: 2))), 0);
-    final still = store.acquire(
+    await store.acquire(request, now, const Duration(seconds: 30));
+    expect(await store.cleanup(now.add(const Duration(seconds: 2))), 0);
+    final still = await store.acquire(
       request,
       now.add(const Duration(seconds: 2)),
       const Duration(seconds: 30),
@@ -186,22 +208,28 @@ void main() {
     expect(still.state, DeduplicationState.concurrentInFlight);
   });
 
-  test('cleanup does not delete unexpired completed', () {
+  test('cleanup does not delete unexpired completed', () async {
     final store = InMemoryDeduplicationStore(_policy());
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    final lease = store
-        .acquire(request, now, LeaseDuration.defaultDuration)
-        .lease;
+    final lease = (await store.acquire(
+      request,
+      now,
+      LeaseDuration.defaultDuration,
+    )).lease;
     expect(lease, isNotNull);
-    store.complete(
+    await store.complete(
       lease!,
       StoredToolResult(value: {'ok': true}),
       StoredResultDigest.fromJcs('{"ok":true}'),
       now,
     );
-    expect(store.cleanup(now), 0);
-    final replay = store.acquire(request, now, LeaseDuration.defaultDuration);
+    expect(await store.cleanup(now), 0);
+    final replay = await store.acquire(
+      request,
+      now,
+      LeaseDuration.defaultDuration,
+    );
     expect(replay.state, DeduplicationState.duplicateCompleted);
   });
 }

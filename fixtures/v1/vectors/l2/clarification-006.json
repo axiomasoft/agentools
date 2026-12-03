@@ -1,6 +1,6 @@
 {
   "id": "clarification-006",
-  "title": "Непрозрачное состояние запроса предъявляется обратно как получено, без разбора и предположений",
+  "title": "Opaque request state is returned exactly as received without interpretation",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

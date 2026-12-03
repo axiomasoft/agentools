@@ -1,6 +1,6 @@
 {
   "id": "audit-109",
-  "title": "Baggage без персонального значения допускается",
+  "title": "Baggage with no personal value is accepted",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

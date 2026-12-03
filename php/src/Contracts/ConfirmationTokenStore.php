@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AgenTools\Contracts;
 
-use AgenTools\Confirmation\TokenConsumeAdmission;
+use AgenTools\Confirmation\TokenConsumeOutcome;
 
 interface ConfirmationTokenStore
 {
@@ -15,9 +15,9 @@ interface ConfirmationTokenStore
         string $purpose,
         \DateTimeImmutable $expiresAt,
         \DateTimeImmutable $now,
-    ): TokenConsumeAdmission;
+    ): void;
 
-    public function refineOutcome(string $tenantId, string $tokenId, string $outcome): void;
+    public function refineOutcome(string $tenantId, string $tokenId, TokenConsumeOutcome $outcome): void;
 
     public function cleanup(\DateTimeImmutable $now, \DateInterval $retention): int;
 }

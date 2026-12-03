@@ -1,6 +1,6 @@
 {
   "id": "toolcontract-007",
-  "title": "Сохранение non-target tool-profile coverage",
+  "title": "Other tool profile rules retain their coverage",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

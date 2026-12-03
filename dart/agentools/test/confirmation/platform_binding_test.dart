@@ -20,7 +20,7 @@ void main() {
   }
   for (final raw in cases) {
     final item = raw as Map<String, dynamic>;
-    test('dart.confirmation.${item['id']}', () {
+    test('dart.confirmation.${item['id']}', () async {
       final ports = PlatformBindingPorts();
       final store = InMemoryConfirmationTokenStore();
       final keys = StaticTokenKeyProvider(
@@ -52,7 +52,7 @@ void main() {
         canonicalizer: Canonicalizer(),
       );
       final arguments = data['arguments'] as Map<String, dynamic>;
-      final token = service.prepare(
+      final token = await service.prepare(
         actionId: 'action-1',
         toolName: 'platform_confirmed_action',
         arguments: arguments,
@@ -70,10 +70,10 @@ void main() {
         Duration(seconds: item['elapsed_seconds'] as int? ?? 0),
       );
       if (item['replay'] == true) {
-        service.commit(token: token.value, arguments: arguments);
+        await service.commit(token: token.value, arguments: arguments);
       }
-      expect(
-        () => service.commit(
+      await expectLater(
+        service.commit(
           token: token.value,
           arguments: item['arguments'] ?? arguments,
         ),
@@ -103,25 +103,25 @@ final class PlatformBindingPorts
   @override
   DateTime now() => instant;
   @override
-  AuthenticatedActor currentActor() =>
+  Future<AuthenticatedActor> currentActor() async =>
       AuthenticatedActor(id: actor, tenantId: tenant);
   @override
-  AuthorizationContext resolveContext(
+  Future<AuthorizationContext> resolveContext(
     AuthenticatedActor actor,
     String actionId,
     String toolName,
-  ) => AuthorizationContext(
+  ) async => AuthorizationContext(
     tenantId: actor.tenantId,
     resourceId: actionId,
     environmentAttributes: {'binding_hash': binding},
   );
   @override
-  ResolvedPolicy? resolvePolicy(
+  Future<ResolvedPolicy?> resolvePolicy(
     AuthenticatedActor actor,
     AuthorizationContext context,
     String actionId,
     String toolName,
-  ) => ResolvedPolicy(
+  ) async => ResolvedPolicy(
     policyId: 'documents',
     revision: revision,
     commitPrincipal: 'actor',
@@ -134,7 +134,7 @@ final class PlatformBindingPorts
     confirmationTtlSeconds: 300,
   );
   @override
-  ToolDescriptor? descriptor(String toolName) => ToolDescriptor(
+  Future<ToolDescriptor?> descriptor(String toolName) async => ToolDescriptor(
     name: 'platform_confirmed_action',
     description:
         'Purpose: Bound write.\nCall when: Host consent exists.\nRequired arguments: recipient document amount\nExample: platform_confirmed_action({})',
@@ -153,15 +153,18 @@ final class PlatformBindingPorts
     ),
   );
   @override
-  void save(ConfirmationRecord record) => saved = record;
+  Future<void> save(ConfirmationRecord record) async => saved = record;
   @override
-  ConfirmationRecord? record(String proposalId, int proposalVersion) =>
+  Future<ConfirmationRecord?> record(
+    String proposalId,
+    int proposalVersion,
+  ) async =>
       saved?.proposal.proposalId == proposalId &&
           saved?.proposal.proposalVersion == proposalVersion
       ? saved
       : null;
   @override
-  ApprovalEvidence? read(ConfirmationRecord record) {
+  Future<ApprovalEvidence?> read(ConfirmationRecord record) async {
     if (!const {'ui', 'voice'}.contains(proof)) {
       return null;
     }
@@ -186,6 +189,6 @@ final class PlatformBindingPorts
   }
 
   @override
-  AuthorizationDecision authorize(AuthorizationRequest request) =>
+  Future<AuthorizationDecision> authorize(AuthorizationRequest request) async =>
       const AuthorizationDecision.allow();
 }
