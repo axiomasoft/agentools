@@ -71,11 +71,20 @@ final class ExpressionEvaluator {
     return switch (operator) {
       '&&' => _boolean(leftValue) ? _boolean(rightValue()) : false,
       '||' => _boolean(leftValue) ? true : _boolean(rightValue()),
-      '==' => leftValue == rightValue(),
-      '!=' => leftValue != rightValue(),
+      '==' => _equal(leftValue, rightValue()),
+      '!=' => !_equal(leftValue, rightValue()),
       _ => throw StateError('Unknown expression operator.'),
     };
   }
+
+  bool _equal(Object? left, Object? right) => switch ((left, right)) {
+    (final int integer, final double number) ||
+    (final double number, final int integer) =>
+      number.isFinite &&
+          number == number.truncateToDouble() &&
+          BigInt.from(integer) == BigInt.from(number),
+    _ => left == right,
+  };
 
   bool _boolean(Object? value) {
     if (value is! bool) {

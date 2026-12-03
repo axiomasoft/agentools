@@ -1,16 +1,16 @@
 import 'extension_identity.dart';
 import 'extension_key_parse.dart';
 
-/// Чистый разбор ключа, который производитель называет данными AgenTools.
+/// Pure parse of the key a producer names as its AgenTools data key.
 final class ExtensionKey {
   const ExtensionKey._(this.value);
 
   final String value;
 
-  /// EXT-7: единственный объявленный ключ данных.
+  /// EXT-7: the only declared data key.
   static ExtensionKey action() => ExtensionKey._(ExtensionIdentity.dataKey);
 
-  /// Разбирает ключ, который производитель утверждает своим.
+  /// Parses a key the producer claims as its own.
   static ExtensionKeyParse parseOwn(String key) {
     if (!key.startsWith('${ExtensionIdentity.vendorPrefix}/')) {
       return ForeignVendorKeyReject(

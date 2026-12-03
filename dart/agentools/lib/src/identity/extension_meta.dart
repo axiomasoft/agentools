@@ -1,11 +1,11 @@
 import 'extension_identity.dart';
 import 'vendor_meta_key.dart';
 
-/// Чтение данных профиля из `_meta` без отказа на лишних ключах (EXT-10, §J9).
+/// Reads profile data from `_meta` without rejecting extra keys (EXT-10, §J9).
 final class ExtensionMeta {
   const ExtensionMeta._();
 
-  /// EXT-7, EXT-10: читает только объявленный ключ данных.
+  /// EXT-7, EXT-10: reads only the declared data key.
   static Map<String, Object?>? actionData(Map<String, Object?> meta) {
     final data = meta[ExtensionIdentity.dataKey];
     if (data is! Map) {
@@ -23,10 +23,10 @@ final class ExtensionMeta {
     return actionData;
   }
 
-  /// Структурная половина must-ignore: лишний ключ верхнего уровня не отвергает документ.
+  /// Structural half of must-ignore: an extra top-level key does not reject the document.
   static bool acceptsTopLevelDocument(Map<String, Object?> document) => true;
 
-  /// Неизвестный ключ под нашим префиксом игнорируется, а не отвергается.
+  /// An unknown key under our prefix is ignored, not rejected.
   static Iterable<String> ignorableOwnVendorKeys(Map<String, Object?> meta) {
     return meta.keys.where(
       (key) =>

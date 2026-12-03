@@ -3,11 +3,11 @@ import 'negotiation_mode.dart';
 import 'negotiation_result.dart';
 import 'tool_error.dart';
 
-/// Согласование поддержки расширения AgenTools (EXT-13..EXT-16).
+/// Negotiates AgenTools extension support (EXT-13..EXT-16).
 final class ExtensionNegotiator {
   const ExtensionNegotiator();
 
-  /// EXT-15: по умолчанию — возврат к ядру; отказ только если расширение обязательно.
+  /// EXT-15: falls back to core by default; refuses only when the extension is required.
   NegotiationResult negotiate(
     Map<String, Object?> counterpartyExtensions, {
     required bool extensionRequired,

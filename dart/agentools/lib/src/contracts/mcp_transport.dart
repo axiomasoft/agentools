@@ -1,7 +1,7 @@
 import 'mcp_transport_types.dart';
 
 /// Network transport for MCP modern-era calls. Implementations live outside
-/// core (D86); this port carries only agentools-owned types.
+/// core; this port carries only agentools-owned types.
 abstract interface class McpTransport {
   Future<void> connect(Uri endpoint);
 

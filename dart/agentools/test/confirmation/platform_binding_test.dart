@@ -126,7 +126,7 @@ final class PlatformBindingPorts
     revision: revision,
     commitPrincipal: 'actor',
     approvalRequirement: ApprovalRequirement(
-      mode: 'quorum',
+      mode: ApprovalMode.quorum,
       quorum: 1,
       separateFromProposer: false,
     ),

@@ -127,15 +127,11 @@ Future<void> _runMrtr(McpDartTransport transport, Uri url) async {
     var invocation = McpToolInvocation(toolName: name, arguments: const {});
     for (var attempt = 0; attempt < 4; attempt++) {
       final result = await transport.invokeTool(invocation);
-      if (result.kind != McpToolOutcomeKind.inputRequired) {
+      if (result is! McpToolInputRequired) {
         break;
       }
       final requestState = result.requestState;
-      final inputRequests = result.inputRequests;
-      if (inputRequests == null) {
-        break;
-      }
-      final parsed = InputRequest.mapFromJson(inputRequests, 'mrtr');
+      final parsed = InputRequest.mapFromJson(result.inputRequests, 'mrtr');
       if (parsed == null) {
         break;
       }

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../confirmation/sql_confirmation_token_store.dart';
 import '../contracts/event_store.dart';
 import '../journal/action_event.dart';
 import '../journal/actor.dart';
@@ -12,6 +11,7 @@ import 'append_result.dart';
 import 'event_store_failure.dart';
 import 'event_store_support.dart';
 import 'event_stream_page.dart';
+import 'sql_executor.dart';
 import 'uncommitted_event.dart';
 
 /// Injected-SQL EventStore. Production PDO assigns IDENTITY global_position.
@@ -137,8 +137,13 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
             );
       _executor.execute('COMMIT', const {});
       return result;
-    } catch (error) {
-      _executor.execute('ROLLBACK', const {});
+    } catch (_) {
+      try {
+        _executor.execute('ROLLBACK', const {});
+      } catch (_) {
+        // The append failure is what the caller must see; a ROLLBACK that
+        // fails too (for example on a dropped connection) must not hide it.
+      }
       rethrow;
     }
   }

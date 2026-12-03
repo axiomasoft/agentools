@@ -1,3 +1,5 @@
+import '../ops/remote_task_status.dart';
+
 /// Outcome of `server/discover` plus the first `tools/list` page.
 final class McpDiscoverSnapshot {
   const McpDiscoverSnapshot({
@@ -52,64 +54,40 @@ final class McpClarificationRetry {
   final Map<String, dynamic> inputResponses;
 }
 
-enum McpToolOutcomeKind { complete, inputRequired, task }
+/// Wire-level tool result mapped into core-owned shapes. Each `resultType`
+/// is its own subtype, so a `switch` over a result is exhaustive and no
+/// field is present for an outcome it does not belong to.
+sealed class McpToolCallResult {
+  const McpToolCallResult();
+}
 
-/// Wire-level tool result mapped into core-owned shapes.
-final class McpToolCallResult {
-  const McpToolCallResult._({
-    required this.kind,
-    this.isError = false,
-    this.content = const [],
+/// `resultType: complete`, including a tool-reported error (`isError`).
+final class McpToolCompleted extends McpToolCallResult {
+  const McpToolCompleted({
+    required this.isError,
+    required this.content,
     this.structuredContent,
-    this.inputRequests,
-    this.requestState,
-    this.taskId,
-    this.taskStatus,
   });
 
-  factory McpToolCallResult.complete({
-    required bool isError,
-    required List<Map<String, dynamic>> content,
-    Map<String, dynamic>? structuredContent,
-  }) {
-    return McpToolCallResult._(
-      kind: McpToolOutcomeKind.complete,
-      isError: isError,
-      content: content,
-      structuredContent: structuredContent,
-    );
-  }
-
-  factory McpToolCallResult.inputRequired({
-    required Map<String, dynamic> inputRequests,
-    String? requestState,
-  }) {
-    return McpToolCallResult._(
-      kind: McpToolOutcomeKind.inputRequired,
-      inputRequests: inputRequests,
-      requestState: requestState,
-    );
-  }
-
-  factory McpToolCallResult.task({
-    required String taskId,
-    required String taskStatus,
-  }) {
-    return McpToolCallResult._(
-      kind: McpToolOutcomeKind.task,
-      taskId: taskId,
-      taskStatus: taskStatus,
-    );
-  }
-
-  final McpToolOutcomeKind kind;
   final bool isError;
   final List<Map<String, dynamic>> content;
   final Map<String, dynamic>? structuredContent;
-  final Map<String, dynamic>? inputRequests;
+}
+
+/// `resultType: input_required`; answer with [McpClarificationRetry].
+final class McpToolInputRequired extends McpToolCallResult {
+  const McpToolInputRequired({required this.inputRequests, this.requestState});
+
+  final Map<String, dynamic> inputRequests;
   final String? requestState;
-  final String? taskId;
-  final String? taskStatus;
+}
+
+/// `resultType: task`; poll the task with `McpTransport.fetchTaskState`.
+final class McpToolTaskCreated extends McpToolCallResult {
+  const McpToolTaskCreated({required this.taskId, required this.taskStatus});
+
+  final String taskId;
+  final RemoteTaskStatus taskStatus;
 }
 
 /// Task state snapshot for long operations (LOP-1, document 07).
@@ -121,6 +99,6 @@ final class McpTaskSnapshot {
   });
 
   final String taskId;
-  final String status;
+  final RemoteTaskStatus status;
   final String? statusMessage;
 }

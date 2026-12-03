@@ -110,7 +110,9 @@ final class IdempotencyCoordinator implements ToolPort {
         return decided;
       }
     }
-    _store.heartbeat(lease, now, leaseDuration);
+    // Renew from the current time: a takeover probe may have run since `now`
+    // was read, and a lease counted from then could lapse during the call.
+    _store.heartbeat(lease, _now(), leaseDuration);
     final result = _invokeTool(tool, arguments, idempotencyKey).bounded();
     final stored = _stored(result);
     final digest = StoredResultDigest.fromJcs(

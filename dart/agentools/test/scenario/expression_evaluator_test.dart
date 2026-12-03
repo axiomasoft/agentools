@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
@@ -37,6 +40,63 @@ void main() {
       evaluator.evaluate(r'missing($ctx.draft.parent)', context, steps),
       isFalse,
     );
+  });
+
+  // Expression schema §3: numbers compare by value, never across types.
+  test('compares numbers by value and other types strictly', () {
+    final evaluator = ExpressionEvaluator();
+    final context = {'whole': 1, 'fraction': 0.9, 'text': '1'};
+
+    expect(evaluator.evaluate(r'$ctx.whole == 1.0', context), isTrue);
+    expect(evaluator.evaluate(r'$ctx.fraction == 0.90', context), isTrue);
+    expect(evaluator.evaluate(r'$ctx.text == 1', context), isFalse);
+    expect(evaluator.evaluate(r'$ctx.whole != "1"', context), isTrue);
+  });
+
+  // An integer literal outside the 64-bit range is a syntax error, as in PHP.
+  test('rejects an out-of-range integer literal with a typed error', () {
+    final evaluator = ExpressionEvaluator();
+
+    expect(
+      () => evaluator.evaluate(r'$ctx.n == 9223372036854775808', {'n': 1}),
+      throwsA(isA<ExpressionException>()),
+    );
+    expect(
+      evaluator.evaluate(r'$ctx.n == -9223372036854775808', {'n': -1}),
+      isFalse,
+    );
+  });
+
+  test('matches the shared numeric expression cases', () {
+    final fixture = File(
+      '../../conformance/tests/fixtures/expression-numbers.json',
+    );
+    final cases = jsonDecode(fixture.readAsStringSync()) as List<Object?>;
+    final evaluator = ExpressionEvaluator();
+    for (final example in cases) {
+      switch (example) {
+        case [final String expression, final bool expected]:
+          expect(
+            evaluator.evaluate(expression, {}),
+            expected,
+            reason: expression,
+          );
+        case [final String expression, 'range-error']:
+          expect(
+            () => evaluator.evaluate(expression, {}),
+            throwsA(
+              isA<ExpressionException>().having(
+                (e) => e.limitName,
+                'limitName',
+                isNull,
+              ),
+            ),
+            reason: expression,
+          );
+        default:
+          fail('Invalid numeric expression fixture: $example');
+      }
+    }
   });
 
   // SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation.

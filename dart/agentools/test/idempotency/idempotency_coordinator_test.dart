@@ -29,6 +29,18 @@ class _Probe implements ExternalEffectProbe {
   StoredToolResult? find(String tool, String idempotencyKey) => result;
 }
 
+class _SlowProbe implements ExternalEffectProbe {
+  _SlowProbe(this.onFind);
+
+  final void Function() onFind;
+
+  @override
+  StoredToolResult? find(String tool, String idempotencyKey) {
+    onFind();
+    return null;
+  }
+}
+
 DeduplicationPolicy _policy() {
   return DeduplicationPolicy(
     retention: const Duration(days: 1),
@@ -231,6 +243,53 @@ void main() {
     expect(second.isError, isFalse);
     expect(second.value, {'probed': true});
     expect(port.calls, 0);
+  });
+
+  // IDE lease fencing: the lease renewed after a takeover must start when the
+  // tool call starts, not when the takeover began, or a slow probe lets the
+  // lease lapse mid-call and a second worker repeats the external effect.
+  test('lease after a slow takeover probe covers the tool call', () {
+    final store = InMemoryDeduplicationStore(_policy());
+    var now = DateTime.parse('2026-09-20T10:00:00Z');
+    plantInFlight(store, now);
+    final catalog = ToolIdempotencyCatalog(
+      {'pay': ToolIdempotencyCapability.readBeforeWrite},
+      {'pay': 'write'},
+    );
+    final rivalPort = _HandlerPort(
+      (tool, arguments, key) => ToolExecutionResult.success({'rival': true}),
+    );
+    final rival = _coordinator(
+      store: store,
+      catalog: catalog,
+      port: rivalPort,
+      clock: () => now,
+      probe: _Probe(null),
+    );
+    ToolExecutionResult? rivalResult;
+    final port = _HandlerPort((tool, arguments, key) {
+      // Mid-call, just past a lease that started before the probe.
+      now = now.add(const Duration(seconds: 5));
+      rivalResult = rival.call('pay', {'amount': 1}, 'at1:abcdefgh');
+      return ToolExecutionResult.success({'ok': true});
+    });
+    final subject = _coordinator(
+      store: store,
+      catalog: catalog,
+      port: port,
+      clock: () => now,
+      probe: _SlowProbe(() {
+        now = now.add(LeaseDuration.defaultDuration);
+      }),
+    );
+    now = now.add(const Duration(seconds: 31));
+
+    final result = subject.call('pay', {'amount': 1}, 'at1:abcdefgh');
+
+    expect(result.isError, isFalse);
+    expect(port.calls, 1);
+    expect(rivalResult?.error?.code, IdempotencyErrorCodes.inFlight);
+    expect(rivalPort.calls, 0);
   });
 
   test('native_key takeover reinvokes the tool', () {

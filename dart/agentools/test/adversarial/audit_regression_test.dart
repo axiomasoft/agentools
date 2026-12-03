@@ -87,7 +87,7 @@ void main() {
   });
 
   test('JCS agrees with independent ECMAScript number oracle', () {
-    for (final c in fixtures['jcs'] as List) {
+    for (final c in (fixtures['jcs'] as List).cast<Map<String, dynamic>>()) {
       expect(
         Canonicalizer().canonicalizeJson(c['raw'] as String),
         c['canonical'],

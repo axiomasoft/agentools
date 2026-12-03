@@ -59,7 +59,7 @@ void main() {
     return match.group(0)!;
   }
 
-  // TLP-18, TLP-19, TLP-20, TLP-21; межъязыковой якорь, фаза P8 обязана совпасть побайтно.
+  // TLP-18, TLP-19, TLP-20, TLP-21; cross-language anchor that must match byte for byte.
   test('calculates the golden descriptor digest from PHP anchor', () {
     final expected = phpGoldenDigest();
     final actual = makeDescriptor().digest(canonicalizer).value;

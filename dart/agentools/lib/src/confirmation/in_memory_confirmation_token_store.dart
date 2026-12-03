@@ -1,7 +1,9 @@
 import '../contracts/confirmation_token_store.dart';
 import 'confirmation_failure.dart';
 import 'token_consume_admission.dart';
+import 'token_consume_outcome.dart';
 import 'token_envelope.dart';
+import 'token_purpose.dart';
 
 /// Testkit/reference only. Not a production constructor.
 final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
@@ -12,7 +14,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     required String tenantId,
     required String tokenId,
     required String tokenDigestHex,
-    required String purpose,
+    required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
   }) {
@@ -22,7 +24,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
       _rows[key] = _Row(
         digest: tokenDigestHex,
         purpose: purpose,
-        outcome: 'presented',
+        outcome: null,
         expiresAt: expiresAt,
         presentedAt: now,
       );
@@ -38,19 +40,12 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
   void refineOutcome({
     required String tenantId,
     required String tokenId,
-    required String outcome,
+    required TokenConsumeOutcome outcome,
   }) {
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final row = _rows[key];
-    if (row == null || row.outcome != 'presented') {
+    if (row == null || row.outcome != null) {
       return;
-    }
-    if (!{
-      'authorized',
-      'authorization_denied',
-      'policy_denied',
-    }.contains(outcome)) {
-      throw ArgumentError('Invalid consume outcome.');
     }
     _rows[key] = row.copyWith(outcome: outcome);
   }
@@ -83,15 +78,17 @@ final class _Row {
   });
 
   final String digest;
-  final String purpose;
-  final String outcome;
+  final TokenPurpose purpose;
+
+  /// `null` while the token is only presented.
+  final TokenConsumeOutcome? outcome;
   final DateTime expiresAt;
   final DateTime presentedAt;
 
-  _Row copyWith({String? outcome}) => _Row(
+  _Row copyWith({required TokenConsumeOutcome outcome}) => _Row(
     digest: digest,
     purpose: purpose,
-    outcome: outcome ?? this.outcome,
+    outcome: outcome,
     expiresAt: expiresAt,
     presentedAt: presentedAt,
   );

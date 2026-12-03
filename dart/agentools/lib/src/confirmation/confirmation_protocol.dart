@@ -14,6 +14,7 @@ import 'proposal.dart';
 import 'proposal_state.dart';
 import 'token_envelope.dart';
 import 'token_key_provider.dart';
+import 'token_consume_outcome.dart';
 import 'token_purpose.dart';
 
 /// Deprecated unsafe expert/legacy primitive. Use ConfirmationService.
@@ -128,7 +129,7 @@ final class ConfirmationProtocol {
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
       tokenDigestHex: _digestToken(token),
-      purpose: TokenPurpose.confirmation.wire,
+      purpose: TokenPurpose.confirmation,
       expiresAt: parsed.expiresAt,
       now: now,
     );
@@ -137,7 +138,7 @@ final class ConfirmationProtocol {
       _store.refineOutcome(
         tenantId: envelope.tenantId,
         tokenId: envelope.jti,
-        outcome: 'authorization_denied',
+        outcome: TokenConsumeOutcome.authorizationDenied,
       );
       throw ConfirmationFailure.authorizationDenied();
     }
@@ -145,7 +146,7 @@ final class ConfirmationProtocol {
     _store.refineOutcome(
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
-      outcome: 'authorized',
+      outcome: TokenConsumeOutcome.authorized,
     );
     return parsed;
   }

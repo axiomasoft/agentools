@@ -120,6 +120,8 @@ jobs:
         with:
           dart: ${{ env.DART_SDK }}
           dart-packages: dart/agentools dart/agentools_mcp_dart
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed dart/agentools dart/agentools_mcp_dart
       - name: Analyze
         run: |
           (cd dart/agentools && dart analyze --fatal-infos)

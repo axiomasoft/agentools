@@ -1,7 +1,7 @@
 enum TokenPurpose {
   confirmation;
 
-  String get wire => name == 'confirmation' ? 'confirmation' : name;
+  String get wire => name;
 
   static TokenPurpose parse(String value) {
     if (value == 'confirmation') {

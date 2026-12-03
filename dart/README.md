@@ -12,4 +12,5 @@ cd agentools && dart pub get && dart analyze --fatal-infos && dart test
 cd ../agentools_mcp_dart && dart pub get && dart analyze --fatal-infos && dart test
 ```
 
-Usage: [Dart SDK guide](../docs/user/guides/dart-sdk.md).
+See the [Dart SDK guide](../docs/user/guides/dart-sdk.md) for usage and the
+[design proposals](docs/proposals.md) for open contract decisions.

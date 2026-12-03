@@ -9,10 +9,7 @@ void main() {
     expect(ExtensionIdentity.breakingIdentifier, 'dev.agentools/core-v2');
     expect(ExtensionIdentity.dataKey, 'dev.agentools/action');
     expect(ExtensionIdentity.specRevision, 'v1');
-    expect(
-      ExtensionIdentity.schemaIdBase,
-      'https://agentools.dev/schema/v1/',
-    );
+    expect(ExtensionIdentity.schemaIdBase, 'https://agentools.dev/schema/v1/');
   });
 
   /// EXT-12: offline schema resolution policy is explicit in code comments only.

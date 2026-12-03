@@ -27,9 +27,9 @@ Map<String, dynamic> mapInputRequests(InputRequests requests) {
   return InputRequest.mapToJson(requests);
 }
 
-McpToolCallResult payloadFailure(ToolExecutionException failure) {
+McpToolCompleted payloadFailure(ToolExecutionException failure) {
   final error = failure.error.toMap();
-  return McpToolCallResult.complete(
+  return McpToolCompleted(
     isError: true,
     content: [
       {'type': 'text', 'text': failure.error.title},
@@ -45,16 +45,16 @@ McpToolCallResult mapToolCallResult(BaseResultData result) {
     if (requests == null) {
       throw FormatException('input_required result must include inputRequests');
     }
-    return McpToolCallResult.inputRequired(
+    return McpToolInputRequired(
       inputRequests: mapInputRequests(requests),
       requestState: requestState,
     );
   }
 
   if (result is CreateTaskExtensionResult) {
-    return McpToolCallResult.task(
+    return McpToolTaskCreated(
       taskId: result.task.taskId,
-      taskStatus: result.task.status.name,
+      taskStatus: mapTaskStatus(result.task.status),
     );
   }
 
@@ -71,7 +71,7 @@ McpToolCallResult mapToolCallResult(BaseResultData result) {
     } on ToolExecutionException catch (failure) {
       return payloadFailure(failure);
     }
-    return McpToolCallResult.complete(
+    return McpToolCompleted(
       isError: result.isError,
       content: content,
       structuredContent: result.structuredContent,
@@ -84,7 +84,17 @@ McpToolCallResult mapToolCallResult(BaseResultData result) {
 McpTaskSnapshot mapTask(Task task) {
   return McpTaskSnapshot(
     taskId: task.taskId,
-    status: task.status.name,
+    status: mapTaskStatus(task.status),
     statusMessage: task.statusMessage,
   );
+}
+
+RemoteTaskStatus mapTaskStatus(TaskStatus status) {
+  return switch (status) {
+    TaskStatus.working => RemoteTaskStatus.working,
+    TaskStatus.inputRequired => RemoteTaskStatus.inputRequired,
+    TaskStatus.completed => RemoteTaskStatus.completed,
+    TaskStatus.failed => RemoteTaskStatus.failed,
+    TaskStatus.cancelled => RemoteTaskStatus.cancelled,
+  };
 }

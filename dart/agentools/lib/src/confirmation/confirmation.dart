@@ -14,6 +14,7 @@ export 'confirmation_protocol.dart';
 export 'confirmation_token.dart';
 export 'sql_confirmation_token_store.dart';
 export 'token_consume_admission.dart';
+export 'token_consume_outcome.dart';
 export 'decision_audit.dart';
 export 'gate_policy.dart';
 export 'hmac_token_signer.dart';

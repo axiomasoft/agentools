@@ -10,6 +10,7 @@ Future<HttpServer> startMockMcpServer({
   String? callToolFixturePath,
   List<String>? requestLog,
   bool rejectFirstDiscovery = false,
+  Duration? callToolDelay,
   int port = 0,
 }) async {
   final discoverResult = jsonDecode(
@@ -54,6 +55,9 @@ Future<HttpServer> startMockMcpServer({
         resp = {'jsonrpc': '2.0', 'id': id, 'result': discoverResult};
       }
     } else if (method == 'tools/call' && callToolResult != null) {
+      if (callToolDelay != null) {
+        await Future<void>.delayed(callToolDelay);
+      }
       resp = {'jsonrpc': '2.0', 'id': id, 'result': callToolResult};
     } else if (method == 'tools/list') {
       resp = {'jsonrpc': '2.0', 'id': id, 'result': toolsListResult};

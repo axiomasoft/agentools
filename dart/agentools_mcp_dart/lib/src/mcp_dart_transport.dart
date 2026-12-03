@@ -5,9 +5,26 @@ import 'mcp_dart_mapping.dart';
 
 /// `McpTransport` backed by `McpClient` with modern-only negotiation.
 final class McpDartTransport implements McpTransport {
-  McpDartTransport({McpClient? client}) : _client = client ?? _createClient();
+  /// [requestTimeout] bounds each tools/call and task read; when omitted the
+  /// mcp_dart default (60 seconds) applies. A timed-out call fails with an
+  /// [McpError] whose code is [ErrorCode.requestTimeout] and its HTTP request
+  /// is cancelled.
+  McpDartTransport({McpClient? client, Duration? requestTimeout})
+    : _client = client ?? _createClient(),
+      _requestOptions = requestTimeout == null
+          ? null
+          : RequestOptions(timeout: requestTimeout) {
+    if (requestTimeout != null && requestTimeout <= Duration.zero) {
+      throw ArgumentError.value(
+        requestTimeout,
+        'requestTimeout',
+        'must be positive',
+      );
+    }
+  }
 
   McpClient _client;
+  final RequestOptions? _requestOptions;
 
   static McpClient _createClient() {
     return McpClient(
@@ -45,10 +62,18 @@ final class McpDartTransport implements McpTransport {
 
   @override
   Future<McpDiscoverSnapshot> discoverTools() async {
-    final discover = await _client.discoverServer();
+    await _client.discoverServer();
+    // The server lists every version it supports; the snapshot reports the
+    // one this client negotiated, not whichever the server listed first.
+    final protocolVersion = _client.getProtocolVersion();
+    if (protocolVersion == null) {
+      throw StateError(
+        'server/discover finished without a negotiated version.',
+      );
+    }
     final tools = await _client.listTools();
     return McpDiscoverSnapshot(
-      protocolVersion: discover.supportedVersions.first,
+      protocolVersion: protocolVersion,
       tools: tools.tools.map(mapToolDescriptor).toList(growable: false),
       nextCursor: tools.nextCursor,
     );
@@ -83,6 +108,7 @@ final class McpDartTransport implements McpTransport {
     final task = await _client.request<Task>(
       JsonRpcGetTaskRequest(id: -1, getParams: GetTaskRequest(taskId: taskId)),
       Task.fromJson,
+      _requestOptions,
     );
     return mapTask(task);
   }
@@ -98,18 +124,24 @@ final class McpDartTransport implements McpTransport {
     final result = await _client.request<BaseResultData>(
       JsonRpcCallToolRequest(id: -1, params: params.toJson()),
       _parseToolCallResult,
+      _requestOptions,
     );
     return mapToolCallResult(result);
   }
 
   BaseResultData _parseToolCallResult(Map<String, dynamic> json) {
-    switch (json['resultType']) {
+    final resultType = json['resultType'];
+    switch (resultType) {
       case resultTypeInputRequired:
         return InputRequiredResult.fromJson(json);
       case resultTypeTask:
         return CreateTaskExtensionResult.fromJson(json);
-      default:
+      case resultTypeComplete:
         return CallToolResult.fromJson(json);
+      default:
+        // mcp_dart validates resultType first; this guards against a future
+        // result kind being read as a completed call.
+        throw FormatException('Unsupported tools/call resultType: $resultType');
     }
   }
 }
@@ -124,12 +156,19 @@ final class _DefaultCompleteTransport
         ToolParameterHeaderAwareTransport,
         RequestCancellationAwareTransport {
   _DefaultCompleteTransport(this._inner) {
-    _inner.onclose = () => onclose?.call();
+    _inner.onclose = () {
+      _toolCallIds.clear();
+      onclose?.call();
+    };
     _inner.onerror = (error) => onerror?.call(error);
     _inner.onmessage = _receive;
   }
 
   final StreamableHttpClientTransport _inner;
+
+  /// tools/call requests still waiting for a response. Entries leave on
+  /// response, error, cancellation or close, so abandoned calls do not pile
+  /// up for the lifetime of a long-lived client.
   final Set<RequestId> _toolCallIds = {};
 
   @override
@@ -154,14 +193,26 @@ final class _DefaultCompleteTransport
   Future<void> start() => _inner.start();
 
   @override
-  Future<void> close() => _inner.close();
+  Future<void> close() {
+    _toolCallIds.clear();
+    return _inner.close();
+  }
 
   @override
-  Future<void> send(JsonRpcMessage message, {int? relatedRequestId}) {
-    if (message is JsonRpcRequest && message.method == Method.toolsCall) {
-      _toolCallIds.add(message.id);
+  Future<void> send(JsonRpcMessage message, {int? relatedRequestId}) async {
+    final toolCallId =
+        message is JsonRpcRequest && message.method == Method.toolsCall
+        ? message.id
+        : null;
+    if (toolCallId != null) {
+      _toolCallIds.add(toolCallId);
     }
-    return _inner.send(message, relatedRequestId: relatedRequestId);
+    try {
+      await _inner.send(message, relatedRequestId: relatedRequestId);
+    } catch (_) {
+      _toolCallIds.remove(toolCallId);
+      rethrow;
+    }
   }
 
   void _receive(JsonRpcMessage message) {
@@ -192,6 +243,8 @@ final class _DefaultCompleteTransport
       _inner.canCancelRequest(requestId);
 
   @override
-  Future<void> cancelRequest(RequestId requestId) =>
-      _inner.cancelRequest(requestId);
+  Future<void> cancelRequest(RequestId requestId) {
+    _toolCallIds.remove(requestId);
+    return _inner.cancelRequest(requestId);
+  }
 }

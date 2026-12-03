@@ -28,9 +28,7 @@ final class InMemoryEventLog implements EventLog {
     final events = [...?_eventsByAction[actionId], event];
     (_reducer ??
             ActionReducer(
-              specRevision: events.isEmpty
-                  ? 'v1'
-                  : events.first.specRevision,
+              specRevision: events.isEmpty ? 'v1' : events.first.specRevision,
             ))
         .fold(events);
 
