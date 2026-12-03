@@ -59,6 +59,22 @@ final class RunnerProtocolTest extends TestCase
         self::assertSame(1, $report['summary']['fail']);
     }
 
+    #[DataProvider('shutdownFailures')]
+    public function testShutdownFailureIsReportedAfterAllVectorsPass(string $mode, string $reason): void
+    {
+        $options = $this->options('probe.php');
+        $options['adapter'][] = $mode;
+        $report = (new Runner())->run($options);
+
+        self::assertSame(1, $report['summary']['pass']);
+        self::assertStringContainsString($reason, $report['adapter_error'] ?? '');
+    }
+
+    public static function shutdownFailures(): array
+    {
+        return [['exit-error', 'status 17'], ['hang-on-stop', 'shutdown timed out']];
+    }
+
     public static function forbiddenResultFields(): array
     {
         return [['tool_calls'], ['observations']];

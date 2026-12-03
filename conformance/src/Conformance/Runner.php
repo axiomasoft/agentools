@@ -53,7 +53,7 @@ final class Runner
 
         $adapter = null;
         try {
-            $adapter = new AdapterProcess($options['adapter']);
+            $adapter = new AdapterProcess($options['adapter'], $options['timeout']);
             $adapter->send(['type' => 'start', 'harness_protocol_version' => self::PROTOCOL_VERSION, 'spec_rev' => $options['spec_rev']]);
             $ready = $adapter->receive($options['timeout']);
             $this->requireType($ready, 'ready');
@@ -78,7 +78,12 @@ final class Runner
                 $report['vectors'][] = $this->runVector($adapter, $vector, $options['timeout'], $catalog);
             }
             $adapter->send(['type' => 'stop']);
+            $shutdownError = $adapter->stop();
+            if ($shutdownError !== null) {
+                throw new SutFailure($shutdownError);
+            }
         } catch (SutFailure $e) {
+            $report['adapter_error'] = $e->getMessage();
             $detail = 'отказ SUT: ' . $e->getMessage();
             foreach ($vectors as $vector) {
                 if (!array_filter($report['vectors'], static fn(array $entry): bool => $entry['id'] === $vector['id'])) {
