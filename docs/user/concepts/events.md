@@ -93,3 +93,5 @@ A completed action does not promise delivery. `ErrorCode::DeliveryUnknown` is `s
 ## Schema
 
 Install the journal tables once with the rest of the v1 schema. Do not plan an upgrade from an older revision. See [PostgreSQL](../guides/postgres.md).
+
+Both SDKs accept at most 512 nested arrays or objects during canonicalization. Flatten deeper structures before submitting arguments, results or journal data.

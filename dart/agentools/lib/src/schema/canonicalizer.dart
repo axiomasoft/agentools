@@ -5,9 +5,11 @@ import 'jcs_number.dart';
 
 /// RFC 8785 JSON Canonicalization Scheme facade.
 final class Canonicalizer {
+  static const maxDepth = 512;
+
   String canonicalize(Object? value) {
     try {
-      return _serialize(value);
+      return _serialize(value, 0);
     } on CanonicalizationException {
       rethrow;
     } catch (error) {
@@ -32,7 +34,10 @@ final class Canonicalizer {
     }
   }
 
-  String _serialize(Object? value) {
+  String _serialize(Object? value, int depth) {
+    if (depth >= maxDepth && (value is List || value is Map)) {
+      throw CanonicalizationException('Maximum JSON container depth exceeded.');
+    }
     if (value == null || value is bool || value is String) {
       return _encodeScalar(value);
     }
@@ -46,10 +51,10 @@ final class Canonicalizer {
       return formatJcsNumber(value);
     }
     if (value is List) {
-      return '[${value.map(_serialize).join(',')}]';
+      return '[${value.map((item) => _serialize(item, depth + 1)).join(',')}]';
     }
     if (value is Map) {
-      return _serializeObject(value);
+      return _serializeObject(value, depth + 1);
     }
     throw CanonicalizationException('Only JSON values can be canonicalized.');
   }
@@ -61,7 +66,7 @@ final class Canonicalizer {
     return jsonEncode(value);
   }
 
-  String _serializeObject(Map<dynamic, dynamic> object) {
+  String _serializeObject(Map<dynamic, dynamic> object, int depth) {
     final members = <String, Object?>{};
     for (final entry in object.entries) {
       members[entry.key.toString()] = entry.value;
@@ -71,7 +76,9 @@ final class Canonicalizer {
 
     final serialized = <String>[];
     for (final key in keys) {
-      serialized.add('${_encodeJsonString(key)}:${_serialize(members[key])}');
+      serialized.add(
+        '${_encodeJsonString(key)}:${_serialize(members[key], depth)}',
+      );
     }
     return '{${serialized.join(',')}}';
   }
@@ -135,21 +142,24 @@ final class _JsonObjectNameValidator {
 
   void assertValid() {
     _skipWhitespace();
-    _parseValue();
+    _parseValue(0);
     _skipWhitespace();
     if (_offset != _length) {
       throw CanonicalizationException('The JSON text is invalid.');
     }
   }
 
-  void _parseValue() {
+  void _parseValue(int depth) {
     _skipWhitespace();
     final token = _offset < _length ? _json[_offset] : '';
+    if (depth >= Canonicalizer.maxDepth && (token == '{' || token == '[')) {
+      throw CanonicalizationException('Maximum JSON container depth exceeded.');
+    }
     switch (token) {
       case '{':
-        _parseObject();
+        _parseObject(depth + 1);
       case '[':
-        _parseArray();
+        _parseArray(depth + 1);
       case '"':
         _parseString();
       case 't':
@@ -175,7 +185,7 @@ final class _JsonObjectNameValidator {
     }
   }
 
-  void _parseObject() {
+  void _parseObject(int depth) {
     _offset++;
     _skipWhitespace();
     if (_offset < _length && _json[_offset] == '}') {
@@ -198,7 +208,7 @@ final class _JsonObjectNameValidator {
         throw CanonicalizationException('The JSON text is invalid.');
       }
       _offset++;
-      _parseValue();
+      _parseValue(depth);
       _skipWhitespace();
       if (_offset >= _length) {
         throw CanonicalizationException('The JSON text is invalid.');
@@ -216,7 +226,7 @@ final class _JsonObjectNameValidator {
     }
   }
 
-  void _parseArray() {
+  void _parseArray(int depth) {
     _offset++;
     _skipWhitespace();
     if (_offset < _length && _json[_offset] == ']') {
@@ -225,7 +235,7 @@ final class _JsonObjectNameValidator {
     }
 
     while (true) {
-      _parseValue();
+      _parseValue(depth);
       _skipWhitespace();
       if (_offset >= _length) {
         throw CanonicalizationException('The JSON text is invalid.');

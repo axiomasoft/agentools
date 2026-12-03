@@ -270,6 +270,8 @@ UTF-16 беззнаковым сравнением, независимо от л
 подстановка превращает необрабатываемое значение в правдоподобный дайджест, который вторая
 реализация не воспроизведёт.
 
+Canonicalization accepts at most 512 nested JSON containers, counting the root array or object as one. For a deeper value or JSON text, implementations MUST raise `agentools.validation.canonicalization_failed` before descending into that container.
+
 **AOB-37 (MUST, L1).** Канонизация MUST отвергать объект с дублирующимися ключами и MUST NOT
 применять правило «последний выигрывает». Уровень `L1`, потому что выбор победителя — свойство
 парсера языка, и два парсера выбирают по-разному на одном входе.

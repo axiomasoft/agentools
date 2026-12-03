@@ -40,15 +40,3 @@ the reducer rejects the event.
 **Direction.** An `ActionEventKind` enum with wire values for the core
 kinds, plus an explicit path for kinds introduced by upcasters, so that
 appenders use the enum and the stored format stays a string.
-
-## 6. Bounded canonicalization depth
-
-**Problem.** `Canonicalizer` recurses without a depth limit. Dart's JSON
-decoder accepts deeply nested input, so a hostile MCP server can send a
-result that overflows the stack during the payload-size check. The
-`StackOverflowError` is caught and rethrown as `CanonicalizationException`,
-so the call fails rather than crashing, but only after the overflow.
-
-**Direction.** Reject nesting deeper than a published limit (PHP's
-`json_decode` default is 512) before recursing, with the same error code in
-both SDKs.

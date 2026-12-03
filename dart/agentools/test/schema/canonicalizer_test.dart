@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
@@ -7,6 +8,42 @@ void main() {
   final vectorDir = Directory('test/schema/data/rfc8785');
 
   group('Canonicalizer', () {
+    test('shared container depth boundary', () {
+      final cases =
+          jsonDecode(
+                File(
+                  '../../conformance/tests/fixtures/canonicalization-depth.json',
+                ).readAsStringSync(),
+              )
+              as List;
+      for (final item in cases.cast<Map<String, dynamic>>()) {
+        Object? value;
+        var json = 'null';
+        for (var i = 0; i < (item['containers'] as int); i++) {
+          value = i.isOdd ? {'x': value} : [value];
+          json = i.isOdd ? '{"x":$json}' : '[$json]';
+        }
+        for (final encode in [
+          () => canonicalizer.canonicalize(value),
+          () => canonicalizer.canonicalizeJson(json),
+        ]) {
+          if (item['accepted'] == true) {
+            expect(encode(), json);
+          } else {
+            expect(
+              encode,
+              throwsA(
+                isA<CanonicalizationException>().having(
+                  (e) => e.error.code,
+                  'code',
+                  'agentools.validation.canonicalization_failed',
+                ),
+              ),
+            );
+          }
+        }
+      }
+    });
     test('runs official RFC 8785 vectors', () {
       final inputs =
           vectorDir
