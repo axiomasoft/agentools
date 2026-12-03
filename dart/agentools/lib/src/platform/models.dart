@@ -746,10 +746,10 @@ ModelJsonObject decodeModelObject(String json) {
   } on FormatException {
     throw ArgumentError('Expected a JSON object');
   }
-  if (value is! Map) {
+  if (value is! Map<String, Object?>) {
     throw ArgumentError('Expected a JSON object');
   }
-  return ModelJsonObject(Map<String, Object?>.from(value));
+  return ModelJsonObject(value);
 }
 
 bool _sameJson(Object? left, Object? right) {
