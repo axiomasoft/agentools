@@ -1,8 +1,7 @@
 # Proposals
 
-Larger changes that were identified but deliberately not made in a cleanup
-pass, because each one needs its own design decision or touches normative
-or release-evidence inputs.
+These changes need a coordinated update to a published contract, a verification
+gate, or an owner decision.
 
 ## Translate the normative specification and fixtures to English
 
@@ -15,14 +14,10 @@ regenerates the lock, the rule index and the coverage report together.
 
 ## Rename release-evidence artifacts away from plan phase numbers
 
-Receipts in `verification/artifacts/` (`P1-…`, `P7-…`, `P8-…`, `P9-…`,
-`P10-…`), `verification/decisions/D13.json`, suite owners in
-`tools/platform_gate.py` (`P2.1` … `P13.3`) and docstrings of the gate tools
-still use planning phase numbers. They are wired into gate code, receipts and
-digests. Proposal: introduce descriptive names (for example
-`package-gate.json`, `private-rc.json`, `acceptance-matrix.json`), map them in
-one module, regenerate all receipts in a single private-RC run, and drop the
-phase numbers from code and messages.
+Release receipts, suite owner identifiers and gate messages use historical
+phase numbers. Introduce descriptive names for the package gate, private
+release candidate and acceptance matrix in a coordinated migration. Update
+readers and regenerate the receipts together so their digests remain valid.
 
 ## Move platform contract data out of `docs/platform`
 
@@ -30,21 +25,6 @@ phase numbers from code and messages.
 that directory are inputs of `tools/platform_gate.py` and the package
 consumer tests, not documentation. Move them to `spec/platform/v1/contract/`
 (or similar) and keep only prose in `docs/`.
-
-## Check composite actions in the workflow policy
-
-`tools/ci_policy.py check-workflows` inspects `.github/workflows/*.yml` only.
-The new `.github/actions/setup/action.yml` pins its actions by SHA, but the
-policy does not verify them against `.ci/supply-chain-lock.json` yet. Extend
-the policy to walk local composite actions referenced with `uses: ./…`.
-
-## Avoid running SDK tests twice in CI
-
-`tools/ci_gate.py --layer 3` runs every SDK `test_command` from
-`conformance/sdks.json` (PHPUnit and `dart test`), which the `php-sdk` and
-`dart-sdk` CI jobs already run. Either let layer 3 accept an option to skip
-registered SDK tests when the caller has run them, or drop the SDK test
-commands from the registry and keep only adapter commands.
 
 ## Speed up the tree-scan gate test
 
