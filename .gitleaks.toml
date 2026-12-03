@@ -43,6 +43,6 @@ id = "generic-api-key"
 [rules.allowlist]
 description = "Documented Botkit Planner API revision SHA-256 digest in bootstrap inventory"
 condition = "AND"
-paths = ['''^docs/platform/bootstrap\.json$''']
+paths = ['''^spec/platform/v1/contract/bootstrap\.json$''']
 regexTarget = "match"
 regexes = ['''^API revision sha256:efa41e9a05831f44943c5293e3e4041fe5af6d17117d82377e54475a9abd4ba2\"$''']

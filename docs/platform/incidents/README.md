@@ -42,9 +42,8 @@ spend/data scope is required before using that live entrypoint. An unavailable
 price, owner, credential, capability, quota or status lookup stays unknown or
 not_run, never zero, success or qualification.
 
-The recorded `../baseline.json` is produced by
-`python3 -B conformance/platform/live/baseline.py > docs/platform/baseline.json`.
-It measures one local run of existing evaluator golden/fault tests. Zero calls
+Run `python3 -B conformance/platform/live/baseline.py` to print the local
+measurements for the current checkout. The runner times the evaluator golden and fault tests. Zero calls
 and zero actual provider spend describe this offline run only; they are not
 provider pricing or production SLOs. Re-run on the target environment before
 using timings for any operator decision.

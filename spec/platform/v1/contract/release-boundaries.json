@@ -4,10 +4,10 @@
   "plan_id": "PLAN2",
   "subject": "PLAN2.P1.5",
   "evidence_tier": "design-schema",
-  "bootstrap_ref": "docs/platform/bootstrap.json",
-  "package_map_ref": "docs/platform/package-map.json",
-  "ownership_ref": "docs/platform/ownership.json",
-  "compatibility_ref": "docs/platform/compatibility.json",
+  "bootstrap_ref": "spec/platform/v1/contract/bootstrap.json",
+  "package_map_ref": "spec/platform/v1/contract/package-map.json",
+  "ownership_ref": "spec/platform/v1/contract/ownership.json",
+  "compatibility_ref": "spec/platform/v1/contract/compatibility.json",
   "authority": {
     "current_scope": "P1.5 design documents and current-item evidence only",
     "commit_owner": "coordinator; no executor commit/push/tag/PR",
@@ -231,12 +231,12 @@
       "sha256": "1bb4f2c0182fc4a140306f35a2f9b28a3fda728a7b6072d0406637f42dbaffdf"
     },
     {
-      "path": "docs/platform/architecture.json",
+      "path": "spec/platform/v1/contract/architecture.json",
       "symbol": "sections#adr,dependencies,evidence-boundary",
       "sha256": "dc20c879bbf47710a745d48062b8b639585ba561b8d1bf63e0aabcbacda2af86"
     },
     {
-      "path": "docs/platform/ownership.json",
+      "path": "spec/platform/v1/contract/ownership.json",
       "symbol": "rows,invariants",
       "sha256": "cc1d21b141a2cb1c08a13979d9df23820f1afa856179381aeae4960bb058aba2"
     }

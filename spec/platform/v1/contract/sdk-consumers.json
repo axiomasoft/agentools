@@ -1052,13 +1052,13 @@
       "statement": "P1.2 records choice C separate transport, AgenTools sole future loop owner, no selected laravel/ai dependency and loop_proven:false. This is upstream design/offline evidence, not provider qualification.",
       "evidence": [
         {
-          "path": "docs/platform/loop-ownership.json",
+          "path": "spec/platform/v1/contract/loop-ownership.json",
           "sha256": "64507a9ec7f3d5df9dea0a90886357b711ea880b8c60ba240c427b0fbd28475a",
           "symbol": "\"loop_proven\"",
           "line": 11
         },
         {
-          "path": "docs/platform/loop-ownership.json",
+          "path": "spec/platform/v1/contract/loop-ownership.json",
           "sha256": "64507a9ec7f3d5df9dea0a90886357b711ea880b8c60ba240c427b0fbd28475a",
           "symbol": "\"P1.4\"",
           "line": 130

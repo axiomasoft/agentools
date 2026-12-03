@@ -215,7 +215,7 @@
     {
       "id": "upstream",
       "title": "Consumed P1.1 result",
-      "text": "{\"head\": \"8c22b5a2f139b5587ff735fb3eb16105420ffe18\", \"inventory\": \"docs/platform/inventory.json#obs.agentools.scenario\", \"limitations\": \"identified/not-run tests and unverified external consumers/provider/live remain pending; historical donor migration dispositions do not bind target\", \"source\": \"Planner get P1.1 result, artifact/receipt-P1.1 metadata; input summary\", \"status\": \"done as source/design inventory\", \"traceability\": \"docs/platform/audit-traceability.json\"}"
+      "text": "{\"head\": \"8c22b5a2f139b5587ff735fb3eb16105420ffe18\", \"inventory\": \"spec/platform/v1/contract/inventory.json#obs.agentools.scenario\", \"limitations\": \"identified/not-run tests and unverified external consumers/provider/live remain pending; historical donor migration dispositions do not bind target\", \"source\": \"Planner get P1.1 result, artifact/receipt-P1.1 metadata; input summary\", \"status\": \"done as source/design inventory\", \"traceability\": \"docs/platform/audit-traceability.json\"}"
     }
   ],
   "claims": [

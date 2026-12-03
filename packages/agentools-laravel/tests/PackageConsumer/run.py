@@ -29,8 +29,8 @@ def run():
                            text=True, capture_output=True, timeout=30)
     if tests.returncode:
         raise RuntimeError('Consumer negative controls failed: ' + tests.stderr)
-    for command in ([sys.executable, '-B', str(ROOT / 'docs/platform/test_export_contract.py')],
-                    [sys.executable, '-B', str(ROOT / 'docs/platform/export_contract.py'), '--check']):
+    for command in ([sys.executable, '-B', str(ROOT / 'spec/platform/v1/contract/test_export_contract.py')],
+                    [sys.executable, '-B', str(ROOT / 'spec/platform/v1/contract/export_contract.py'), '--check']):
         test = subprocess.run(command, text=True, capture_output=True, timeout=30)
         if test.returncode:
             raise RuntimeError('Contract bundle verification failed: ' + test.stderr)

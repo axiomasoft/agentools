@@ -387,8 +387,8 @@ SDK_ADAPTER_INPUTS = tuple(str(p.relative_to(ROOT)) for base in (
         f'{MODEL_ADAPTER}/composer.json', f'{MODEL_ADAPTER}/composer.lock',
         f'{MODEL_ADAPTER}/phpstan.neon', f'{MODEL_ADAPTER}/vendor/autoload.php',
         f'{CORE}/composer.json', f'{TESTING}/composer.json',
-        'docs/platform/sdk-capabilities.json', 'docs/platform/loop-ownership.json',
-        'docs/platform/package-map.json', 'docs/platform/sdk-adapter.md',
+        'spec/platform/v1/contract/sdk-capabilities.json', 'spec/platform/v1/contract/loop-ownership.json',
+        'spec/platform/v1/contract/package-map.json', 'docs/platform/sdk-adapter.md',
     )
 SUITES[('sdk-adapter', 'test')] = Suite('P4.2', 'contract-scripted', 'contract-scripted',
     SDK_ADAPTER_CASES, (sys.executable, '-B', f'{MODEL_ADAPTER}/tests/contract.py'), SDK_ADAPTER_INPUTS)
@@ -1225,7 +1225,7 @@ HOST_E2E_CASES = ('host-e2e.host-duplicate', 'host-e2e.host-revoke', 'host-e2e.h
                   'host-e2e.lost-receipt', 'host-e2e.delivery-outage')
 HOST_E2E_INPUTS = tuple(dict.fromkeys(tuple(
     str(p.relative_to(ROOT)) for base in (
-        ROOT/'conformance/platform/host-e2e', ROOT/'docs/platform/integrations',
+        ROOT/'conformance/platform/host-e2e', ROOT/'docs/platform/integrations', ROOT/'spec/platform/v1/contract/integrations',
         ROOT/'examples/platform/support-host', ROOT/'examples/platform/read-journey',
         ROOT/CORE/'src', ROOT/POSTGRES/'src', ROOT/POSTGRES/'schema',
         ROOT/'packages/agentools-laravel/src/Host',
@@ -1380,7 +1380,7 @@ BASELINE_CASES = ('baseline.recorded-measurements','baseline.actual-golden-fault
     'incidents.required-playbooks','live.complete-is-not-qualified','live.missing-bindings-refused',
     'live.data-spend-fail-closed','live.stale-incomplete-evidence-refused','live.offline-no-io')
 BASELINE_INPUTS = tuple(dict.fromkeys(EVALUATION_INPUTS + (
-    'docs/platform/baseline.json','docs/platform/incidents/README.md',
+    'docs/platform/incidents/README.md',
     'conformance/platform/live/baseline.py','conformance/platform/live/probe.py',
     'conformance/platform/live/test_baseline.py','conformance/platform/live/run.py',
     'fixtures/platform/v1/qualification/live-probe-recipe.json',)))
@@ -1395,7 +1395,7 @@ BOOTSTRAP_RECOVERY_INPUTS = tuple(dict.fromkeys(READ_JOURNEY_INPUTS + WRITE_RECO
     + USAGE_RESERVATIONS_INPUTS + tuple(str(p.relative_to(ROOT)) for base in (
         ROOT/'packages/agentools-postgres/tests/Recovery', ROOT/'conformance/platform/bootstrap-recovery')
         for p in sorted(base.rglob('*')) if p.is_file() and p.suffix in {'.php','.py','.xml','.md'})
-    + ('docs/platform/bootstrap.json','docs/platform/bootstrap-recovery.md')))
+    + ('spec/platform/v1/contract/bootstrap.json','docs/platform/bootstrap-recovery.md')))
 SUITES[('bootstrap-restore','pg-test')] = Suite('P13.1-restore','isolated-postgres','isolated-postgres',
     BOOTSTRAP_RESTORE_CASES,(sys.executable,'-B','conformance/platform/bootstrap-recovery/pg.py'),
     BOOTSTRAP_RECOVERY_INPUTS,requires_pg=True)
@@ -1429,8 +1429,8 @@ SUITES[('package-consumer','test')] = Suite('P13.3','contract-scripted','contrac
     ('packages/agentools-laravel/tests/PackageConsumer/run.py',
      'packages/agentools-laravel/tests/PackageConsumer/consumer.php',
      'packages/agentools-laravel/tests/PackageConsumer/test_consumer.py',
-     'docs/platform/export_contract.py', 'docs/platform/test_export_contract.py',
-     'docs/platform/downstream-handoff.md', 'docs/platform/downstream-contracts.zip',
+     'spec/platform/v1/contract/export_contract.py', 'spec/platform/v1/contract/test_export_contract.py',
+     'docs/platform/downstream-handoff.md', 'spec/platform/v1/contract/downstream-contracts.zip',
      'packages/agentools-laravel/composer.json', 'packages/agentools-core/composer.json',
      'packages/agentools-postgres/composer.json', 'packages/agentools-model-adapter/composer.json',
      'php/composer.json'))
@@ -1506,7 +1506,11 @@ def validate_report(spec: Suite, report):
         require(report.get('input_hashes') == hashes(ROOT,spec.dependencies), 'baseline inputs missing/stale')
         require(isinstance(report.get('limitations'),list) and bool(report['limitations']), 'baseline limitations missing')
         baseline = report.get('baseline', {})
-        require(baseline == json.loads((ROOT/'docs/platform/baseline.json').read_text()), 'baseline record differs')
+        measured_inputs = ['packages/agentools-testing/tests/Evaluation/test_harness.py',
+                           'packages/agentools-testing/src/Evaluation/harness.py',
+                           *(str(p.relative_to(ROOT)) for p in (ROOT/'fixtures/platform/v1/evaluation').glob('*.json'))]
+        require(isinstance(baseline, dict) and baseline.get('format') == 'agentools-local-baseline/v1'
+                and baseline.get('input_sha256') == hashes(ROOT, measured_inputs), 'baseline source hashes differ')
         require(baseline.get('tier') == 'contract-scripted' and baseline.get('provider_pricing') is None
                 and baseline.get('production_slo') is None and baseline.get('live_provider') == 'not_run', 'baseline scope inflated')
         measurements = baseline.get('measurements', [])
@@ -2395,8 +2399,8 @@ def main(argv=None):
             and (p.suffix in {".json", ".lock", ".php", ".neon"})])
         report["input_hashes"].update(hashes(ROOT, (
             "spec/v1/revision.lock.json", "php/composer.json", "php/composer.lock",
-            "docs/platform/architecture.json", "docs/platform/package-map.json",
-            "docs/platform/bootstrap.json", "docs/platform/release-boundaries.json")))
+            "spec/platform/v1/contract/architecture.json", "spec/platform/v1/contract/package-map.json",
+            "spec/platform/v1/contract/bootstrap.json", "spec/platform/v1/contract/release-boundaries.json")))
         report["results"] = execute(args)
         report["ok"] = bool(report["results"]) and all(r["ok"] for r in report["results"])
     except (GateError, OSError, ValueError, subprocess.SubprocessError) as error:

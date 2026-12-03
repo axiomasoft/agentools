@@ -4,8 +4,8 @@ import argparse
 from pathlib import Path
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / 'docs/platform/downstream-contracts.zip'
+ROOT = Path(__file__).resolve().parents[4]
+OUTPUT = ROOT / 'spec/platform/v1/contract/downstream-contracts.zip'
 INPUTS = (
     'docs/platform/downstream-handoff.md', 'docs/platform/integrations/README.md',
     'spec/platform/v1', 'fixtures/platform/v1',
@@ -23,7 +23,7 @@ def contents():
         if not path.exists():
             raise FileNotFoundError(entry)
         for item in sorted(path.rglob('*') if path.is_dir() else [path]):
-            if item.is_file():
+            if item.is_file() and item.suffix in {'.php', '.json', '.md', '.sql'}:
                 result[item.relative_to(ROOT).as_posix()] = item.read_bytes()
     return result
 

@@ -1,15 +1,14 @@
 {
   "revision": "local-host-handoff/v1",
   "evidence_kind": "host_contract_harness",
-  "focused_evidence_tier": "isolated-postgres",
   "external_host_e2e": "not_executed",
   "live_provider": "not_executed",
   "production_readiness": "not_claimed",
   "files": {
     "docs/platform/integrations/README.md":
-      "adfc328ac15659c0c0cf3ea12859bdec5c93cbddc29eaa2cf112e6cf4071d27c",
-    "docs/platform/integrations/handoff.py":
-      "bf44b86e2245b690d60d280c2143874093a212a10ff308e409714f7fb55749e2",
+      "0764fc8d61e7f4df088599e14cd3997b3d96a5de58dcdba15114e9993ac00096",
+    "spec/platform/v1/contract/integrations/handoff.py":
+      "35d07ff7c95482b39462b904c104c720f5d0507995f80cc52c069123597ee9c5",
     "spec/platform/v1/host/README.md":
       "a24266d10b4eb80e1f548ff3666522bc84d720a623f76aba35b3a9a46d3cf67e",
     "conformance/platform/host/contract.json":
@@ -27,8 +26,6 @@
     "packages/agentools-laravel/tests/Journeys/HostE2eTest.php":
       "dc607788b4e80b8af18c2cf21d3b48ba40de6329897cf3b1b702f2935f910d4a",
     "conformance/platform/host-e2e/pg.py":
-      "d96469a16ff08a55fceaa969a15010d16280b37f74e01393e5189e4b32889a36",
-    "docs/platform/integrations/focused-evidence.json":
-      "aaa3e095bcb9b70921cb37dc8d9ffb01197575f7f28570c4638e52fd14c84acf"
+      "d96469a16ff08a55fceaa969a15010d16280b37f74e01393e5189e4b32889a36"
   }
 }

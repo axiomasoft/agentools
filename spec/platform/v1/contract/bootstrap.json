@@ -513,17 +513,17 @@
   ],
   "schema_owner": "P3.1",
   "recovery_owner": "P13.1",
-  "compatibility_ref": "docs/platform/compatibility.json",
+  "compatibility_ref": "spec/platform/v1/contract/compatibility.json",
   "sections": [
     {
       "id": "boundary",
       "title": "Initial target platform only",
-      "text": "{\"Botkit_role\": \"readonly donor source observations; no live consumers asserted\", \"data_origin\": \"new-platform\", \"execution_order\": \"first read vertical, then confirmation/write, then target Laravel composition\", \"not_prerequisites\": [\"Botkit data/user migration\", \"backfill\", \"shadow\", \"cutover\", \"Botkit compatibility facades\", \"old Botkit schema/reader/backup\"], \"release_ref\": \"docs/platform/release-boundaries.json\", \"runtime_implemented\": false, \"schema_versioning_required\": true}"
+      "text": "{\"Botkit_role\": \"readonly donor source observations; no live consumers asserted\", \"data_origin\": \"new-platform\", \"execution_order\": \"first read vertical, then confirmation/write, then target Laravel composition\", \"not_prerequisites\": [\"Botkit data/user migration\", \"backfill\", \"shadow\", \"cutover\", \"Botkit compatibility facades\", \"old Botkit schema/reader/backup\"], \"release_ref\": \"spec/platform/v1/contract/release-boundaries.json\", \"runtime_implemented\": false, \"schema_versioning_required\": true}"
     },
     {
       "id": "reuse-provenance",
       "title": "Traceable in-place reuse and idea adaptation",
-      "text": "{\"attribution_gate\": \"Reuse in place preserves existing source/revision/license. Before any later donor code copy, owning task records exact source path/symbol/revision/hash and license/attribution and adds target behavioral positive/negative/fault tests; missing license is not copy permission. Donor signatures/layout/dependencies are not the acceptance target.\", \"basis\": \"P1.1 capability IDs and exact inherited source observations + P1.4 sections#reuse; M2 supersedes historical donor recommendations. Each capability receives exactly one disposition with reason/target owner.\", \"code_copy_authorized\": false, \"source_refs\": [{\"path\": \"docs/platform/inventory.json\", \"sha256\": \"2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc\", \"symbol\": \"capabilities,claims\"}, {\"path\": \"docs/platform/architecture.json\", \"sha256\": \"dc20c879bbf47710a745d48062b8b639585ba561b8d1bf63e0aabcbacda2af86\", \"symbol\": \"sections#reuse\"}], \"target_dependency_pins\": \"No donor lock inherited; current P1.4 target framework/HTTP/admin/scheduler/host client choices remain unverified until owning task exact manifest/lock/no-dev evidence.\"}"
+      "text": "{\"attribution_gate\": \"Reuse in place preserves existing source/revision/license. Before any later donor code copy, owning task records exact source path/symbol/revision/hash and license/attribution and adds target behavioral positive/negative/fault tests; missing license is not copy permission. Donor signatures/layout/dependencies are not the acceptance target.\", \"basis\": \"P1.1 capability IDs and exact inherited source observations + P1.4 sections#reuse; M2 supersedes historical donor recommendations. Each capability receives exactly one disposition with reason/target owner.\", \"code_copy_authorized\": false, \"source_refs\": [{\"path\": \"spec/platform/v1/contract/inventory.json\", \"sha256\": \"2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc\", \"symbol\": \"capabilities,claims\"}, {\"path\": \"spec/platform/v1/contract/architecture.json\", \"sha256\": \"dc20c879bbf47710a745d48062b8b639585ba561b8d1bf63e0aabcbacda2af86\", \"symbol\": \"sections#reuse\"}], \"target_dependency_pins\": \"No donor lock inherited; current P1.4 target framework/HTTP/admin/scheduler/host client choices remain unverified until owning task exact manifest/lock/no-dev evidence.\"}"
     },
     {
       "id": "schema",
@@ -553,7 +553,7 @@
     {
       "id": "compatibility",
       "title": "Existing AgenTools obligations",
-      "text": "{\"contract_ref\": \"docs/platform/compatibility.json\", \"handoff\": [\"P2 schema/Action mapping and fail-closed boundary tests\", \"P3 target schema/keys/transactions and isolated-PG proof\", \"P13 recovery, SDK regression, packaging and final acceptance\"], \"preserve\": [\"spec/v1 closed ActionStatus; Run state stays separate\", \"frozen spec/fixtures v1\", \"agentools/sdk and AgenTools\\\\ namespace; PHP APIs\", \"Dart core and optional private-paired MCP; offline/direct Actions\", \"native LlmPort.respond and ScenarioRunner including both persisted retry key schemes\", \"ConfirmationService and token replay; IdempotencyCoordinator and current guards\"], \"public_break_policy\": \"Concrete owner question with API/wire example, impact and proposed revision before any material public change; lack of Botkit users does not authorize a break.\"}"
+      "text": "{\"contract_ref\": \"spec/platform/v1/contract/compatibility.json\", \"handoff\": [\"P2 schema/Action mapping and fail-closed boundary tests\", \"P3 target schema/keys/transactions and isolated-PG proof\", \"P13 recovery, SDK regression, packaging and final acceptance\"], \"preserve\": [\"spec/v1 closed ActionStatus; Run state stays separate\", \"frozen spec/fixtures v1\", \"agentools/sdk and AgenTools\\\\ namespace; PHP APIs\", \"Dart core and optional private-paired MCP; offline/direct Actions\", \"native LlmPort.respond and ScenarioRunner including both persisted retry key schemes\", \"ConfirmationService and token replay; IdempotencyCoordinator and current guards\"], \"public_break_policy\": \"Concrete owner question with API/wire example, impact and proposed revision before any material public change; lack of Botkit users does not authorize a break.\"}"
     },
     {
       "id": "evidence-boundary",
@@ -568,12 +568,12 @@
       "statement": "P1.4 records 13 grouped dispositions over the 41 P1.1 capabilities, a private additive package DAG, technical ownership and read-first order. This is a selected design, not implemented packages.",
       "evidence": [
         {
-          "path": "docs/platform/architecture.json",
+          "path": "spec/platform/v1/contract/architecture.json",
           "symbol": "sections#reuse,delivery-order,loop-and-compatibility",
           "sha256": "dc20c879bbf47710a745d48062b8b639585ba561b8d1bf63e0aabcbacda2af86"
         },
         {
-          "path": "docs/platform/package-map.json",
+          "path": "spec/platform/v1/contract/package-map.json",
           "symbol": "first_read_vertical,dated_contract_bridge,policy",
           "sha256": "f659c00e368d2540f36fbf615b9e4901ebb4882ad9a32694ea01ed125b0bb82d"
         }
@@ -585,7 +585,7 @@
       "statement": "P1.4 ownership matrix assigns technical checkpoints/journal/outboxes to AgenTools and retains domain/history/rights/metering/admission/money authority outside it; no external implementation is qualified.",
       "evidence": [
         {
-          "path": "docs/platform/ownership.json",
+          "path": "spec/platform/v1/contract/ownership.json",
           "symbol": "rows,platform_sql_scope,invariants",
           "sha256": "cc1d21b141a2cb1c08a13979d9df23820f1afa856179381aeae4960bb058aba2"
         }
@@ -597,12 +597,12 @@
       "statement": "The recorded P1.3 compatibility contract is the downstream reference; this bootstrap adds no protocol status, SDK namespace/package change or new requirement for direct/offline consumers.",
       "evidence": [
         {
-          "path": "docs/platform/compatibility.json",
+          "path": "spec/platform/v1/contract/compatibility.json",
           "symbol": "php,dart,wire_action_statuses",
           "sha256": "69c5fe4b5df6f993d75c45acb379ace7ae1744dba702bee73486102288cf9514"
         },
         {
-          "path": "docs/platform/package-map.json",
+          "path": "spec/platform/v1/contract/package-map.json",
           "symbol": "dated_contract_bridge,native_dart",
           "sha256": "f659c00e368d2540f36fbf615b9e4901ebb4882ad9a32694ea01ed125b0bb82d"
         }
@@ -637,7 +637,7 @@
       "statement": "Inherited P1.1 source observation for agentools.action: Existing journal and reducer implement dated Actions; preserve wire status. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.action; claims#obs.agentools.action",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -649,7 +649,7 @@
       "statement": "Inherited P1.1 source observation for agentools.confirmation: Trusted-port confirmation service exists; runtime test results not inferred. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.confirmation; claims#obs.agentools.confirmation",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -661,7 +661,7 @@
       "statement": "Inherited P1.1 source observation for agentools.persistence: PostgreSQL event store and idempotency coordinator exist; recovery behavior requires actual suite evidence. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.persistence; claims#obs.agentools.persistence",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -673,7 +673,7 @@
       "statement": "Inherited P1.1 source observation for agentools.scenario: ScenarioRunner and LlmPort::respond(array):array are existing integration points. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.scenario; claims#obs.agentools.scenario",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -685,7 +685,7 @@
       "statement": "Inherited P1.1 source observation for agentools.fencing: Existing PostgreSQL idempotency store supplies fenced identity boundary; isolated database tests remain pending. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.fencing; claims#obs.agentools.fencing",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -697,7 +697,7 @@
       "statement": "Inherited P1.1 source observation for agentools.journal-store: Existing durable journal facade; durable intent before external IO must be separately demonstrated. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.journal-store; claims#obs.agentools.journal-store",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -709,7 +709,7 @@
       "statement": "Inherited P1.1 source observation for agentools.dart: Dart core public library and direct offline Actions are compatibility obligations. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.dart; claims#obs.agentools.dart",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -721,7 +721,7 @@
       "statement": "Inherited P1.1 source observation for agentools.token-replay: Token consume uses tenant_id and token_id conflict key; differing digest produces collision and repeated equal token is spent. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.token-replay; claims#obs.agentools.token-replay",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -733,7 +733,7 @@
       "statement": "Inherited P1.1 source observation for agentools.wire-status: The dated PHP action status enum is an existing public wire boundary. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.wire-status; claims#obs.agentools.wire-status",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -745,7 +745,7 @@
       "statement": "Inherited P1.1 source observation for agentools.scenario-retry: Scenario semantic retry invokes ToolPort with the same derived key under bounded attempts; handleFailure comments describe future journal-aware invocation retry. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.scenario-retry; claims#obs.agentools.scenario-retry",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -757,7 +757,7 @@
       "statement": "Inherited P1.1 source observation for agentools.effect: Journal append is in-memory; durable persistence before external IO is not established by this class. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.effect; claims#obs.agentools.effect",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -769,7 +769,7 @@
       "statement": "Inherited P1.1 source observation for agentools.long-operations: Existing long-operation coordination is part of SDK; claims require its tests, not source presence. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#agentools.long-operations; claims#obs.agentools.long-operations",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -781,7 +781,7 @@
       "statement": "Inherited P1.1 source observation for botkit.managed: run executes authorization, message security and before plugins, then prompt, after plugins and completion event. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.managed; claims#obs.botkit.managed",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -793,7 +793,7 @@
       "statement": "Inherited P1.1 source observation for botkit.stream: stream shares preflight but returns stream response without after-run plugins or BotRunCompleted. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.stream; claims#obs.botkit.stream",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -805,7 +805,7 @@
       "statement": "Inherited P1.1 source observation for botkit.raw-build: agent and agentByType build through authorization hooks; managed message security and run plugins are not invoked. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.raw-build; claims#obs.botkit.raw-build",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -817,7 +817,7 @@
       "statement": "Inherited P1.1 source observation for botkit.research.raw: Creates research log, calls SDK agent prompt directly and dispatches handlers; managed pipeline equivalence is not proven. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.research.raw; claims#obs.botkit.research.raw",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -829,7 +829,7 @@
       "statement": "Inherited P1.1 source observation for botkit.analyst.raw: Directly constructs structured SDK agent and prompts it; writes analysis logs and reports. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.analyst.raw; claims#obs.botkit.analyst.raw",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -841,7 +841,7 @@
       "statement": "Inherited P1.1 source observation for botkit.options: Options are mutable; definition key and scope columns identify the row, with a global row when scope is absent. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.options; claims#obs.botkit.options",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -853,7 +853,7 @@
       "statement": "Inherited P1.1 source observation for botkit.registry: Definitions, plugins and class-map tools have runtime registration entrypoints. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.registry; claims#obs.botkit.registry",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -865,7 +865,7 @@
       "statement": "Inherited P1.1 source observation for botkit.fake: Fake supplies assertions for recorded runs, hooks and security events. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.fake; claims#obs.botkit.fake",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -877,7 +877,7 @@
       "statement": "Inherited P1.1 source observation for botkit.conversation: Uses Laravel AI ConversationStore for conversation history and local metadata; send and stream delegate to managed Botkit calls. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.conversation; claims#obs.botkit.conversation",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -889,7 +889,7 @@
       "statement": "Inherited P1.1 source observation for botkit.security: Configured stages process SecurityContext through Laravel pipeline; target mandatory guards must not be optional plugins. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.security; claims#obs.botkit.security",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -901,7 +901,7 @@
       "statement": "Inherited P1.1 source observation for botkit.plugins: Plugins are activated from per-bot options and expose lifecycle hooks; mandatory security cannot depend on an optional plugin. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.plugins; claims#obs.botkit.plugins",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -913,7 +913,7 @@
       "statement": "Inherited P1.1 source observation for botkit.permission-plugin: Permission check allows empty configured permission; authorization is plugin-dependent. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.permission-plugin; claims#obs.botkit.permission-plugin",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -925,7 +925,7 @@
       "statement": "Inherited P1.1 source observation for botkit.cli: CLI resolves agent or subAgent then calls prompt directly; managed pipeline is not entered by this command. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.cli; claims#obs.botkit.cli",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -937,7 +937,7 @@
       "statement": "Inherited P1.1 source observation for botkit.http: Config-gated conversation and stream routes use controller and configured middleware. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.http; claims#obs.botkit.http",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -949,7 +949,7 @@
       "statement": "Inherited P1.1 source observation for botkit.tenant-reset: CurrentBotRun singleton is flushed before queue jobs and, when octane.listeners is enabled, on OperationTerminated. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.tenant-reset; claims#obs.botkit.tenant-reset",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -961,7 +961,7 @@
       "statement": "Inherited P1.1 source observation for botkit.jobs: Job class comes from botkit.jobs.run_agent config; missing class raises an error. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.jobs; claims#obs.botkit.jobs",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -973,7 +973,7 @@
       "statement": "Inherited P1.1 source observation for botkit.research-job: Queue job invokes research orchestrator. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.research-job; claims#obs.botkit.research-job",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -985,7 +985,7 @@
       "statement": "Inherited P1.1 source observation for botkit.publish-job: Queue job invokes publish pipeline action; other article and manual jobs remain distinct paths. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.publish-job; claims#obs.botkit.publish-job",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -997,7 +997,7 @@
       "statement": "Inherited P1.1 source observation for botkit.article-job: Job carries proposalId/trigger, configures queue with three retries and delegates to article action. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.article-job; claims#obs.botkit.article-job",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1009,7 +1009,7 @@
       "statement": "Inherited P1.1 source observation for botkit.manual-publish-job: Job fetches publisher by ID, checks its type, locks agent and delegates to RunContentPublishLlmAction with manual context text. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.manual-publish-job; claims#obs.botkit.manual-publish-job",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1021,7 +1021,7 @@
       "statement": "Inherited P1.1 source observation for botkit.filament: Admin CRUD reads registered definitions, tools, middleware and option schemas against bot_agents. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.filament; claims#obs.botkit.filament",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1033,7 +1033,7 @@
       "statement": "Inherited P1.1 source observation for botkit.admin-proposals: Admin approve/reject directly updates research proposal status; approved article action conditionally dispatches publish job. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.admin-proposals; claims#obs.botkit.admin-proposals",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1045,7 +1045,7 @@
       "statement": "Inherited P1.1 source observation for botkit.usage: AgentPrompted usage, when present, is forwarded to metrics with current-run context or agent class fallback. Coverage of all provider paths is unproven. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.usage; claims#obs.botkit.usage",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1057,7 +1057,7 @@
       "statement": "Inherited P1.1 source observation for botkit.cache: Delegates Gemini cache lifecycle to configured port; exact provider capabilities remain unverified. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.cache; claims#obs.botkit.cache",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1069,7 +1069,7 @@
       "statement": "Inherited P1.1 source observation for botkit.cadence: Scheduler exists; tenant isolation and replay properties require further investigation. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.cadence; claims#obs.botkit.cadence",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1081,7 +1081,7 @@
       "statement": "Inherited P1.1 source observation for botkit.cadence-dispatch: ScheduleTriggered key botkit.agent.{id} resolves a BotAgent and dispatches a job; exactly-once occurrence not established. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.cadence-dispatch; claims#obs.botkit.cadence-dispatch",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1093,7 +1093,7 @@
       "statement": "Inherited P1.1 source observation for botkit.flood-job: Configurable retries/backoff; emits proposed comment and updates scheduled slot status. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.flood-job; claims#obs.botkit.flood-job",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1105,7 +1105,7 @@
       "statement": "Inherited P1.1 source observation for botkit.run-due-command: Command queries every agent with non-null cadence and dispatches a job; no due-time comparison is visible in handle, and it returns success after reported individual failures. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.run-due-command; claims#obs.botkit.run-due-command",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }
@@ -1117,7 +1117,7 @@
       "statement": "Inherited P1.1 source observation for botkit.sync-cadence-command: Command calls BotAgentCadenceScheduler::registerAll and reports schedules synced; register method inspected separately contains no executable registration. Source/navigation evidence only; no new donor audit, executed test or active consumer claim.",
       "evidence": [
         {
-          "path": "docs/platform/inventory.json",
+          "path": "spec/platform/v1/contract/inventory.json",
           "symbol": "capabilities#botkit.sync-cadence-command; claims#obs.botkit.sync-cadence-command",
           "sha256": "2d31e78a1fedc27332cc5fce7adabfda20995fd8de4dc437b8a0a6f5a30843dc"
         }

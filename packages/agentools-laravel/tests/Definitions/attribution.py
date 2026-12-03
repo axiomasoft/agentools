@@ -19,7 +19,7 @@ def expected():
                 'inventory_rows':inventory,'consumer_test_files':['packages/agentools-laravel/tests/Definitions/'+name+'.php' for name in tests]})
     return {'subject':'PLAN2.P6.2','donor_revision':'59c701335f31b09f617ff5473a61df3c2fdda54c','donor_source_copied':False,
         'donor_license':'not applicable: zero donor code copied','target_license':'proprietary',
-        'source':'docs/platform/bootstrap.json#reuse_decisions','disposition':'new target implementation; existing Core/PG/SDK reused in place','rows':rows}
+        'source':'spec/platform/v1/contract/bootstrap.json#reuse_decisions','disposition':'new target implementation; existing Core/PG/SDK reused in place','rows':rows}
 
 def check():
     if json.loads((HERE/'attribution.json').read_text())!=expected():raise RuntimeError('Missing/stale definitions attribution')

@@ -435,7 +435,7 @@
           "sha256": "e4257bfb8d748df5e5e4a2007be75ae7aaaedf9fc938d1222a67ff353c8459df"
         },
         {
-          "path": "docs/platform/compatibility.json",
+          "path": "spec/platform/v1/contract/compatibility.json",
           "sha256": "69c5fe4b5df6f993d75c45acb379ace7ae1744dba702bee73486102288cf9514"
         }
       ],
@@ -477,11 +477,11 @@
       "framework_dependency": null,
       "source_refs": [
         {
-          "path": "docs/platform/loop-ownership.json",
+          "path": "spec/platform/v1/contract/loop-ownership.json",
           "sha256": "64507a9ec7f3d5df9dea0a90886357b711ea880b8c60ba240c427b0fbd28475a"
         },
         {
-          "path": "docs/platform/sdk-capabilities.json",
+          "path": "spec/platform/v1/contract/sdk-capabilities.json",
           "sha256": "c0ea4f61db53ff638c89ae9e3240012739afa6cc48334bb0a146a89cf52e5041"
         }
       ],

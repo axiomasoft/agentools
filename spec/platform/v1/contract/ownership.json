@@ -268,7 +268,7 @@
       "symbol": "calculateAmountMinor"
     },
     {
-      "path": "docs/platform/loop-ownership.json",
+      "path": "spec/platform/v1/contract/loop-ownership.json",
       "sha256": "64507a9ec7f3d5df9dea0a90886357b711ea880b8c60ba240c427b0fbd28475a",
       "symbol": "\"ownership\""
     }

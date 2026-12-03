@@ -10,7 +10,7 @@ sys.path.insert(0,str(ROOT/'tools'))
 import platform_gate as gate
 
 def run():
-    checked=subprocess.run([sys.executable,'-B',str(ROOT/'docs/platform/integrations/handoff.py'),'--check'],cwd=ROOT,capture_output=True,text=True,timeout=30)
+    checked=subprocess.run([sys.executable,'-B',str(ROOT/'spec/platform/v1/contract/integrations/handoff.py'),'--check'],cwd=ROOT,capture_output=True,text=True,timeout=30)
     if checked.returncode: raise RuntimeError('Handoff missing or stale: '+checked.stderr)
     process=subprocess.run([sys.executable,'-B',str(HERE/'pg.py')],cwd=ROOT,capture_output=True,text=True,timeout=110)
     sys.stderr.write(process.stderr)

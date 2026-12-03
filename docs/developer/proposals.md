@@ -19,13 +19,6 @@ phase numbers. Introduce descriptive names for the package gate, private
 release candidate and acceptance matrix in a coordinated migration. Update
 readers and regenerate the receipts together so their digests remain valid.
 
-## Move platform contract data out of `docs/platform`
-
-`docs/platform/*.json`, `downstream-contracts.zip` and the Python helpers in
-that directory are inputs of `tools/platform_gate.py` and the package
-consumer tests, not documentation. Move them to `spec/platform/v1/contract/`
-(or similar) and keep only prose in `docs/`.
-
 ## Decide the repository visibility and license wording
 
 The GitHub repository is public while `LICENSE` calls the code confidential

@@ -35,7 +35,7 @@ class GateTests(unittest.TestCase):
         data={'mode':spec.mode,'tier':spec.tier,'cases':[{'id':x,'status':'passed'} for x in spec.cases],
               'evidence_kind':'contract-scripted','readiness_claim':'technical-contract-only','live_provider':'not_run',
               'input_hashes':gate.hashes(ROOT,spec.dependencies),'limitations':['no live'],
-              'baseline':json.loads((ROOT/'docs/platform/baseline.json').read_text())}
+              'baseline':json.loads(subprocess.check_output([sys.executable, '-B', 'conformance/platform/live/baseline.py'], cwd=ROOT))}
         gate.validate_report(spec,data)
         for override in ({'cases':[]},{'input_hashes':{}},{'live_provider':'pass'},
                          {'readiness_claim':'production'},{'limitations':[]},{'baseline':{}}):

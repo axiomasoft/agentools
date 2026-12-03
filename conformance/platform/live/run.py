@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT/'tools'))
+from baseline import benchmark
 import test_baseline
 import platform_gate as gate
 
@@ -46,7 +47,7 @@ def main():
     Result.rows=rows
     result=unittest.TextTestRunner(stream=sys.stderr,verbosity=2,resultclass=Result).run(
         unittest.TestSuite(test_baseline.Cases(method) for method in MAP))
-    baseline=json.loads((ROOT/'docs/platform/baseline.json').read_text())
+    baseline=benchmark()
     return {'mode':'contract-scripted','tier':'contract-scripted','evidence_kind':'contract-scripted',
             'readiness_claim':'technical-contract-only','live_provider':'not_run',
             'cases':rows,'count':len(rows),'failures':len(result.failures)+len(result.errors),'skips':len(result.skipped),

@@ -285,7 +285,7 @@ $ioCalls = 0;
 try {
     $input = json_decode(stream_get_contents(STDIN), false, 512, JSON_THROW_ON_ERROR);
     requireRule($input instanceof stdClass, 'INVALID_INPUT');
-    $selection = select($input->selection ?? json_decode(file_get_contents(__DIR__.'/../docs/platform/sdk-capabilities.json')));
+    $selection = select($input->selection ?? json_decode(file_get_contents(__DIR__.'/../spec/platform/v1/contract/sdk-capabilities.json')));
     $op = $input->op ?? 'select';
     if ($op === 'select') {
         $output = $selection;

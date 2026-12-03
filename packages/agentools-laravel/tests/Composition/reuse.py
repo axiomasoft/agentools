@@ -30,7 +30,7 @@ def expected():
             rows.append({'target':str(path.relative_to(ROOT)), 'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
                 'inventory_rows':inventory,'consumer_tests':consumers,'disposition':'new target implementation; donor code not copied'})
     return {'subject':'PLAN2.P6.1','donor_revision':'59c701335f31b09f617ff5473a61df3c2fdda54c',
-        'inventory_source':'docs/platform/bootstrap.json#reuse_decisions',
+        'inventory_source':'spec/platform/v1/contract/bootstrap.json#reuse_decisions',
         'donor_source_transfer':False,'donor_license':'not applicable: zero donor code copied',
         'target_license':'proprietary (packages/agentools-laravel/composer.json)',
         'reused_in_place':['AgenToolsPlatform Core AdvanceRun/Actions','Postgres InvocationRepository/SubmissionLifecycle/Confirmation Service',

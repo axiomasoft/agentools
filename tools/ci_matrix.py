@@ -771,7 +771,7 @@ class CiMatrixTests(unittest.TestCase):
 
     def test_gitleaks_planner_revision_exception_is_exact(self) -> None:
         scanner = install_cli_tool("gitleaks/gitleaks")
-        original = (REPO / "docs/platform/bootstrap.json").read_text(encoding="utf-8")
+        original = (REPO / "spec/platform/v1/contract/bootstrap.json").read_text(encoding="utf-8")
         match = re.search(r"Planner API revision sha256:([0-9a-f]{64})", original)
         assert match is not None
         revision = match.group(1)
@@ -780,7 +780,7 @@ class CiMatrixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="agentools-gitleaks-revision-") as tmp:
             root = Path(tmp)
             tree = root / "tree"
-            fixture = tree / "docs/platform/bootstrap.json"
+            fixture = tree / "spec/platform/v1/contract/bootstrap.json"
             fixture.parent.mkdir(parents=True)
 
             def scan(name: str) -> tuple[int, list[dict[str, Any]]]:
