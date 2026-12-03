@@ -1,6 +1,6 @@
 {
   "id": "conftoken-104",
-  "title": "Commit принимает совпадающий fingerprint аргументов",
+  "title": "Commit accepts a matching argument fingerprint",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

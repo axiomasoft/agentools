@@ -1,6 +1,6 @@
 {
   "id": "security-101",
-  "title": "SEC-1: допустимое состояние — чужая аудитория access token",
+  "title": "SEC-1 positive case for access-token audience",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

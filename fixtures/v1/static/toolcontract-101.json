@@ -1,6 +1,6 @@
 {
   "id": "toolcontract-101",
-  "title": "Имена raw tool catalog уникальны",
+  "title": "Names in the raw tool catalog are unique",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "cfhtrace-001",
-  "title": "Двунаправленная трассировка различает адресность ссылки и содержательность проверки",
+  "title": "Bidirectional traceability checks rule references. Review verifies the behavior actually exercised.",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

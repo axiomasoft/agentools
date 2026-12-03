@@ -1,6 +1,6 @@
 {
   "id": "security-014",
-  "title": "SEC-14: запрещённое состояние — agent вне actor carrier",
+  "title": "SEC-14 negative case for the agent in the actor field",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

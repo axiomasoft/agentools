@@ -1,6 +1,6 @@
 {
   "id": "ovrenum-002",
-  "title": "Тот же вход без дефекта: одно перечисление side_effect в $defs, оба узла ссылаются $ref",
+  "title": "Both nodes reference the single side_effect enumeration in $defs",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

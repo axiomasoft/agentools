@@ -1,6 +1,6 @@
 {
   "id": "ovrword-001",
-  "title": "Нормативное слово записано по-русски ('ОБЯЗАН') вместо английского RFC 2119 токена",
+  "title": "A localized Russian keyword replaces the required English RFC 2119 keyword",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "не соответствует грамматике"
+    "diagnostic_substring": "does not match the grammar"
   }
 }

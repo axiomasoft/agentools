@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-105",
-  "title": "Журнал побеждает расходящийся снапшот",
+  "title": "The journal takes precedence over a divergent snapshot",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

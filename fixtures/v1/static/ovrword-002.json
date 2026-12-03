@@ -1,6 +1,6 @@
 {
   "id": "ovrword-002",
-  "title": "Тот же текст с английским нормативным словом MUST",
+  "title": "The same rule line uses the English normative keyword MUST",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

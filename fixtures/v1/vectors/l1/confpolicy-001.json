@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-001",
-  "title": "Декларативная аннотация не заменяет класс эффекта",
+  "title": "A declarative annotation cannot replace the side-effect class",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

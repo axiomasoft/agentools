@@ -1,6 +1,6 @@
 {
   "id": "toolcontract-005",
-  "title": "Неизвестный action carrier отклоняется",
+  "title": "An unknown action field is rejected",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "вне закрытого TLP-12"
+    "diagnostic_substring": "outside the closed TLP-12"
   }
 }

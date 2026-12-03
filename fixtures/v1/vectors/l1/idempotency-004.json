@@ -1,6 +1,6 @@
 {
   "id": "idempotency-004",
-  "title": "Повторный ключ с иным отпечатком и истёкшая запись различаются на границе инструмента",
+  "title": "The tool boundary distinguishes a reused key with a different fingerprint from an expired record",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

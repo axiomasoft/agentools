@@ -1,6 +1,6 @@
 {
   "id": "ovrref-001",
-  "title": "Сетевой $ref на внешний хост вместо относительной ссылки на файл ревизии",
+  "title": "A network $ref points to an external host instead of a revision file",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "запрещён (автодереференс — DR-01 §E5, SEP-2106)"
+    "diagnostic_substring": "is forbidden (automatic dereferencing, DR-01 §E5, SEP-2106)"
   }
 }

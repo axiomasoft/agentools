@@ -1,6 +1,6 @@
 {
   "id": "hmcpcodebad-001",
-  "title": "CFH-55: один неправильный core-код MCP pin обнаруживается",
+  "title": "CFH-55 detects one incorrect core error code for the MCP pin",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": ["CFH-55"],

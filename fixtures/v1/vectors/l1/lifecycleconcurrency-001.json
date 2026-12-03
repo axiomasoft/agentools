@@ -1,6 +1,6 @@
 {
   "id": "lifecycleconcurrency-001",
-  "title": "Идентификатор эффекта не зависит от номера восстановления",
+  "title": "The effect identifier is independent of the recovery attempt number",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

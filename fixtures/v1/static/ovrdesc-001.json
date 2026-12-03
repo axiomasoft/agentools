@@ -1,6 +1,6 @@
 {
   "id": "ovrdesc-001",
-  "title": "description узла схемы несёт нормативное слово MUST вместо пояснения формы",
+  "title": "A schema description introduces the normative keyword MUST",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "норма живёт в markdown-правиле (anti-regression №5)"
+    "diagnostic_substring": "Requirements belong in Markdown rules (anti-regression #5)"
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-101",
-  "title": "Эпоха и idempotency key не сливаются",
+  "title": "The epoch and idempotency key remain distinct",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

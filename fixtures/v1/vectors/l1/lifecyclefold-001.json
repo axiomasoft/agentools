@@ -1,6 +1,6 @@
 {
   "id": "lifecyclefold-001",
-  "title": "Восстановление читает журнал вместо повторного исполнения",
+  "title": "Recovery reads the journal without re-executing the work",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

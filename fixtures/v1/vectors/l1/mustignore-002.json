@@ -1,6 +1,6 @@
 {
   "id": "mustignore-002",
-  "title": "Неизвестное значение класса побочного эффекта не ослабляет требование гейта",
+  "title": "An unknown side-effect class preserves the gate requirement",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

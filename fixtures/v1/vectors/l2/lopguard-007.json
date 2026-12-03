@@ -1,6 +1,6 @@
 {
   "id": "lopguard-007",
-  "title": "Статус задачи cancelled записывается action_cancelled только при выполненных гардах — запрошенный без исхода эффект отмену блокирует",
+  "title": "A cancelled task records action_cancelled only if the guards hold. A requested effect without an outcome blocks cancellation.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

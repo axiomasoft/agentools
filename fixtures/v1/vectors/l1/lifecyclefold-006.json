@@ -1,6 +1,6 @@
 {
   "id": "lifecyclefold-006",
-  "title": "Неизвестный event сохраняется целиком без перехода",
+  "title": "An unknown event is retained intact without a state transition",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

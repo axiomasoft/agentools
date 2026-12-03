@@ -1,24 +1,11 @@
 #!/usr/bin/env python3
-"""close_schema.py — генератор ЗАКРЫТЫХ схем авторинга ревизии `v1`.
+"""Generate or verify the closed authoring variant of the published wire schemas.
 
-Использование:
-    python3 tools/close_schema.py <revision_dir> --write     # schema/*.json → schema/authoring/*.json
-    python3 tools/close_schema.py <revision_dir> --check     # непустой diff → exit 1
-    python3 tools/close_schema.py <schema.json> --stdout     # один файл в stdout
-    python3 tools/close_schema.py --selftest                 # встроенные случаи
-
-Почему генератор, а не второй рукописный артефакт: `DR-01` §J9 требует прогонять
-фикстуры и примеры «против ЗАКРЫТОГО ВАРИАНТА ТЕХ ЖЕ СХЕМ». Пара «открытая +
-закрытая», написанная руками, разъезжается ровно тем дрейфом, который §J9 и
-создавался ловить, поэтому `schema/authoring/**` имеет единственного автора — этот
-скрипт (D42), а ручная правка закрытых схем запрещена.
-
-Механика закрытия — дословно Список B (`DR-02` §3): `unevaluatedProperties: false`
-на ВНЕШНЕМ уровне композиции плюс `additionalProperties: false` в ЛИСТОВЫХ
-подсхемах без `allOf`/`$ref`. Всё остальное остаётся открытым.
-
-Без сетевых обращений, stdlib-only (D14).
-"""
+Run with <revision_dir> --write to generate schema/authoring or --check to
+verify it. DR-02 list B applies unevaluatedProperties: false at the outer
+composition boundary and additionalProperties: false to leaf object schemas
+without allOf or $ref. The implementation uses only the standard library and
+resolves references offline."""
 import json
 import re
 import sys
@@ -162,7 +149,7 @@ def close_schema(data, filename):
     закрывать — закрытие переиспользуемого узла отвергло бы документ у любого
     потребителя композиции, в которую он входит."""
     if not isinstance(data, dict):
-        raise CloseSchemaError("корень схемы должен быть объектом")
+        raise CloseSchemaError('The root of the diagram should be an object.')
 
     closed = json.loads(json.dumps(data))
     closed_marks = []
@@ -170,8 +157,7 @@ def close_schema(data, filename):
 
     if not closed_marks and not _already_closed(closed):
         raise CloseSchemaError(
-            "корень не является ни объектной схемой, ни композицией — механического "
-            "закрытия для этой конструкции не существует (граница Списка B, DR-02 §3)"
+            'The root is neither an object schema nor a composition – there is no mechanical closure for this design (boundary of List B, DR-02 §3).'
         )
 
     if "$id" in closed:
@@ -190,7 +176,7 @@ def _revision_pairs(revision_dir):
     source_dir = revision_dir / "schema"
     target_dir = revision_dir / "schema" / "authoring"
     if not source_dir.is_dir():
-        raise CloseSchemaError(f"{source_dir} не существует")
+        raise CloseSchemaError(f'{source_dir} does not exist')
     for schema_file in sorted(source_dir.glob("*.json")):
         yield schema_file, target_dir / schema_file.name
 
@@ -204,7 +190,7 @@ def run_revision(revision_dir, write, errors):
         try:
             data = json.loads(source.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            errors.append(f"{source}: невалидный JSON ({exc})")
+            errors.append(f'{source}: Invalid JSON ({exc})')
             continue
         try:
             text = render(close_schema(data, source.name))
@@ -217,52 +203,52 @@ def run_revision(revision_dir, write, errors):
             target.write_text(text, encoding="utf-8")
         else:
             if not target.is_file():
-                errors.append(f"{target}: закрытая схема отсутствует (запустите --write)")
+                errors.append(f'{target}: missing closed authoring schema (run --write)')
             elif target.read_text(encoding="utf-8") != text:
-                errors.append(f"{target}: расходится с генератором (непустой diff)")
+                errors.append(f'{target}: differs from generator output (nonempty diff)')
     return produced
 
 
 SELFTEST_CASES = [
     (
-        "композиция на внешнем уровне закрывается unevaluatedProperties",
+        'The external composition includes `unevaluatedProperties`.',
         {"allOf": [{"type": "object", "properties": {"id": {"type": "string"}}}]},
         {"allOf": [{"type": "object", "properties": {"id": {"type": "string"}}}],
          "unevaluatedProperties": False},
     ),
     (
-        "листовой объект закрывается additionalProperties",
+        'The leaf object is closed using additionalProperties.',
         {"type": "object", "properties": {"a": {"type": "string"}}},
         {"type": "object", "properties": {"a": {"type": "string"}},
          "additionalProperties": False},
     ),
     (
-        "вложенный листовой объект закрывается тоже",
+        'The nested leaf object is also closed.',
         {"type": "object", "properties": {"meta": {"type": "object", "properties": {"k": {"type": "string"}}}}},
         {"type": "object", "additionalProperties": False,
          "properties": {"meta": {"type": "object", "additionalProperties": False,
                                  "properties": {"k": {"type": "string"}}}}},
     ),
     (
-        "$defs и ветви композиции не трогаются (E5: переиспользуемые подсхемы)",
+        'The `$defs` and composition branches are not modified (E5: reusable sub-schemas).',
         {"$ref": "#/$defs/Named",
          "$defs": {"Named": {"allOf": [{"type": "object", "properties": {"id": {"type": "string"}}}]}}},
         {"$ref": "#/$defs/Named", "unevaluatedProperties": False,
          "$defs": {"Named": {"allOf": [{"type": "object", "properties": {"id": {"type": "string"}}}]}}},
     ),
     (
-        "открытая map с additionalProperties-схемой не перетирается",
+        'The open map with the `additionalProperties` schema is not overwritten.',
         {"type": "object", "properties": {}, "additionalProperties": {"type": "string"}},
         {"type": "object", "properties": {}, "additionalProperties": {"type": "string"}},
     ),
     (
-        "открытое перечисление значения (oneOf из const) не закрывается",
+        'The open enumeration of a value (using `oneOf` from the `const` object) is not closed.',
         {"type": "object", "properties": {"kind": {"oneOf": [{"const": "llm"}, {"const": "tool"}]}}},
         {"type": "object", "additionalProperties": False,
          "properties": {"kind": {"oneOf": [{"const": "llm"}, {"const": "tool"}]}}},
     ),
     (
-        "$id переписывается на базу authoring/",
+        'The `$id` is being updated to the `authoring/` base.',
         {"$id": "https://agentools.dev/schema/v1/tool-descriptor.json",
          "type": "object", "properties": {"a": {"type": "string"}}},
         {"$id": "https://agentools.dev/schema/v1/authoring/tool-descriptor.json",
@@ -283,28 +269,28 @@ def selftest():
         try:
             got = close_schema(source, filename)
         except CloseSchemaError as exc:
-            failures.append(f"{title}: неожиданный отказ ({exc})")
+            failures.append(f'{title}: unexpected failure ({exc})')
             continue
         if got != expected:
-            failures.append(f"{title}: получено {render(got).strip()}")
+            failures.append(f'{title}: Received {render(got).strip()}')
             continue
         again = close_schema(got, filename)
         if render(again) != render(got):
-            failures.append(f"{title}: закрытие не идемпотентно")
+            failures.append(f'{title}: The operation is not idempotent.')
 
     try:
         close_schema(SELFTEST_UNCLOSABLE, "case.json")
     except CloseSchemaError:
         pass
     else:
-        failures.append("незакрываемая конструкция (корень-массив) не отвергнута")
+        failures.append('The non-terminating structure (root-array) is not rejected.')
 
     if failures:
-        print(f"close_schema --selftest: {len(failures)} провал(ов):", file=sys.stderr)
+        print(f'close_schema --selftest: {len(failures)} failure(s):', file=sys.stderr)
         for failure in failures:
             print(f"  - {failure}", file=sys.stderr)
         return 1
-    print(f"close_schema --selftest: OK ({len(SELFTEST_CASES) + 1} случаев)")
+    print(f'close_schema --selftest: OK ({len(SELFTEST_CASES) + 1} cases)')
     return 0
 
 
@@ -330,19 +316,19 @@ def main():
 
     if target.is_dir():
         if to_stdout:
-            print("Ошибка: --stdout работает с одним файлом схемы", file=sys.stderr)
+            print('Error: `--stdout` works with a single schema file.', file=sys.stderr)
             return 2
         try:
             produced = run_revision(target, write, errors)
         except CloseSchemaError as exc:
-            print(f"Ошибка: {exc}", file=sys.stderr)
+            print(f'Error: {exc}', file=sys.stderr)
             return 2
     elif target.is_file():
         try:
             data = json.loads(target.read_text(encoding="utf-8"))
             text = render(close_schema(data, target.name))
         except json.JSONDecodeError as exc:
-            print(f"{target}: невалидный JSON ({exc})", file=sys.stderr)
+            print(f'{target}: Invalid JSON ({exc})', file=sys.stderr)
             return 1
         except CloseSchemaError as exc:
             print(f"{target}: {exc}", file=sys.stderr)
@@ -356,21 +342,21 @@ def main():
                 authoring.parent.mkdir(parents=True, exist_ok=True)
                 authoring.write_text(text, encoding="utf-8")
             elif not authoring.is_file():
-                errors.append(f"{authoring}: закрытая схема отсутствует (запустите --write)")
+                errors.append(f'{authoring}: missing closed authoring schema (run --write)')
             elif authoring.read_text(encoding="utf-8") != text:
-                errors.append(f"{authoring}: расходится с генератором (непустой diff)")
+                errors.append(f'{authoring}: differs from generator output (nonempty diff)')
     else:
-        print(f"Ошибка: {target} не найден", file=sys.stderr)
+        print(f'Error: {target} not found', file=sys.stderr)
         return 2
 
     if errors:
-        print(f"close_schema: {len(errors)} ошибок(a):", file=sys.stderr)
+        print(f'close_schema: {len(errors)} errors:', file=sys.stderr)
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 1
     if not to_stdout:
-        action = "записано" if write else "сверено"
-        print(f"close_schema: OK ({action} схем: {produced})")
+        action = 'recorded' if write else 'verified'
+        print(f'close_schema: OK ({action} schemas: {produced})')
     return 0
 
 

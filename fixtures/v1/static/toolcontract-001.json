@@ -1,6 +1,6 @@
 {
   "id": "toolcontract-001",
-  "title": "Дубликат имени в raw tool catalog отклоняется",
+  "title": "Duplicate tool names in the raw catalog are rejected",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "не уникальны"
+    "diagnostic_substring": "are not unique"
   }
 }

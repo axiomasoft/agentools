@@ -1,19 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/decision-audit.json",
-  "title": "Запись аудита решения по гейту",
-  "description": "Тело события решения по гейту в журнале действия: кто решил, когда, на основании чего и с какими отпечатками аргументов. Файл — единственный носитель перечисления решений в схемах ревизии.",
+  "title": "Gate decision audit record",
+  "description": "Body of the gate decision event in the action journal, recording who decided, when, why and with which argument fingerprints. This file defines the decision enumeration.",
   "type": "object",
   "properties": {
     "proposal_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Идентификатор предложения, по которому принято решение."
+      "description": "Identifier of the proposal on which the decision was made."
     },
     "token": {
       "type": "string",
       "minLength": 1,
-      "description": "Токен подтверждения, выданный предложению. Для вызывающего непрозрачен; в аудите сохраняется как след предъявления."
+      "description": "Confirmation token issued for the proposal. It is opaque to the caller. The decision audit records evidence of presentation."
     },
     "decision": {
       "$ref": "#/$defs/Decision"
@@ -21,31 +21,31 @@
     "actor_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Идентификатор принципала, принявшего решение."
+      "description": "Identifier of the principal who made the decision."
     },
     "actor_role": {
       "type": "string",
       "minLength": 1,
-      "description": "Роль принципала на момент решения в терминах контура. Различие ролей не заменяет различия идентификаторов в режиме двойного контроля."
+      "description": "The principal's role at decision time. Distinct roles cannot substitute for distinct principal identifiers under dual control."
     },
     "decided_at": {
       "type": "string",
       "minLength": 20,
-      "description": "Время решения в форме RFC 3339 с зоной UTC."
+      "description": "Decision time as an RFC 3339 timestamp in UTC."
     },
     "reason": {
       "type": "string",
-      "description": "Основание решения, введённое человеком. Пустая строка означает отсутствие введённого основания."
+      "description": "Reason supplied by the human decision maker. An empty string indicates that no reason was entered."
     },
     "args_hash_at_decision": {
       "type": "string",
       "pattern": "^sha-256:[0-9a-f]{64}$",
-      "description": "Отпечаток канонизированных аргументов на момент решения."
+      "description": "Fingerprint of canonicalized arguments at decision time."
     },
     "args_hash_at_commit": {
       "type": "string",
       "pattern": "^sha-256:[0-9a-f]{64}$",
-      "description": "Отпечаток канонизированных аргументов на момент применения. Присутствует только у решения о разрешении, дошедшего до применения."
+      "description": "Fingerprint of canonicalized arguments at commit, present only for a decision that reached commit."
     }
   },
   "required": [
@@ -60,28 +60,28 @@
   ],
   "$defs": {
     "Decision": {
-      "description": "Решение по гейту. Перечисление открытое: значения ядра плюс ветка продуктового расширения. Неизвестное значение трактуется как не разрешающее — правило CNF-25.",
+      "description": "Gate decision. The open enumeration includes core decisions and a product extension branch. An unknown value cannot grant approval.",
       "oneOf": [
         {
           "const": "approve",
-          "description": "Согласие на применение предложения."
+          "description": "Approval to apply the proposal."
         },
         {
           "const": "reject",
-          "description": "Отказ в применении предложения."
+          "description": "Rejection of the proposal."
         },
         {
           "const": "revoke",
-          "description": "Отзыв ранее данного согласия до применения."
+          "description": "Withdrawal of earlier approval before commit."
         },
         {
           "const": "expire",
-          "description": "Исход по истечении срока ожидания решения."
+          "description": "Expiry of the decision deadline."
         },
         {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
-          "description": "Продуктовое расширение решения: двухуровневый префикс контура."
+          "description": "Product-defined decision with a two-part deployment prefix."
         }
       ]
     }

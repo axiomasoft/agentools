@@ -1,6 +1,6 @@
 {
   "id": "extension-001",
-  "title": "Посторонний вендорный `_meta`-ключ рядом с dev.agentools/action не является данными AgenTools и не влияет на гейт",
+  "title": "Another vendor's _meta key alongside dev.agentools/action has no effect on the AgenTools gate",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

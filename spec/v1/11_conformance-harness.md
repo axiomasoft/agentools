@@ -1,388 +1,283 @@
-# 11 — Conformance: harness-протокол, severity, baseline, четырёхслойный гейт CI, golden, lockstep
+# 11 — Conformance: harness protocol, severity, baseline, four-layer CI gate, golden, lockstep
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, грамматика правила, уровни соответствия и их пороги — `00_overview.md`;
-> канонизация JSON и сериализационный вид golden-файла — `08_audit-observability.md`;
-> объект ошибки и коды — `09_idempotency-errors.md`; виды событий журнала —
-> `03_action-lifecycle.md`. Нормативные ключевые слова — по
+> Specification revision: `v1` (composition and status — `README.md`). The basis for the wire protocol is the
+> MCP revision `2026-07-28`, fixed by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, grammar rules,
+> levels of conformance and their thresholds — `00_overview.md`; JSON canonicalization and the serialized form
+> of the golden file — `08_audit-observability.md`; error object and codes — `09_idempotency-errors.md`; types
+> of log events — `03_action-lifecycle.md`. Normative keywords — according to
 > [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **conformance-контур**: чем раннер соответствия разговаривает с
-реализацией, как отказ получает строгость, как известные отказы перестают быть свалкой, чем
-блокируется слияние изменений, как сравниваются golden-пары и **каким сообщением пара
-попадает к адаптеру**, и как ревизия и две реализации держатся одной версии.
+The document specifies the **conformance boundary**: how the conformance runner interacts with the
+implementation, how failures are strictly handled, how known failures are no longer a dumping ground, how
+change merging is blocked, how golden pairs are compared, and **what message is sent to the adapter** when a
+pair is found, and how two implementations stay on the same version.
 
-Форму документа задают три факта. Первый: conformance — единственная машинная защита от
-расхождения двух реализаций, и потому его правила живут в спеке, а не в коде раннера. Раннер,
-владеющий нормой, проверяет согласие с самим собой: «зелёный прогон» означал бы, что раннер и
-раннер согласны. Второй: главный способ получить зелёный прогон, который ничего не проверил, —
-тихий пропуск, поэтому недоступная возможность контрагента получает **названный статус с
-причиной**, а не молчание. Третий: сравнение эталона нормировано ревизией со стороны
-**процедуры и её входа** — вид эталона уже нормирован документом `08`, а субъектом сравнения
-обязана оставаться реализация, а не инструмент проверки.
-RAG:✅ 2026-07-26 — R-11 §10: модель severity из нормативного слова и отдельный статус «Not
-testable» — у `modelcontextprotocol/conformance` (PR #372); harness в отдельном процессе с
-построчным обменом по stdin/stdout — Bowtie (IHOP) и conformance-раннер протобуфа;
-traceability «проверка ↔ пункт спеки» файлами соответствия — там же.
+The document's specification is defined by three facts. First: conformance is the only machine-enforced
+protection against discrepancies between two implementations, and therefore its rules reside in the
+specification, not in the runner's code. The runner, which possesses the standard, verifies its own
+compliance: a "green run" would mean that the runner and the standard are in agreement. Second: the main way
+to achieve a "green run" that checks nothing is a silent pass, meaning that the unavailable option of the
+counterparty receives a **named status with a reason**, rather than silence. Third: the comparison of the
+standard is normalized by a review from the **procedure and its input** – the standard itself is already
+normalized by document `08`, while the subject of comparison must remain the implementation, not the
+verification tool.
+RAG: ✅ 2026-07-26 — R-11 §10: Severity model from the normative vocabulary and a separate "Not testable" status – in `modelcontextprotocol/conformance` (PR #372); harness in a separate process with line-by-line exchange via stdin/stdout – Bowtie (IHOP) and conformance runner for protobuf; traceability "verification ↔ specification point" via conformance files – in the same location.
 
-Уровень документа — `L1` без объявленных отклонений (`00_overview.md` §4): контур соответствия
-входит в предмет уровня ядра, и правило, вынесенное на уровень выше, не проверялось бы у
-реализации, заявившей ядро.
+The document level is `L1` without any specified deviations (`00_overview.md` §4): the conformance boundary
+is within the scope of the core level, and a rule defined at a higher level would not be checked in an
+implementation claiming to have a core.
 
 ---
 
-## 1. Границы документа
-
-Документ владеет harness-протоколом (состав сообщений, их последовательность, владение
-фикстурами), выводом строгости отказа из нормативного слова и статусом недоступной
-возможности, файлом известных отказов, четырёхслойным гейтом слияния, процедурой сравнения
-golden-пары и **способом её доставки адаптеру**, lockstep-версионированием, разделением
-опубликованной схемы и схемы авторинга в части их conformance-следствий, обязательными
-GREASE-векторами и формой отчёта прогона.
-
-Он **не** нормирует: канонический вид самого golden-файла и правила канонизации JSON (документ
-`08`, `AOB-34`…`AOB-44` — единственный носитель; настоящий документ на них ссылается и их не
-переобъявляет), пороги заявления уровня соответствия (`OVR-13`), грамматику строки правила и
-перечень префиксов документов (`00_overview.md` §3), состав тест-вектора сверх двух полей
-трассировки (корпус ревизии), объект ошибки и перечень кодов (документ `09`), устройство
-раннера и адаптеров — язык, библиотеки, раскладку каталогов, формат файла отчёта на диске
-(реализация контура), а также состав артефактов слоя 2 гейта CI **на стороне SDK** (раздел 6 —
-явно названная граница).
-
-## 2. Harness-протокол
-
-**CFH-1 (MUST, L1).** Раннер соответствия и адаптер реализации MUST обмениваться построчным
-JSON: одно сообщение — ровно одна строка в кодировке UTF-8 без метки порядка байтов,
-завершаемая переводом строки `LF`; сообщения раннера идут на стандартный ввод адаптера,
-сообщения адаптера — на его стандартный вывод. Построчная граница делает обмен разбираемым без
-согласования фрейминга в двух языках сразу.
-
-**CFH-2 (MUST NOT, L1).** Адаптер MUST NOT выводить на стандартный вывод ничего, кроме
-сообщений harness-протокола: диагностика, предупреждения рантайма и трассировки MUST
-направляться на стандартный поток ошибок. Одна посторонняя строка на стандартном выводе
-превращает прогон в отказ разбора, происхождение которого неотличимо от дефекта реализации.
-
-**CFH-3 (MUST, L1).** Обмен MUST следовать последовательности фаз `start → config → прогоны →
-stop`. В фазе прогонов на каждый вектор приходится ровно одно сообщение `run`, которому MAY
-предшествовать сообщение доставки эталонной пары (раздел 8); ответные сообщения адаптера
-(`ready`, `event`, `result`) в последовательность фаз не входят и нумерации прогонов не
-меняют.
-
-**CFH-4 (MUST, L1).** Сообщение `start` MUST объявлять версию harness-протокола и ревизию
-спеки, против которой идёт прогон, а адаптер MUST ответить на него сообщением `ready` с именем
-SDK, ревизией его манифеста и заявленным уровнем соответствия. Несовместимая версия протокола
-MUST прекращать обмен отказом **до** фазы прогонов: иначе расхождение версий инструментов
-наблюдается как отказы реализации.
-
-**CFH-5 (MUST, L1).** Тип сообщения harness-протокола MUST выражаться **константой** поля-тега
-`type` в схеме `schema/harness-protocol.json`, а перечень типов MUST быть закрытым. Свободная
-строка типа делает утверждение «сообщение нормировано» непроверяемым: разбор схемы отличал бы
-упоминание от определения, а расширение перечня типов есть намеренно ломающее изменение,
-оплачиваемое сменой версии протокола в `start` (`OVR-24`).
-
-**CFH-6 (MUST, L1).** Получатель, встретивший сообщение неизвестного типа, MUST прекратить
-прогон отказом. Правило must-ignore документа `09` адресовано **проводу** между реализациями и
-на harness-протокол не распространяется: инструмент проверки, молча пропустивший сообщение,
-выдаёт зелёный прогон, в котором часть работы не выполнялась.
-
-**CFH-7 (MUST, L1).** Фикстуры и ожидания MUST принадлежать раннеру: адаптер MUST получать
-данные вектора сообщением harness-протокола и MUST NOT читать корпус — файлы, каталоги,
-переменные окружения с путями — самостоятельно. Адаптер, читающий корпус, проверяется вместе
-со своим чтением, и расхождение раскладки становится неотличимо от расхождения поведения.
-
-**CFH-8 (MUST NOT, L1).** Сообщение раннера MUST NOT нести ожидаемый **исход** вектора:
-ожидаемые события, ожидаемый вердикт и ожидаемый результат сравнения остаются у раннера.
-Доставленные данные фикстуры — включая эталон раздела 8 — ожиданием не являются: они вход
-работы адаптера, тогда как вердикт вычисляется стороной, которая проверяет.
-
-**CFH-9 (MUST, L1).** Сообщение `config` MUST фиксировать недетерминированные входы прогона —
-момент времени и источник случайности, из которого выводятся идентификаторы, — и адаптер MUST
-употреблять их вместо системных источников на весь прогон. Без фиксации вывод реализации
-невоспроизводим, и сравнение с эталоном перестаёт различать дрейф и шум (`ALC-12`).
-
-**CFH-10 (MUST NOT, L1).** Раннер и адаптер MUST NOT встраиваться друг в друга: адаптер
-исполняется отдельным процессом, а раннер MUST NOT вызывать проверяемую реализацию
-внутрипроцессно. Встроенная реализация делит с раннером рантайм, сериализатор и глобальное
-состояние — то есть ровно те слои, расхождение которых conformance и обязан ловить.
-
-**CFH-11 (MUST, L1).** На каждое сообщение `run` адаптер MUST ответить ровно одним сообщением
-`result` с исходом из закрытого перечня `completed`, `failed`, `not_testable`; исход
-`not_testable` MUST нести причину. Отсутствие ответа, второй ответ и исход без причины — три
-формы одного и того же тихого пропуска.
-
-**CFH-12 (MUST NOT, L1).** Адаптер MUST NOT выносить вердикт «вектор пройден»: он сообщает
-наблюдаемое — события, исход, вычисленные значения, — а вердикт MUST вычислять раннер сверкой
-с ожиданиями. Адаптер, выносящий вердикт, проверяет сам себя, и прогон подтверждает лишь его
-внутреннюю согласованность.
-
-## 3. Трассировка «правило ↔ вектор»
-
-**CFH-13 (MUST, L1).** Каждый тест-вектор корпуса MUST нести непустой список маркеров правил
-`spec_rule_ids` и ревизию спеки `spec_rev`. Оба поля обязательны и в файле вектора, и в теле,
-доставляемом адаптеру сообщением `run`: вектор без адреса нормы проверяет намерение автора, а
-не правило ревизии.
-
-**CFH-14 (MUST, L1).** Связь «правило ↔ вектор» MUST проверяться в **обе** стороны: правило с
-нормативным словом `MUST` либо `MUST NOT` без покрывающего вектора — ошибка; вектор, ссылающийся
-на несуществующий маркер, — ошибка; правило со словом `SHOULD` либо `SHOULD NOT` без вектора —
-предупреждение. Односторонняя проверка оставляет непокрытым то направление, в котором покрытие
-и проседает.
-
-**CFH-15 (MUST, L1).** Индекс правил ревизии MUST быть **производным** артефактом,
-детерминированно порождаемым из нормативных документов, и расхождение порождённого индекса с
-закоммиченным MUST быть отказом слоя 1 гейта раздела 6. Индекс, правимый руками, становится
-вторым носителем нормативного слова и уровня и расходится с правилом молча.
-
-**CFH-16 (MUST NOT, L1).** Автор ревизии и отчёт прогона MUST NOT объявлять правило проверенным
-на основании одной лишь ссылки вектора на его маркер: покрытие ссылкой доказывает адресность
-вектора, а не содержательность проверки. Содержательность подтверждается обзором ревизии, и
-подмена одного другим делает таблицу покрытия самооправданием.
-
-## 4. Строгость отказа и статус недоступной возможности
-
-**CFH-17 (MUST, L1).** Строгость отказа MUST выводиться из нормативного слова покрываемого
-правила: `MUST` и `MUST NOT` дают **провал** прогона, `SHOULD` и `SHOULD NOT` —
-**предупреждение**. Слово правила уже несёт силу требования, и второй способ её назначить
-разошёлся бы с первым на первом же спорном векторе.
-
-**CFH-18 (MUST NOT, L1).** Вектор, адаптер и раннер MUST NOT назначать строгость собственным
-полем либо настройкой. Единственный носитель силы требования — строка правила (`OVR-12`), и
-поле строгости в векторе позволяло бы понизить провал до предупреждения, не тронув норму.
-
-**CFH-19 (MUST, L1).** Исход проверки правила в отчёте MUST принимать одно из четырёх значений:
-пройдено, провал, предупреждение, `Not testable`; статус `Not testable` MUST быть напечатан в
-отчёте вместе с причиной. Тихого пропуска не существует: невыполненная проверка, не названная
-в отчёте, наблюдается как выполненная.
-
-**CFH-20 (MUST, L1).** Правило, поведение которого не может быть проверено вектором в принципе
-— возможность существует только у контрагента, объявившего её поддержку, — MUST нести форму
-`Not testable: <причина>` в **своей строке** по грамматике `00_overview.md` §3. Носитель
-статуса — строка правила, потому что только оттуда причина попадает в производный индекс; тот
-же статус, объявленный списком в раннере, живёт вне ревизии и стареет незамеченным.
-
-**CFH-21 (MUST NOT, L1).** Раннер MUST NOT засчитывать статус `Not testable` за пройденный
-вектор при подсчёте порога заявленного уровня (`OVR-13`). Иначе порог достигается объявлением
-возможностей недоступными, а не их реализацией.
-
-## 5. Файл известных отказов
-
-**CFH-22 (MUST, L1).** Известные отказы MUST жить отдельным файлом с гранулярностью «сценарий»
-и «сценарий:проверка». Гранулярность сценария целиком заглушила бы вместе с известным отказом
-все остальные проверки того же сценария, включая ещё не написанные.
-
-**CFH-23 (MUST, L1).** Прогон MUST считаться успешным, только если множество фактических отказов
-есть **подмножество** файла известных отказов. Сравнение множествами, а не счётчиком: равное
-число отказов при разном их составе означает, что один дефект починен, а другой заведён.
-
-**CFH-24 (MUST, L1).** Запись файла известных отказов, соответствующая проверке, которая начала
-**проходить**, MUST быть ошибкой прогона. Без этого правила файл превращается в свалку: он
-растёт починенными записями, перестаёт описывать реальность и делает следующую регрессию
-неотличимой от старого долга.
-
-**CFH-25 (MUST, L1).** Каждая запись файла известных отказов MUST нести маркер правила, которое
-отказ нарушает, и ссылку на заведённую проблему. Запись без адреса нормы и без владельца не
-имеет способа быть закрытой и переживает причину своего появления.
-
-**CFH-26 (MUST NOT, L1).** В файл известных отказов MUST NOT попадать GREASE-векторы (раздел 11)
-и статус `Not testable`. Первое заглушило бы ровно те проверки, которые введены против
-незаметного протухания; второе смешало бы «возможность недоступна» с «поведение неверно» —
-разные факты с разной ценой.
-
-## 6. Четырёхслойный гейт слияния
-
-**CFH-27 (MUST, L1).** Слой 1 гейта MUST проверять линт и нормализацию нормативных документов и
-схем ревизии с детерминированным выводом: расхождение любого производного артефакта с
-закоммиченным — отказ слоя. Нормализация первым слоем экономит остальные три: сломанная схема
-проваливает их все, но диагностируется только здесь.
-
-**CFH-28 (MUST, L1).** Слой 2 гейта MUST проверять **свежесть производных артефактов ревизии** —
-индекса правил и закрытых схем авторинга: перегенерировать и убедиться, что различий с
-закоммиченным нет. Производный артефакт, отставший от источника, вводит в заблуждение ровно те
-проверки, которые на него опираются.
-
-Часть слоя 2, касающаяся артефактов **на стороне SDK**, настоящей ревизией не назначается: её
-предмет зависит от открытого решения о роли кодогенерации в реализациях и вносится реализацией
-контура. Ревизия этот выбор не предрешает и границей потолка раздела 7 не двигает.
-
-**CFH-29 (MUST, L1).** Слой 3 гейта MUST прогонять модульные и интеграционные тесты **каждой**
-реализации. Тесты одной реализации не наблюдают расхождения с другой, но ловят её собственные
-регрессии дешевле кросс-языкового прогона.
-
-**CFH-30 (MUST, L1).** Слой 4 гейта MUST прогонять кросс-языковой набор векторов и golden-пары
-**обеими** реализациями. Именно этот слой отвечает на вопрос, ради которого существует
-conformance: расходятся ли две реализации одной нормы.
-
-**CFH-31 (MUST, L1).** Слои MUST исполняться в объявленном порядке, а слияние изменения MUST
-блокироваться на **любом** красном слое и на **любом** языке. Красный слой не догоняется
-следующим: пропущенный слой 1 делает результаты слоёв 3 и 4 измерением неизвестно чего.
-
-**CFH-32 (MUST NOT, L1).** Слой, у которого в контуре нет предмета, MUST NOT считаться
-пройденным молча: его неприменимость MUST быть объявлена явно и с причиной. Молчаливо зелёный
-слой без артефакта неотличим от исполненного, и гейт теряет объявленную глубину, сохраняя
-объявленное число слоёв.
-
-## 7. Граница кодогенерации
-
-Потолок этого раздела приводится дословно и настоящей ревизией не переоткрывается:
-**«кодогенерация — только каркас типов, не источник валидации»**. Он описывает границу
-допустимого, а не выбор инструментов конкретной реализации.
-
-**CFH-33 (MUST NOT, L1).** Код, порождённый из схем ревизии, MUST NOT быть источником
-валидации: генерация даёт **каркас типов и заглушки перечислений**, тогда как валидация и
-логика остаются рукописными и покрываются conformance. Потолок объявлен границей, а не
-предпочтением инструмента: сгенерированный валидатор молча повторяет ограничения генератора, а
-не ограничения нормы.
-
-**CFH-34 (MUST NOT, L1).** Автор ревизии MUST NOT выводить из наличия либо отсутствия
-кодогенерации в конкретной реализации изменение нормы: правило описывает **потолок**
-допустимого употребления генерации, а не текущий выбор инструментов контура. Реализация,
-пишущая типы руками, употребляет меньше разрешённого — это не отклонение и не основание
-переписать границу.
-
-## 8. Golden-пары: вид, сравнение и доставка
-
-**CFH-35 (MUST, L1).** Golden-файл ревизии MUST быть канонической формой своего исходного
-документа в виде, нормированном `AOB-44`, и MUST нести метаполя ревизии спеки и версии
-фикстуры. Сериализационный вид настоящим документом не переобъявляется: у него один носитель, а
-второй разошёлся бы с ним на первой же правке.
-
-**CFH-36 (MUST, L1).** Сравнение результата реализации с golden-файлом MUST быть двухступенчатым
-и в жёстком порядке: сначала **структурное** после разбора обеих сторон, затем **байтовое** как
-**вторичный** сигнал. Структурное расхождение есть дрейф протокола; байтовое при структурном
-равенстве есть дрейф сериализации, и уравнивание их в одном вердикте даёт либо ложные красные на
-шуме, либо спрятанное расхождение.
-
-**CFH-37 (MUST NOT, L1).** Раннер MUST NOT канонизировать исходный документ golden-пары
-собственными средствами и сравнивать эталон со своим результатом: каноническую форму MUST
-вычислять **адаптер**. Раннер, канонизирующий сам, подменяет субъект проверки — прогон
-подтверждал бы канонизатор инструмента, а реализация оставалась бы непроверенной.
-
-**CFH-38 (MUST, L1).** Golden-пара MUST доставляться адаптеру отдельным сообщением `golden_pair`
-harness-протокола, несущим идентификатор вектора, версию фикстуры, исходный документ и эталон;
-место сообщения в обмене — непосредственно **перед** сообщением `run` того же вектора. Без названного сообщения процедура сравнения нормирована без своего входа, и реализация
-контура вынуждена либо изобрести доставку, либо канонизировать эталон раннером — то есть нарушить
-`CFH-37`.
-
-**CFH-39 (MUST, L1).** Эталон MUST доставляться сообщением `golden_pair` **строкой байт** в
-кодировке UTF-8, как он лежит в корпусе, а не разобранным значением. Разбор эталона на стороне
-раннера уничтожил бы предмет байтовой ступени `CFH-36`: сравнивались бы два результата разбора,
-а не сериализация реализации с эталоном.
-
-**CFH-40 (MUST NOT, L1).** Адаптер MUST NOT употреблять доставленный эталон при вычислении
-канонической формы исходного документа — ни как вход, ни как образец, ни как признак
-завершения. Наблюдаемое следствие: на контрольной паре, где эталон заведомо не равен
-канонической форме исходного документа, адаптер, вернувший доставленное, отличим от
-вычислившего.
-
-**CFH-41 (MUST, L1).** Корпус ревизии MUST содержать такую **контрольную** пару — вектор, в
-котором доставленный эталон заведомо не равен канонической форме исходного документа, — и
-ожидаемым исходом её сравнения MUST быть расхождение. Без неё запрет `CFH-40` не наблюдаем, и
-адаптер, возвращающий полученное, проходит все остальные пары.
-
-**CFH-42 (MUST, L1).** Адаптер MUST возвращать вычисленную каноническую форму исходного
-документа в сообщении `result` строкой байт. Возврат разобранного значения перенёс бы
-сериализацию на раннер и снова сделал бы предметом байтовой ступени инструмент, а не
-реализацию.
-
-**CFH-43 (MUST, L1).** Адаптер MUST возвращать в сообщении `result` также каноническую форму
-**разобранного эталона**, а раннер MUST сверять её с доставленными байтами. Эталон уже является
-канонической формой, поэтому его повторная канонизация обязана дать те же байты: этой сверкой
-доставка пары получает предмет сверх доставки одного лишь исходного документа, и идемпотентность
-канонизации проверяется на данных, а не декларируется.
-
-**CFH-44 (MUST, L1).** Версия фикстуры, доставленная полем сообщения `golden_pair`, MUST
-совпадать с одноимённым метаполем внутри доставленных байт эталона, и сверку MUST выполнять
-раннер. Поле доставляется отдельно, потому что адаптеру запрещено разбирать эталон до
-вычисления (`CFH-40`); расхождение двух записей одной величины означает, что корпус и его
-эталоны разъехались.
-
-## 9. Lockstep-версионирование
-
-**CFH-45 (MUST, L1).** Ревизия спеки MUST иметь собственный идентификатор, а раннер MUST
-принимать этот идентификатор параметром прогона и объявлять его сообщением `start`. Прогон, не
-называющий ревизию, нельзя воспроизвести: его результат зависит от того, какие документы лежали
-рядом в момент запуска.
-
-**CFH-46 (MUST, L1).** Манифест каждого SDK MUST объявлять ревизию спеки, которую SDK реализует,
-и адаптер MUST повторять её в сообщении `ready`. Манифест — единственный носитель заявления;
-повтор в обмене нужен для того, чтобы заявление проверялось тем же прогоном, а не отдельным
-чтением файла.
-
-**CFH-47 (MUST, L1).** Расхождение ревизии прогона с ревизией, объявленной адаптером, MUST
-прекращать прогон отказом **до** подачи первого вектора, а гейт слияния MUST сверять манифесты
-**обеих** реализаций между собой. Рассинхрон, обнаруженный после прогона, наблюдается как
-россыпь провалов поведения, и цена его диагностики кратно выше.
-
-## 10. Две схемы и их conformance-следствие
-
-**CFH-48 (MUST, L1).** Примеры документов ревизии и тест-векторы корпуса MUST проверяться против
-**закрытого** варианта тех же схем, живущего в `schema/authoring/`, тогда как опубликованные
-схемы остаются открытыми. Строгость нужна автору ревизии, терпимость — проводу: закрытая схема
-на проводе превратила бы любое будущее опциональное поле в ломающее изменение.
-
-**CFH-49 (MUST, L1).** Корпус ревизии MUST содержать вектор, в котором документ с **лишним
-ключом верхнего уровня** принимается обеими реализациями и отвергается линтером. Оба поведения
-проверяются явно, потому что именно их расхождение делает разделение схем работающим, а не
-декларированным.
-
-## 11. GREASE-векторы
-
-**CFH-50 (MUST, L1).** Обязательный набор соответствия MUST с первого релиза содержать
-GREASE-векторы с заведомо неизвестными значениями: неизвестный вид события, неизвестную
-категорию ошибки и неизвестный ключ расширения. В экосистеме из двух потребителей органических
-случаев расширения почти не возникает, и код must-ignore протухает незамеченным.
-
-**CFH-51 (MUST, L1).** GREASE-векторы MUST исполняться на **каждом** прогоне обеими
-реализациями. Набор, исполняемый по флагу либо по расписанию, отказывает ровно тогда, когда
-понадобится, — это и есть тот механизм, который не используется и потому ломается.
-
-## 12. Отчёт прогона и заявленный уровень
-
-**CFH-52 (MUST, L1).** Отчёт прогона MUST быть машиночитаемым и детерминированным по порядку
-записей и MUST нести на каждый вектор его идентификатор, исход и маркеры покрываемых правил, а
-также сводку по уровням соответствия. Недетерминированный порядок делает сравнение двух отчётов
-шумом и лишает смысла хранение отчёта как артефакта.
-
-**CFH-53 (MUST, L1).** Отчёт MUST давать основание заявленному уровню: перечень непройденных
-векторов уровня `L3` MUST печататься явно (`OVR-13`), а пороги заявления уровней настоящим
-документом не переобъявляются. «Порог не задан» означает отсутствие порога, а не отсутствие
-отчётности.
-
-**CFH-54 (MUST NOT, L1).** Раннер MUST NOT объявлять прогон успешным, если хотя бы один поданный
-вектор остался без сообщения `result`. Потерянный ответ наблюдается как отсутствие отказа —
-самый дешёвый способ получить зелёный прогон на неработающем адаптере.
-
-**CFH-55 (MUST, L1).** Раннер, сверяющий сервер MCP пина `2026-07-28`, MUST ожидать
-`MissingRequiredClientCapabilityError` с кодом `-32003` и
-`UnsupportedProtocolVersionError` с кодом `-32004` как фактические core-коды пина и MUST
-NOT выводить эти числа из диапазонной prose-политики. Эти два факта пина не разрешают
-AgenTools занимать закрытый числовой диапазон для собственных ошибок: к собственным кодам
-применяется `IDE-27`.
-RAG:— (repo-grounded: `plans/AGENTOOLS/findings/P1-mcp-final-delta.md` пункт 5; pinned
-`schema.json` коммита `9d700ed6`; `09_idempotency-errors.md` информативный блок `IDE-27`).
-
-## 13. Схема и примеры обмена
-
-`schema/harness-protocol.json` описывает **одно** сообщение harness-протокола. Корневой узел
-объявляет поле-тег и объединение полей всех типов сообщений, а ветви `oneOf` — обязательный
-состав каждого типа и его тег-константу; ветви `oneOf` являются единственным носителем перечня
-типов (`CFH-5`). Форма выбрана так, чтобы пример одиночного сообщения сверялся со схемой
-структурно по корню (`OVR-18`). Схема опубликованная и открытая; производный закрытый вариант
-живёт в `schema/authoring/` и порождается `tools/close_schema.py`.
-
-Corrective carrier protocol `1.1` выражает runner-owned dependencies закрытой парой
-`probe_call`/`probe_result`, не добавляя продуктовых правил. Тело `run.vector` содержит только
-`spec_rev`, `spec_rule_ids`, `conformance_level`, `given`, `script`; `id`, `title`,
-`vector_class` и `expect` остаются в раннере. `probe_call` несёт `vector_id`, уникальный внутри
-вектора `probe_id`, один из шести видов `HarnessObservation` и фактическую boundary-operation;
-`probe_result` возвращает fixture-owned ответ. Раннер строит `tool_calls`/`observations` только
-из probe transcript, поэтому одноимённые поля в `result` являются нарушением протокола;
-`result.final_state` обязателен и нормализован схемой состояния действия.
-
-Нормативный пример — сообщение доставки golden-пары (`CFH-38`, `CFH-39`, `CFH-44`): эталон
-доставлен строкой байт, версия фикстуры продублирована полем сообщения для сверки раннером,
-ожидаемого исхода сравнения сообщение не несёт.
+## 1. Document Boundaries
+
+The document defines the `harness` protocol (message composition, sequence, fixture ownership), extracts
+strict failure semantics from the normative text, and defines the status of unavailable features. It also
+includes a four-layer merge gate, a procedure for comparing golden pairs, and **a method for delivering the
+golden pair to the adapter**, lockstep versioning, separation of the published schema and the authoring
+schema in terms of their conformance implications, mandatory GREASE vectors, and a run report format.
+
+It **does not** normalize: the canonical form of the `golden` file and the rules for canonicalizing JSON
+(documents `08`, `AOB-34`…`AOB-44` – the sole source; the actual document references them and does not
+redefine them), the level of compliance statement thresholds (`OVR-13`), the syntax of the rule string, and
+the list of document prefixes (`00_overview.md` §3), the composition of the test vector beyond two tracing
+fields (revision body), the error object, and the list of codes (document `09`), the runner and adapter
+device – the language, libraries, directory layout, report file format on disk (contour implementation), as
+well as the composition of the layer 2 CI gate artifacts **on the SDK side** (section 6 – explicitly named
+boundary).
+
+## 2. Harness Protocol
+
+**CFH-1 (MUST, L1).** The conformance runner and implementation adapter MUST exchange one JSON message per
+line, encoded in UTF-8 without a byte order mark and terminated by `LF`. The runner writes to the adapter's
+standard input and reads its standard output.
+
+**CFH-2 (MUST NOT, L1).** Adapters MUST NOT write anything except harness protocol messages to standard
+output. Diagnostics, runtime warnings and traces MUST go to standard error.
+
+**CFH-3 (MUST, L1).** The exchange MUST proceed through `start`, `config`, runs and `stop` in order. Each
+vector has one `run` message, optionally preceded by the golden-pair delivery in section 8. Adapter
+responses (`ready`, `event`, `result`) do not advance the phase or run number.
+
+**CFH-4 (MUST, L1).** The `start` message MUST declare the harness protocol version and target specification
+revision. The adapter MUST answer with `ready` containing the SDK name, revision from its manifest and
+claimed conformance level. An incompatible protocol version MUST fail the exchange before any vector runs.
+
+**CFH-5 (MUST, L1).** Each harness message type MUST use a constant `type` tag in
+`schema/harness-protocol.json`. The set of types MUST be closed. Extending it requires a protocol version
+change in `start` (`OVR-24`).
+
+**CFH-6 (MUST, L1).** A recipient encountering an unknown harness message type MUST fail the run. The wire
+must-ignore rule in document `09` applies only to messages between implementations.
+
+**CFH-7 (MUST, L1).** The runner MUST own fixtures and expectations. An adapter MUST receive vector data in
+harness messages and MUST NOT read the corpus through files, directories or environment variables carrying
+paths.
+
+**CFH-8 (MUST NOT, L1).** Runner messages MUST NOT transmit the expected outcome, expected events, verdict
+or expected comparison result. Fixture data, including the golden reference in section 8, is adapter input.
+The runner computes the verdict.
+
+**CFH-9 (MUST, L1).** The `config` message MUST fix the run's time and random source used to derive
+identifiers. The adapter MUST use these inputs in place of system sources throughout the run (`ALC-12`).
+
+**CFH-10 (MUST NOT, L1).** The runner and adapter MUST NOT embed one another. The adapter runs in a separate
+process. The runner MUST NOT call the implementation under test in-process.
+
+**CFH-11 (MUST, L1).** For every `run` the adapter MUST return exactly one `result` with an outcome from the
+closed list `completed`, `failed`, `not_testable`. A `not_testable` outcome MUST carry a reason.
+
+**CFH-12 (MUST NOT, L1).** The adapter MUST NOT decide whether the vector passed. It reports observed
+events, outcomes and computed values. The runner MUST compare them with expectations to determine the
+verdict.
+
+## 3. "Rule ↔ Vector" Tracing
+
+**CFH-13 (MUST, L1).** Every corpus vector MUST carry a nonempty `spec_rule_ids` list and its `spec_rev`.
+Both fields are required in the vector file and the body of the `run` message.
+
+**CFH-14 (MUST, L1).** Coverage MUST be checked in both directions. An uncovered `MUST` or `MUST NOT` and a
+vector referring to a nonexistent rule are errors. An uncovered `SHOULD` or `SHOULD NOT` produces a warning.
+
+**CFH-15 (MUST, L1).** The revision rule index MUST be generated deterministically from the normative
+documents. A difference from the committed index MUST fail layer 1 of the gate in section 6.
+
+**CFH-16 (MUST NOT, L1).** Revision authors and run reports MUST NOT claim that referencing a rule
+identifier proves its behavior was tested. Reviewers assess whether the vector actually exercises the rule.
+
+## 4. Failure Severity and Not Testable Outcomes
+
+**CFH-17 (MUST, L1).** Failure severity MUST follow the covered rule's normative keyword. A violation of
+`MUST` or `MUST NOT` fails the run. A violation of `SHOULD` or `SHOULD NOT` produces a warning.
+
+**CFH-18 (MUST NOT, L1).** Vectors, adapters and runners MUST NOT set severity through a separate field or
+configuration. The rule line is authoritative (`OVR-12`).
+
+**CFH-19 (MUST, L1).** A rule check in the report MUST have one of four outcomes, pass, fail, warning or
+`Not testable`. The report MUST print a reason for every `Not testable`.
+
+**CFH-20 (MUST, L1).** A rule intrinsically untestable by a vector, such as a capability available only when
+advertised by a peer, MUST carry `Not testable: <reason>` on its own rule line under `00_overview.md` §3.
+The generated index obtains the reason there.
+
+**CFH-21 (MUST NOT, L1).** The runner MUST NOT count `Not testable` as a passed vector toward a claimed
+level threshold (`OVR-13`).
+
+## 5. File of Known Failures
+
+**CFH-22 (MUST, L1).** Known failures MUST be held in a separate file supporting both scenario and
+scenario:check granularity. Per-check entries avoid suppressing other checks in the same scenario.
+
+**CFH-23 (MUST, L1).** A run MUST succeed only if the set of actual failures is a subset of the
+known-failures file. Compare set members, since an equal count can hide different failures.
+
+**CFH-24 (MUST, L1).** If a check listed in known failures now passes, its stale entry MUST fail the run.
+
+**CFH-25 (MUST, L1).** Each known failure entry MUST carry the identifier of the violated rule and a link to
+a tracked issue.
+
+**CFH-26 (MUST NOT, L1).** The known-failures file MUST NOT include GREASE vectors (section 11) or
+`Not testable` outcomes.
+
+## 6. Four-Layer Merge Gate
+
+**CFH-27 (MUST, L1).** Gate layer 1 MUST lint and normalize revision documents and schemas with
+deterministic output. Any difference between a regenerated artifact and its committed version fails the
+layer.
+
+**CFH-28 (MUST, L1).** Gate layer 2 MUST regenerate the derived rule index and closed authoring schemas and
+verify that they match the committed versions.
+
+The portion of Layer 2 related to artifacts **on the SDK side** is not subject to revision: its scope
+depends on the open decision regarding the role of code generation in implementations and is determined by
+the implementation of the boundary. This revision does not predetermine this choice and does not move the
+boundary of Section 7.
+
+**CFH-29 (MUST, L1).** Gate layer 3 MUST run each implementation's unit and integration tests.
+
+**CFH-30 (MUST, L1).** Gate layer 4 MUST run the cross-language vectors and golden pairs through both
+implementations.
+
+**CFH-31 (MUST, L1).** The layers MUST execute in the declared order. Any failing layer in either language
+MUST block the merge.
+
+**CFH-32 (MUST NOT, L1).** A layer with nothing applicable in a deployment MUST NOT silently pass. Its
+inapplicability MUST be declared with a reason.
+
+## 7. Code Generation Boundary
+
+The ceiling for this section is reproduced verbatim and cannot be reopened for revision: **"code generation
+is only the type skeleton, not a source of validation."** It describes the boundary of what is acceptable,
+rather than specifying the tools for a particular implementation.
+
+**CFH-33 (MUST NOT, L1).** Code generated from revision schemas MUST NOT serve as the source of validation.
+Generation may supply type scaffolding and enumeration stubs. Validation and logic are handwritten and
+covered by conformance.
+
+**CFH-34 (MUST NOT, L1).** Revision authors MUST NOT infer a change to the rule from an implementation's
+choice to use or omit code generation. The rule limits how generation may be used. Handwritten types
+conform.
+
+## 8. Golden Pairs: Overview, Comparison, and Delivery
+
+**CFH-35 (MUST, L1).** A golden file MUST contain its source document's canonical form as specified by
+`AOB-44` and MUST carry metadata for the specification revision and fixture version.
+
+**CFH-36 (MUST, L1).** Golden comparison MUST first compare the parsed structures and then compare bytes as
+a secondary signal. A structural mismatch signals protocol drift. A byte mismatch with equal structures
+signals serialization drift.
+
+**CFH-37 (MUST NOT, L1).** The runner MUST NOT canonicalize the source document itself and compare that
+result with the golden reference. The adapter MUST compute the canonical form.
+
+**CFH-38 (MUST, L1).** The runner MUST deliver the golden pair in a separate `golden_pair` harness message
+immediately before the same vector's `run`. It carries the vector identifier, fixture version, source
+document and reference (`CFH-37`).
+
+**CFH-39 (MUST, L1).** The `golden_pair` message MUST carry the reference as the original UTF-8 byte string
+stored in the corpus. Parsing it before delivery would erase the distinction checked in the byte comparison
+(`CFH-36`).
+
+**CFH-40 (MUST NOT, L1).** The adapter MUST NOT use the delivered reference as input, a template or a
+completion signal when canonicalizing the source. A control pair with a deliberately different reference
+distinguishes a computed result from an echoed reference.
+
+**CFH-41 (MUST, L1).** The corpus MUST include a control pair whose reference deliberately differs from the
+canonical form of its source. Its expected comparison outcome MUST be a mismatch (`CFH-40`).
+
+**CFH-42 (MUST, L1).** The adapter MUST return the computed canonical form of the source as a byte string in
+`result`.
+
+**CFH-43 (MUST, L1).** The adapter MUST also return the canonical form of the parsed reference in `result`.
+The runner MUST compare it with the delivered bytes to check canonicalization idempotence.
+
+**CFH-44 (MUST, L1).** The fixture version in `golden_pair` MUST match the fixture version within the
+delivered reference bytes. The runner MUST check this equality (`CFH-40`).
+
+## 9. Lockstep Versioning
+
+**CFH-45 (MUST, L1).** Each specification revision MUST have its own identifier. The runner MUST accept it
+as a run parameter and declare it in `start`.
+
+**CFH-46 (MUST, L1).** Each SDK's manifest MUST declare its implemented specification revision. The adapter
+MUST repeat that declaration in `ready`. The manifest owns the claim.
+
+**CFH-47 (MUST, L1).** A mismatch between target and adapter revisions MUST fail the run before the first
+vector. The merge gate MUST also compare the two SDK manifests.
+
+## 10. Two Schemas and Their Conformance Implications
+
+**CFH-48 (MUST, L1).** Revision examples and corpus vectors MUST be checked against the closed form of the
+same schemas in `schema/authoring/`. Published wire schemas remain open.
+
+**CFH-49 (MUST, L1).** The corpus MUST contain a vector showing that both implementations accept a document
+with an extra top-level key while the linter rejects it. Check both outcomes explicitly.
+
+## 11. GREASE vectors
+
+**CFH-50 (MUST, L1).** From the first release, the mandatory conformance set MUST include GREASE vectors
+with a deliberately unknown event kind, error category and extension key.
+
+**CFH-51 (MUST, L1).** Both implementations MUST execute the GREASE vectors on every run.
+
+## 12. Run Report and Target Level
+
+**CFH-52 (MUST, L1).** The run report MUST be machine-readable with deterministic record ordering. It MUST
+give each vector's identifier, outcome and rule identifiers and include a summary by conformance level.
+
+**CFH-53 (MUST, L1).** The report MUST substantiate the claimed level. It MUST explicitly list non-passing
+`L3` vectors (`OVR-13`). Claim thresholds are defined in the overview.
+
+**CFH-54 (MUST NOT, L1).** The runner MUST NOT mark a run successful if any submitted vector lacks a
+`result` message.
+
+**CFH-55 (MUST, L1).** A runner checking an MCP server against pin `2026-07-28` MUST expect
+`MissingRequiredClientCapabilityError` with code `-32003` and `UnsupportedProtocolVersionError` with code
+`-32004`, as defined by that pin. It MUST NOT infer these numbers from prose about code ranges. AgenTools'
+own errors still follow `IDE-27`.
+RAG: — (repo-grounded: `plans/AGENTOOLS/findings/P1-mcp-final-delta.md`, section 5; pinned `schema.json` commit `9d700ed6`; `09_idempotency-errors.md` informative block `IDE-27`).
+
+## 13. Exchange Scheme and Examples
+
+`schema/harness-protocol.json` describes **one** harness protocol message. The root node declares a field
+tag and the union of all message types, while the `oneOf` branches specify the mandatory composition of each
+type and its tag constant; the `oneOf` branches are the sole carrier of the list of types (`CFH-5`). The
+schema is designed so that an example of a single message is structurally aligned with the root (`OVR-18`).
+The published and open schema exists; a derived, closed variant resides in `schema/authoring/` and is
+generated by `tools/close_schema.py`.
+
+The `1.1` corrective carrier protocol expresses runner-owned dependencies using a closed pair of
+`probe_call`/`probe_result`, without adding product-specific rules. The `run.vector` body contains only
+`spec_rev`, `spec_rule_ids`, `conformance_level`, `given`, and `script`; `id`, `title`, `vector_class`, and
+`expect` remain within the runner. The `probe_call` carries the `vector_id`, which is unique within the
+`probe_id`, one of the six types of `HarnessObservation`, and the actual boundary operation; the
+`probe_result` returns the fixture-owned response. The runner constructs `tool_calls`/`observations` only
+from the `probe transcript`, so identical fields in the `result` are a violation of the protocol;
+`result.final_state` is mandatory and normalized by the action state schema.
+
+A typical example is the delivery message for the `golden-pair` (`CFH-38`, `CFH-39`, `CFH-44`): the standard
+is provided as a byte string, and the version of the fixture is duplicated in the message field for
+verification by the runner. The expected comparison result is not carried by the message.
 
 ```json
 // example: harness-protocol.json
@@ -398,13 +293,12 @@ Corrective carrier protocol `1.1` выражает runner-owned dependencies з�
 }
 ```
 
-Обмен 1 — вектор уровня ядра без golden-пары. Раннер объявляет версию протокола и ревизию,
-адаптер отвечает объявлением манифеста и заявленного уровня, недетерминированные входы
-зафиксированы `config`, наблюдаемое событие приходит отдельным сообщением, итог — один
-`result`.
+Exchange 1 – Core-level vector without a golden pair. The runner announces the protocol version and
+revision, the adapter responds with a manifest and the declared level, non-deterministic inputs are recorded
+in `config`, the observed event arrives as a separate message, and the result is a single `result`.
 
 ```text
-// обмен по schema/harness-protocol.json: по одному сообщению в строке, → раннер, ← адаптер
+// schema/harness-protocol.json exchange, one message per line, → runner, ← adapter
 → {"type":"start","harness_protocol_version":"1.1","spec_rev":"v1"}
 ← {"type":"ready","sdk":"agentools-php/0.1.0","spec_rev":"v1","declared_level":"L1"}
 → {"type":"config","fixed_clock":"2026-09-01T00:00:00Z","fixed_seed":"harness-0001"}
@@ -416,14 +310,12 @@ Corrective carrier protocol `1.1` выражает runner-owned dependencies з�
 → {"type":"stop"}
 ```
 
-Обмен 2 — вектор канонизации с **доставкой golden-пары**. Пара доставлена сообщением
-`golden_pair` непосредственно перед `run` того же вектора (`CFH-38`); адаптер вернул обе
-канонические формы — вычисленную из исходного документа и повторную канонизацию разобранного
-эталона (`CFH-42`, `CFH-43`), а вердикт двухступенчатого сравнения выносит раннер (`CFH-12`,
-`CFH-36`).
+Exchange 2 delivers the canonicalization input and reference in `golden_pair` immediately before `run`
+for the same vector (`CFH-38`). The adapter returns the canonical forms of the source and parsed
+reference (`CFH-42`, `CFH-43`). The runner compares structures first and bytes second (`CFH-36`).
 
 ```text
-// обмен по schema/harness-protocol.json: по одному сообщению в строке, → раннер, ← адаптер
+// schema/harness-protocol.json exchange, one message per line, → runner, ← adapter
 → {"type":"start","harness_protocol_version":"1.1","spec_rev":"v1"}
 ← {"type":"ready","sdk":"agentools-dart/0.1.0","spec_rev":"v1","declared_level":"L1"}
 → {"type":"config","fixed_clock":"2026-09-01T00:00:00Z","fixed_seed":"harness-0001"}
@@ -433,22 +325,22 @@ Corrective carrier protocol `1.1` выражает runner-owned dependencies з�
 → {"type":"stop"}
 ```
 
-Третий обмен ревизией не приводится: контрольная пара `CFH-41` отличается от обмена 2 только
-содержимым доставленных данных, а не составом сообщений.
+The third revision exchange is not applicable: the control pair `CFH-41` differs from exchange 2 only in the
+content of the transmitted data, not in the message format.
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §J1 (harness-протокол по образцу IHOP: последовательность, владение фикстурами) | CFH-1, CFH-2, CFH-3, CFH-4, CFH-5, CFH-6, CFH-7, CFH-8, CFH-9, CFH-10, CFH-11, CFH-12 |
-| §J2 (трассировка «вектор ↔ правило», двунаправленная проверка) | CFH-13, CFH-14, CFH-15, CFH-16 |
-| §J3 (severity из нормативного слова, статус «Not testable») | CFH-17, CFH-18, CFH-19, CFH-20, CFH-21 |
-| §J4 (baseline известных отказов с защитой от протухания) | CFH-22, CFH-23, CFH-24, CFH-25, CFH-26 |
-| §J5 (четырёхслойный гейт CI, слой 2 — в части ревизии) | CFH-27, CFH-28, CFH-29, CFH-30, CFH-31, CFH-32 |
-| §J6 (кодогенерация — только каркас типов, граница) | CFH-33, CFH-34 |
-| §J7 (golden: канонический вид, двухступенчатое сравнение, доставка пары) | CFH-35, CFH-36, CFH-37, CFH-38, CFH-39, CFH-40, CFH-41, CFH-42, CFH-43, CFH-44 |
-| §J8 (lockstep-версионирование ревизии, раннера и манифестов) | CFH-45, CFH-46, CFH-47 |
-| §J9 (две схемы: провод открыт, авторинг закрыт — conformance-следствие) | CFH-48, CFH-49 |
-| §E4 (GREASE-векторы с первого релиза) | CFH-50, CFH-51 |
-| D7 / `OVR-13` (уровни зрелости и форма отчёта прогона) | CFH-52, CFH-53, CFH-54 |
-| MCP pin `2026-07-28` (фактические core-коды ошибок) | CFH-55 |
+| §J1 (harness protocol, IHOP-based: sequence, fixture ownership) | CFH-1, CFH-2, CFH-3, CFH-4, CFH-5, CFH-6, CFH-7, CFH-8, CFH-9, CFH-10, CFH-11, CFH-12 |
+| §J2 (vector ↔ rule tracing, bidirectional verification) | CFH-13, CFH-14, CFH-15, CFH-16 |
+| §J3 (severity from the normative text, status "Not testable") | CFH-17, CFH-18, CFH-19, CFH-20, CFH-21 |
+| §J4 (baseline known failures with anti-aging protection) | CFH-22, CFH-23, CFH-24, CFH-25, CFH-26 |
+| §J5 (four-layer CI gate, layer 2 – as part of revision) | CFH-27, CFH-28, CFH-29, CFH-30, CFH-31, CFH-32 |
+| §J6 (code generation – only type skeleton, boundary) | CFH-33, CFH-34 |
+| §J7 (standard: two-stage comparison, pair delivery) | CFH-35, CFH-36, CFH-37, CFH-38, CFH-39, CFH-40, CFH-41, CFH-42, CFH-43, CFH-44 |
+| §J8 (lockstep versioning of revisions, runners, and manifests) | CFH-45, CFH-46, CFH-47 |
+| §J9 (two diagrams: open wire, authentication closed — conformance consequence) | CFH-48, CFH-49 |
+| §E4 (Grease vectors from the initial release) | CFH-50, CFH-51 |
+| D7 / `OVR-13` (maturity levels and form of the run report) | CFH-52, CFH-53, CFH-54 |
+| MCP pin `2026-07-28` (actual core error codes) | CFH-55 |

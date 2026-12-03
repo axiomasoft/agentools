@@ -1,12 +1,12 @@
 {
   "$defs": {
     "ArgsFingerprint": {
-      "description": "Отпечаток канонизированных доменных аргументов вызова. Ловит предъявление того же ключа с другими аргументами; первичным идентификатором дедупликации не является.",
+      "description": "Fingerprint of the canonicalized domain arguments, used to detect key reuse with different arguments.",
       "pattern": "^sha-256:[0-9a-f]{64}$",
       "type": "string"
     },
     "DedupState": {
-      "description": "Состояние записи дедупликации, наблюдаемое разрешением ключа. Перечисление закрытое: за разрешением следует ровно один из трёх исходов, и четвёртого состояния ревизия не вводит. Состояниями действия эти значения не являются: перечень состояний действия закрыт документом 03.",
+      "description": "State observed when resolving the key. Its three values form a closed set.",
       "enum": [
         "new",
         "duplicate_completed",
@@ -14,7 +14,7 @@
       ]
     },
     "IdempotencyKey": {
-      "description": "Ключ идемпотентности применения, сгенерированный вызывающим. Префикс at1 версионирует договор дедупликации: область уникальности ключа и правило сверки аргументов. Смена любого из них выходит новым префиксом.",
+      "description": "Caller-generated commit idempotency key. The prefix versions the deduplication contract.",
       "pattern": "^at1:[A-Za-z0-9_-]{8,128}$",
       "type": "string"
     }
@@ -22,10 +22,10 @@
   "$id": "https://agentools.dev/schema/v1/authoring/idempotency.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Форма записи хранилища дедупликации на границе инструмента. Файл — единственный носитель формы ключа идемпотентности, формы отпечатка аргументов и перечисления состояний записи в схемах ревизии. Реализация хранилища живёт в SDK и контуре-потребителе; нормируется только форма записи.",
+  "description": "Storage record at the tool boundary. This schema defines deduplication states, the caller's key and the argument fingerprint.",
   "properties": {
     "action_id": {
-      "description": "Идентификатор действия, применение которого дедуплицируется этой записью.",
+      "description": "Identifier of the action whose commit this record deduplicates.",
       "minLength": 1,
       "type": "string"
     },
@@ -33,12 +33,12 @@
       "$ref": "#/$defs/ArgsFingerprint"
     },
     "created_at": {
-      "description": "Момент создания записи в форме RFC 3339 с зоной UTC.",
+      "description": "Record creation time as an RFC 3339 timestamp in UTC.",
       "minLength": 20,
       "type": "string"
     },
     "expires_at": {
-      "description": "Момент истечения срока жизни записи в форме RFC 3339 с зоной UTC. Значение назначается по классу действия, а не константой ревизии.",
+      "description": "Record expiry time as an RFC 3339 timestamp in UTC.",
       "minLength": 20,
       "type": "string"
     },
@@ -53,16 +53,16 @@
     },
     "stored_result": {
       "additionalProperties": true,
-      "description": "Сохранённый результат завершённой работы, возвращаемый повтору как есть. Открыт намеренно: форму результата задаёт outputSchema конкретного инструмента, а не эта схема.",
+      "description": "Stored result of completed work, replayed unchanged on a duplicate, including a stored error.",
       "type": "object"
     },
     "stored_result_digest": {
-      "description": "Дайджест сохранённого результата в канонической форме документа 08.",
+      "description": "Digest of the stored result in the canonical form defined by document 08.",
       "pattern": "^sha-256:[0-9a-f]{64}$",
       "type": "string"
     },
     "tool_name": {
-      "description": "Имя инструмента: вместе с тенантом и ключом образует область уникальности записи.",
+      "description": "Tool name, forming the record's uniqueness scope together with the tenant and key.",
       "minLength": 1,
       "type": "string"
     }
@@ -74,6 +74,6 @@
     "created_at",
     "expires_at"
   ],
-  "title": "Запись дедупликации применения",
+  "title": "Commit deduplication record",
   "type": "object"
 }

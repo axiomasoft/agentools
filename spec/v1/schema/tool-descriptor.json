@@ -1,56 +1,56 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/tool-descriptor.json",
-  "title": "Дескриптор инструмента AgenTools",
-  "description": "Профиль дескриптора MCP-инструмента: базис протокола плюс блок расширения dev.agentools/action. Строгость зависит от варианта схемы: опубликованный вариант открыт, производный вариант авторинга закрыт генератором.",
+  "title": "AgenTools tool descriptor",
+  "description": "MCP descriptor with the dev.agentools/action extension block. Published wire schemas are open and generated authoring schemas are closed.",
   "type": "object",
   "properties": {
     "name": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
       "maxLength": 64,
-      "description": "Программное имя инструмента с префиксом модуля, например crm_report_create."
+      "description": "Tool name prefixed by its module, for example crm_report_create."
     },
     "title": {
       "type": "string",
-      "description": "Человекочитаемое имя инструмента для интерфейса."
+      "description": "Human-readable tool name displayed in the interface."
     },
     "description": {
       "type": "string",
       "pattern": "^Purpose: [^\\r\\n]+\\nCall when: [^\\r\\n]+\\nRequired arguments: [^\\r\\n]+\\nExample: [^\\r\\n]+$",
-      "description": "Описание инструмента для модели и каталога."
+      "description": "Tool description for the model and catalog."
     },
     "inputSchema": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Схема аргументов вызова в форме JSON Schema 2020-12; её содержимое ревизия не разбирает и оставляет валидатору рантайма."
+      "description": "Call argument schema in JSON Schema 2020-12, interpreted by the runtime."
     },
     "outputSchema": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Схема структурированного результата в форме JSON Schema 2020-12; её содержимое ревизия не разбирает."
+      "description": "Structured result schema in JSON Schema 2020-12, interpreted by the runtime."
     },
     "annotations": {
       "type": "object",
       "properties": {
         "readOnlyHint": {
           "type": "boolean",
-          "description": "Признак отсутствия изменений состояния."
+          "description": "Hint that the tool leaves state unchanged."
         },
         "destructiveHint": {
           "type": "boolean",
-          "description": "Признак разрушающего характера изменений."
+          "description": "Hint that a change can be destructive."
         },
         "idempotentHint": {
           "type": "boolean",
-          "description": "Признак идемпотентности повторного вызова с теми же аргументами."
+          "description": "Hint that repeated calls with the same arguments are idempotent."
         },
         "openWorldHint": {
           "type": "boolean",
-          "description": "Признак взаимодействия с внешней открытой средой."
+          "description": "Hint that the tool interacts with an open external environment."
         }
       },
-      "description": "Аннотации инструмента, определённые протоколом."
+      "description": "Tool annotations defined by the protocol."
     },
     "_meta": {
       "type": "object",
@@ -59,7 +59,7 @@
           "$ref": "#/$defs/ActionProfile"
         }
       },
-      "description": "Метаданные дескриптора. Профиль AgenTools живёт под единственным ключом данных dev.agentools/action; ключи других вендоров сюда же попадают и ревизией не интерпретируются."
+      "description": "Descriptor metadata. The AgenTools profile has one data key, dev.agentools/action. Other vendors may use neighboring keys."
     }
   },
   "required": [
@@ -70,7 +70,7 @@
   ],
   "$defs": {
     "ActionProfile": {
-      "description": "Содержимое ключа данных dev.agentools/action в дескрипторе инструмента.",
+      "description": "Contents of the dev.agentools/action key in the tool descriptor.",
       "allOf": [
         {
           "$ref": "side-effect.json"
@@ -80,14 +80,14 @@
           "properties": {
             "idempotent_commit": {
               "type": "boolean",
-              "description": "Признак идемпотентности фазы применения; механика ключа — документ 09."
+              "description": "Whether the commit phase is idempotent. Document 09 defines the key mechanism."
             },
             "permissions_hint": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "Справочный перечень прав, требуемых инструментом. Не механизм авторизации: энфорсмент — документ 10."
+              "description": "Permissions the tool expects. Document 10 defines authorization enforcement."
             },
             "content_origin": {
               "$ref": "#/$defs/ContentOrigin"
@@ -97,16 +97,16 @@
       ]
     },
     "ContentOrigin": {
-      "description": "Метка происхождения содержимого аргумента. Перечисление открытое: значение ядра плюс ветка продуктового расширения.",
+      "description": "Content provenance label. The open enumeration contains core values and product extensions.",
       "oneOf": [
         {
           "const": "untrusted_external",
-          "description": "Содержимое пришло из недоверенного внешнего источника; маршрут изоляции — документ 10."
+          "description": "Content from an untrusted external source follows the isolated route in document 10."
         },
         {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
-          "description": "Продуктовое расширение метки: двухуровневый префикс контура."
+          "description": "Product-defined origin label with a two-part prefix."
         }
       ]
     }

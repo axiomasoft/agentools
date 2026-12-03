@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-101",
-  "title": "Класс эффекта остаётся единственным носителем требования гейта",
+  "title": "The side-effect class alone carries the default gate requirement",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

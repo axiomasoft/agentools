@@ -1,6 +1,6 @@
 {
   "id": "clarification-007",
-  "title": "Раунд уточнения не вводит и не меняет состояние действия сверх закрытого перечня — действие остаётся running",
+  "title": "The action remains running during a clarification round",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

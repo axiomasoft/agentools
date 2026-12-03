@@ -1,227 +1,189 @@
-# 06 — Scenarios: сценарий как данные, язык выражений, лимиты, компенсации
+# 06 — Scenarios: Scenario as Data, Expression Language, Limits, and Compensations
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`; жизненный цикл действия и
-> таблица переходов — `03_action-lifecycle.md`; гейт перед записью — `04_confirmation.md`;
-> уточнения — `05_clarification-mrtr.md`. Грамматика языка выражений — `schema/expression.md`.
-> Нормативные ключевые слова — по [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (contents and status — `README.md`). The basis for the wire protocol is the MCP
+> revision `2026-07-28`, as recorded by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, glossary,
+> and conformance levels are defined in `00_overview.md`; the lifecycle and transition table are in
+> `03_action-lifecycle.md`; the confirmation gate is in `04_confirmation.md`; and clarifications are in
+> `05_clarification-mrtr.md`. The grammar of the expression language is defined in `schema/expression.md`.
+> Normative keywords are defined according to [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **сценарий** — декларативную цепочку шагов, которую два независимых
-рантайма обязаны истолковать одинаково, — и **язык выражений**, которым шаг описывает своё
-условие и свои аргументы. Предмет здесь не удобство авторов сценариев, а воспроизводимость:
-сценарий есть данные, и всё, что делает его исполнение предсказуемым, обязано быть выражено в
-самих данных, а не в поведении конкретного рантайма.
+The document specifies a **scenario** – a declarative sequence of steps that two independent runtimes must
+interpret identically, and the **expression language** used to describe the step's condition and arguments.
+The focus here is on reproducibility, not the convenience of scenario authors. A scenario is data, and
+anything that makes its execution predictable must be expressed within the data itself, rather than in the
+behavior of a specific runtime.
 
-Три решения задают форму документа и приняты по фактам, а не по вкусу. Язык выражений —
-собственный и закрытый: у единственного зрелого кандидата с общим набором соответствия обе
-реализации на Dart частичны, и импорт внёс бы дрейф PHP и Dart на уровне спецификации самого
-языка. Режим компиляции выражений запрещён нормой, а не советом: уязвимость `CVE-2026-54133`
-(CVSS 9.3) возникла именно из компилирующего режима вычислителя, и тот же класс — в
-`CVE-2026-1615`. Количественные лимиты обязательны, потому что отсутствие динамического
-исполнения не устраняет отказ в обслуживании через глубокую рекурсию и большие коллекции, а
-ни один из обследованных языков лимитов по умолчанию не задаёт.
-RAG:✅ 2026-07-26 — R-11 §8: обе реализации CEL на Dart частичны при полном соответствии
-реализации на PHP; `CVE-2026-54133` в `jmespath.php` из режима `CompilerRuntime`, аналог —
-`CVE-2026-1615`; ни один обследованный язык не задаёт лимитов по умолчанию; компенсация как
-первоклассный примитив отсутствует у CNCF Serverless Workflow 1.0.3, AWS ASL и Argo,
-единственная нормативная модель — BPMN (компенсируются только успешно завершённые активности,
-в обратном порядке).
+The three solutions define the document's structure and are based on facts, not preferences. The language of
+expressions is proprietary and closed: the only mature candidate with a common set of features has partial
+implementations in both Dart, and importing would introduce drift in the language specification itself. The
+expression compilation mode is prohibited by the standard, not just as a recommendation: the vulnerability
+`CVE-2026-54133` (CVSS 9.3) arose specifically from the compiling mode of the calculator, and the same class
+of vulnerability exists in `CVE-2026-1615`. Quantitative limits are mandatory because the lack of dynamic
+execution does not prevent service denial through deep recursion and large collections, and none of the
+languages investigated have default limits.
+RAG: ✅ 2026-07-26 — R-11 §8: Both CEL implementations in the Dart part are partially compliant with the PHP implementation; `CVE-2026-54133` in `jmespath.php` from the `CompilerRuntime` mode, is analogous to `CVE-2026-1615`; none of the tested languages have default limits; compensation as a first-class primitive is absent in CNCF Serverless Workflow 1.0.3, AWS ASL, and Argo; the only normative model is BPMN (only successfully completed activities are compensated, in reverse order).
 
-Уровень документа по умолчанию — `L2` (`00_overview.md` §4); объявленных отклонений нет.
-Артефакты документа — `schema/scenario.json` и `schema/expression.md`.
+The default document level is `L2` (`00_overview.md` §4); there are no declared deviations. The document
+artifacts are `schema/scenario.json` and `schema/expression.md`.
 
 ---
 
-## 1. Границы документа
+## 1. Document Boundaries
 
-Документ владеет формой сценария и шага, маршрутами отказа, языком выражений и его лимитами,
-компенсациями и исходом прогона. Он **не** нормирует: жизненный цикл отдельного действия и
-таблицу переходов (документ `03`), гейт перед записью (документ `04`), уточнения и их биндинг
-(документ `05`), длинные операции и задачи (документ `07`), идемпотентность вызова и коды
-ошибок (документ `09`), реализацию вычислителя (фазы SDK).
+The document defines the form and steps of the scenario, failure paths, expression language, and its limits,
+compensation, and the outcome of the run. It **does not** normalize: the lifecycle of a single action and
+the transition table (document `03`), the gate before writing (document `04`), clarifications and their
+binding (document `05`), long operations and tasks (document `07`), the idempotency of the call and error
+codes (document `09`), or the implementation of the calculator (SDK phases).
 
-Навигация сложнее прямого пути — обход коллекции, фильтрация, выборка — в ревизию `v1`
-не вводится: точка расширения без потребителя запрещена (`00_overview.md` `OVR-5`). Кандидат
-на эту роль назван разведкой и будет введён вместе с первым сценарием, которому он реально
-нужен, а не заранее.
+Navigation that bypasses the direct path – collection, filtering, and selection – is not introduced into
+revision `v1`: an extension point without a consumer is prohibited (`00_overview.md`, `OVR-5`). The
+candidate for this role, identified by the investigation, will be introduced along with the first scenario
+for which it is actually needed, rather than being introduced in advance.
 
-## 2. Сценарий и шаг
+## 2. Scenario and Steps
 
-**SCN-1 (MUST, L2).** Сценарий MUST быть данными: последовательностью шагов, порядок которых
-задан их позицией в перечне и ничем иным. Второго носителя порядка — поля «следующий шаг»,
-приоритета, веса — ревизия не вводит: два носителя порядка расходятся молча.
+**SCN-1 (MUST, L2).** A scenario MUST be data: a sequence whose list positions alone specify step order. The
+revision defines no next-step field, priority or weight that could conflict with that order.
 
-**SCN-2 (MUST, L2).** Каждый шаг сценария MUST быть действием в смысле документа `03` — со
-своим журналом, своим жизненным циклом и своей идентичностью. Сценарий второго журнала не
-заводит и состояния шагов не хранит: состояние прогона выводится из журналов его шагов.
+**SCN-2 (MUST, L2).** Each scenario step MUST be an action under document `03`, with its own journal,
+lifecycle and identity. The scenario has no second journal or separate step-state store. Derive run state
+from the step journals.
 
-**SCN-3 (MUST, L2).** Идентификатор шага MUST быть уникален в пределах сценария и MUST служить
-адресом результата шага в выражениях. Отдельного псевдонима результата ревизия не вводит:
-второй адрес одного значения — лишняя степень свободы, на которой две реализации расходятся.
+**SCN-3 (MUST, L2).** The step identifier MUST be unique within the scenario and MUST address the step's
+result in expressions. The revision defines no separate result alias.
 
-**SCN-4 (MUST NOT, L2).** Автор сценария MUST NOT помещать в сценарий исполняемый код, шаблон
-host-языка или ссылку на внешний файл поведения. Всё, что сценарий умеет, выражается его
-объявленными полями и языком выражений; расширение поведения выражается новым инструментом,
-а не новой формой сценария.
+**SCN-4 (MUST NOT, L2).** The scenario author MUST NOT include executable code, a host-language template or
+a reference to an external behavior file. Scenario behavior uses the declared fields and expression
+language. New behavior is introduced through a new tool.
 
-**SCN-5 (MUST, L2).** Сценарий MUST нести идентификатор ревизии, по правилам которой он
-истолковывается (`00_overview.md` `OVR-23`). Рантайм, встретивший чужую ревизию, MUST
-отказаться исполнять сценарий, а не истолковывать его по правилам своей.
+**SCN-5 (MUST, L2).** A scenario MUST identify the revision governing its interpretation (`00_overview.md`,
+`OVR-23`). A runtime encountering a different revision MUST refuse to execute the scenario.
 
-## 3. Маршруты отказа шага
+## 3. Step-by-Step Failure Routes
 
-**SCN-6 (MUST, L2).** Реализация MUST различать два класса отказа шага: **семантический** —
-инструмент отработал и отказал по доменной причине, — и **технический** — исполнение или
-вычисление не состоялось. Класс отказа MUST определять маршрут: `on_semantic_fail` либо
-`on_technical_fail`. Один маршрут на оба класса запрещён: доменный отказ повторять
-бессмысленно, а технический — ровно то, что повторяют.
+**SCN-6 (MUST, L2).** The implementation MUST distinguish semantic failure (the tool ran and refused for a
+domain reason) from technical failure (execution or evaluation did not complete). The failure class MUST
+select `on_semantic_fail` or `on_technical_fail` respectively. A shared route would erase the distinction
+between domain refusal and retryable execution issues.
 
-**SCN-7 (MUST, L2).** Маршрут отказа MUST быть одним из закрытого перечня `abort`, `retry`,
-`continue`. Перечень закрыт: добавление исхода есть намеренно ломающее изменение, выходящее
-новой датированной ревизией по окну депрекации `00_overview.md` `OVR-24`.
+**SCN-7 (MUST, L2).** Failure routing MUST select one of the closed set `abort`, `retry` and `continue`.
+Adding an outcome is intentionally breaking and requires a new dated revision following the `00_overview.md`
+`OVR-24` deprecation window.
 
-**SCN-8 (MUST, L2).** Маршрут `retry` MUST нести конечное число попыток, и повтор MUST
-исполняться с тем же идемпотентным ключом, что и исходный вызов (документ `09`). Повтор с
-новым ключом повтором не является — это второй вызов, и именно так рождается дубль записи в
-домене.
+**SCN-8 (MUST, L2).** A `retry` route MUST specify a finite attempt limit. Each retry MUST use the original
+call's idempotency key (document `09`). A fresh key represents a second call and can duplicate a write.
 
-**SCN-9 (MUST NOT, L2).** Автор сценария MUST NOT выражать маршрут отказа переходом к
-произвольному шагу и MUST NOT возвращать исполнение в уже исполненный шаг. Граф исполнения
-сценария есть цепочка, и это свойство проверяется статически до первого вызова; цикл сделал бы
-и бюджет шагов, и разворот компенсаций неопределёнными.
+**SCN-9 (MUST NOT, L2).** The scenario author MUST NOT route failure to an arbitrary step and MUST NOT jump
+back to a previously executed step. Execution follows a chain, checked statically before the first call.
+Cycles would make step budgeting and compensation order indeterminate.
 
-**SCN-10 (MUST, L2).** Исчерпание попыток `retry` MUST быть эквивалентно `abort` того же
-класса отказа. Молчаливое превращение исчерпанных попыток в `continue` запрещено: оно
-превращает наблюдаемый отказ в незаметный пропуск шага.
+**SCN-10 (MUST, L2).** Exhausting `retry` MUST have the effect of `abort` for the same failure class. The
+runtime cannot silently turn exhausted retries into `continue`.
 
-**SCN-11 (MUST, L2).** Маршрут `continue` MUST записывать отказ шага в журнал этого шага, и
-результат отказавшего шага MUST оставаться отсутствующим для выражений: ссылка на него ведёт
-себя как ссылка на неисполненный шаг (`schema/expression.md` §2). Иначе последующий шаг не
-отличит «шаг отказал» от «шаг вернул пустое значение».
+**SCN-11 (MUST, L2).** The `continue` route MUST record the failure in the step's journal. The failed step's
+result MUST remain absent from expressions and behave like a reference to an unexecuted step
+(`schema/expression.md` §2). This distinguishes failure from returning an empty value.
 
-## 4. Язык выражений
+## 4. Expression Language
 
-**SCN-12 (MUST, L2).** Выражения MUST употребляться ровно в двух местах шага: условие
-исполнения `when` и значения отображения аргументов `input_map`, включая отображение
-компенсации. Результат `when` MUST быть логическим значением; результат отображения — значение
-любого типа языка.
+**SCN-12 (MUST, L2).** Expressions MUST be used only in the `when` condition and the values of `input_map`,
+including compensation mappings. A `when` expression MUST return a boolean. A mapping can return any
+language value.
 
-**SCN-13 (MUST, L2).** Грамматика языка выражений MUST быть той, что задана файлом
-`schema/expression.md`, и этот файл MUST быть её **единственным** носителем: его продукции,
-таблица приоритетов, семантика типов, закрытый перечень ошибок вычисления и таблица
-контрольных точек нормативны в силу настоящего правила. Изложение грамматики прозой в любом
-документе ревизии запрещено: два носителя одной грамматики — ровно тот дефект, который
-`00_overview.md` `OVR-16` запрещает для перечислений, и для языка он дороже.
+**SCN-13 (MUST, L2).** Implementations MUST use the expression grammar in `schema/expression.md`. That file
+MUST be the sole definition of the grammar. Its productions, precedence table, type semantics, closed
+evaluation-error list and checkpoint table are normative under this rule. Other revision documents cannot
+restate the grammar in prose, for the same reason `00_overview.md` `OVR-16` prohibits duplicate
+enumerations.
 
-**SCN-14 (MUST, L2).** Вычислитель выражений MUST быть чистым обходом дерева разбора, и
-реализация MUST NOT компилировать выражение в код host-языка, MUST NOT обращаться к средствам
-динамического исполнения host-языка и MUST NOT кэшировать выражение в исполняемом виде. Это
-норма, а не рекомендация: разобранная разведкой уязвимость с оценкой 9.3 возникла именно из
-компилирующего режима вычислителя, а не из ошибки в грамматике.
+**SCN-14 (MUST, L2).** The evaluator MUST be a pure traversal of the parse tree. An implementation MUST NOT
+compile an expression to host-language code, MUST NOT invoke the host's dynamic execution facilities and
+MUST NOT cache an executable form. The vulnerability cited in the design research (severity 9.3) involved a
+compiling evaluator.
 
-**SCN-15 (MUST, L2).** Реализация MUST отвергать выражение, содержащее конструкцию вне
-грамматики — вызов функции, кроме `missing`, индексацию, арифметику, — как синтаксическую
-ошибку, до вычисления. Правило сформулировано наблюдаемо намеренно: запрет `SCN-14` покрывается
-вектором корпуса «выражение с попыткой инъекции host-кода отвергается» (`schema/expression.md`
-строка E15), а не заявлением реализации о своей архитектуре.
+**SCN-15 (MUST, L2).** The parser MUST reject constructs outside the grammar as syntax errors before
+evaluation, including calls other than `missing`, indexing and arithmetic. The corpus checks the observable
+rejection required by `SCN-14` (`schema/expression.md`, E15).
 
-## 5. Лимиты вычислителя
+## 5. Computational Limits
 
-Лимиты назначены консервативно: внешних данных о типичных размерах выражений и коллекций на
-дату ревизии нет, ни один обследованный язык значений по умолчанию не публикует. Поэтому
-каждое значение ниже несёт фразу «пересматривается по данным фазы P6» — оно контракт, а не
-догадка, но контракт с назначенным моментом пересмотра.
+The limits are set conservatively: there is no data available on typical sizes of expressions and
+collections as of the revision date, and no surveyed default value language publishes such information.
+Therefore, each value below includes the phrase "to be reviewed based on P6 phase data" – it is a contract,
+not an assumption, but a contract with a specified review date.
 
-**SCN-16 (MUST, L2).** Глубина дерева разбора выражения MUST быть не более **32** уровней
-вложенности; превышение — ошибка вычисления. Значение пересматривается по данным фазы P6.
+**SCN-16 (MUST, L2).** Expression nesting depth MUST be at most **32**. Exceeding it is an evaluation error.
+Conformance measurements inform subsequent revisions of this bound.
 
-**SCN-17 (MUST, L2).** Длина выражения MUST быть не более **512** кодовых точек Unicode.
-Единица счёта — кодовая точка, а не байт: счёт в байтах дал бы разным реализациям разные
-пределы на одном тексте. Значение пересматривается по данным фазы P6.
+**SCN-17 (MUST, L2).** Expression length MUST be at most **512** Unicode code points. Count code points
+independently of UTF-8 byte length. Conformance measurements inform subsequent revisions of this bound.
 
-**SCN-18 (MUST, L2).** Число элементов коллекции, разыменованной ссылкой или скопированной
-отображением аргументов, MUST быть не более **1000**; превышение — ошибка вычисления.
-Ограничение относится к значению, которое вычислитель обязан материализовать, и потому
-действует и там, где выражение выглядит как простое чтение пути. Значение пересматривается по
-данным фазы P6.
+**SCN-18 (MUST, L2).** A collection dereferenced by an expression or copied by an argument mapping MUST
+contain at most **1000** elements. Exceeding the bound is an evaluation error, including for a simple path
+read that materializes the collection. Conformance measurements inform subsequent revisions of this bound.
 
-**SCN-19 (MUST, L2).** Бюджет вычисления одного выражения MUST выражаться числом посещённых
-узлов дерева разбора и MUST быть не более **10000** узлов. Бюджет намеренно **не**
-формулируется во времени: время исполнения не воспроизводится между рантаймами и машинами, а
-счётчик посещённых узлов при детерминированном порядке вычисления
-(`schema/expression.md` §3) одинаков в обеих реализациях. Значение пересматривается по данным
-фазы P6.
+**SCN-19 (MUST, L2).** The evaluation budget for one expression MUST be measured in visited parse-tree nodes
+and MUST be at most **10000** visits. The deterministic order in `schema/expression.md` §3 makes that count
+reproducible across runtimes and machines. Conformance measurements inform subsequent revisions of this
+bound.
 
-**SCN-20 (MUST, L2).** Число шагов, исполняемых одним прогоном сценария, MUST быть не более
-**64**, считая повторы `retry` и шаги компенсации. Значение пересматривается по данным фазы P6.
+**SCN-20 (MUST, L2).** One scenario run MUST execute at most **64** steps, including `retry` attempts and
+compensations. Conformance measurements inform subsequent revisions of this bound.
 
-**SCN-21 (MUST, L2).** Превышение любого лимита MUST быть типизированной ошибкой (документ
-`09`) класса технического отказа шага и MUST маршрутизироваться `on_technical_fail`.
-Прекращение прогона без записи, обрыв соединения и молчаливое усечение результата запрещены:
-лимит — часть контракта, и его срабатывание наблюдаемо.
+**SCN-21 (MUST, L2).** Exceeding any limit MUST produce a typed technical step failure (document `09`) and
+MUST route through `on_technical_fail`. The runtime cannot silently truncate results, disconnect or
+terminate without recording the failure.
 
-**SCN-22 (MUST, L2).** Рантайм MAY ужесточить любой лимит и MUST NOT ослабить его, а
-действующие значения MUST публиковаться отчётом соответствия (документ `11`). Ослабление
-лимита делает сценарий, исполнимый в одном контуре, неисполнимым в другом — то есть отменяет
-переносимость, ради которой лимиты и введены.
+**SCN-22 (MUST, L2).** A runtime MAY tighten a limit and MUST NOT relax it. The conformance report MUST
+publish the effective limits (document `11`) so consumers can assess portability.
 
-## 6. Компенсации
+## 6. Compensation
 
-**SCN-23 (MUST, L2).** Компенсация шага MUST объявляться плоскими полями самого шага. Второго
-списка компенсируемых шагов ревизия не вводит: реестр компенсируемых шагов есть производная от
-объявлений, и отдельный список разошёлся бы с ними при первой же правке сценария.
+**SCN-23 (MUST, L2).** Compensation MUST be declared in flat fields on the step itself. Derive the set of
+compensatable steps from those declarations. No separate list is maintained.
 
-**SCN-24 (MUST, L2).** Компенсации MUST исполняться только для шагов, завершившихся **успешно**,
-и в порядке, обратном порядку их исполнения. Шаг, который не начинался или отказал, откатывать
-нечего; обратный порядок обязателен, потому что прямой порядок откатывал бы зависимость раньше
-зависящего от неё.
+**SCN-24 (MUST, L2).** Compensation MUST run only for successful steps, in reverse execution order. This
+undoes dependent work before its dependencies and excludes steps that failed or never started.
 
-**SCN-25 (MUST, L2).** Компенсация MUST быть идемпотентной и MUST исполняться с тем же
-идемпотентным ключом при повторе (документ `09`). Разворот запускается в том числе после
-сбоя исполнителя, и неидемпотентная компенсация в этот момент удваивает откат.
+**SCN-25 (MUST, L2).** A compensation MUST be idempotent and MUST reuse its own idempotency key on retry
+(document `09`). Recovery after an executor failure must not undo the same effect twice.
 
-**SCN-26 (MUST, L2).** Провал компенсации MUST давать исход прогона `COMPENSATION_FAILED`,
-отличный от `FAILED`. Это разные домены отказа: `FAILED` означает, что желаемое не сделано, а
-`COMPENSATION_FAILED` — что сделанное не удалось отменить, и второй случай требует человека,
-а не повтора.
+**SCN-26 (MUST, L2).** A compensation failure MUST produce the run outcome `COMPENSATION_FAILED`, distinct
+from `FAILED`. The latter means the intended result was not achieved. The former means a completed effect
+could not be undone and requires human attention.
 
-**SCN-27 (MUST, L2).** Провал компенсации MUST останавливать разворот и MUST фиксировать
-идентификатор шага, на котором разворот остановлен. Продолжение разворота «по остальным шагам»
-запрещено: оно оставляет систему в состоянии частичного отката, о котором никто не знает.
+**SCN-27 (MUST, L2).** A compensation failure MUST stop the unwind and MUST record the identifier of the
+step where it stopped. The runtime cannot continue unwinding the remaining steps silently.
 
-**SCN-28 (MUST, L2).** Исход прогона сценария MUST быть одним из закрытого перечня
-`COMPLETED`, `FAILED`, `COMPENSATED`, `COMPENSATION_FAILED`.
+**SCN-28 (MUST, L2).** A scenario run MUST have one of four closed outcomes: `COMPLETED`, `FAILED`,
+`COMPENSATED` or `COMPENSATION_FAILED`.
 
-**SCN-29 (MUST NOT, L2).** Реализация MUST NOT трактовать исход прогона сценария как состояние
-действия: перечень состояний действия закрыт `03_action-lifecycle.md` `ALC-11`, прогон
-сценария в него ничего не добавляет и переходов в таблицу переходов того же документа не вносит
-(`ALC-14` здесь беспредметен). Исходы прогона записаны прописными буквами, а состояния
-действия — строчными, и это различение регистра намеренно.
+**SCN-29 (MUST NOT, L2).** An implementation MUST NOT treat a scenario run outcome as an action state.
+Scenarios add no states to `03_action-lifecycle.md` `ALC-11` and no action transitions (`ALC-14` does not
+apply). Run outcomes use uppercase and action states use lowercase.
 
-## 7. Границы с гейтом и уточнением
+## 7. Boundaries with the Gateway and Clarifications
 
-**SCN-30 (MUST, L2).** Шаг, вызов которого вернул требование ввода, MUST обрабатываться по
-документу `05` и MUST NOT считаться отказом шага ни одного из двух классов: уточнение есть
-продолжение вызова, а не его исход. Требование гейта, возникшее на шаге, обрабатывается по
-документу `04` и точно так же отказом шага не является.
+**SCN-30 (MUST, L2).** An input-required result MUST be handled under document `05` and MUST NOT count as
+either class of step failure. Clarification continues the call. A gate requirement at a step is handled
+under document `04` and likewise does not constitute a failure.
 
-## 8. Схемы и примеры
+## 8. Schemas and Examples
 
-`schema/scenario.json` описывает сценарий и владеет закрытыми перечислениями маршрута отказа
-и исхода прогона; отображения аргументов оставлены открытыми намеренно — их состав задаёт
-`inputSchema` вызываемого инструмента, а не эта схема. `schema/expression.md` — единственный
-носитель грамматики (`SCN-13`). Производный закрытый вариант схемы живёт в `schema/authoring/`
-и сгенерирован `tools/close_schema.py`.
+`schema/scenario.json` describes the scenario and contains the private lists of route failures and run
+outcomes; the arguments are intentionally left open – their composition is determined by the `inputSchema`
+of the calling tool, not this schema. `schema/expression.md` is the sole grammar file (`SCN-13`). The
+private variant of the schema resides in `schema/authoring/` and is generated by `tools/close_schema.py`.
 
-Пример 1 — линейный сценарий: второй шаг исполняется по условию и читает результат первого
-(`SCN-1`, `SCN-3`, `SCN-12`).
+Example 1 – Linear scenario: The second step is executed based on a condition and reads the result of the
+first step (`SCN-1`, `SCN-3`, `SCN-12`).
 
 ```json
 // example: scenario.json
 {
   "scenario_id": "invoice_intake",
-  "title": "Приём счёта: разбор вложения и создание черновика",
+  "title": "Receive an invoice, parse the attachment and create a draft",
   "spec_rev": "v1",
   "steps": [
     {
@@ -251,14 +213,14 @@ host-языка или ссылку на внешний файл поведен�
 }
 ```
 
-Пример 2 — сценарий с компенсацией: резерв отменяется, если последующая отправка не удалась;
-разворот идёт в обратном порядке и только по успешно завершённым шагам (`SCN-23`, `SCN-24`).
+Example 2 – The compensation scenario: the reserve is cancelled if the subsequent transmission fails; the
+reversal proceeds in reverse order and only for successfully completed steps (`SCN-23`, `SCN-24`).
 
 ```json
 // example: scenario.json
 {
   "scenario_id": "payment_send",
-  "title": "Отправка платежа с резервированием средств",
+  "title": "Send a payment with reserved funds",
   "spec_rev": "v1",
   "steps": [
     {
@@ -293,16 +255,16 @@ host-языка или ссылку на внешний файл поведен�
 }
 ```
 
-Пример 3 — сценарий, отвергаемый до первого вызова: условие второго шага содержит вызов,
-которого в языке нет, и разбор выражения даёт синтаксическую ошибку (`SCN-15`,
-`schema/expression.md` строка E15). Сам документ сценария схеме соответствует — отвергается
-выражение, а не форма.
+Example 3 – Scenario rejected on the first call: The condition in the second step contains a call that does
+not exist in the language, and the expression parsing results in a syntax error (`SCN-15`,
+`schema/expression.md` line E15). The scenario document itself conforms to the schema – the expression is
+rejected, not the form.
 
 ```json
 // example: scenario.json
 {
   "scenario_id": "rejected_expression",
-  "title": "Отвергаемое выражение: вызов вне грамматики",
+  "title": "Rejected expression with a call outside the grammar",
   "spec_rev": "v1",
   "steps": [
     {
@@ -327,40 +289,36 @@ host-языка или ссылку на внешний файл поведен�
 }
 ```
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §F1 (собственная закрытая грамматика выражений) | SCN-12, SCN-13, SCN-15 |
-| §F2 (только обход дерева разбора; режим компиляции запрещён) | SCN-14, SCN-15 |
-| §F3 (количественные лимиты вычислителя — часть контракта) | SCN-16, SCN-17, SCN-18, SCN-19, SCN-20, SCN-21, SCN-22 |
-| §F4 (saga: реестр компенсаций, обратный порядок, `COMPENSATION_FAILED`) | SCN-23, SCN-24, SCN-25, SCN-26, SCN-27, SCN-28, SCN-29 |
-| §E6 (навигация сложнее прямого пути не вводится без потребителя) | SCN-4 |
-| D10 (язык выражений: два корня, `missing`, без исполнения) | SCN-13, SCN-14 |
-| D11 (маршруты отказа шага; goto и циклы запрещены) | SCN-6, SCN-7, SCN-8, SCN-9, SCN-10, SCN-11 |
-| Сценарий как данные и его граница с документами `03`, `04`, `05` | SCN-1, SCN-2, SCN-3, SCN-5, SCN-29, SCN-30 |
+| §F1 (proprietary expression grammar) | SCN-12, SCN-13, SCN-15 |
+| §F2 (only for parsing tree traversal; compilation mode is prohibited) | SCN-14, SCN-15 |
+| §F3 (Computational limits – part of the contract) | SCN-16, SCN-17, SCN-18, SCN-19, SCN-20, SCN-21, SCN-22 |
+| §F4 (saga: compensation registry, reverse order, `COMPENSATION_FAILED`) | SCN-23, SCN-24, SCN-25, SCN-26, SCN-27, SCN-28, SCN-29 |
+| §E6 (Navigation is more complex than a direct path, requiring user input) | SCN-4 |
+| D10 (expression language: two roots, `missing`, without execution) | SCN-13, SCN-14 |
+| D11 (step-by-step failure routes; `goto` and loops are prohibited) | SCN-6, SCN-7, SCN-8, SCN-9, SCN-10, SCN-11 |
+| The scenario as data and its boundary with documents `03`, `04`, `05` | SCN-1, SCN-2, SCN-3, SCN-5, SCN-29, SCN-30 |
 
 
-### Идентичность запуска и ключи SDK (2026-10-08)
+### Launch Identity and SDK Keys (2026-10-08)
 
-SDK принимает необязательный `runId`: вызывающая сторона сохраняет его перед
-началом исполнения и передаёт при повторе того же запуска. Новый логический запуск
-получает новый идентификатор; при отсутствии параметра SDK создаёт случайный
-идентификатор для одного вызова `run`. Это не обеспечивает возобновление после
-перезапуска процесса без сохранённого `runId`.
+The SDK accepts an optional `runId`: the caller should store this value before execution and pass it on
+during subsequent executions of the same run. A new logical run will receive a new identifier; if the
+`runId` parameter is not provided, the SDK will generate a random identifier for a single `run`. This does
+not guarantee resumption after a process restart without a saved `runId`.
 
-Ключ шага вычисляется как `at1:` и SHA-256 от JCS массива
-`[runId, scenario_id, step_id, operation]`, где `operation` равен `execute` или
-`compensate`. Повторы используют тот же ключ; компенсация имеет отдельный ключ.
-Компенсации вычисляют `input_map` с исходным контекстом запуска и накопленными
-результатами. Ошибка вычисления или вызова компенсации завершает разворот исходом
-`COMPENSATION_FAILED` с идентификатором остановленного шага.
+The step key is calculated as `at1:` and the SHA-256 hash of the JCS array
+`[runId, scenario_id, step_id, operation]`, where `operation` is either `execute` or `compensate`. Repeats
+use the same key; compensation has a separate key. Compensation calculates an `input_map` with the original
+run context and accumulated results. An error in calculating or calling compensation results in the rollback
+completing with the outcome `COMPENSATION_FAILED` and the ID of the stopped step.
 
-Совместимость SDK с ранее введённым `IdempotencyKey runKey`: `run` сохраняет
-прежнее вычисление ключа для типизированного ключа запуска. Для каждого элемента
-`["agentools.scenario-step-key.v1", runKey.value, scenario_id, step_id, role]`
-кодируется длина в UTF-8 bytes, затем `:`, значение и `,`; `role` равен `step`
-или `compensation`. SHA-256 этих байтов кодируется base64url без padding с
-префиксом `at1:`. Произвольный строковый `runId` выбирает описанную выше JCS-схему
-(PHP `run`, Dart `runWithId`). Повтор запуска обязан сохранять выбранную схему
-и тип идентичности: смена схемы означает другие ключи вызовов.
+For backward compatibility, `run` retains the key derivation for a typed `IdempotencyKey runKey`. For each
+element in `["agentools.scenario-step-key.v1", runKey.value, scenario_id, step_id, role]`, encode its UTF-8
+byte length, `:`, its value and `,`. The `role` is `step` or `compensation`. Compute SHA-256 over these
+bytes, encode the digest as unpadded base64url and prepend `at1:`. An arbitrary string `runId` selects the
+JCS scheme above (PHP `run`, Dart `runWithId`). Retries must preserve the identity type and derivation
+scheme to reuse the same call keys.

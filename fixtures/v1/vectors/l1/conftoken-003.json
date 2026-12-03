@@ -1,6 +1,6 @@
 {
   "id": "conftoken-003",
-  "title": "Commit отклоняет дрейф digest дескриптора",
+  "title": "Commit rejects descriptor digest drift",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

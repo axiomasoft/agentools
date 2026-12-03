@@ -1,6 +1,6 @@
 {
   "id": "clarification-010",
-  "title": "Граница с подтверждением: уточнение не заменяет гейт — после раунда для write-инструмента предложение всё равно предъявляется",
+  "title": "A write tool still presents a confirmation proposal after a clarification round",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

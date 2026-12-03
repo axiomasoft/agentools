@@ -1,6 +1,6 @@
 {
   "id": "confirmation-002",
-  "title": "Токен подтверждения: непрозрачен, покрывается обычным аргументом commit-вызова",
+  "title": "The opaque confirmation token is a regular argument to the commit call",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

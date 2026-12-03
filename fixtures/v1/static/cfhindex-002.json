@@ -1,6 +1,6 @@
 {
   "id": "cfhindex-002",
-  "title": "rules.json ревизии — актуальный прогон tools/rules_index.py --check на закоммиченном дереве",
+  "title": "The committed rules.json passes tools/rules_index.py --check",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

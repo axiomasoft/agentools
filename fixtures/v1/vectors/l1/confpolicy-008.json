@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-008",
-  "title": "Токен не кэширует разрешение на commit",
+  "title": "The token does not cache authorization to commit",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

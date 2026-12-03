@@ -1,10 +1,10 @@
 {
   "$defs": {
     "Actor": {
-      "description": "Субъект, от имени которого записано событие.",
+      "description": "Principal on whose behalf the event was recorded.",
       "properties": {
         "id": {
-          "description": "Идентификатор субъекта в пространстве имён контура.",
+          "description": "Principal identifier in the deployment namespace.",
           "minLength": 1,
           "type": "string"
         },
@@ -19,92 +19,92 @@
       "type": "object"
     },
     "ActorType": {
-      "description": "Вид субъекта записи. Перечисление открытое: значения ядра плюс ветка продуктового расширения.",
+      "description": "Actor kind. The open enumeration contains core kinds and a product extension branch.",
       "oneOf": [
         {
           "const": "user",
-          "description": "Конечный пользователь как принципал."
+          "description": "End user acting as a principal."
         },
         {
           "const": "agent",
-          "description": "Агент как самостоятельный принципал действия."
+          "description": "Agent acting as a principal in its own right."
         },
         {
           "const": "system",
-          "description": "Рантайм контура: планировщик, исполнитель, таймер."
+          "description": "Deployment runtime, such as a scheduler, worker or timer."
         },
         {
-          "description": "Продуктовое расширение вида субъекта: двухуровневый префикс контура.",
+          "description": "Product-defined actor kind with a two-part prefix.",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
           "type": "string"
         }
       ]
     },
     "EventKind": {
-      "description": "Вид события журнала. Перечисление открытое: виды ядра плюс ветка продуктового расширения. Неизвестный вид записывается целиком и состояния действия не меняет — правило ALC-15.",
+      "description": "Journal event kind. The open enumeration includes core events and product extensions.",
       "oneOf": [
         {
           "const": "action_created",
-          "description": "Действие создано, журнал открыт."
+          "description": "The action was created and its journal opened."
         },
         {
           "const": "action_started",
-          "description": "Исполнитель начал работу над действием."
+          "description": "The worker started the action."
         },
         {
           "const": "input_recorded",
-          "description": "Недетерминированный ввод записан как неизменяемое значение."
+          "description": "A nondeterministic input was recorded as an immutable value."
         },
         {
           "const": "epoch_started",
-          "description": "Возобновление после сбоя получило новую эпоху исполнителя."
+          "description": "A recovery worker started a new fencing epoch."
         },
         {
           "const": "confirmation_requested",
-          "description": "Предложение предъявлено на решение по гейту; механика — документ 04."
+          "description": "A proposal was presented for a gate decision (document 04)."
         },
         {
           "const": "confirmation_resolved",
-          "description": "Решение по гейту записано; перечень решений — документ 04."
+          "description": "A gate decision was recorded (document 04)."
         },
         {
           "const": "effect_requested",
-          "description": "Внешний эффект запрошен: запись сделана до попытки применения."
+          "description": "An external effect was requested. The record precedes the attempt to apply it."
         },
         {
           "const": "effect_confirmed",
-          "description": "Внешний эффект применён и подтверждён контрагентом."
+          "description": "The peer confirmed that the external effect was applied."
         },
         {
           "const": "effect_failed",
-          "description": "Попытка применения внешнего эффекта завершилась отказом."
+          "description": "The attempt to apply the external effect failed."
         },
         {
           "const": "action_completed",
-          "description": "Действие завершено успешно."
+          "description": "The action completed successfully."
         },
         {
           "const": "action_failed",
-          "description": "Действие завершено неустранимым отказом."
+          "description": "The action ended with an unrecoverable failure."
         },
         {
           "const": "task_bound",
-          "description": "Действие связано с долгой задачей."
+          "description": "The action was bound to a long-running task."
         },
         {
           "const": "task_binding_lost",
-          "description": "Связь действия с долгой задачей утрачена."
+          "description": "The binding to a long-running task was lost."
         },
         {
           "const": "cancellation_requested",
-          "description": "Для действия записан запрос кооперативной отмены."
+          "description": "A request for cooperative cancellation was recorded."
         },
         {
           "const": "action_cancelled",
-          "description": "Действие завершено отменой."
+          "description": "The action ended in cancellation."
         },
         {
-          "description": "Продуктовое расширение вида события: двухуровневый префикс контура.",
+          "description": "Product-defined event kind with a two-part prefix.",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
           "type": "string"
         }
@@ -114,10 +114,10 @@
   "$id": "https://agentools.dev/schema/v1/authoring/lifecycle-event.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Конверт события append-only журнала действия. Файл — единственный носитель перечисления видов события и типа актора в схемах ревизии: их значения подключаются ссылкой, инлайн-копия запрещена правилом OVR-16. Состав payload зависит от вида события и нормируется правилами документа 03.",
+  "description": "Event envelope in the append-only action journal. This schema defines envelope fields and the open event-kind enumeration. The event body is determined by its kind.",
   "properties": {
     "action_id": {
-      "description": "Идентификатор действия, которому принадлежит журнал.",
+      "description": "Identifier of the action that owns the journal.",
       "minLength": 1,
       "type": "string"
     },
@@ -126,22 +126,22 @@
       "unevaluatedProperties": false
     },
     "epoch": {
-      "description": "Эпоха исполнителя, записавшего событие. Присутствует у событий реестра эффектов и у события начала эпохи; механика — правила ALC-26 и ALC-27.",
+      "description": "Epoch of the worker that recorded the event, used by fenced events.",
       "minimum": 1,
       "type": "integer"
     },
     "event_id": {
-      "description": "Непрозрачный идентификатор записи, уникальный в пределах журнала действия.",
+      "description": "Opaque record identifier unique within the journal.",
       "minLength": 1,
       "type": "string"
     },
     "event_version": {
-      "description": "Версия схемы payload для данного вида события; версионируется независимо у каждого вида.",
+      "description": "Version of the payload schema for this event kind, versioned independently of the specification revision.",
       "minimum": 1,
       "type": "integer"
     },
     "expected_prev_seq": {
-      "description": "Номер последнего события, которое наблюдал пишущий; ноль для первого события действия. Основание оптимистичного параллелизма журнала.",
+      "description": "Sequence number of the last event observed by the writer, or zero for the first append.",
       "minimum": 0,
       "type": "integer"
     },
@@ -150,26 +150,26 @@
     },
     "payload": {
       "additionalProperties": true,
-      "description": "Тело события. Открыто намеренно: состав зависит от вида события и нормируется правилами документа 03, а не этой схемой.",
+      "description": "Open event body whose fields depend on event kind and the owning document.",
       "type": "object"
     },
     "prev_hash": {
-      "description": "Хеш предыдущей записи журнала того же действия. Отсутствие поля — признак первой записи цепочки; механика — правила ALC-35 и ALC-36.",
+      "description": "Hash of the preceding record in the same action journal, absent on the first record.",
       "pattern": "^sha-256:[0-9a-f]{64}$",
       "type": "string"
     },
     "seq": {
-      "description": "Порядковый номер записи в журнале действия: целое от единицы, возрастающее на единицу без дыр. Единственный носитель порядка событий.",
+      "description": "One-based sequence number, increasing by exactly one per journal record.",
       "minimum": 1,
       "type": "integer"
     },
     "spec_rev": {
-      "description": "Идентификатор ревизии спеки, породившей запись, например v1.",
+      "description": "Specification revision that produced the record, for example v1.",
       "minLength": 1,
       "type": "string"
     },
     "ts": {
-      "description": "Наблюдение времени записи в форме RFC 3339 с зоной UTC. Порядком событий не является.",
+      "description": "Observed record time as an RFC 3339 timestamp in UTC. Sequence determines ordering.",
       "minLength": 20,
       "type": "string"
     }
@@ -186,6 +186,6 @@
     "spec_rev",
     "payload"
   ],
-  "title": "Событие журнала действия",
+  "title": "Action journal event",
   "type": "object"
 }

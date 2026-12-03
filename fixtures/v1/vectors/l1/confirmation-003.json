@@ -1,6 +1,6 @@
 {
   "id": "confirmation-003",
-  "title": "Повторное предъявление уже погашенного токена отвергается отдельным кодом",
+  "title": "Presenting a consumed token again returns a distinct error code",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

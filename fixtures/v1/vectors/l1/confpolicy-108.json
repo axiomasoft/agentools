@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-108",
-  "title": "Токен не заменяет актуальное разрешение на commit",
+  "title": "The token cannot replace current commit authorization",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

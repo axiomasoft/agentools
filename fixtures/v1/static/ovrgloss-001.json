@@ -1,6 +1,6 @@
 {
   "id": "ovrgloss-001",
-  "title": "00_overview.md несёт раздел '## Покрытие решений DR-01' последним разделом (OVR-27)",
+  "title": "00_overview.md ends with the Decision coverage DR-01 section (OVR-27)",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

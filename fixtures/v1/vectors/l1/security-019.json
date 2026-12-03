@@ -1,6 +1,6 @@
 {
   "id": "security-019",
-  "title": "SEC-19: запрещённое состояние — audit decision без текущего права",
+  "title": "SEC-19 negative case for current authorization after a decision",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

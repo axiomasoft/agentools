@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/fixtures/v1/static-check.json",
-  "title": "Тест-вектор класса artifact ревизии v1",
-  "description": "Формат вектора, проверяющего приговор линтера спеки над артефактом ревизии: subject называет вид артефакта и его содержимое (путём либо инлайн), expect называет ожидаемый вердикт линтера и, при отказе, обязательную подстроку диагностики. Класс исполняет tools/spec_lint.py (research/03-p4-vector-corpus-v1.md §3) — это регрессионный корпус самого линтера, а не декларация правила (D53).",
+  "title": "Revision v1 artifact vector",
+  "description": "Linter regression format. The subject gives the kind of artifact and its path or inline content. The expect field gives the verdict and the required diagnostic substring for a rejection. tools/spec_lint.py executes these cases (research/03-p4-vector-corpus-v1.md §3, D53).",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "vector_class", "spec_rev", "spec_rule_ids", "conformance_level", "subject", "expect"],
@@ -10,20 +10,20 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*-[0-9]{3}$",
-      "description": "Идентификатор вектора '<область>-<NNN>'. MUST совпадать с именем файла без расширения и быть уникальным по всему каталогу static/ (README.md §1)."
+      "description": "Artifact vector identifier in area-NNN form, equal to the filename stem and unique in its directory."
     },
     "title": {
       "type": "string",
       "minLength": 1,
-      "description": "Человекочитаемое (ru) название проверяемого случая."
+      "description": "English title describing the case."
     },
     "vector_class": {
       "const": "artifact",
-      "description": "Класс вектора (D53): приговор линтера спеки над артефактом ревизии."
+      "description": "Artifact vector that exercises the specification linter (D53)."
     },
     "spec_rev": {
       "const": "v1",
-      "description": "Ревизия спеки, против которой написан вектор (CFH-13)."
+      "description": "Specification revision targeted by the vector (CFH-13)."
     },
     "spec_rule_ids": {
       "type": "array",
@@ -33,20 +33,20 @@
         "type": "string",
         "pattern": "^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH)-T?[0-9]+$"
       },
-      "description": "Непустой список маркеров правил, которые вектор покрывает (CFH-13, CFH-14). Потолок 8 — анти-вырождение."
+      "description": "Nonempty list of up to eight rule identifiers covered by the vector (CFH-13, CFH-14)."
     },
     "conformance_level": {
       "type": "string",
       "enum": ["L1", "L2", "L3"],
-      "description": "Уровень соответствия, на котором вектор обязателен (00_overview.md §4)."
+      "description": "Conformance level at which the vector is required (00_overview.md §4)."
     },
     "subject": {
       "$ref": "#/$defs/Subject",
-      "description": "Проверяемый артефакт: вид плюс содержимое."
+      "description": "Artifact kind and content under test."
     },
     "expect": {
       "$ref": "#/$defs/Expect",
-      "description": "Ожидаемый вердикт линтера."
+      "description": "Expected linter verdict."
     }
   },
   "$defs": {
@@ -62,20 +62,20 @@
         "kind": {
           "type": "string",
           "minLength": 1,
-          "description": "Вид артефакта, проверяемого линтером (напр. 'schema', 'rule_line', 'example_block', 'fixture_vector', 'coverage_table'). Открыт намеренно: новый вид проверки --fixtures-check вводит новое значение, перечисление принадлежит корпусу, а не этой схеме."
+          "description": "Artifact kind checked by the linter, such as schema, rule_line, example_block, fixture_vector or coverage_table."
         },
         "path": {
           "type": "string",
           "minLength": 1,
-          "description": "Репо-относительный путь СУЩЕСТВУЮЩЕГО артефакта ревизии (напр. 'spec/v1/schema/tool-descriptor.json') — вектор проверяет линтер над РЕАЛЬНЫМ файлом корпуса, не над его копией."
+          "description": "Repository-relative path to an existing revision artifact, for example spec/v1/schema/tool-descriptor.json."
         },
         "inline": {
           "type": "string",
           "minLength": 1,
-          "description": "Инлайн-содержимое заведомо дефектного либо заведомо корректного артефакта — единственный способ детерминированно проверить отрицательный случай (заведомо битый вектор) без замусоривания реального дерева ревизии (Code Guidance P4.1: отрицательный прогон для каждой новой проверки)."
+          "description": "Inline content for a deliberately valid or invalid artifact, independent of the current committed tree."
         }
       },
-      "description": "Ровно один носитель содержимого — путь ИЛИ инлайн, никогда оба (форма 'oneOf по ключу', как ScriptStep вектора behavior)."
+      "description": "Exactly one content source, either a path or inline content."
     },
     "Expect": {
       "type": "object",
@@ -91,12 +91,12 @@
         "linter": {
           "type": "string",
           "enum": ["accept", "reject"],
-          "description": "Ожидаемый вердикт tools/spec_lint.py над subject: accept — ноль ошибок по проверке(ам), названным spec_rule_ids; reject — хотя бы одна ошибка."
+          "description": "Expected tools/spec_lint.py verdict on the subject. Acceptance requires no errors for the named checks."
         },
         "diagnostic_substring": {
           "type": "string",
           "minLength": 1,
-          "description": "Обязательная при linter=reject подстрока, которая MUST встретиться в тексте диагностики линтера — вектор проверяет не только факт отказа, но и его адресность."
+          "description": "Required substring of a rejection diagnostic. It establishes why the linter rejected the artifact."
         }
       }
     }

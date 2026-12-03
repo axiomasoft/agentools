@@ -1,35 +1,35 @@
 {
   "$defs": {
     "EffectRecord": {
-      "description": "Свёртка событий одного эффекта: запрос и его исход.",
+      "description": "Folded request and outcome events for one effect.",
       "properties": {
         "effect_id": {
-          "description": "Детерминированный идентификатор эффекта: не зависит от времени, случайности и номера попытки.",
+          "description": "Deterministic effect identifier independent of time, randomness and attempt number.",
           "minLength": 1,
           "type": "string"
         },
         "epoch": {
-          "description": "Эпоха исполнителя, записавшего последнее событие этого эффекта.",
+          "description": "Epoch of the worker that recorded the last event for this effect.",
           "minimum": 1,
           "type": "integer"
         },
         "external_ref": {
-          "description": "Ссылка на след эффекта во внешней системе, если контрагент её вернул.",
+          "description": "External reference returned by the peer, if available.",
           "minLength": 1,
           "type": "string"
         },
         "idempotency_key": {
-          "description": "Идемпотентный ключ применения, предъявленный вызывающим; механика ключа — документ 09.",
+          "description": "Caller-supplied commit idempotency key, defined in document 09.",
           "minLength": 1,
           "type": "string"
         },
         "requested_seq": {
-          "description": "Номер события запроса эффекта в журнале действия.",
+          "description": "Sequence number of the effect request in the action journal.",
           "minimum": 1,
           "type": "integer"
         },
         "resolved_seq": {
-          "description": "Номер события исхода эффекта в журнале действия. Отсутствует, пока исход не записан.",
+          "description": "Sequence number of the effect outcome in the action journal, absent while the outcome is unknown.",
           "minimum": 1,
           "type": "integer"
         },
@@ -37,7 +37,7 @@
           "$ref": "#/$defs/EffectStatus"
         },
         "tool_name": {
-          "description": "Имя инструмента, применяющего эффект, по грамматике документа 02.",
+          "description": "Tool that applies the effect, named under document 02.",
           "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
           "type": "string"
         }
@@ -51,7 +51,7 @@
       "type": "object"
     },
     "EffectStatus": {
-      "description": "Состояние эффекта в реестре. Перечисление закрытое: за запросом следует ровно один из двух исходов (правило ALC-24).",
+      "description": "Effect state in the ledger. A request can have one recorded outcome in this closed set.",
       "enum": [
         "requested",
         "confirmed",
@@ -62,10 +62,10 @@
   "$id": "https://agentools.dev/schema/v1/authoring/effect-registry.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Проекция событий реестра эффектов: по ней путь применения выясняет, был ли эффект уже применён, до любого повтора. Файл — единственный носитель перечисления состояний эффекта в схемах ревизии.",
+  "description": "Projection of recorded effect events. The commit path uses the ledger to determine whether an effect has already been applied.",
   "properties": {
     "action_id": {
-      "description": "Идентификатор действия, которому принадлежит реестр.",
+      "description": "Identifier of the action that owns the ledger.",
       "minLength": 1,
       "type": "string"
     },
@@ -74,7 +74,7 @@
         "$ref": "#/$defs/EffectRecord",
         "unevaluatedProperties": false
       },
-      "description": "Карта эффектов действия, ключ — детерминированный идентификатор эффекта. Множество ключей открыто по построению.",
+      "description": "Open map of effects keyed by deterministic effect identifier.",
       "type": "object"
     }
   },
@@ -82,6 +82,6 @@
     "action_id",
     "effects"
   ],
-  "title": "Проекция реестра эффектов действия",
+  "title": "Action effect ledger projection",
   "type": "object"
 }

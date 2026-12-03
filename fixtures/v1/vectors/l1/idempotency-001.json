@@ -1,6 +1,6 @@
 {
   "id": "idempotency-001",
-  "title": "Разрешение ключа без предзаданной записи даёт состояние new и обычное исполнение",
+  "title": "Resolving a key without an existing record yields new and executes normally",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

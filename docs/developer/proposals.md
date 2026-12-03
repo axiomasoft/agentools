@@ -1,17 +1,5 @@
 # Proposals
 
-These changes need a coordinated update to a published contract, a verification
-gate, or an owner decision.
-
-## Translate the normative specification and fixtures to English
-
-`spec/v1/*.md` and the `title`/`description` fields of many `fixtures/v1`
-vectors are written in Russian, as are messages of `tools/spec_lint.py`,
-`tools/close_schema.py`, `tools/rules_index.py` and `tools/ci_gate.py`.
-The spec documents are pinned by `spec/v1/revision.lock.json` and the
-semantic manifest, so translation must be done as one reviewed change that
-regenerates the lock, the rule index and the coverage report together.
-
 ## Decide the repository visibility and license wording
 
 The GitHub repository is public while `LICENSE` calls the code confidential

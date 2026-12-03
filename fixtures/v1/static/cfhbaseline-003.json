@@ -1,6 +1,6 @@
 {
   "id": "cfhbaseline-003",
-  "title": "GREASE baseline entry отклоняется",
+  "title": "A GREASE baseline entry is rejected",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "не может содержать GREASE"
+    "diagnostic_substring": "must not contain GREASE"
   }
 }

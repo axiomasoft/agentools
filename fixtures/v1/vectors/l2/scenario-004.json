@@ -1,6 +1,6 @@
 {
   "id": "scenario-004",
-  "title": "Глубина AST 33 превышает опубликованный предел 32",
+  "title": "AST depth 33 exceeds the published limit of 32",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["SCN-16", "SCN-21", "SCN-22"],

@@ -1,6 +1,6 @@
 {
   "id": "security-009",
-  "title": "SEC-9: запрещённое состояние — производное недоверенное значение",
+  "title": "SEC-9 negative case for values derived from untrusted data",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

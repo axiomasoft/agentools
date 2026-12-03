@@ -1,6 +1,6 @@
 {
   "id": "idempotency-006",
-  "title": "Неизвестное продуктовое значение сохраняется целиком без ослабления обязательного отказа",
+  "title": "The entire unknown product value is preserved and required rejections still apply",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

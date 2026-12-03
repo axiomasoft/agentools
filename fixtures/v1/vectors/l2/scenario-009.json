@@ -1,6 +1,6 @@
 {
   "id": "scenario-009",
-  "title": "Успешные шаги компенсируются в обратном порядке с исходным ключом идемпотентности",
+  "title": "Successful steps are compensated in reverse order with the original idempotency key",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

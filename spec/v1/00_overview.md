@@ -1,378 +1,345 @@
-# 00 — Overview: конвенции ревизии, глоссарий, уровни соответствия
+# 00 — Overview: Revision Conventions, Glossary, and Compliance Levels
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`
-> (коммит спеки + байты `schema.json`). Нормативные ключевые слова — по
-> [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (composition and status — `README.md`). The basis for the wire protocol is the
+> MCP revision `2026-07-28`, fixed by the pin `spec/vendor/mcp/2026-07-28/PIN.md` (specification commit +
+> bytes of `schema.json`). Key words according to [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ — **точка входа** ревизии и её единственный носитель конвенций: назначение и
-границы, конвенция нормативных слов, грамматика идентификаторов правил, уровни
-соответствия L1/L2/L3, схемная гигиена, единая модель побочного эффекта, версионирование
-ревизий, глоссарий и раздел «Out of scope by design». Остальные одиннадцать документов
-ревизии пишутся против него: термин, употреблённый нормативно где угодно в ревизии,
-определён здесь, а уровень и форма любого правила выведены из разделов 2–4.
+This overview defines the scope and conventions for revision v1, its rule identifiers, conformance levels,
+schema conventions, side-effect classes, versioning, glossary and boundaries. Sections 2–4 specify the
+form and level of each rule.
 
-У ревизии `v1` нет предшественника и нет лестницы миграции.
+The `v1` revision has no predecessor and no migration path.
 
 ---
 
-## 1. Назначение и границы ревизии
+## 1. Purpose and Scope of Revision
 
-AgenTools — языконезависимый слой **agent + tools + сценарии** поверх Model Context
-Protocol: как из команды сотрудника рождается намерение, как оно разворачивается в вызовы
-доменных инструментов с уточнениями, превью и подтверждением перед записью, и как всё это
-попадает в аудит. Ревизия — **договор между двумя независимыми реализациями** (PHP и Dart),
-а не третий рантайм: обе реализуют её контракты и проверяются одним корпусом тест-векторов.
+AgenTools specifies how an agent turns a user’s intent into domain tool calls, requests clarification,
+presents proposed writes for confirmation and records the outcome. Its PHP and Dart implementations share
+one contract and one conformance corpus on top of the Model Context Protocol.
 
-Из этого выведены три сквозных принципа ревизии (`DR-01` §0), которые ниже выражены
-нормативно: одно правило = одно предотвращённое расхождение двух реализаций; там, где
-протокол уже назвал форму, ревизия не строит параллельную; расширяемость даётся
-механизмом, а не объёмом заранее заведённых полей.
+From this, three overarching principles of revision (`DR-01` §0) are derived, which are expressed
+normatively below: one rule = one prevented discrepancy between two implementations; where the protocol
+already specifies a form, revision does not create a parallel; extensibility is provided by a mechanism,
+rather than by a fixed number of predefined fields.
 
-**OVR-1 (MUST, L1).** Реализация, заявляющая соответствие ревизии `v1`, MUST
-реализовывать её нормы поверх MCP ревизии, зафиксированной пином
-`spec/vendor/mcp/2026-07-28/`. Соответствие ревизии `v1` поверх иной версии протокола
-не определено и не заявляется.
+**OVR-1 (MUST, L1).** An implementation claiming conformance to revision `v1` MUST implement its rules on
+top of the MCP revision pinned in `spec/vendor/mcp/2026-07-28/`. This revision defines no conformance claim
+for any other version of MCP.
 
-**OVR-2 (MUST NOT, L1).** Автор ревизии MUST NOT употреблять термины и механизмы
-предыдущей эры MCP (перечислены в разделе «Out of scope by design») ни нормативно, ни в
-форме «поддерживается для совместимости» — вне единственного огороженного блока того
-раздела. Блок огораживается парой HTML-комментариев с маркером разрешённой легаси-лексики;
-допускается ровно один такой блок на ревизию и только в этом документе.
+**OVR-2 (MUST NOT, L1).** The revision author MUST NOT use the earlier MCP terms or mechanisms listed under
+“Out of scope by design” outside that section's fenced block, either normatively or as compatibility
+features. Exactly one such block is permitted in the revision, in this document, between the HTML comments
+marking the permitted legacy vocabulary.
 
-**OVR-3 (MUST NOT, L1).** Автор ревизии MUST NOT нормировать поведение, которое не может
-разойтись между двумя независимыми реализациями: такое поведение остаётся рантайму.
-Правило вносится тогда, когда названо конкретное расхождение, которое оно предотвращает.
+**OVR-3 (MUST NOT, L1).** The revision author MUST NOT prescribe behavior on which independent
+implementations cannot diverge. Such decisions belong to the runtime. Each new rule identifies the specific
+divergence it prevents.
 
-**OVR-4 (MUST NOT, L1).** Автор ревизии MUST NOT вводить механизм, форму которого уже
-предписывает MCP ревизии пина: правило ссылается на механизм протокола и нормирует только
-то, что протокол оставляет открытым.
+**OVR-4 (MUST NOT, L1).** The revision author MUST NOT introduce a mechanism whose form the pinned MCP
+revision already specifies. The rule references that mechanism and specifies only what MCP leaves open.
 
-**OVR-5 (MUST NOT, L1).** Автор ревизии MUST NOT вводить точку расширения (поле, значение,
-версию, зарезервированный диапазон) без хотя бы одного реального потребителя в той же
-ревизии.
+**OVR-5 (MUST NOT, L1).** The revision author MUST NOT introduce an extension point, including a field,
+value, version or reserved range, without at least one actual consumer in the same revision.
 
-## 2. Конвенция нормативных слов (RFC 2119)
+## 2. Normative Keywords (RFC 2119)
 
-**OVR-6 (MUST, L1).** Нормативные слова MUST записываться по-английски — `MUST`,
-`MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY` — и трактоваться по RFC 2119. Русский перевод
-нормативного слова нормативной силы не несёт.
+**OVR-6 (MUST, L1).** The revision author MUST use the English keywords `MUST`, `MUST NOT`, `SHOULD`,
+`SHOULD NOT` and `MAY` as defined in RFC 2119. Translations of these keywords have no normative force.
 
-**OVR-7 (MUST, L1).** Нормативное требование ревизии MUST быть выражено строкой правила
-формы `**<ID> (<СЛОВО>, <Ln>).** <текст>`, где `<СЛОВО>` — нормативное слово RFC 2119, а
-`<Ln>` — уровень соответствия. Текст ревизии вне строк правил — информативен и требований
-не вводит; расхождение информативного текста со строкой правила разрешается в пользу
-строки правила.
+**OVR-7 (MUST, L1).** The revision author MUST express each requirement as a rule line of the form
+`**<ID> (<WORD>, <Ln>).** <text>`, where `<WORD>` is an RFC 2119 keyword and `<Ln>` is the conformance
+level. Prose outside rule lines is informative. If it conflicts with a rule line, the rule line takes
+precedence.
 
-Опциональная форма `**<ID> (<СЛОВО>, <Ln>, Not testable: <причина>).** <текст>`
-применяется ровно в одном случае: возможность, недоступная контрагенту, из-за чего вектор
-не может быть исполнен. Причина обязана стоять в самой строке и попадает в производный
-индекс правил `rules.json`; тихого пропуска правила не существует.
+The optional format `**<ID> (<WORD>, <LINE>, Not testable: <REASON>)**. <TEXT>` is used in exactly one case: a capability that is unavailable to the counterparty, making it impossible to execute the vector. The reason must be present in the same line and be included in the derived index of the `rules.json` file; there is no way to silently ignore the rule.
 
-**OVR-8 (MUST, L1).** Идентификаторы, имена полей, имена значений перечислений и коды
-ошибок MUST записываться по-английски; человекочитаемые строки (описания, сообщения,
-пояснения) — по-русски.
+**OVR-8 (MUST, L1).** The revision author MUST write identifiers, field names, enumeration values and error
+codes in English. Human-readable specification text, fixture titles and fixture descriptions are also
+written in English. Localized payloads used as test inputs retain their original values.
 
-**OVR-9 (MUST, L1).** Нормативный текст правила MUST называть субъект нормы явным
-подлежащим — «реализация», «автор ревизии», «раннер conformance», «вызывающий», —
-поскольку от субъекта зависит, чем правило покрывается: поведением SDK на тест-векторе или
-прогоном линтера ревизии.
+**OVR-9 (MUST, L1).** The revision author MUST explicitly name the subject of each requirement, such as the
+implementation, revision author, conformance runner or caller. The subject determines whether a vector
+exercises SDK behavior or the revision linter checks an artifact.
 
-## 3. Идентификаторы правил и префиксы документов
+## 3. Rule and Document Prefixes
 
-Каждый документ ревизии владеет собственным префиксом маркеров; маркер стабилен внутри
-ревизии и служит адресом, по которому на правило ссылаются другие документы, тест-векторы
-(`spec_rule_ids`) и производный индекс `rules.json`.
+Each revision document has its own marker prefix; the marker is stable within the revision and serves as an
+address that other documents, test vectors (`spec_rule_ids`), and the derived index `rules.json` refer to.
 
-| Документ | Префикс | Предмет |
+| Document | Prefix | Subject |
 |:--|:--|:--|
-| `00_overview.md` | `OVR-` | конвенции ревизии, глоссарий, уровни, границы |
-| `01_extension-identity.md` | `EXT-` | идентичность расширения и negotiation |
-| `02_tool-contract-profile.md` | `TLP-` | профиль инструмента |
-| `03_action-lifecycle.md` | `ALC-`, переходы `ALC-T<n>` | жизненный цикл действия |
-| `04_confirmation.md` | `CNF-` | подтверждение |
-| `05_clarification-mrtr.md` | `CLR-` | уточнения и MRTR |
-| `06_scenarios.md` (+ `schema/expression.md`) | `SCN-` | сценарии и выражения |
-| `07_long-operations.md` | `LOP-` | длинные операции |
-| `08_audit-observability.md` | `AOB-` | аудит и наблюдаемость |
-| `09_idempotency-errors.md` | `IDE-` | идемпотентность и ошибки |
-| `10_security.md` | `SEC-` | безопасность |
-| `11_conformance-harness.md` | `CFH-` | conformance-контур |
+| `00_overview.md` | `OVR-` | Revision conventions, glossary, levels, boundaries |
+| `01_extension-identity.md` | `EXT-` | Extension identity and negotiation |
+| `02_tool-contract-profile.md` | `TLP-` | tool profile |
+| `03_action-lifecycle.md` | `ALC-`, transitions `ALC-T<n>` | action lifecycle |
+| `04_confirmation.md` | `CNF-` | Confirmation |
+| `05_clarification-mrtr.md` | `CLR-` | Clarifications and MRTR |
+| `06_scenarios.md` (+ `schema/expression.md`) | `SCN-` | Scenarios and expressions |
+| `07_long-operations.md` | `LOP-` | Long-running operations |
+| `08_audit-observability.md` | `AOB-` | Audit and Observability |
+| `09_idempotency-errors.md` | `IDE-` | Idempotency and Errors |
+| `10_security.md` | `SEC-` | Security |
+| `11_conformance-harness.md` | `CFH-` | conformance harness |
 
-**OVR-10 (MUST, L1).** Идентификатор правила MUST соответствовать грамматике
-`^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH)-T?[0-9]+$` и нести префикс того
-документа, в котором правило записано. Маркер уникален в пределах ревизии.
+**OVR-10 (MUST, L1).** The revision author MUST assign a rule identifier matching
+`^(OVR|EXT|TLP|ALC|CNF|CLR|SCN|LOP|AOB|IDE|SEC|CFH|HRD)-T?[0-9]+$` with the prefix of its owning document.
+Each identifier is unique within the revision.
 
-**OVR-11 (MUST NOT, L1).** Автор ревизии MUST NOT переиспользовать маркер: смена смысла
-правила выражается новым маркером, освободившийся маркер не занимается заново.
+**OVR-11 (MUST NOT, L1).** The revision author MUST NOT reuse a rule identifier. A change of meaning gets a
+new identifier. A retired identifier stays retired.
 
-## 4. Уровни соответствия L1/L2/L3
+## 4. L1/L2/L3 Compliance Levels
 
-Уровни позволяют реализации заявлять зрелость независимо от соседней: SDK может быть полным
-на ядре и частичным на сценариях, не теряя interop. Уровни **накопительны** — L2 включает
-L1, L3 включает L2.
+The levels allow for the implementation to claim maturity independently of its neighbors: The SDK can be
+complete for the core and partial for scenarios, without losing interoperability. The levels are
+**cumulative** – L2 includes L1, and L3 includes L2.
 
-| Уровень | Название | Предмет | Порог заявления уровня |
+| Level | Name | Item | Threshold for Level-Specific Claim |
 |:--|:--|:--|:--|
-| **L1** | Core | идентичность расширения, профиль инструмента, жизненный цикл действия, подтверждение одиночным гейтом, идемпотентность и модель ошибок, канонизация, безопасность, harness-контур | 100 % векторов уровня L1 |
-| **L2** | Scenario | всё из L1 + уточнения, декларативные сценарии и выражения, длинные операции | 100 % L1 и не менее 80 % векторов уровня L2 |
-| **L3** | Full | всё из L2 + dual control, снапшот и хеш-цепочка журнала, метка происхождения аргумента, аудит-таксономия целиком | порог не задан |
+| **L1** | Core | Extension identity, tool profile, lifecycle, single-gate confirmation, idempotency and error model, canonicalization, security, harness contour | 100% of L1 vectors |
+| **L2** | Scenario | All from L1, plus declarative scenarios and expressions, and long operations | 100% of L1 and at least 80% of L2 vectors |
+| **L3** | Full | All features from L2, plus dual control, snapshot and log chain, argument origin tag, and complete audit taxonomy | No threshold is defined |
 
-**OVR-12 (MUST, L1).** Строка правила MUST нести **ровно один** уровень из `L1`, `L2`,
-`L3`. Строка правила — единственный носитель уровня: сводная таблица уровней, отдельный
-реестр или колонка индекса нормативной силы не имеют, а `rules.json` уровень только
-воспроизводит.
+**OVR-12 (MUST, L1).** The revision author MUST assign **exactly one** of `L1`, `L2` and `L3` on the rule
+line. That line is authoritative. Level summaries, external registries and index columns have no independent
+normative force. The level in `rules.json` is derived from the rule line.
 
-**OVR-13 (MUST, L1).** Реализация, заявляющая уровень, MUST удовлетворять его порогу из
-таблицы выше, считая пороги накопительно. Заявление уровня L3 MUST сопровождаться перечнем
-непройденных векторов уровня L3: «без порога» означает отсутствие порога, а не отсутствие
-отчётности.
+**OVR-13 (MUST, L1).** An implementation claiming a level MUST meet that level's threshold in the table
+above. Thresholds are cumulative. An L3 claim MUST list every L3 vector that did not pass, even though L3
+has no minimum pass threshold.
 
-**OVR-14 (MUST, L1).** Уровень правила назначается по уровню его документа (таблица ниже);
-правило с отличающимся уровнем MUST нести в своём абзаце фразу-обоснование вида
-«уровень `<Ln>`, потому что …».
+**OVR-14 (MUST, L1).** A rule inherits its document's level from the table below. If the level differs, the
+revision author MUST give the reason in the rule paragraph using the form “level `<Ln>`, because …”.
 
-| Документ | Уровень по умолчанию | Объявленные отклонения |
+| Document | Default Level | Declared Deviations |
 |:--|:--|:--|
 | `00_overview.md` | L1 | — |
 | `01_extension-identity.md` | L1 | — |
-| `02_tool-contract-profile.md` | L1 | метка происхождения аргумента — L3 |
-| `03_action-lifecycle.md` | L1 | снапшот и хеш-цепочка — L3 |
+| `02_tool-contract-profile.md` | L1 | Origin argument label — L3 |
+| `03_action-lifecycle.md` | L1 | Snapshot and hash chain — L3 |
 | `04_confirmation.md` | L1 | dual control — L3 |
 | `05_clarification-mrtr.md` | L2 | — |
 | `06_scenarios.md` | L2 | — |
 | `07_long-operations.md` | L2 | — |
-| `08_audit-observability.md` | L3 | канонизация JCS — L1 (от неё зависит паритет ключей идемпотентности) |
-| `09_idempotency-errors.md` | L1 | жизненный цикл значений — L2 |
+| `08_audit-observability.md` | L3 | Canonicalization of JCS — L1 (This depends on the idempotency key parity) |
+| `09_idempotency-errors.md` | L1 | Value lifecycle — L2 |
 | `10_security.md` | L1 | — |
 | `11_conformance-harness.md` | L1 | — |
 
-## 5. Носитель нормы и схемная гигиена
+## 5. Standard Compliance and Schema Hygiene
 
-Схемы ревизии — договор о **форме** сообщения; норма живёт в строке правила. Разделение
-жёсткое: оно закрывает четыре дефекта закрытой ревизии, где `description` переобобщал
-правило, перечисление материализовалось дважды, схема требовала больше прозы, а
-кросс-файловые ссылки не резолвились офлайн.
+Revision schemas – a contract on the **format** of the message; the rule lives in a single line. The
+separation is strict: it closes four defects of a closed revision, where the `description` generalized the
+rule, the enumeration materialized twice, the scheme required more prose, and cross-file links did not
+resolve offline.
 
-**OVR-15 (MUST NOT, L1).** Поле `description` схемы MUST NOT содержать нормативных слов
-RFC 2119 и MUST NOT вводить требование: `description` поясняет форму, требование выражает
-строка правила соответствующего документа.
+**OVR-15 (MUST NOT, L1).** The revision author MUST NOT include RFC 2119 keywords in a schema's
+`description` and MUST NOT introduce a requirement there. Descriptions explain the shape of the data.
+Requirements belong in the owning document's rule lines.
 
-**OVR-16 (MUST, L1).** Перечисление значений, встречающееся более чем в одном месте схем
-ревизии, MUST быть объявлено ровно одним узлом `$defs` и подключаться через `$ref`.
-Инлайн-дубль перечисления запрещён, даже когда значения совпадают побайтно.
+**OVR-16 (MUST, L1).** The revision author MUST define an enumeration used in multiple schema locations
+exactly once under `$defs` and reference it with `$ref`. Even a byte-identical inline copy is prohibited.
 
-**OVR-17 (MUST, L1).** Каждый `$ref` схем ревизии MUST резолвиться офлайн — быть
-внутрифайловым либо относительным на существующий файл ревизии. Сетевой `$ref` и
-автодереференс по сети запрещены.
+**OVR-17 (MUST, L1).** Every schema `$ref` MUST resolve offline, within its file or by a relative reference
+to an existing file in the revision. Network references and automatic network dereferencing are prohibited.
 
-**OVR-18 (MUST, L1).** Пример сообщения в документе ревизии MUST объявлять свою схему
-первой строкой блока комментарием `// example: <файл схемы>` и MUST не противоречить ей:
-каждый ключ верхнего уровня примера объявлен схемой, каждое `required`-поле схемы в примере
-присутствует. Пример без объявленной схемы нормативным примером не считается.
+**OVR-18 (MUST, L1).** The revision author MUST identify a message example's schema with a
+`// example: <schema file>` comment on the first line of its block. The example MUST satisfy the schema.
+Each top-level key is declared and each `required` field is present. An example without a declared schema is
+not normative.
 
-## 6. Единая модель `side_effect`
+## 6. Unified `side_effect` Model
 
-`side_effect` — единственная классификация побочного эффекта в ревизии. Она отвечает на
-один вопрос: **требуется ли гейт подтверждения по умолчанию**. Механика самого гейта
-(prepare → preview → commit, токен, решения, аудит решения) нормируется документом
-`04_confirmation.md` и здесь не повторяется.
+The revision uses `side_effect` to determine whether the confirmation gate is required by default. Document
+`04_confirmation.md` specifies prepare, preview, commit, tokens, decisions and decision auditing.
 
-| `side_effect` | Смысл | Гейт подтверждения по умолчанию |
+| `side_effect` | Meaning | Default confirmation gate |
 |:--|:--|:--|
-| `read` | только чтение | не требуется |
-| `draft` | запись черновика без публикации эффекта | не требуется |
-| `write` | обратимая операционная запись | требуется |
-| `irreversible` | необратимое действие (внешний платёж, отправка, необратимая проводка) | требуется; допускается режим dual control |
+| `read` | Read-only | Not required |
+| `draft` | Creates a draft record without publishing the effect | Not required |
+| `write` | reversible operation record | required |
+| `irreversible` | irreversible action (external payment, sending, irreversible transfer) | required; dual control mode is allowed |
 
-**OVR-19 (MUST, L1).** Инструмент, объявленный по профилю ревизии, MUST нести класс
-побочного эффекта `side_effect` со значением ядра `read`, `draft`, `write` или
-`irreversible`. Значения ядра — открытое перечисление в смысле документа
-`09_idempotency-errors.md`: неизвестное значение получатель обрабатывает по правилу
-must-ignore и MUST NOT трактовать как более слабый класс.
+**OVR-19 (MUST, L1).** A tool using this profile MUST declare its `side_effect` class. Core values are
+`read`, `draft`, `write` and `irreversible`. This is an open enumeration as defined in
+`09_idempotency-errors.md`. A recipient applies must-ignore to an unknown value and MUST NOT interpret it as
+a weaker class.
 
-**OVR-20 (MUST, L1).** Требование гейта по умолчанию MUST выводиться из `side_effect` по
-таблице выше. Политика потребителя MAY **ужесточить** требование (потребовать гейт там, где
-по умолчанию он не требуется) и MUST NOT ослабить его: для `irreversible` отказ от гейта
-запрещён любой политикой.
+**OVR-20 (MUST, L1).** The implementation MUST derive the default gate requirement from `side_effect` using
+the table above. Consumer policy MAY strengthen the requirement, including requiring a gate where the
+default allows none, and MUST NOT weaken it. Every policy requires a gate for `irreversible`.
 
-**OVR-21 (MUST NOT, L1).** Реализация MUST NOT вводить второй носитель класса эффекта.
-Уровни риска контуров-потребителей (`stake`, `Tier` и подобные) — алиасы адаптера: адаптер
-MUST отображать их на `side_effect`, не ослабляя гейт, и ревизия их не нормирует.
+**OVR-21 (MUST NOT, L1).** An implementation MUST NOT introduce another representation of the effect class.
+Consumer-specific risk levels such as `stake` and `Tier` are adapter aliases. The adapter MUST map them to
+`side_effect` without weakening the gate. This revision does not standardize the aliases.
 
-## 7. Версионирование ревизий и жизненный цикл значений
+## 7. Versioning of Revisions and Value Lifecycle
 
-**OVR-22 (MUST NOT, L1).** Каталог ревизии MUST NOT переименовываться: имя `v1`
-финально с момента создания, потому что оно входит в `$id` каждой схемы ревизии. Стадия
-ревизии (`draft` → `frozen`) живёт строкой статуса в `README.md` ревизии и снимается
-гейтом-аудитом плюс git-тегом.
+**OVR-22 (MUST NOT, L1).** The revision author MUST NOT rename the revision directory. The name `v1` is
+fixed at creation because it occurs in every schema `$id`. The revision's `README.md` records its stage
+(`draft` → `frozen`). A gate audit and a Git tag mark the freeze.
 
-**OVR-23 (MUST, L1).** Замороженная ревизия неизменяема: любое несовместимое изменение
-MUST выходить новой датированной ревизией, а прежняя остаётся доступной привязанным к ней
-потребителям. Каждое событие несёт идентификатор ревизии, породившей запись.
+**OVR-23 (MUST, L1).** A frozen revision is immutable. The revision author MUST issue an incompatible change
+in a new dated revision and keep the previous revision available to pinned consumers. Each event identifies
+the revision that produced it.
 
-**OVR-24 (MUST, L1).** Удаление или несовместимое изменение значения ядра MUST проходить
-окно депрекации `Active` → `Deprecated` → `Removed`: в окне значение продолжает
-валидироваться и остаётся покрытым векторами. Удаление MUST NOT попадать в замораживаемую
-ревизию, пока в корпус не добавлены оба вектора — «депрекированное значение ещё
-принимается» и «удалённое значение отвергается после окна».
+**OVR-24 (MUST, L1).** Removing or incompatibly changing a core value MUST follow the deprecation sequence
+`Active` → `Deprecated` → `Removed`. During the window the value remains valid and covered by vectors. The
+revision author MUST NOT freeze a removal until the corpus proves both that the deprecated value is still
+accepted and that the removed value is rejected after the window.
 
-## 8. Глоссарий
+## 8. Glossary
 
-Определения кратки и **проверяемы**: каждое называет, что из термина следует. Полная
-нормативная формулировка — в документе колонки «Нормирован в»; термины перечислены в
-порядке появления в потоке действия.
+The definitions are concise and **verifiable**: each specifies what follows from the term. The complete
+normative formulation is in the "Normed in" column of the document; the terms are listed in the order they
+appear in the workflow.
 
-**OVR-25 (MUST, L1).** Термин, употреблённый нормативно в любом документе ревизии, MUST
-быть определён в глоссарии этого раздела с адресом документа-владельца. Определение MUST
-называть проверяемое следствие термина; пояснение без следствия определением не считается.
+**OVR-25 (MUST, L1).** The revision author MUST define every term used normatively in this glossary and
+identify its owning document. Each definition MUST state a testable consequence of the term.
 
-| Термин | Определение | Нормирован в |
+| Term | Definition | Specified in |
 |:--|:--|:--|
-| **Расширение AgenTools** | Расширение MCP с идентификатором `dev.agentools/core`, оформленное по правилам SEP-2133. Breaking-изменение выражается новым идентификатором (`…/core-v2`), а не версией внутри ключа. | `01` |
-| **Вендорный ключ** | Единственный ключ данных профиля в `_meta` — `dev.agentools/action`: объект со всеми полями профиля. Второго ключа данных ревизия не вводит. | `01` |
-| **Negotiation** | Обмен объявлениями расширения на старте соединения: сторона, не объявившая расширение, не обязана понимать его поля, и отсутствие объявления не является ошибкой. | `01` |
-| **Дескриптор инструмента** | Объявление инструмента: `name`, `description`, `inputSchema`, `outputSchema` и блок расширения. Единица, по которой считается `descriptor_digest`. | `02` |
-| **`descriptor_digest`** | SHA-256 канонической сериализации дескриптора. Вычисляется на prepare, сверяется на commit; несовпадение — отдельный класс ошибки дрейфа дескриптора, не generic-ошибка авторизации или валидации. | `02` |
-| **`content_origin`** | Опциональная метка происхождения содержимого аргумента (например `untrusted_external`), по которой рантайм направляет вызов изолированным маршрутом. | `02`, маршрут — `10` |
-| **`side_effect`** | Класс побочного эффекта инструмента (`read`, `draft`, `write`, `irreversible`) — единственный носитель классификации эффекта; из него выводится требование гейта. | `00` §6 |
-| **Действие (action)** | Единица работы, имеющая журнал, жизненный цикл и идентичность; всё, что о ней известно, восстановимо из журнала. | `03` |
-| **Журнал действия** | Append-only последовательность событий — источник истины. Состояние действия есть детерминированная свёртка журнала, а не отдельно хранимая запись. | `03` |
-| **Свёртка (fold)** | Детерминированное вычисление состояния из журнала: одинаковый журнал даёт одинаковое состояние в PHP и Dart. | `03` |
-| **`expected_prev_seq`** | Ожидаемый номер предыдущего события, передаваемый при добавлении: рассинхрон даёт типизированную ошибку конфликта версий и обязанность перечитать журнал и повторить. | `03` |
-| **Эпоха исполнителя** | Монотонный номер, выдаваемый каждому возобновлению после сбоя: журнал отвергает commit-события со старой эпохой. Механизм отличается от идемпотентного ключа и не сливается с ним. | `03` |
-| **Реестр эффектов** | События запроса, подтверждения и отказа внешнего эффекта: по нему проверяется, был ли эффект уже применён, до любого повтора. | `03` |
-| **Снапшот (проекция)** | Проекция текущего состояния с жизненным циклом, отдельным от журнала: восстановление длинной цепочки не обязано перечитывать журнал с первого события. Журнал при этом остаётся полным. | `03` |
-| **`prev_hash` (хеш-цепочка)** | Хеш предыдущей записи в каждой записи журнала: подделка или удаление записи в середине обнаруживается пересчётом цепочки. Канонизация хеша общая для обеих реализаций. | `03` |
-| **`event_version` и апкаст** | Версия схемы события плюс цепочка преобразований при чтении: записанное событие не мутирует никогда, включая исправления. | `03` |
-| **prepare / preview / commit** | Две фазы одного действия под одним именем инструмента: prepare считает детерминированное превью и ничего не пишет, commit применяет изменения и требует токен подтверждения. | `04` |
-| **Токен подтверждения** | Непрозрачный одноразовый integrity-protected хендл, покрывающий действие, принципала, имя инструмента, `descriptor_digest`, `args_fingerprint`, срок и версию предложения; передаётся обычным аргументом вызова. Просроченный, повторно предъявленный, предъявленный другим субъектом или с несовпавшим fingerprint токен отвергается. | `04` |
-| **Предложение (proposal)** | Версионируемая единица гейта: правка аргументов порождает новое предложение с новым токеном и новым превью, прежнее помечается замещённым. Токен версионируется на предложение, не на действие. | `04` |
-| **Решение по гейту** | Исход гейта: `approve`, `reject`, `revoke`, `expire`. Правка аргументов решением не является. | `04` |
-| **Dual control** | Режим для класса `irreversible`, в котором инициатор prepare и субъект commit — разные принципалы; проверяется рантаймом как инвариант допуска к commit. | `04` |
-| **Событие решения** | Обязательная запись аудита о решении по гейту: предложение, токен, решение, субъект и его роль, время, причина, хеши аргументов на момент решения и на момент commit. Совпадение двух хешей — условие допуска к commit. | `04` |
-| **Уточнение (clarification)** | Недостающий для вызова параметр, запрашиваемый внутри одного логического вызова. Не гейт: уточнение не переживает рестарт и не заменяет подтверждение. | `05` |
-| **MRTR** | Единственный биндинг уточнений: результат вызова с признаком «требуется ввод» плюс повторный вызов с ответами. Число раундов и долговечность состояния запроса гарантиями протокола не покрыты. | `05` |
-| **Сценарий / шаг** | Декларативная цепочка шагов, интерпретируемая обоими рантаймами одинаково; шаг несёт условие, отображение аргументов и маршруты отказа. | `06` |
-| **Выражение** | Закрытая минимальная грамматика условий и отображений, вычисляемая **только** обходом AST: компиляция выражения в код host-языка запрещена. | `06`, `schema/expression.md` |
-| **Лимиты вычислителя** | Обязательные количественные границы вычисления выражения: глубина AST, длина выражения, размер проецируемой коллекции, бюджет шагов или времени. Превышение даёт типизированную ошибку, а не отказ рантайма. | `06` |
-| **Компенсация (saga)** | Идемпотентный откат write-шага, исполняемый в обратном порядке; провал компенсации — отдельный терминальный статус, отличный от провала прямого действия. | `06` |
-| **Длинная операция** | Действие, результат которого не готов к моменту ответа. Оба пути обязательны: поверх задачи контрагента и синхронный без задач. | `07` |
-| **Задача (task)** | Факультативная возможность контрагента: ни один сценарий не вправе требовать её как жёсткую зависимость. Полученный идентификатор задачи журналируется до первого опроса. | `07` |
-| **Состояние «требует сверки»** | Состояние, в которое переходит действие, если задача истекла или неизвестна после prepare, но до подтверждённого результата commit: автоматический повтор commit в нём запрещён без проверки реестра эффектов. | `07` |
-| **Кооперативная отмена** | Отмена как запрос, а не как результат: вводится промежуточное состояние «отмена запрошена», фактический исход наблюдается из журнала. | `07` |
-| **Аудит-событие** | Событие таксономии аудита: делит конверт и журнал с событиями жизненного цикла, но состояния действия не меняет. | `08` |
-| **JCS** | Каноническая сериализация JSON по RFC 8785: ECMAScript-совместимая сериализация чисел, отказ при `NaN`/`Infinity`, отказ при дублирующихся ключах, отсутствие скрытой Unicode-нормализации. Фундамент паритета ключей идемпотентности и golden-сравнений. | `08` |
-| **`trace_id` и span link** | Опциональное поле корреляции записи журнала и ссылка нового span'а на сохранённый контекст: запись самодостаточна и не зависит от доступности телеметрии, а долгий гейт не держит открытый span. | `08` |
-| **Baggage** | Контекст, в который допустимы **только** непрозрачные идентификаторы (сессия, тенант, сценарий); ПДн, аргументы вызовов и любые части токена подтверждения запрещены. | `08` |
-| **Идемпотентный ключ** | Ключ дедупликации commit, который генерирует **вызывающий**: он выражает намерение и является первичным идентификатором дедупликации. | `09` |
-| **`args_fingerprint`** | Хеш канонизированных аргументов: ловит несовпадение аргументов при повторе, но первичным идентификатором дедупликации не является. | `09` |
-| **Состояния дедупликации** | Ровно три: `new` — выполнять; `duplicate-completed` — вернуть сохранённый результат как есть, включая ошибку; `concurrent-in-flight` — немедленно вернуть конфликт. Ожидание завершения параллельного запроса запрещено. | `09` |
-| **Открытое перечисление** | Перечисление, выраженное композицией известных значений плюс fallback-ветка для расширений: добавление значения не является ломающим изменением. | `09` |
-| **Must-ignore** | Правило получателя: неизвестное значение перечисления или неизвестный ключ под нашим префиксом игнорируется, сообщение не отклоняется, а сырое событие сохраняется целиком, без потерь. | `09` |
-| **Объект ошибки** | Единый объект ошибки со строковым кодом в структурированном поле; числовые коды зарезервированного диапазона JSON-RPC не используются. Ошибка исполнения инструмента доступна модели для самокоррекции. | `09` |
-| **Тройка принципалов** | Различимые в записи аудита конечный пользователь, агент как принципал и область действия на конкретный вызов. Конкретная схема токенов делегирования ревизией не фиксируется. | `10` |
-| **Опубликованная схема** | Контракт провода: **открытая** — неизвестные ключи и значения не делают документ невалидным. Закрытие опубликованной схемы запрещено. | `02` |
-| **Схема авторинга** | Производная **закрытая** схема, живущая в `schema/authoring/` и используемая только линтером ревизии для ловли опечаток в примерах и векторах. Пишется генератором, руками не правится. | `02` |
-| **Тест-вектор** | Языконезависимый случай корпуса `fixtures/v1/`, несущий ссылки на покрываемые правила и ревизию спеки. Правило без вектора и вектор без правила — обе ситуации ошибка линтера. | `11` |
-| **Harness-протокол** | Построчный JSON-обмен раннера с адаптером SDK по stdin/stdout последовательностью «старт → конфигурация → прогоны → стоп»; фикстуры и ожидания принадлежат раннеру, адаптер реализует только поведение. | `11` |
-| **Раннер соответствия** | Отдельный процесс, который владеет фикстурами и ожиданиями, подаёт адаптеру `run` и вычисляет вердикт. Поэтому он сверяет наблюдаемое с ожиданиями, а не принимает вердикт адаптера (`CFH-7`, `CFH-12`). | `11` |
-| **Адаптер реализации** | Отдельный процесс SDK, который получает входы раннера и возвращает наблюдаемое поведение. На каждый `run` он даёт ровно один `result`, но не объявляет вектор пройденным (`CFH-10`…`CFH-12`). | `11` |
-| **Строгость отказа** | `Severity`, выводимая из нормативного слова покрываемого правила: MUST — провал, SHOULD — предупреждение; статус `Not testable` требует причины. Следовательно, ни вектор, ни адаптер, ни раннер не назначают её самостоятельно (`CFH-17`…`CFH-21`). | `11` |
-| **Baseline** | Файл известных отказов: прогон успешен, только если фактические отказы — подмножество baseline; запись baseline, которая начала проходить, тоже ошибка. | `11` |
-| **Golden-файл** | Эталон канонического вида (UTF-8 без BOM, LF, сортированные ключи, фиксированный отступ, метаполя ревизии и версии фикстуры); сравнение сначала структурное, затем байтовое. | `11` |
-| **Контрольная пара** | Вектор, где доставленный эталон заведомо не равен вычисленной канонической форме исходного документа; ожидаемое расхождение отличает адаптер, вычисливший результат, от адаптера, вернувшего эталон (`CFH-40`, `CFH-41`). | `11` |
-| **Слой гейта слияния** | Один из четырёх упорядоченных этапов CI-гейта: линт/нормализация, свежесть производных, тесты реализаций или кросс-языковой корпус. Этап без предмета не засчитывается, а слияние возможно только после успешного прохождения всех применимых слоёв (`CFH-27`…`CFH-32`). | `11` |
-| **Lockstep** | Сверка в CI того, какую ревизию спеки декларирует манифест каждого SDK: рассинхрон реализаций и ревизии обнаруживается до прогона векторов. | `11` |
-| **GREASE-вектор** | Синтетический вектор с заведомо неизвестным значением или ключом, обязательный с первого релиза: доказывает, что must-ignore работает, а не декларирован. | `11` |
-| **Отчёт прогона** | Машиночитаемый отчёт с детерминированным порядком, идентификатором и исходом каждого вектора, его маркерами правил и сводкой уровней. Отсутствие `result` хотя бы по одному поданному вектору не позволяет объявить прогон успешным (`CFH-52`…`CFH-54`). | `11` |
-| **Уровень соответствия** | `L1`, `L2` или `L3` — накопительная зрелость реализации; уровень несёт строка каждого правила, порог заявления — раздел 4. | `00` §4 |
-| **Ревизия** | Каталог `spec/v1/` со своим составом документов, схем и корпуса `fixtures/v1/`; имя финально, стадия — строкой в `README.md`. | `00` §7 |
+| **AgenTools extension** | An MCP extension with the identifier `dev.agentools/core` under SEP-2133. A breaking change gets a new identifier such as `…/core-v2`. | `01` |
+| **Vendor key** | The sole profile data key in `_meta` is `dev.agentools/action`. Its object contains all profile fields. | `01` |
+| **Negotiation** | Exchange of extension advertisements at the start of the connection: the party that has not announced the extension is not required to understand its fields, and the absence of an announcement is not an error. | `01` |
+| **Tool Descriptor** | Tool declaration: `name`, `description`, `inputSchema`, `outputSchema`, and extension block. The unit used to calculate the `descriptor_digest`. | `02` |
+| **`descriptor_digest`** | SHA-256 hash of the canonical serialization of the descriptor. Calculated during `prepare`, and verified during `commit`. A mismatch indicates a specific class of descriptor drift error, and is not a generic authentication or validation error. | `02` |
+| **`content_origin`** | Optional tag indicating the origin of the argument's content (e.g., `untrusted_external`), which the runtime uses to route the call through an isolated path. | `02`, path – `10` |
+| **`side_effect`** | Tool side-effect class (`read`, `draft`, `write`, `irreversible`) – the sole carrier of the effect classification; the gate requirement is derived from it. | `00` §6 |
+| **Action** | A work unit with a log, lifecycle, and identity; everything known about it can be recovered from the log. | `03` |
+| **Action Log** | A sequence of events that is append-only – the source of truth. The current state is a deterministic aggregation of the log, rather than a separately stored record. | `03` |
+| **Folding (Fold)** | Deterministic state calculation from the log: the same log results in the same state in both PHP and Dart. | `03` |
+| **`expected_prev_seq`** | The expected sequence number of the previous event, transmitted upon addition: a mismatch results in a typed version conflict error and requires rereading the journal and reconsidering the write. | `03` |
+| **Executor Epoch** | A monotonic number assigned to each subsequent run after a failure: the journal discards commit events with the old epoch. This mechanism differs from an idempotent key and does not merge with it. | `03` |
+| **Effect Registry** | Events for requesting, confirming, and rejecting an external effect: This is used to check if the effect has already been applied, before any subsequent application. | `03` |
+| **Snapshot (Projection)** | Projection of the current state with a lifecycle, separate from the log: restoring a long chain of events does not necessarily require re-reading the log from the first event. The log remains complete in this case. | `03` |
+| **`prev_hash` (hash chain)** | Hash of the previous entry in each log entry: tampering or deletion of an entry in the middle is detected by recalculating the chain. The hash canonicalization is the same for both implementations. | `03` |
+| **`event_version` and upcasting** | The event schema version plus the transformation chain when reading: a recorded event is never modified, including fixes. | `03` |
+| **prepare / preview / commit** | Two phases of a single operation under the same tool name: `prepare` performs a deterministic preview and makes no changes, while `commit` applies the changes and requires token confirmation. | `04` |
+| **Confirmation Token** | An opaque, single-use, integrity-protected handle that covers the action, principal, tool name, `descriptor_digest`, `args_fingerprint`, validity period, and version; transmitted via a standard function call argument. A token that has expired, been re-used, presented by a different subject, or has a mismatched `fingerprint` is rejected. | `04` |
+| **Proposal** | Versioned gate unit: modifying arguments creates a new proposal with a new token and a new preview, while the previous one is marked as superseded. The token is versioned to the proposal, not the action. | `04` |
+| **Gate Resolution** | Gate state: `approve`, `reject`, `revoke`, `expire`. Modifying the resolution with a decision is not supported. | `04` |
+| **Dual control** | Mode for the `irreversible` class, where the initiator's `prepare` and the subject's `commit` are different principals; runtime checks this as an invariant constraint on the commit. | `04` |
+| **Resolution Event** | Mandatory audit record of the resolution: proposal, token, resolution, subject and their role, time, reason, hashes of arguments at the time of resolution and at the commit time. A match between the two hashes is a condition for allowing the commit. | `04` |
+| **Clarification** | A parameter that is missing within a single logical call, but is required for the call to succeed. Not a gate: the clarification does not survive a restart and does not replace the confirmation. | `05` |
+| **MRTR** | Single binding for clarification: the result of the call with the "requires input" flag plus a subsequent call with the response. The number of rounds and the persistence of the request state are not guaranteed by the protocol. | `05` |
+| **Scenario / Step** | Declarative sequence of steps, interpreted identically by both runtimes; the step includes a condition, argument display, and failure paths. | `06` |
+| **Expression** | Closed minimal grammar of conditions and mappings, calculated **only** by traversing the AST: compilation of the expression into host-language code is prohibited. | `06`, `schema/expression.md` |
+| **Evaluator Limits** | Mandatory quantitative limits for evaluating an expression: AST depth, expression length, size of the projected collection, step or time budget. Exceeding these limits results in a type error, not a runtime error. | `06` |
+| **Compensation (saga)** | An idempotent rollback of the `write` step, executed in reverse order; failure of the compensation — a distinct terminal state, different from the failure of the direct action. | `06` |
+| **Long-running operation** | An operation whose result is not ready when the response is expected. Both paths are required: one through the counterparty's task and one synchronously without tasks. | `07` |
+| **Task** | Optional feature for the counterparty: no scenario requires it as a hard dependency. The task identifier is logged until the first poll. | `07` |
+| **"Needs Verification" State** | This is the state that an action enters when the task expires or is unknown after `prepare`, but before a confirmed `commit` result: automatic retry of the `commit` is prohibited without registry effect verification. | `07` |
+| **Cooperative Cancellation** | Cancellation as a request, not as a result: an intermediate state "cancellation requested" is introduced, and the actual outcome is observed from the log. | `07` |
+| **Audit Event** | Audit event taxonomy: splits the envelope and event log from the lifecycle events, but does not change the state. | `08` |
+| **JCS** | Canonical JSON serialization according to RFC 8785: ECMAScript-compatible serialization of numbers, failure on `NaN`/`Infinity`, failure on duplicate keys, no hidden Unicode normalization. Foundation for key-based idempotency and golden-comparison. | `08` |
+| **`trace_id` and span link** | Optional field for correlating log entries and linking a new span to a saved context: the entry is self-contained and independent of telemetry availability, and the long gate does not keep the span open. | `08` |
+| **Baggage** | Context in which only opaque identifiers (session, tenant, scenario) are allowed; PDU, call arguments, and any part of the confirmation token are prohibited. | `08` |
+| **Idempotent Key** | The commit deduplication key, which is generated by the **caller**: it expresses the intention and serves as the primary identifier for deduplication. | `09` |
+| **`args_fingerprint`** | Hash of canonicalized arguments: detects argument mismatches upon repetition, but is not the primary identifier for deduplication. | `09` |
+| **Deduplication States** | Exactly three: `new` – to perform; `duplicate-completed` – to return the saved result as is, including the error; `concurrent-in-flight` – to immediately return the conflict. Waiting for a concurrent request to complete is prohibited. | `09` |
+| **Open Enumeration** | An enumeration expressed as a combination of known values plus a fallback branch for extensions: adding a value does not constitute a breaking change. | `09` |
+| **Must-ignore** | Receiver Rule: An unknown enumeration value or an unknown key under our prefix is ignored, the message is not rejected, and the raw event is preserved entirely, without any loss. | `09` |
+| **Error Object** | A single error object with a string code in a structured field; numeric codes from the reserved JSON-RPC range are not used. The tool's execution error is available to the model for self-correction. | `09` |
+| **Three Principals** | Distinct final user, agent, and scope of action identified in the audit record. The specific token delegation scheme is not fixed. | `10` |
+| **Published Schema** | Cable contract: **open** – unknown keys and values do not invalidate the document. Closing the published schema is prohibited. | `02` |
+| **Authoring Schema** | A closed schema residing in `schema/authoring/` and used only by the revision linter to catch typos in examples and vectors. Generated by a generator, not manually edited. | `02` |
+| **Test Vector** | Language-independent test case located in `fixtures/v1/`, containing references to the rules and specification version being tested. A rule without a test vector, or a test vector without a rule, are both considered errors by the linter. | `11` |
+| **Harness Protocol** | Line-by-line JSON exchange between the runner and the SDK adapter via stdin/stdout, following the sequence "start → configuration → runs → stop"; fixtures and expectations belong to the runner, while the adapter only implements the behavior. | `11` |
+| **Matching Runner** | A separate process that owns the fixtures and expectations, submits them to the `run` adapter, and determines the verdict. Therefore, it compares the observed state with the expectations, rather than relying on the verdict of the adapter (`CFH-7`, `CFH-12`). | `11` |
+| **Implementation Adapter** | A separate SDK process that receives the inputs from the runner and returns the observed behavior. For each `run`, it produces exactly one `result`, but does not declare the run as completed (`CFH-10`…`CFH-12`). | `11` |
+| **Failure severity** | `Severity` follows the rule keyword. MUST gives a failure and SHOULD gives a warning. A `Not testable` outcome requires a reason. The vector, adapter and runner derive severity from the rule (`CFH-17`…`CFH-21`). | `11` |
+| **Baseline** | Known failure file: test passes only if actual failures are a subset of the baseline; also, if the baseline test started, it's considered an error. | `11` |
+| **Golden File** | This file represents the canonical format (UTF-8 without BOM, LF, sorted keys, fixed indentation, revision and version metadata for the fixture); comparison is performed first structurally, then byte-by-byte. | `11` |
+| **Test Pair** | Vector where the delivered standard is demonstrably different from the calculated canonical form of the original document; the expected discrepancy differentiates the adapter that calculated the result from the adapter that returned the standard (`CFH-40`, `CFH-41`). | `11` |
+| **Merge Gate Layer** | One of the four ordered stages of a CI gate: lint/normalization, freshness of derivatives, implementation tests, or cross-language corpus. A stage without a subject is not counted, and merging is only possible after all applicable layers (`CFH-27`…`CFH-32`) have been successfully completed. | `11` |
+| **Lockstep** | Verification in CI to check which version of the specification is declared by each SDK's manifest: discrepancies between implementations and versions are detected before running vectors. | `11` |
+| **GREASE vector** | A synthetic vector with a known or unknown value/key, which is mandatory from the first release: it proves that `must-ignore` is working, not just declared. | `11` |
+| **Run Report** | A machine-readable report with a deterministic order, identifier, and outcome for each vector, along with its rule markers and a summary of levels. The absence of the `result` field for at least one submitted vector prevents the run from being declared successful (`CFH-52`…`CFH-54`). | `11` |
+| **Compliance Level** | `L1`, `L2`, or `L3` – cumulative maturity of the implementation; the level corresponds to the string of each rule, and the threshold for the statement is defined in section 4. | `00` §4 |
+| **Revision** | The `spec/v1/` directory, its documents and schemas, and its `fixtures/v1/` corpus. Its name is fixed, and `README.md` gives its stage. | `00` §7 |
 
 ## 9. Out of scope by design
 
-Раздел нормативен в одну сторону: перечисленное ревизией **не нормируется**, и строить на
-нём соответствие запрещено. Названо явно, потому что молчание читается как пробел — а
-пробел заполняется догадками двух реализаций по-разному.
+The section is one-way normative: the items listed by the revision are **not standardized**, and relying on
+them for compliance is prohibited. This is explicitly stated because silence is interpreted as a blank,
+which is then filled in with assumptions made by two different implementations.
 
-**OVR-26 (MUST NOT, L1).** Реализация MUST NOT выводить из ревизии требований к
-механизмам, перечисленным в огороженном блоке ниже, и MUST NOT заявлять соответствие
-ревизии на основании их поддержки. Ревизия их не описывает, не запрещает потребителю иметь
-их вне контракта и не проверяет векторами.
+**OVR-26 (MUST NOT, L1).** An implementation MUST NOT infer requirements for the mechanisms in the fenced
+block below and MUST NOT claim conformance on the basis of supporting them. They are outside the contract
+and its test vectors. Consumers can implement them separately.
 
 <!-- legacy-lexicon-allowed:start -->
 
-**Механизмы предыдущей эры MCP** (`DR-01` §A3, D20) — ревизия `v1` написана
-modern-only против пина `2026-07-28`, и ни один из перечисленных механизмов не является её
-частью даже в форме «поддерживается для совместимости». **Запрещено строить на этом:**
+**Mechanisms from the previous MCP era** (`DR-01` §A3, D20) – revision `v1` written for modern systems only,
+as of `2026-07-28`, and none of the listed mechanisms are part of it, even in a "supported for
+compatibility" form. **It is prohibited to build upon this:**
 
-- `initialize` как фаза установления соединения и любые производные от неё состояния;
-- заголовок `Mcp-Session-Id` и построенная на нём серверная сессия;
-- server-initiated запросы (запрос от сервера к клиенту как механизм диалога);
-- SSE-resumability: `Last-Event-ID`, возобновляемый GET-стрим событий;
-- `roots/`, `sampling/`, `logging/` как возможности контрагента;
-- DCR (Dynamic Client Registration) как способ получения идентичности клиента;
-- HTTP+SSE как транспорт.
+- `initialize` as the phase of establishing a connection and any subsequent states derived from it;
+- The `Mcp-Session-Id` header and the server session built upon it;
+- Server-initiated requests (requests from the server to the client as a mechanism for dialogue);
+- SSE-resumability: `Last-Event-ID`, resumable event stream GET;
+- `roots/`, `sampling/`, and `logging/` as features offered by the vendor;
+- DCR (Dynamic Client Registration) as a method for obtaining client identity;
+- HTTP+SSE as a transport.
 
-Причина отказа общая: реализации нет, миграционной стоимости нет ни в одну сторону, а
-поддержка двух эр удвоила бы conformance-матрицу ради нуля потребителей.
+The reason for the failure is that there is no implementation, no migration cost in either direction, and
+supporting both versions would double the conformance matrix for zero users.
 
 <!-- legacy-lexicon-allowed:end -->
 
-Остальные границы ревизии легаси-лексики не содержат и перечислены обычным текстом:
+The remaining boundaries of the legacy lexicon are not marked and are listed in plain text:
 
-- **Память агента** (`DR-01` §C8). Журнал действия и контекст/память агента (история
-  сообщений, компакция, долгосрочные факты) — два разных хранилища. Ревизия описывает
-  только жизненный цикл действия и ссылается на память опциональным указателем: содержимое
-  памяти она не хранит, не нормирует и не сверяет. Стандарта памяти на уровне протокола не
-  существует, поэтому нормировать нечего.
-- **Retention, хранилище и доступ к журналу** (`DR-01` §C7). Нормируется формат
-  канонизации и хеш-цепочка — то, о чём обязаны договориться две реализации. Срок
-  хранения, физическое хранилище и модель доступа — политика потребителя.
-- **Схема claim'ов делегирования** (`DR-01` §I3). Ревизия требует различимую тройку
-  принципалов в записи аудита, но конкретный механизм токенов делегирования не фиксирует:
-  профили обмена токенами для агентов на дату ревизии не ратифицированы.
-- **Собственный IDL поверх JSON** (`DR-01` §J6). Транспорт уже JSON; описание контрактов
-  на промежуточном языке с генерацией схем добавило бы слой без выигрыша. Кодогенерация из
-  схем даёт каркас типов, но не является источником валидации.
-- **Мультиагентность** (следствие §A3 — механизм не назван ни одним решением `DR-01`).
-  Ревизия описывает одного агента как принципала действия; протоколы координации
-  нескольких агентов, распределение ролей и передача действия между агентами не
-  нормированы.
-- **Обнаружение инструментов (tool discovery)** (следствие §A3 — механизм не назван ни
-  одним решением `DR-01`). Как потребитель узнаёт состав каталога инструментов — вопрос
-  контрагента и рантайма; ревизия нормирует профиль **уже объявленного** инструмента.
+- **Agent Memory** (`DR-01` §C8). The action log and agent context/memory (message history, compaction,
+long-term facts) are two separate storage areas. The revision only describes the lifecycle of an action and
+refers to memory using an optional pointer: it does not store, normalize, or validate the contents of the
+memory. There is no standard for memory at the protocol level, so there is nothing to normalize.
+- **Retention, storage, and access to the log** (`DR-01` §C7). The format for canonicalization and the hash
+chain are standardized, and the two implementations must agree on these. The retention period, physical
+storage, and access model are determined by the consumer's policy.
+- **Delegation Claim Scheme** (`DR-01` §I3). The audit requires distinguishable principals in the audit
+record, but the specific token delegation mechanism does not specify: token exchange profiles for agents on
+the audit date are not ratified.
+- **A custom IDL on top of JSON** (`DR-01` §J6). The transport layer is already JSON; adding a layer of
+contracts described in an intermediate language with schema generation would be beneficial. Code generation
+from schemas provides a type framework, but does not provide validation.
+- **Multi-agent behavior** (a consequence of §A3 – the mechanism is not named in any of the `DR-01`
+solutions). The revision describes one agent as the principal actor; protocols for coordinating multiple
+agents, role assignment, and the transfer of actions between agents are not standardized.
+- **Tool discovery** (consequence of §A3 – the mechanism is not named by any of the `DR-01` solutions). The
+question of how a consumer learns about the composition of the tool catalog is a matter for the vendor and
+the runtime environment; the revision normalizes the profile of a **tool that has already been declared**.
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-**OVR-27 (MUST, L1).** Каждый документ ревизии MUST нести последним разделом таблицу
-покрытия «решение → маркеры правил» под заголовком `## Покрытие решений DR-01`, со строкой
-на каждое решение из своей части матрицы. Решение, названное в двух документах, несёт
-собственное правило в каждом из них: правило говорит о своём предмете, дубля нормы нет.
+**OVR-27 (MUST, L1).** The revision author MUST end each document with a decision-to-rule table headed
+`## Decision coverage DR-01`, with one row per decision assigned to that document in the matrix. When two
+documents cover one decision, each cites a rule for its own subject.
 
-Строка на каждое решение из матрицы этого документа; объединение таблиц покрытия всех
-двенадцати документов ревизии проверяется машинно на выходе фазы авторинга.
+A line for each solution from this document's matrix; the combination of tables covering all twelve revision
+documents is checked automatically at the end of the authoring phase.
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §0 (три сквозных принципа) | OVR-3, OVR-4, OVR-5 |
-| §A3 (modern-only, таргет пина) | OVR-1, OVR-2, OVR-26 |
-| §C7 (граница: retention журнала вне ревизии) | OVR-26 |
-| §C8 (память агента вне ревизии) | OVR-26 |
-| §E5 (схемная гигиена: офлайн-`$ref`) | OVR-17 |
-| §E6 (никаких точек расширения «про запас») | OVR-5 |
+| §0 (three overarching principles) | OVR-3, OVR-4, OVR-5 |
+| §A3 (modern-only, target pin) | OVR-1, OVR-2, OVR-26 |
+| §C7 (boundary: retention of the log outside of the audit) | OVR-26 |
+| §C8 (agent memory outside of revision) | OVR-26 |
+| §E5 (schematic hygiene: offline `$ref`) | OVR-17 |
+| §E6 (no expansion points "reserved") | OVR-5 |
 | §E7 (Active → Deprecated → Removed) | OVR-24 |
-| §I3 (граница: claim-схема делегирования не фиксируется) | OVR-26 |
-| §J6 (граница: собственный IDL отклонён) | OVR-26 |
-| D7 (уровни L1/L2/L3 и пороги заявления) | OVR-12, OVR-13, OVR-14 |
-| D19 (имя каталога финально, стадия — в README) | OVR-22, OVR-23 |
-| D20 (легаси-лексика запрещена как правило авторинга) | OVR-2, OVR-26 |
-| D41 (грамматика нормативной строки, маркеры) | OVR-6, OVR-7, OVR-8, OVR-9, OVR-10, OVR-11 |
-| Anti-regression №1 (одно перечисление — один `$defs`) | OVR-16 |
-| Anti-regression №2 (схема строже прозы) | OVR-18 |
-| Anti-regression №5 (`description` не вводит норму) | OVR-15 |
-| Anti-regression №6 (`$ref` резолвится офлайн) | OVR-17 |
-| Anti-regression №7 (ревизия не переименовывается) | OVR-22 |
-| Единая модель `side_effect` (граница с документом `04`) | OVR-19, OVR-20, OVR-21 |
-| Глоссарий как условие согласованности документов | OVR-25 |
-| Матрица покрытия как раздел каждого документа | OVR-27 |
+| §I3 (boundary: claim-delegation scheme is not fixed) | OVR-26 |
+| §J6 (boundary: own IDL rejected) | OVR-26 |
+| D7 (L1/L2/L3 levels and claim thresholds) | OVR-12, OVR-13, OVR-14 |
+| D19 (catalog name finalized, stage - in README) | OVR-22, OVR-23 |
+| D20 (legacy vocabulary is generally prohibited due to authoring) | OVR-2, OVR-26 |
+| D41 (grammar of the normative string, markers) | OVR-6, OVR-7, OVR-8, OVR-9, OVR-10, OVR-11 |
+| Anti-regression №1 (single list – single `$defs`) | OVR-16 |
+| Anti-regression №2 (more strict prose scheme) | OVR-18 |
+| Anti-regression №5 (`description` does not define a standard) | OVR-15 |
+| Anti-regression №6 (`$ref` resolved offline) | OVR-17 |
+| Anti-regression No. 7 (revision is not renamed) | OVR-22 |
+| Unified `side_effect` model (boundary with document `04`) | OVR-19, OVR-20, OVR-21 |
+| Glossary as a Condition for Document Consistency | OVR-25 |
+| Coverage Matrix as a Section of Each Document | OVR-27 |

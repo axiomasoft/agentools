@@ -1,6 +1,6 @@
 {
   "id": "longop-001",
-  "title": "Синхронный путь без Tasks сохраняет журнал, гейт, эффекты и наблюдаемое состояние",
+  "title": "The synchronous path without Tasks preserves the journal, gate, effects and observable state",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentools.dev/schema/v1/side-effect.json",
-  "title": "Классификация эффекта инструмента",
-  "description": "Фрагмент блока расширения, несущий класс побочного эффекта и явную политику подтверждения. Файл — единственный носитель обоих перечислений в схемах ревизии: их значения подключаются ссылкой, инлайн-копия запрещена правилом OVR-16.",
+  "title": "Tool side-effect classification",
+  "description": "Tool extension fragment for the side-effect class and explicit confirmation policy. This schema defines both enumerations.",
   "type": "object",
   "properties": {
     "side_effect": {
@@ -17,50 +17,50 @@
   ],
   "$defs": {
     "SideEffect": {
-      "description": "Класс побочного эффекта инструмента. Перечисление открытое: значения ядра плюс ветка продуктового расширения вида crm.post_document.",
+      "description": "Tool side-effect class. The open enumeration contains core values and product values such as crm.post_document.",
       "oneOf": [
         {
           "const": "read",
-          "description": "Только чтение: вызов не меняет наблюдаемого состояния."
+          "description": "Read-only call that leaves observable state unchanged."
         },
         {
           "const": "draft",
-          "description": "Запись черновика без публикации эффекта: результат виден инициатору и не порождает внешнего следствия."
+          "description": "Draft write visible to its initiator without publishing an external effect."
         },
         {
           "const": "write",
-          "description": "Обратимая операционная запись: следствие устранимо штатными средствами контура."
+          "description": "Operational write reversible through ordinary deployment mechanisms."
         },
         {
           "const": "irreversible",
-          "description": "Необратимое действие: внешний платёж, отправка, необратимая проводка."
+          "description": "Irreversible action, such as an external payment, send or transfer that the deployment cannot recall."
         },
         {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
-          "description": "Продуктовое расширение значения: двухуровневый префикс контура, например erp.close_period. В обязательное покрытие conformance не входит."
+          "description": "Product-defined class with a two-part prefix, for example erp.close_period, outside mandatory coverage of core values."
         }
       ]
     },
     "Confirmation": {
-      "description": "Явно заданная политика гейта подтверждения. Перечисление открытое той же формой, что и класс эффекта.",
+      "description": "Explicit confirmation policy for the tool, using the same open-enumeration shape as the side-effect class.",
       "oneOf": [
         {
           "const": "none",
-          "description": "Гейт не требуется."
+          "description": "The gate is unnecessary."
         },
         {
           "const": "confirm",
-          "description": "Одно подтверждение предложения перед применением."
+          "description": "Approval of the proposal before commit."
         },
         {
           "const": "double_confirm",
-          "description": "Два последовательных подтверждения; механика — документ 04."
+          "description": "Two successive confirmations under the mechanism in document 04."
         },
         {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*\\.[a-z0-9_]+$",
-          "description": "Продуктовое расширение политики: двухуровневый префикс контура."
+          "description": "Product-defined policy with a two-part prefix."
         }
       ]
     }

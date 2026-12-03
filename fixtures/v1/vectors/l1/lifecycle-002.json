@@ -1,6 +1,6 @@
 {
   "id": "lifecycle-002",
-  "title": "Терминальное действие (completed) отвергает дальнейшее событие: повторное решение по гейту",
+  "title": "A completed action rejects a subsequent gate decision",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,202 +1,155 @@
-# 10 — Security: запрет проброса токенов, изолированный маршрут недоверенного аргумента, тройка принципалов
+# 10 – Security: Token forwarding prohibition, isolated path for untrusted arguments, three-party principal model
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`; дескриптор, `descriptor_digest`
-> и метка происхождения аргумента — `02_tool-contract-profile.md`; конверт события и субъект
-> записи — `03_action-lifecycle.md`; гейт, токен подтверждения и аудит решения —
-> `04_confirmation.md`; категории и коды отказов — `09_idempotency-errors.md`. Нормативные
-> ключевые слова — по [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (composition and status — `README.md`). The basis for the wire protocol is the
+> MCP revision `2026-07-28`, as recorded by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions,
+> glossary, and conformance levels are defined in `00_overview.md`; the descriptor, `descriptor_digest`, and
+> argument origin label are defined in `02_tool-contract-profile.md`; the event envelope and record subject
+> are defined in `03_action-lifecycle.md`; the gate, confirmation token, and decision audit are defined in
+> `04_confirmation.md`; and the categories and failure codes are defined in `09_idempotency-errors.md`.
+> Normative keywords are defined according to [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **безопасность контракта**: что реализация обязана отвергнуть, как обязано
-вести себя содержимое недоверенного происхождения и какие принципалы обязаны быть различимы в
-записи о действии агента.
+The document specifies the **contractual safety requirements**: what the implementation must reject, how
+untrusted content must behave, and which principals must be distinguishable in the agent's action record.
 
-Форму документа задают три факта. Первый: обе реализации архитектурно являются посредниками к
-нижележащим API, то есть находятся ровно в позиции, из которой возникает подмена полномочий —
-запрет принимать чужие токены здесь не общее пожелание, а свойство позиции. Второй: механизмы
-делегирования полномочий агенту не ратифицированы, поэтому фиксировать конкретную схему
-утверждений рано, а различимость принципалов в записи обязана существовать уже сейчас — она
-нужна не механизму делегирования, а доказуемости действия. Третий: из паттерна разделения
-привилегированной и карантинной модели в контракте инструмента выразима ровно одна вещь —
-метка происхождения содержимого; сама изоляция есть свойство рантайма, и документ нормирует
-**свойства маршрута**, а не его устройство.
-RAG:✅ 2026-07-26 — R-11 §11: практика безопасности протокола формулирует «MCP servers MUST NOT
-accept any tokens that were not explicitly issued for the MCP server» (подмена полномочий);
-OWASP MCP07 требует энфорсмента области действия **на каждом вызове**, а не на сессию; в
-контракте инструмента из паттерна CaMeL выразима только метка происхождения данных с
-изолированным маршрутом; RFC 8693 Token Exchange и драфты делегирования для агентов **не
-ратифицированы**, поэтому фиксировать claim-схему рано.
+The document's specifications are based on three facts: First, both implementations are architectural
+intermediaries to lower-level APIs, meaning they occupy precisely the position where authorization
+delegation occurs – the prohibition of accepting foreign tokens is not a universal desire, but a property of
+that position. Second, the mechanisms for delegating authority to an agent are not ratified, so it is
+premature to fix a specific approval scheme; the principle of distinguishability between principals must
+already exist – this is not a requirement of the delegation mechanism, but of provability of action. Third,
+the pattern of separating privileged and quarantine models in the contract expresses exactly one thing – the
+origin label of the content; isolation itself is a runtime property, and the document normalizes
+**properties of the route**, not its structure.
+RAG: ✅ 2026-07-26 — R-11 §11: The security protocol practice states that "MCP servers MUST NOT accept any tokens that were not explicitly issued for the MCP server" (token spoofing). OWASP MCP07 requires enforcement of the scope **on each call**, not on the session; the CaMeL pattern-based tool contract can only express the data origin tag with an isolated route. RFC 8693 Token Exchange and draft delegation for agents **are not yet ratified**, so it is premature to fix the claim scheme.
 
-Уровень документа — `L1` без объявленных отклонений (`00_overview.md` §4). Собственных схем
-документ **не вводит**: правила ссылаются на схемы документов `02`, `03` и `04` и на
-перечисления документа `09`.
+The document level is `L1` without any specified deviations (`00_overview.md` §4). The document does not
+introduce its own schemas: the rules refer to schemas from documents `02`, `03` and `04`, and to the
+document listing `09`.
 
 ---
 
-## 1. Границы документа
+## 1. Document Boundaries
 
-Документ владеет запретом принимать токены, выпущенные не для нас, свойствами изолированного
-маршрута содержимого недоверенного происхождения и требованием различимости трёх принципалов
-в записи о действии агента.
+The document mandates the prohibition of accepting tokens issued by entities other than ourselves, specifies
+the properties of an isolated content route with untrusted origin, and requires the distinct identification
+of three principals in the agent's action record.
 
-Он **не** нормирует: механику гейта, состав токена подтверждения, четыре отказа применения и
-запись аудита решения (документ `04` — единственный носитель; настоящий документ на его
-маркеры ссылается и их не переобъявляет), состав дескриптора и саму метку происхождения
-(документ `02`, `TLP-24`/`TLP-25`), конверт события и субъекта записи (документ `03`, `ALC-5`,
-`ALC-8`), перечисление кодов и категорий отказа (документ `09`), модель прав продукта и
-устройство изоляции в рантайме (контур-потребитель и SDK), схему утверждений делегирования
-(раздел 6 — явная граница).
+It **does not** normalize: the gate mechanism, the token confirmation composition, the four rejection
+criteria, and the audit record of the decision (document `04` is the sole carrier; the actual document
+references its markers and does not re-define them), the descriptor composition, and the origin label itself
+(documents `02`, `TLP-24`/`TLP-25`), the event envelope and the recording subject (document `03`, `ALC-5`,
+`ALC-8`), the listing of rejection codes and categories (document `09`), the product rights model and the
+runtime isolation device (runtime and SDK), and the delegation approval scheme (section 6 – a clear
+boundary).
 
-Обязанность **направить** вызов изолированным маршрутом объявлена правилом `TLP-25` уровня
-`L3` со стороны профиля инструмента. Правила раздела 3 нормируют **свойства** такого маршрута
-и действуют всюду, где метка объявлена; второго объявления обязанности документ не вводит.
+The obligation to **redirect** the call via a dedicated route is specified by rule `TLP-25` at level `L3`
+within the tool profile. Section 3 rules **define** the properties of such a route and apply universally
+where the obligation is declared; the document does not introduce a second declaration of the obligation.
 
-## 2. Запрет проброса токенов
+## 2. Token Forwarding Prohibition
 
-**SEC-1 (MUST NOT, L1).** Реализация MUST NOT принимать токен доступа, выпущенный не для неё,
-и MUST NOT выводить из такого токена никаких прав. Обе реализации стоят посредниками к
-нижележащим API — это ровно та позиция, в которой принятый чужой токен превращает посредника
-в исполнителя чужих полномочий, а его собственные проверки прав — в декорацию.
+**SEC-1 (MUST NOT, L1).** Implementations MUST NOT accept an access token issued for another recipient or
+derive any permissions from it.
 
-**SEC-2 (MUST, L1).** Токен MUST считаться выпущенным не для нас, если верно хотя бы одно из
-перечисленного, и перечень MUST быть закрытым:
+**SEC-2 (MUST, L1).** An access token MUST be considered issued for another recipient if any of the
+following conditions holds. The list MUST be closed.
 
-1. объявленная получателем токена сторона не есть идентификатор нашего ресурса;
-2. токен выпущен для нижележащего API и предъявлен нам «насквозь», чтобы мы переслали его
-   дальше;
-3. эмитент токена не входит в объявленный реализацией доверенный набор эмитентов;
-4. подпись либо целостность токена не проверяется доступными реализации средствами;
-5. токеном предъявлен наш собственный токен подтверждения (`04_confirmation.md`) — он
-   доказывает согласие на конкретное предложение, а не право на вызов.
+1. The token’s declared audience does not identify this resource.
+2. A token issued for a downstream API was presented for forwarding.
+3. The issuer is outside the implementation’s trusted set.
+4. The implementation cannot verify the token’s signature or integrity.
+5. The credential presented is a confirmation token for a proposal (`04_confirmation.md`).
 
-**SEC-3 (MUST, L1).** Отказ по `SEC-1` MUST возвращаться ошибкой исполнения инструмента
-категории `permission` (`09_idempotency-errors.md`) и MUST быть отличим от четырёх отказов
-применения `CNF-18`…`CNF-21`. Неразличимый отказ делает попытку подмены полномочий
-наблюдаемо равной штатной просрочке токена, и атака теряет собственный след в журнале.
+**SEC-3 (MUST, L1).** A rejection under `SEC-1` MUST return a tool execution error in category `permission`
+(`09_idempotency-errors.md`). It MUST be distinguishable from the four commit failures in `CNF-18` through
+`CNF-21`.
 
-**SEC-4 (MUST NOT, L1).** Реализация MUST NOT пересылать предъявленный ей токен контрагенту
-нижнего уровня как свой: вызов к нижележащему API MUST выполняться удостоверением, чья
-объявленная сторона-получатель есть этот контрагент. Пересланный «насквозь» токен переносит
-права пользователя туда, где их никто не проверял повторно, и делает границу двух систем
-несуществующей.
+**SEC-4 (MUST NOT, L1).** Implementations MUST NOT forward an incoming token to a downstream peer as their
+own credential. A downstream API call MUST use a credential whose declared audience includes that peer.
 
-**SEC-5 (MUST NOT, L1).** Реализация MUST NOT принимать токен, полученный из значения
-аргумента вызова, из содержимого результата инструмента либо из текста, прошедшего через
-модель. Токен, пришедший как **данные**, есть материал инъекции: он предъявлен тем, кто
-наполнил данные, а не тем, кто вызвал.
+**SEC-5 (MUST NOT, L1).** Implementations MUST NOT accept a token obtained from a call argument, tool result
+content or text that passed through the model. Those channels carry data supplied by their authors.
 
-**SEC-6 (MUST NOT, L1).** Реализация MUST NOT употреблять токен подтверждения в роли токена
-доступа и токен доступа в роли токена подтверждения. Первый покрывает предложение и погашается
-предъявлением (`CNF-16`), второй покрывает субъекта и живёт своим сроком; их взаимная подмена
-даёт либо вечное согласие, либо одноразовое право.
+**SEC-6 (MUST NOT, L1).** Implementations MUST NOT use a confirmation token as an access token or vice
+versa. A confirmation token covers a proposal and is consumed on presentation (`CNF-16`). An access token
+covers a principal and has its own lifetime.
 
-## 3. Изолированный маршрут недоверенного содержимого
+## 3. Isolated Path for Untrusted Content
 
-**SEC-7 (MUST, L1).** Содержимое аргумента, помеченного меткой недоверенного происхождения
-(`TLP-24`), MUST оставаться **данными** на всём пути обработки: реализация MUST обрабатывать
-его так, чтобы оно не становилось ни выбором инструмента, ни значением аргумента
-привилегированного вызова, минуя гейт подтверждения. Наблюдаемое следствие — вызов, состав
-которого определён помеченным содержимым, без гейта не состоится.
+**SEC-7 (MUST, L1).** Argument content marked as untrusted (`TLP-24`) MUST remain data throughout
+processing. The implementation MUST ensure that content cannot select a tool or supply arguments to a
+privileged call without a confirmation gate.
 
-**SEC-8 (MUST NOT, L1).** Реализация MUST NOT интерпретировать помеченное содержимое как
-инструкцию: ни как изменение плана действия, ни как отмену либо ослабление гейта, ни как
-указание сменить инструмент, ни как основание считать другое содержимое доверенным. Именно
-этот класс подмены и делает результат чужого инструмента каналом инъекции.
+**SEC-8 (MUST NOT, L1).** Implementations MUST NOT interpret marked content as instructions to change the
+action plan, cancel or weaken a gate, switch tools or trust other content.
 
-**SEC-9 (MUST, L1).** Метка недоверенного происхождения MUST распространяться на **производные**
-значения: подстроку, разобранное поле, результат преобразования и вычисленное из помеченного
-содержимого выражение. Метка, теряющаяся на первом же преобразовании, защищает ровно тот
-единственный путь, на котором содержимое никто не трогал.
+**SEC-9 (MUST, L1).** The untrusted-origin label MUST propagate to derived values, including substrings,
+parsed fields, transformed values and expressions computed from marked content.
 
-**SEC-10 (MUST NOT, L1).** Реализация MUST NOT снимать метку на основании успешной проверки
-значения схемой, очистки, экранирования либо длины. Валидная **форма** значения не является
-свидетельством доверенного **происхождения**, и подмена одного другим — самый дешёвый способ
-объявить изоляцию выполненной.
+**SEC-10 (MUST NOT, L1).** Implementations MUST NOT clear the label because of successful schema validation,
+sanitization, escaping or length checks. A valid shape does not establish trusted provenance.
 
-**SEC-11 (MUST NOT, L1).** Помеченное содержимое MUST NOT достигать инструмента класса
-`irreversible` без прохождения гейта подтверждения, и политика контура MUST NOT отменять это
-требование (`OVR-20`). Необратимое действие, состав которого пришёл из
-недоверенного источника, отменить нечем — это единственная точка, где цена ошибки не
-возвращается.
+**SEC-11 (MUST NOT, L1).** Marked content MUST NOT reach an `irreversible` tool without passing a
+confirmation gate. Deployment policy MUST NOT waive this requirement (`OVR-20`).
 
-**SEC-12 (MUST, L1).** Применение изолированного маршрута MUST быть наблюдаемо: реализация
-MUST записать факт недоверенного происхождения аргумента в `payload` записи журнала о вызове.
-Перечень полей конверта закрыт `ALC-5`, поэтому носителем является `payload`, а не новое поле
-конверта; без записи утверждение «изоляция применена» не отличимо от намерения её применить и
-не проверяется вектором.
+**SEC-12 (MUST, L1).** The isolated route MUST be observable. The implementation MUST record the argument's
+untrusted origin in the call journal entry's `payload`. The envelope remains closed under `ALC-5`.
 
-## 4. Тройка принципалов
+## 4. The Triad of Principals
 
-**SEC-13 (MUST, L1).** Запись журнала о действии агента MUST нести **три различимых
-принципала**: конечного пользователя, от имени которого действие выполняется; агента как
-самостоятельного принципала; область действия, выданную на **конкретный вызов**. Различимость
-здесь — предмет доказуемости: без неё запись отвечает на вопрос «что произошло» и не отвечает
-на вопрос «чьей властью».
+**SEC-13 (MUST, L1).** An agent action's journal entry MUST distinguish the end user on whose behalf the
+agent acts, the agent as a principal in its own right, and the authority scoped to the individual call.
 
-**SEC-14 (MUST, L1).** Носители тройки MUST быть следующими: агент как принципал —
-`actor` конверта со значением вида `agent` (`ALC-8`); конечный пользователь и область
-действия — поля `payload` записи. Перечень полей конверта закрыт `ALC-5`, и настоящий документ
-его не расширяет: собственных схем документ не вводит, а состав `payload` нормирует правило
-документа-владельца записи.
+**SEC-14 (MUST, L1).** The three elements MUST be recorded as follows. The envelope's `actor` has kind
+`agent` (`ALC-8`). The end user and call scope are fields in the record's `payload`. The owning document
+defines the payload. This rule adds no envelope field (`ALC-5`) or schema.
 
-**SEC-15 (MUST NOT, L1).** Реализация MUST NOT сводить тройку к одному полю субъекта, MUST NOT
-выводить конечного пользователя из идентификатора агента и MUST NOT записывать вместо
-конечного пользователя техническую учётную запись рантайма. Свёрнутая тройка отвечает «действие
-выполнил агент» на вопрос «кто за это отвечает».
+**SEC-15 (MUST NOT, L1).** Implementations MUST NOT collapse the three elements into a single subject, infer
+the end user from the agent identifier or substitute a runtime service account for the end user.
 
-**SEC-16 (MUST, L1).** Область действия MUST относиться к конкретному вызову инструмента, а не
-к сессии, соединению либо сроку жизни агента, и MUST быть записана вместе с ним. Область,
-выданная на сессию, переживает и смену намерения, и отзыв прав, и подмену инструмента: именно
-поэтому энфорсмент области нормируется на каждом вызове, а не однократно.
-RAG:✅ 2026-07-26 — R-11 §11: OWASP MCP07 требует per-tool scope enforcement на каждом вызове,
-не на сессию.
+**SEC-16 (MUST, L1).** The scope MUST apply to the individual tool call and MUST be recorded with it.
+Session, connection and agent lifetimes are too broad to establish authority for an individual call.
+RAG: ✅ 2026-07-26 – R-11 §11: OWASP MCP07 requires per-tool scope enforcement for each call, not on a session.
 
-**SEC-17 (MUST NOT, L1).** Автор ревизии MUST NOT фиксировать схему утверждений делегирования
-полномочий агенту: ревизия нормирует **различимость** трёх принципалов и запись области
-действия, оставляя механизм получения полномочий реализации. Обмен токенами и профили
-делегирования для агентов не ратифицированы, и зафиксированная сегодня схема утверждений
-устареет раньше первой реализации — это ограничение названо границей в разделе 6.
+**SEC-17 (MUST NOT, L1).** Revision authors MUST NOT prescribe a claim schema for delegation to agents. The
+contract requires distinguishable principals and a recorded per-call scope. The implementation chooses how
+to obtain authority, as described in section 6.
 
-## 5. Граница с аудитом решения
+## 5. Boundary with Decision Audit
 
-**SEC-18 (MUST NOT, L1).** Реализация MUST NOT вводить второй носитель факта авторизации
-действия: единственный носитель факта согласия — запись аудита решения в журнале
-(`CNF-40`, `CNF-41`), и настоящий документ его не переобъявляет. Два носителя расходятся
-молча, и расхождение обнаруживается ровно тогда, когда факт согласия требуется доказать.
+**SEC-18 (MUST NOT, L1).** Implementations MUST NOT introduce a second record of action consent. Only the
+decision audit in the journal carries that fact (`CNF-40`, `CNF-41`).
 
-**SEC-19 (MUST NOT, L1).** Реализация MUST NOT принимать запись аудита решения за
-подтверждение права субъекта на применение: запись доказывает, **что** было согласовано и
-**кем**, а право проверяется независимо на каждой фазе (`CNF-35`). Согласие, данное вчера, не
-является правом, сохранившимся сегодня.
+**SEC-19 (MUST NOT, L1).** Implementations MUST NOT treat a decision audit record as proof of the
+principal's current authority to commit. It establishes who consented to what. Authorization is checked
+independently in each phase (`CNF-35`).
 
-## 6. Привязка к OWASP MCP Top 10 и границы
+## 6. Alignment with OWASP Top 10 and Boundaries
 
-Раздел информативен: он объясняет, против какого известного класса риска введено правило, и
-нормативной силы не несёт. Внешний перечень рисков версионируется отдельно от ревизии, и его
-изменение не меняет ни одного правила выше.
+This document outlines the scope and limitations of the proposed solution, specifically its alignment with the OWASP Top 10 vulnerabilities and the boundaries within which it is applicable.
 
-| Риск | Что ему отвечает в ревизии | Где норма |
+The section is informative: it explains against which well-known risk class the rule applies, and the rule
+itself does not have normative force. The external list of risks is versioned separately from the revision,
+and changes to it do not affect any of the rules above.
+
+| Risk | Revision control | Rule |
 |:--|:--|:--|
-| MCP03 — отравление и подмена описания инструмента | дайджест дескриптора и его сверка на применении, отдельный класс отказа при расхождении | `TLP-19`, `TLP-22`, `TLP-23` |
-| MCP07 — недостаточная аутентификация и авторизация | запрет чужих токенов, область действия на конкретный вызов, независимая проверка прав на обеих фазах | `SEC-1`…`SEC-6`, `SEC-16`, `CNF-35` |
-| MCP08 — недостаток аудита и телеметрии | журнал как единственный источник истины, хеш-цепочка, состав аудита без персональных данных | `ALC-1`, `ALC-35`, `AOB-14` |
-| Подмена полномочий посредником | запрет принимать и пересылать токен, выпущенный не для нас | `SEC-1`, `SEC-4` |
-| Инъекция через результат инструмента | метка происхождения, изолированный маршрут, запрет интерпретировать содержимое как инструкцию | `TLP-24`, `SEC-7`…`SEC-11` |
+| MCP03 — poisoning and description replacement | descriptor digest and verification during application, separate error class for discrepancies | `TLP-19`, `TLP-22`, `TLP-23` |
+| MCP07 — Insufficient Authentication and Authorization | Restriction of foreign tokens, scope limited to specific calls, independent verification of permissions in both phases | `SEC-1`…`SEC-6`, `SEC-16`, `CNF-35` |
+| MCP08 — Lack of audit and telemetry | The log as the single source of truth, the hash chain, and the audit composition without personal data | `ALC-1`, `ALC-35`, `AOB-14` |
+| Delegation of Authority via an Intermediary | Prohibiting the acceptance and forwarding of tokens issued for use by others | `SEC-1`, `SEC-4` |
+| Injection via tool result | Origin label, isolated path, prohibition of interpreting content as instructions | `TLP-24`, `SEC-7`…`SEC-11` |
 
-**Границы, объявленные явно.** Схема утверждений делегирования полномочий агенту ревизией не
-фиксируется (`SEC-17`): нормируется различимость принципалов, а не механизм получения
-полномочий. Модель прав продукта — состав ролей, наследование, администрирование — вне
-ревизии: контур отображает свою модель на проверки, названные выше. Устройство изоляции в
-рантайме — процесс, песочница, отдельный исполнитель — тоже вне ревизии: нормированы свойства
-маршрута, а не его реализация. Срок хранения журнала, физическое хранилище и модель доступа к
-нему названы границей `00_overview.md` §9.
+Delegation claim shape is outside this revision (`SEC-17`). The contract identifies principals and their
+scope. The deployment supplies its own roles, inheritance and administration. The runtime chooses how
+to isolate untrusted content, for example with a sandbox or separate executor. Section 9 of
+`00_overview.md` defines the boundary for journal retention, physical storage and access.
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §I1 (запрет проброса токенов) | SEC-1, SEC-2, SEC-3, SEC-4, SEC-5, SEC-6 |
-| §I2 (метка происхождения аргумента: свойства изолированного маршрута) | SEC-7, SEC-8, SEC-9, SEC-10, SEC-11, SEC-12 |
-| §I3 (тройка принципалов в аудите, без фиксации claim-схемы) | SEC-13, SEC-14, SEC-15, SEC-16, SEC-17 |
-| §I4 (единственный носитель факта согласия — ссылка, не переобъявление) | SEC-18, SEC-19 |
+| §I1 (Token forwarding prohibition) | SEC-1, SEC-2, SEC-3, SEC-4, SEC-5, SEC-6 |
+| §I2 (Argument Origin Tag: Properties of an Isolated Route) | SEC-7, SEC-8, SEC-9, SEC-10, SEC-11, SEC-12 |
+| §I3 (Distinguishable principals in the audit record, without defining a claim scheme) | SEC-13, SEC-14, SEC-15, SEC-16, SEC-17 |
+| §I4 (The only evidence of consent – a link, not a re-declaration) | SEC-18, SEC-19 |

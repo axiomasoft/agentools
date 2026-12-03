@@ -1,6 +1,6 @@
 {
   "id": "ovrline-002",
-  "title": "Тот же текст с уровнем L1 — грамматика соблюдена",
+  "title": "Adding L1 makes the same rule line satisfy the grammar",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

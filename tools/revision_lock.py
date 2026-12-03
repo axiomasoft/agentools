@@ -27,6 +27,7 @@ def digest_paths(glob: str) -> dict[str, str]:
 
 def build_lock() -> dict[str, Any]:
     normative = digest_paths("spec/v1/*.md")
+    normative.update(digest_paths("spec/v1/schema/**/*.md"))
     normative.update(digest_paths("spec/v1/schema/**/*.json"))
     fixtures = digest_paths("fixtures/v1/**/*.json")
     generated = {

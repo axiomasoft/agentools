@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-104",
-  "title": "Широкий ask сохраняется при узком allow",
+  "title": "A broader ask stays in force despite a narrower allow",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

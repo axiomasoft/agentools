@@ -1,6 +1,6 @@
 {
   "id": "security-111",
-  "title": "SEC-11: допустимое состояние — irreversible вызов без confirmation gate",
+  "title": "SEC-11 positive case for irreversible calls requiring a confirmation gate",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

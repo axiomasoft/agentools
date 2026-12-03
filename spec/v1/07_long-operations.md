@@ -1,236 +1,190 @@
-# 07 — Long Operations: два обязательных пути, привязка к задаче, сверка, кооперативная отмена
+# 07 — Long Operations: Two Mandatory Paths, Task Association, Verification, Cooperative Cancellation
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`; жизненный цикл действия и
-> таблица переходов — `03_action-lifecycle.md`; гейт перед записью — `04_confirmation.md`;
-> уточнения и их единственный биндинг — `05_clarification-mrtr.md`; сценарии —
-> `06_scenarios.md`. Нормативные ключевые слова — по
-> [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+> Specification revision: `v1` (contents and status — `README.md`). The basis for the wire protocol is the MCP
+> revision `2026-07-28`, as recorded by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, glossary,
+> and conformance levels are defined in `00_overview.md`; the lifecycle and transition table are in
+> `03_action-lifecycle.md`; the confirmation gate is in `04_confirmation.md`; clarifications and their single
+> binding are in `05_clarification-mrtr.md`; and scenarios are in `06_scenarios.md`. Normative keywords are
+> defined according to [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **длинную операцию** — действие, результат которого не готов к моменту
-ответа на вызов. Предмет здесь не производительность, а наблюдаемость исхода: пока результат
-не записан, единственное, чем две реализации могут договориться о состоянии дел, — журнал
-действия.
+The document standardizes a **long-running operation** – an action whose result is not ready when the call
+is answered. Here, the focus is not on performance, but on the observability of the outcome: until the
+result is recorded, the only thing two implementations can agree on is the action log.
 
-Форму документа задают три факта, а не предпочтение. Первый: расширение задач контрагента —
-**факультативная возможность**, поэтому длинная операция обязана быть выразима и без неё;
-реализация, умеющая только путь поверх задачи, неработоспособна у offline-first контура, где
-задач нет вовсе. Второй: перечисление задач контрагента протоколом не даётся, поэтому
-утраченный вызывающим идентификатор задачи невосстановим — отсюда обязанность записать его в
-журнал до первого наблюдения статуса. Третий: отмена **кооперативна** — контрагент
-подтверждает намерение, но не обязан останавливать работу, поэтому «действие отменено» не
-может быть результатом вызова отмены и наблюдается только из журнала.
-RAG:✅ 2026-07-26 — R-11 §4: официальные SDK не имеют законченной реализации расширения задач
-(issue заблокирован, «needs decision»); `notifications/progress` на задачах не поддерживается;
-`tasks/list` удалён security-by-design, потерянный идентификатор задачи невосстановим;
-«Cancellation is cooperative — the server acknowledges the intent but is not obligated to stop
-the work».
+The document's specification relies on three facts, not a preference. First: expanding the counterparty's
+tasks is a **optional feature**, so a long operation must be expressible and without it; an implementation
+that only handles the path over the task is unusable in an offline-first context where there are no tasks.
+Second: the protocol does not enumerate the counterparty's tasks, so the lost task identifier cannot be
+recovered – therefore, it is necessary to record it in the log upon the first observation of its status.
+Third: cancellation is **cooperative** – the counterparty confirms the intention, but is not obligated to
+stop the work, so "cancellation" cannot be the result of a cancellation call and can only be observed from
+the log.
+RAG: ✅ 2026-07-26 — R-11 §4: Official SDKs do not have a complete implementation of the task extension feature (issue blocked, "needs decision"); support for `notifications/progress` on tasks is not provided; `tasks/list` has been removed due to security-by-design, and the lost task identifier cannot be recovered; "Cancellation is cooperative – the server acknowledges the intent but is not obligated to stop the work."
 
-Уровень документа по умолчанию — `L2` (`00_overview.md` §4); объявленных отклонений нет.
-Схема к документу — `schema/task-binding.json`; состояния и переходы, которыми документ
-пользуется, введены строками таблицы документа `03` (`ALC-14`), собственных состояний
-документ не объявляет.
+The default document level is `L2` (`00_overview.md` §4); there are no declared deviations. The schema for
+the document is `schema/task-binding.json`; the states and transitions used by the document are defined in
+the table in document `03` (`ALC-14`); the document does not declare any of its own states.
 
 ---
 
-## 1. Границы документа
+## 1. Document Boundaries
 
-Документ владеет двумя путями длинной операции, привязкой действия к задаче контрагента,
-отображением статусов задачи на записи журнала, состоянием сверки и кооперативной отменой на
-уровне действия. Он **не** нормирует: перечень состояний и таблицу переходов (документ `03` —
-единственный носитель), механику реестра эффектов и эпохи исполнителя (документ `03`,
-`ALC-24`…`ALC-28`), гейт перед записью (документ `04`), примитив уточнения и его биндинг
-(документ `05`), исход прогона сценария (документ `06`), коды типизированных ошибок
-(документ `09`), покрытие обоих путей векторами (документ `11` и корпус ревизии).
+The document manages two long operation paths, linking the action to the counterparty's task, displaying
+task statuses in the log, the verification state, and cooperative cancellation at the action level. It
+**does not** standardize: the list of states and the transition table (document `03` is the only source),
+the mechanism for recording effects and the executor's epoch (documents `03`, `ALC-24`…`ALC-28`), the gate
+before writing (document `04`), the primitive clarification and its binding (document `05`), the original
+script execution (document `06`), the codes for standardized errors (document `09`), and the coverage of
+both paths with vectors (document `11` and the revision body).
 
-Имя возможности расширения задач, состав его методов и зрелость его публикации — внешний
-факт контрагента: ревизия нормирует **поведение** реализации при наличии и при отсутствии
-расширения, а не дату и не имя (`00_overview.md` `OVR-4`).
+The name of the task extension capability, its methods, and the maturity of its publication are external
+facts of the counterparty: the standard specifies the **behavior** of the implementation, whether the
+extension is present or absent, rather than the date or name (`00_overview.md` `OVR-4`).
 
-## 2. Два пути длинной операции
+## 2. Two Paths for Long Operations
 
-**LOP-1 (MUST NOT, L2).** Автор сценария и автор инструмента MUST NOT требовать расширение
-задач контрагента как жёсткую зависимость: оно есть факультативная возможность, и её
-отсутствие MUST NOT делать сценарий или инструмент неисполнимым. Обратное сделало бы
-неработоспособным весь offline-first контур, у которого задач нет.
+**LOP-1 (MUST NOT, L2).** Scenario and tool authors MUST NOT make the counterparty's optional tasks
+extension a hard dependency. Its absence MUST NOT make a scenario or tool unusable, including in an
+offline-first deployment without tasks.
 
-**LOP-2 (MUST, L2).** Реализация, заявляющая соответствие ревизии, MUST поддерживать **оба
-пути** длинной операции: поверх задачи контрагента и синхронным вызовом без задач. Оба пути
-покрываются векторами корпуса, и заявление уровня без прохождения векторов обоих путей не
-принимается: «поддерживается только через задачи» есть частичная реализация, а не выбор
-архитектуры.
+**LOP-2 (MUST, L2).** A conforming implementation MUST support both paths for a long operation: a
+counterparty task and a synchronous call without tasks. A level claim requires passing the corpus vectors
+for both.
 
-**LOP-3 (MUST, L2).** Синхронный путь MUST быть полноценным: действие ведёт тот же журнал,
-проходит тот же гейт (документ `04`), записывает те же события реестра эффектов
-(`ALC-24`) и наблюдается теми же состояниями, что и действие поверх задачи. Отсутствие
-задачи меняет ровно одно — чем наблюдается ход работы: состоянием действия из его журнала, а
-не статусом внешнего объекта.
+**LOP-3 (MUST, L2).** The synchronous path MUST use the same journal, confirmation gate (document `04`),
+effect registry events (`ALC-24`) and observable action states as the task path. Without a task, observe
+progress through the action's journal-derived state.
 
-**LOP-4 (MUST NOT, L2).** Реализация MUST NOT выводить из отсутствия задачи ослабление ни
-одного требования ревизии: ни отказ от журналирования, ни пропуск гейта, ни синхронный
-результат вместо записанного исхода. Синхронность пути есть свойство доставки ответа, а не
-разрешение не записывать.
+**LOP-4 (MUST NOT, L2).** Without a task, an implementation MUST NOT weaken any requirement of the revision,
+including journaling, the gate and recording the outcome. Synchronous delivery of a result does not replace
+persisting it.
 
-**LOP-5 (MUST, L2).** На синхронном пути незавершённость работы MUST наблюдаться состоянием
-действия — `running` либо `applying` — и продолжение работы после сбоя MUST идти по
-`ALC-26` новой эпохой исполнителя. Второго механизма «долгой работы без задачи» ревизия не
-вводит: он был бы вторым носителем того же факта.
+**LOP-5 (MUST, L2).** On the synchronous path, incomplete work MUST be observable as `running` or
+`applying`. Recovery MUST continue under a new executor epoch in accordance with `ALC-26`. The revision
+defines no second mechanism for long-running work without a task.
 
-## 3. Сигнал хода и два канала его доставки
+## 3. Progress Signal and Delivery Channels
 
-**LOP-6 (MUST, L2).** Единственным легитимным сигналом хода длинной операции поверх задачи
-MUST быть смена статуса задачи. Иных сигналов ревизия не нормирует и на них не опирается.
+**LOP-6 (MUST, L2).** A task status change MUST be the sole progress signal for a task-backed operation.
+This revision neither specifies nor relies on other signals.
 
-**LOP-7 (MUST NOT, L2).** Реализация MUST NOT обещать процент выполнения длинной операции и
-MUST NOT выводить его ни из одного канала доставки статуса. Протокол пина процента не даёт,
-и вычисленная реализацией доля есть догадка, которую вторая реализация посчитает иначе.
+**LOP-7 (MUST NOT, L2).** The implementation MUST NOT promise a percentage complete and MUST NOT derive one
+from a status channel. The pinned protocol supplies no percentage, and independent estimates would differ.
 
-**LOP-8 (MUST, L2).** Смена статуса задачи MUST доставляться одним из двух каналов —
-опросом статуса вызывающим либо уведомлением контрагента, на которое вызывающий подписан, —
-и оба канала MUST трактоваться как носители **одного и того же** сигнала. Опрос есть
-умолчание; наличие канала уведомлений не вводит второго вида сигнала и не меняет его состава.
-RAG:✅ 2026-07-27 — `findings/P1-mcp-final-delta.md` п. 13: страница расширения задач
-описывает push-канал `notifications/tasks` с подпиской через `subscriptions/listen`, «Polling
-is the default. If a server supports notifications, clients can rely on them instead of
-polling»; статусы `working`/`input_required`/`completed`/`failed`/`cancelled` подтверждены
-дословно. Имена методов принадлежат расширению контрагента и ревизией не переобъявляются
-(`OVR-4`).
+**LOP-8 (MUST, L2).** A task status change MUST be delivered by caller polling or by a counterparty
+notification to which the caller subscribes. Both channels MUST represent the same signal. Polling is the
+default. Notifications do not change the signal's contents.
+RAG: ✅ 2026-07-27 — `findings/P1-mcp-final-delta.md`, section 13: The task extension page describes a push channel `notifications/tasks` with subscription via `subscriptions/listen`. "Polling is the default. If a server supports notifications, clients can rely on them instead of polling"; the statuses `working`/`input_required`/`completed`/`failed`/`cancelled` are confirmed verbatim. Method names belong to the extension and are not redefined (`OVR-4`).
 
-**LOP-9 (MUST, L2, Not testable: канал уведомлений существует только у контрагента, объявившего его поддержку — у остального контрагента вектор подписки не исполняется).** Реализация, получившая смену статуса каналом уведомлений, MUST обработать её тем же путём, что и статус, полученный опросом: одна и та же смена статуса MUST давать одну и ту же запись журнала независимо от канала. Две ветки обработки одного сигнала расходятся молча, и расхождение видно только на редком канале.
+**LOP-9 (MUST, L2, Not testable: the notification channel exists only for a peer advertising support, so the subscription vector cannot run for other peers).** An implementation MUST process a notified task status through the same path as a polled status. The same change MUST produce the same journal record through either channel.
 
-## 4. Привязка действия к задаче
+## 4. Associating an Action with a Task
 
-**LOP-10 (MUST, L2).** Полученный идентификатор задачи MUST быть записан в журнал действия
-событием `task_bound` **до первого опроса статуса или подписки на уведомления** — что из
-этого происходит раньше. Переходы — `ALC-T23` и `ALC-T24`: привязка состояния действия не
-меняет. Формулировка «до первого опроса» без второй ветки обходится подпиской, и
-идентификатор теряется ровно в том сбое, против которого правило введено.
+**LOP-10 (MUST, L2).** The implementation MUST persist a received task identifier in a `task_bound` event
+before either the first poll or the first notification subscription, whichever comes first. Binding does not
+change action state (`ALC-T23`, `ALC-T24`). Early persistence preserves the identifier across failures on
+either path.
 
-**LOP-11 (MUST NOT, L2).** Реализация MUST NOT рассчитывать на восстановление утраченного
-идентификатора задачи перечислением задач контрагента: такого способа протокол пина не даёт.
-Единственный носитель идентификатора — журнал действия, и это делает `LOP-10` условием
-работоспособности, а не гигиеной.
+**LOP-11 (MUST NOT, L2).** The implementation MUST NOT rely on listing a counterparty's tasks to recover a
+lost identifier. The pinned protocol offers no such recovery. The journal holds the binding recorded under
+`LOP-10`.
 
-## 5. Отображение статусов задачи на журнал
+## 5. Mapping Task Status to Journal Events
 
-Таблица ниже **нормативна**: каждая строка адресуется маркером правила, и при расхождении
-строки с текстом правила нормативен текст правила (`00_overview.md` `OVR-7`). Имена статусов
-взяты из расширения задач контрагента и ревизией не переобъявляются.
+The table below is **normative**: each row corresponds to a rule marker, and if a row contains text that
+deviates from the rule, the rule text itself is considered normative (`00_overview.md`, `OVR-7`). Status
+names are taken from the contractor's task extension and are not redefined through revision.
 
-| Статус задачи | Что записывается в журнал | Состояние действия | Правило |
+| Task Status | What is logged | Action Status | Rule |
 |:--|:--|:--|:--|
-| `working` | ничего | не меняется | LOP-12 |
-| `input_required` | `input_recorded` по документу `05` | `created` либо `running` — переходы `ALC-T2`, `ALC-T5` | LOP-13 |
-| `input_required` у действия в состоянии `applying` | ничего | типизированная ошибка | LOP-14 |
+| `working` | nothing | remains unchanged | LOP-12 |
+| `input_required` | `input_recorded` according to document `05` | `created` or `running` – transitions for `ALC-T2`, `ALC-T5` | LOP-13 |
+| `input_required` for an action in the `applying` state | None | Typed error | LOP-14 |
 | `completed` | `action_completed` | `completed` | LOP-12 |
 | `failed` | `action_failed` | `failed` | LOP-12 |
-| `cancelled` | `action_cancelled` при выполненных гардах `ALC-T36`…`ALC-T38` | `cancelled` | LOP-12, LOP-25 |
+| `cancelled` | `action_cancelled` when the guards in `ALC-T36`…`ALC-T38` hold | `cancelled` | LOP-12, LOP-25 |
 
-**LOP-12 (MUST, L2).** Наблюдённый статус задачи MUST отображаться на запись журнала по
-таблице выше, и таблица MUST быть единственным носителем этого отображения. Статус, не
-названный таблицей, MUST обрабатываться по правилу must-ignore документа `09`: он
-записывается как наблюдался и состояния действия не меняет.
+**LOP-12 (MUST, L2).** The implementation MUST map observed task status to a journal record using the table
+above. That table MUST be the sole definition of the mapping. An unlisted status MUST follow must-ignore in
+document `09`: record it as observed without changing action state.
 
-**LOP-13 (MUST, L2).** Статус `input_required` MUST обрабатываться как уточнение по документу
-`05`: полезная нагрузка задачи есть четвёртая точка приложения того же примитива, а не второй
-механизм диалога. Этим закрывается адрес, оставленный правилом `CLR-8`; собственного примитива
-уточнения документ не вводит.
-RAG:✅ 2026-07-27 — `findings/P1-mcp-final-delta.md` п. 12: таблица разрешённых запросов несёт
-четвёртый метод получения полезной нагрузки задачи сверх трёх, зафиксированных разведкой.
+**LOP-13 (MUST, L2).** The implementation MUST handle `input_required` as clarification under document `05`.
+A task payload is the fourth application of the same input mechanism defined in `CLR-8`.
+RAG: ✅ 2026-07-27 — `findings/P1-mcp-final-delta.md`, section 12: The table of permitted queries incorporates the fourth method for obtaining the task payload, in addition to the three methods identified through reconnaissance.
 
-**LOP-14 (MUST, L2).** Статус `input_required`, наблюдённый у действия в состоянии `applying`,
-MUST давать типизированную ошибку (документ `09`) и MUST NOT порождать раунд уточнения:
-внешний эффект уже запрошен, и запрос недостающего ввода поверх него означает, что контрагент
-и вызывающий разошлись в том, какая работа выполняется.
+**LOP-14 (MUST, L2).** An `input_required` status observed while the action is `applying` MUST produce a
+typed error (document `09`) and MUST NOT start clarification. An external effect has already been requested,
+and the request for more input is inconsistent with that work.
 
-## 6. Утрата привязки и состояние сверки
+## 6. Lost Task Bindings and Reconciliation
 
-**LOP-15 (MUST, L2).** Утрата привязки к задаче MUST записываться событием
-`task_binding_lost` с причиной из закрытого перечня `expired` и `unknown`. Перечень закрыт:
-решение `DR-01` §G4 называет ровно два наблюдаемых случая — задача истекла и задача
-контрагенту неизвестна, — а третья причина от них наблюдением не отличима.
+**LOP-15 (MUST, L2).** Losing a task binding MUST append `task_binding_lost` with a reason from the closed
+set `expired` and `unknown`. These are the two observable cases defined by `DR-01` §G4: the task expired, or
+the counterparty does not know it.
 
-**LOP-16 (MUST, L2).** Исход `task_binding_lost` MUST определяться реестром эффектов
-действия: при отсутствии эффекта с записанным `effect_requested` без исхода действие остаётся
-в `running` (`ALC-T25`), при наличии такого эффекта действие переходит в
-`reconciliation_required` (`ALC-T26`). Утрата привязки сама по себе отказом действия не
-является: неизвестен исход внешнего эффекта, а не судьба действия.
+**LOP-16 (MUST, L2).** The effect registry MUST determine the outcome of `task_binding_lost`. If no
+`effect_requested` awaits an outcome, the action stays `running` (`ALC-T25`). If one does, the action enters
+`reconciliation_required` (`ALC-T26`). Losing the binding does not establish that the action failed.
 
-**LOP-17 (MUST NOT, L2).** В состоянии `reconciliation_required` реализация MUST NOT повторять
-применение эффекта автоматически и MUST NOT считать отсутствие ответа контрагента признаком
-неприменённого эффекта. Обязанность прочитать реестр эффектов перед повторной попыткой
-нормирует `ALC-25`; здесь она усилена запретом повтора без выясненного исхода, потому что
-канал, которым исход выяснялся, утрачен.
+**LOP-17 (MUST NOT, L2).** In `reconciliation_required`, the implementation MUST NOT reapply an effect
+automatically and MUST NOT interpret a missing response as evidence that the effect did not occur. In
+addition to reading the registry under `ALC-25`, the implementation must establish the outcome before
+retrying.
 
-**LOP-18 (MUST, L2).** Выход из `reconciliation_required` MUST быть ровно одним из двух:
-запись фактического исхода эффекта событием `effect_confirmed` либо `effect_failed`
-возвращает действие в `running` (`ALC-T27`, `ALC-T28`), а зафиксированная невозможность
-выяснить исход записывается событием `action_failed` и переводит действие в `failed`
-(`ALC-T30`). Состояние без названного выхода было бы тупиком свёртки.
+**LOP-18 (MUST, L2).** Leaving `reconciliation_required` MUST follow one of two paths: record the actual
+outcome in `effect_confirmed` or `effect_failed` and return to `running` (`ALC-T27`, `ALC-T28`), or record
+the inability to determine the outcome in `action_failed` and enter `failed` (`ALC-T30`).
 
-**LOP-19 (MUST NOT, L2).** Реализация MUST NOT трактовать `reconciliation_required` как
-терминальное состояние и MUST NOT завершать действие успехом, не записав исход эффекта:
-`action_completed` из этого состояния таблица переходов не допускает. Возобновление в этом
-состоянии получает новую эпоху (`ALC-T29`) и сверку начинает заново.
+**LOP-19 (MUST NOT, L2).** The implementation MUST NOT treat `reconciliation_required` as terminal and MUST
+NOT complete the action successfully without an effect outcome. The transition table prohibits
+`action_completed` in this state. On recovery, start a new epoch (`ALC-T29`) and reconcile again.
 
-## 7. Кооперативная отмена
+## 7. Cooperative Cancellation
 
-**LOP-20 (MUST, L2).** Запрос отмены действия MUST записываться событием
-`cancellation_requested`, и предикат **«отмена в силе»** MUST вычисляться как наличие такого
-события в журнале действия. Запрос отмены состояния действия не меняет — переходы `ALC-T31`…
-`ALC-T35`.
+**LOP-20 (MUST, L2).** A cancellation request MUST append `cancellation_requested`. The implementation MUST
+derive “cancellation in force” from the presence of that event in the journal. Requesting cancellation does
+not change action state (`ALC-T31`…`ALC-T35`).
 
-**LOP-21 (MUST NOT, L2).** Реализация MUST NOT хранить признак отмены отдельным полем
-состояния, флагом проекции или девятым состоянием действия: признак выводится из журнала и
-имеет ровно один носитель. Отмена ортогональна оси состояний, и выражение ортогонального
-признака состоянием требовало бы удваивать перечень при каждом следующем таком признаке.
+**LOP-21 (MUST NOT, L2).** The implementation MUST NOT keep cancellation as an independent state field,
+projection flag or extra action state. Derive cancellation from the journal. It is independent of the action
+state.
 
-**LOP-22 (MUST NOT, L2).** Ревизия механизма отзыва запроса отмены не вводит, и реализация
-MUST NOT считать отмену отзываемой: событие `cancellation_requested` записано навсегда.
-Потребителя у отзыва в ревизии нет (`00_overview.md` `OVR-5`).
+**LOP-22 (MUST NOT, L2).** An implementation MUST NOT treat a cancellation request as revocable. The
+`cancellation_requested` event is permanent. This revision has no consumer for revocation (`00_overview.md`,
+`OVR-5`).
 
-**LOP-23 (MUST NOT, L2).** Реализация MUST NOT возвращать «действие отменено» как синхронный
-результат вызова отмены: вызов подтверждает принятие намерения. Фактический исход MUST
-наблюдаться из журнала и есть ровно одно из `completed`, `failed`, `cancelled` — работа могла
-успеть завершиться или упасть после запроса отмены.
+**LOP-23 (MUST NOT, L2).** The cancellation call acknowledges the intent and MUST NOT synchronously report
+that cancellation completed. The actual outcome MUST be observed in the journal as `completed`, `failed` or
+`cancelled`. Work can complete or fail after the request.
 
-**LOP-24 (MUST NOT, L2).** Реализация MUST NOT выводить из «отмена в силе» обязанность
-контрагента остановить работу и MUST NOT запрещать действию запрашивать внешний эффект после
-запроса отмены: отмена кооперативна, и запрет эффекта разошёлся бы с фактическим поведением
-контрагента.
+**LOP-24 (MUST NOT, L2).** An implementation MUST NOT infer that cancellation in force requires the
+counterparty to stop work and MUST NOT prohibit an action from requesting an external effect after the
+cancellation request. Cancellation is cooperative.
 
-**LOP-25 (MUST NOT, L2).** Реализация MUST NOT записывать `action_cancelled`, пока у действия
-есть эффект с записанным `effect_requested` без исхода. Инвариант выражен **формой таблицы**
-документа `03`: строки в `cancelled` есть только из `created`, `running` и
-`awaiting_confirmation` (`ALC-T36`…`ALC-T38`), а из `applying` и `reconciliation_required` их
-нет. Сначала записывается исход эффекта, затем — отмена; иначе отмена объявляется поверх
-эффекта с неизвестным исходом.
+**LOP-25 (MUST NOT, L2).** The implementation MUST NOT record `action_cancelled` while an `effect_requested`
+lacks an outcome. The transition table in document `03` allows entry to `cancelled` only from `created`,
+`running` and `awaiting_confirmation` (`ALC-T36`…`ALC-T38`). Neither `applying` nor
+`reconciliation_required` permits it. Record the effect outcome before cancellation.
 
-## 8. Граница: отмена и прогон сценария
+## 8. Boundary: Scenario Cancellation and Execution
 
-**LOP-26 (MUST, L2).** Отмена нормируется ревизией **на уровне действия**; взаимодействие
-отмены с прогоном сценария ревизия `v1` не нормирует, и исход прогона `CANCELLED`
-документом `06` не заводится. Реализация MUST NOT выводить из настоящего документа поведение
-прогона сценария, шаг которого отменён: отменённое действие шага не является ни семантическим,
-ни техническим отказом шага в смысле `SCN-6`, и маршрут отказа для него ревизией не назначен.
-Граница названа правилом намеренно — умолчание две реализации заполнили бы по-разному.
+**LOP-26 (MUST, L2).** Revision `v1` defines cancellation for actions. Document `06` defines no `CANCELLED`
+run outcome. An implementation MUST NOT infer scenario-run behavior for a cancelled step from this document.
+Such a step is neither a semantic nor a technical failure under `SCN-6` and has no assigned failure route.
 
-## 9. Схемы и примеры
+## 9. Schemas and Examples
 
-`schema/task-binding.json` описывает запись привязки действия к задаче и владеет закрытым
-перечислением причины утраты привязки, а также открытыми перечислениями канала доставки и
-статуса задачи. Форму самой задачи схема не переописывает — она принадлежит расширению
-контрагента (`OVR-4`). Производный закрытый вариант живёт в `schema/authoring/` и сгенерирован
-`tools/close_schema.py`.
+`schema/task-binding.json` defines the task binding record and contains a private enumeration of the reasons
+for the binding loss, as well as public enumerations for the delivery channel and task status. The schema
+itself does not override the task format; it belongs to the counterparty extension (`OVR-4`). The derived
+private variant resides in `schema/authoring/` and is generated by `tools/close_schema.py`.
 
-**LOP-27 (MUST, L2).** Запись привязки MUST нести идентификатор действия и идентификатор
-задачи; канал доставки, наблюдённый статус и причина утраты привязки записываются, когда
-наблюдались. Значение идентификатора задачи непрозрачно: реализация MUST NOT выводить из него
-срок, принадлежность и состав работы.
+**LOP-27 (MUST, L2).** The binding record MUST include the action and task identifiers. Record delivery
+channel, observed status and reason for loss when observed. The implementation MUST NOT infer expiry,
+ownership or work contents from the opaque task identifier.
 
-Пример 1 — путь поверх задачи: привязка записана до первого наблюдения статуса, канал —
-уведомления (`LOP-10`, `LOP-8`).
+Example 1 – Path above the task: The binding is recorded before the first status observation, the channel is
+notifications (`LOP-10`, `LOP-8`).
 
 ```json
 // example: task-binding.json
@@ -242,8 +196,8 @@ MUST NOT считать отмену отзываемой: событие `cance
 }
 ```
 
-Пример 2 — та же привязка утрачена: контрагент отвечает, что задача истекла, а у действия
-записан `effect_requested` без исхода, поэтому действие уходит в `reconciliation_required`
+Example 2 – the same binding is lost: the counterparty responds that the task has expired, and the action
+has `effect_requested` recorded without a result, so the action transitions to `reconciliation_required`
 (`LOP-15`, `LOP-16`).
 
 ```json
@@ -257,10 +211,10 @@ MUST NOT считать отмену отзываемой: событие `cance
 }
 ```
 
-Пример 3 — то же действие синхронным путём: расширения задач у контрагента нет, привязка не
-записывается вовсе, и ход работы наблюдается состоянием действия из его журнала (`LOP-3`,
-`LOP-5`). Событие ниже — запрос внешнего эффекта того же действия, записанный до попытки
-применения (`ALC-24`).
+Example 3 – The same action performed synchronously: there are no task extensions for the counterparty, no
+binding is recorded, and the progress of the work is observed by checking the status of the action in its
+log (`LOP-3`, `LOP-5`). The event below is a request for the external effect of the same action, recorded
+before the attempt to apply it (`ALC-24`).
 
 ```json
 // example: lifecycle-event.json
@@ -283,15 +237,15 @@ MUST NOT считать отмену отзываемой: событие `cance
 }
 ```
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §G1 (задачи — факультативная возможность, оба пути обязательны в conformance) | LOP-1, LOP-2, LOP-3, LOP-4, LOP-5 |
-| §G2 (процент выполнения не обещается; сигнал хода — смена статуса, два канала) | LOP-6, LOP-7, LOP-8, LOP-9 |
-| §G3 (идентификатор задачи журналируется немедленно) | LOP-10, LOP-11 |
-| §G4 (состояние «требует сверки») | LOP-15, LOP-16, LOP-17, LOP-18, LOP-19 |
-| §G5 (отмена всегда кооперативная) | LOP-20, LOP-21, LOP-22, LOP-23, LOP-24, LOP-25 |
-| §E6 (механизм без потребителя не вводится: отзыв отмены, исход прогона `CANCELLED`) | LOP-22, LOP-26 |
-| §B1 (MRTR — единственный биндинг уточнений; четвёртая точка приложения) | LOP-13, LOP-14 |
-| Граница отмены с прогоном сценария и форма записи привязки | LOP-26, LOP-27, LOP-12 |
+| §G1 (Tasks – optional, but both paths must be implemented for conformance) | LOP-1, LOP-2, LOP-3, LOP-4, LOP-5 |
+| §G2 (completion percentage not guaranteed; status change signal, two channels) | LOP-6, LOP-7, LOP-8, LOP-9 |
+| §G3 (Task identifier is logged immediately) | LOP-10, LOP-11 |
+| §G4 («Verification Required» state) | LOP-15, LOP-16, LOP-17, LOP-18, LOP-19 |
+| §G5 (Cancellation is always cooperative) | LOP-20, LOP-21, LOP-22, LOP-23, LOP-24, LOP-25 |
+| §E6 (The consumer-side mechanism is not introduced: cancellation action, initial state of the run is `CANCELLED`) | LOP-22, LOP-26 |
+| §B1 (MRTR — the sole binding clarification; fourth point of the application) | LOP-13, LOP-14 |
+| Boundary for scenario cancellation and data recording format | LOP-26, LOP-27, LOP-12 |

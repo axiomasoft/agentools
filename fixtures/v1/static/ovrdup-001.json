@@ -1,6 +1,6 @@
 {
   "id": "ovrdup-001",
-  "title": "Маркер OVR-91 объявлен дважды в тексте ревизии",
+  "title": "The revision declares OVR-91 twice",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -14,6 +14,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "дублирующийся маркер"
+    "diagnostic_substring": "duplicate rule identifier"
   }
 }

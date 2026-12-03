@@ -1,291 +1,228 @@
-# 09 — Idempotency & Errors: клиентский ключ, отпечаток аргументов, три состояния, строковые коды, must-ignore
+# 09 – Idempotency & Errors: Client Key, Argument Hash, Three States, String Codes, Must-Ignore
 
-> Ревизия спеки: `v1` (состав и статус — `README.md`). Базис wire-протокола — MCP
-> ревизии `2026-07-28`, зафиксированной пином `spec/vendor/mcp/2026-07-28/PIN.md`.
-> Конвенции, глоссарий и уровни соответствия — `00_overview.md`; блок расширения вызова и
-> `descriptor_digest` — `02_tool-contract-profile.md`; журнал действия, реестр эффектов и
-> конфликт версий — `03_action-lifecycle.md`; токен подтверждения и четыре отказа применения —
-> `04_confirmation.md`; классы отказа шага и лимиты — `06_scenarios.md`; канонизация JSON —
-> `08_audit-observability.md`. Нормативные ключевые слова — по
+> Specification revision: `v1` (contents and status — `README.md`). The basis for the wire protocol is the MCP
+> revision `2026-07-28`, as recorded by the pin `spec/vendor/mcp/2026-07-28/PIN.md`. Conventions, glossary,
+> and conformance levels are defined in `00_overview.md`; the call extension block and `descriptor_digest` are
+> defined in `02_tool-contract-profile.md`; the action lifecycle, effect registry, and version conflict are
+> defined in `03_action-lifecycle.md`; the confirmation token and four rejection scenarios are defined in
+> `04_confirmation.md`; the step rejection classes and limits are defined in `06_scenarios.md`; JSON
+> canonicalization is defined in `08_audit-observability.md`. Normative keywords are defined according to
 > [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-Документ нормирует **идемпотентность применения** и **модель ошибок**: клиентский ключ и
-отдельный отпечаток аргументов, закрытую тройку состояний дедупликации, два независимых
-таймера, двухуровневую модель ошибок со строковыми кодами, форму открытого перечисления,
-правило must-ignore и наблюдаемый носитель стадии значения.
+The document normalizes **the idempotency of application** and **the error model**: a client key and a
+separate argument fingerprint, a closed triple of deduplication states, two independent timers, a two-level
+error model with string codes, an open enumeration form, a "must-ignore" rule, and an observed value stage
+carrier.
 
-Форму документа задают три факта. Первый: механизма дедупликации вызовов протокол не даёт
-вовсе — слой целиком наш, и заимствовать здесь нечего. Второй: ни ядро протокола, ни
-JSON-RPC не содержат явного требования игнорировать неизвестное — в протоколе это лишь
-следствие открытой сигнатуры типа, поэтому правило must-ignore ревизия обязана написать
-сама, иначе расширяемость держится на выводе, а не на норме. Третий: политика выделения
-числовых кодов ошибок протокола нормативна и уже вызвала перенумерацию у реализаций,
-поэтому собственные коды ревизии — строковые, а числовой диапазон протокола закрыт для нас
-целиком.
-RAG:✅ 2026-07-26 — R-11 §9: механизма идемпотентности и дедупликации вызовов протокол не
-содержит; драфт `draft-ietf-httpapi-idempotency-key-header-07` и три эталонных провайдера
-(Stripe, Adyen, PayPal) сходятся на **немедленном** ответе конкурентному запросу вместо
-блокирующего ожидания; срок жизни записи дедупликации — функция бизнес-риска (24 ч, 7 дней,
-до 45 дней), и это **другой** таймер, чем срок ожидания решения по гейту. R-11 §5: ни
-JSON-RPC, ни ядро протокола не содержат явного требования игнорировать неизвестное; модель
-сохранения неизвестного — целиком, а не пересборкой поле-за-полем. R-11 §1, §8: диапазон
-`-32000..-32099` закрыт политикой протокола, форма объекта ошибки сближается с
-[RFC 7807](https://www.rfc-editor.org/rfc/rfc7807).
+The document's specifications are based on three facts:
 
-Уровень документа по умолчанию — `L1` (`00_overview.md` §4). Объявленное отклонение одно:
-жизненный цикл значений — `L2`. Схемы к документу — `schema/idempotency.json` и
-`schema/error.json`.
+First: the call deduplication mechanism does not use any protocol-defined features – the entire layer is our own, and there is nothing to borrow here.
+
+Second: neither the protocol core nor JSON-RPC explicitly require ignoring unknown values – this is simply a consequence of the open signature type in the protocol, so the `must-ignore` rule must be implemented by the revision itself, otherwise, extensibility depends on the output, not the standard.
+
+Third: the protocol's error code allocation policy is normative and has already caused implementations to renumber their codes, so the revision's own codes are string-based, and the protocol's numerical range is entirely closed to us.
+RAG: ✅ 2026-07-26 — R-11 §9: The protocol does not contain idempotency or call deduplication mechanisms; the draft `draft-ietf-httpapi-idempotency-key-header-07` and three standard providers (Stripe, Adyen, PayPal) agree on an **immediate** response to a competing request instead of a blocking wait; the lifespan of the deduplication record is a business risk function (24 hours, 7 days, up to 45 days), and this is a **different** timer than the resolution wait time for the gate. R-11 §5: Neither JSON-RPC nor the core protocol contains an explicit requirement to ignore the unknown; the preservation requires retaining the entire message, including unknown fields. R-11 §1, §8: The range `-32000..-32099` is closed by the protocol policy; the format of the error object is similar to [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807).
+
+The default document level is `L1` (`00_overview.md` §4). The declared deviation is: the value lifecycle –
+`L2`. Schemas for the document are `schema/idempotency.json` and `schema/error.json`.
 
 ---
 
-## 1. Границы документа
+## 1. Document Boundaries
 
-Документ владеет ключом идемпотентности и отпечатком аргументов, состояниями записи
-дедупликации и её сроком жизни, разделением протокольных ошибок и ошибок исполнения
-инструмента, формой объекта ошибки, перечислением кодов ревизии и их отображением на класс
-отказа шага, формой открытого перечисления, правилом must-ignore и носителем стадии
-значения.
+The document possesses the idempotency key and argument fingerprint, the duplication record state and its
+lifetime, the separation of protocol and execution errors, the error object format, a list of revision codes
+and their mapping to the step failure class, the open enumeration format, the "must-ignore" rule, and the
+stage value carrier.
 
-Он **не** нормирует: канонизацию JSON и её инварианты (документ `08` — единственный
-носитель; настоящий документ на неё ссылается и её не переобъявляет), механику гейта, токен
-и состав аудита решения (документ `04`), конверт события, свёртку и таблицу переходов
-(документ `03`), маршруты отказа шага и лимиты вычислителя (документ `06`), обязательные
-GREASE-векторы и корпус (документ `11` и фаза корпуса), реализацию хранилища дедупликации
-(SDK).
+It **does not** normalize: the canonicalization of JSON and its invariants (document `08` is the sole
+carrier; the actual document references it and does not redefine it), the gate mechanism, the token, and the
+audit solution composition (document `04`), the event envelope, the roll-up, and the transition table
+(document `03`), the step failure routes and the calculator limits (document `06`), the mandatory GREASE
+vectors and the corpus (document `11` and the corpus phase), and the duplication storage (SDK)
+implementation.
 
-**Состояний действия и переходов документ не вводит.** Три состояния ниже — состояния
-**записи дедупликации**, а не действия: они наблюдаются разрешением ключа на границе
-инструмента, в перечень `ALC-11` не входят и строки в таблицу переходов `03` не добавляют,
-поэтому обязанность `ALC-14` здесь беспредметна.
+**This document does not define any new states or transitions.** The three states described below –
+**deduplication state** – are not states of action; they are observed when a key is granted at the tool
+boundary, and they do not appear in the `ALC-11` list or add new rows to the `03` transition table.
+Therefore, the responsibility of `ALC-14` in this context is irrelevant.
 
-## 2. Ключ идемпотентности и отпечаток аргументов
+## 2. Idempotency Key and Argument Fingerprint
 
-Ключ и отпечаток отвечают на разные вопросы. Ключ отвечает «то же ли это намерение», и знает
-это только вызывающий. Отпечаток отвечает «те же ли это аргументы», и вычисляется обеими
-сторонами одинаково. Серверный детерминированный хеш в роли ключа ломается на легитимном
-повторе, где изменились несущественные поля, и создаёт риск семантической коллизии двух
-разных намерений с одинаковыми аргументами.
+The key and the fingerprint address different questions. The key answers "is this the same intent," and only
+the caller knows this. The fingerprint answers "are these the same arguments," and both parties calculate it
+identically. A server-deterministic hash used as a key breaks down in a legitimate repetition where
+insignificant fields have changed, creating the risk of semantic collision between two different intents
+with identical arguments.
 
-**IDE-1 (MUST, L1).** Ключ идемпотентности применения MUST генерировать **вызывающий**:
-ключ выражает намерение выполнить работу ровно один раз, и повтор того же намерения MUST
-предъявлять тот же ключ. Повтор с новым ключом повтором не является — это второе намерение,
-и именно так рождается дубль доменной записи (`SCN-8`, `SCN-25`).
+**IDE-1 (MUST, L1).** The caller MUST generate the commit idempotency key and MUST present the same key on
+every retry of the same intent. A new key identifies another intent and can produce a duplicate domain
+record (`SCN-8`, `SCN-25`).
 
-**IDE-2 (MUST NOT, L1).** Реализация MUST NOT выводить ключ из аргументов вызова
-детерминированным хешем на своей стороне и MUST NOT подставлять вместо отсутствующего ключа
-вычисленный ею самой. Выведенный ключ склеивает два разных намерения с совпавшими
-аргументами и расклеивает одно намерение, у которого между попытками изменилось
-несущественное поле.
+**IDE-2 (MUST NOT, L1).** The implementation MUST NOT derive the key by hashing call arguments or supply its
+own value for a missing key. Identical arguments can describe distinct intents, and incidental arguments can
+change between attempts.
 
-**IDE-3 (MUST, L1).** Ключ MUST передаваться полем `idempotency_key` блока расширения вызова
-`_meta["dev.agentools/action"]` и MUST NOT передаваться обычным аргументом инструмента. Поле
-вводится этим правилом в порядке, предусмотренном `TLP-12`; обычным аргументом ключ быть не
-может, потому что тогда его обязана объявить `inputSchema` каждого инструмента контура, а
-рантайм — знать её, чтобы ключ прочитать.
+**IDE-3 (MUST, L1).** The caller MUST send the key in the `idempotency_key` field of the call extension
+block `_meta["dev.agentools/action"]` and MUST NOT pass it as a regular tool argument. This rule introduces
+the field under `TLP-12`.
 
-**IDE-4 (MUST, L1).** Ключ MUST соответствовать грамматике `^at1:[A-Za-z0-9_-]{8,128}$`.
-Префикс `at1` версионирует **договор дедупликации** — область уникальности ключа
-(`IDE-5`) и правило сверки аргументов (`IDE-15`); изменение любого из них выходит новым
-префиксом (`at2:`), и записи прежнего поколения от этого смысла не меняют. Реализация
-MUST NOT сверять между собой ключи разных поколений.
+**IDE-4 (MUST, L1).** The key MUST match `^at1:[A-Za-z0-9_-]{8,128}$`. The `at1` prefix versions both the
+uniqueness scope (`IDE-5`) and the argument comparison contract (`IDE-15`). Changing either requires a new
+prefix (`at2:`) and preserves the meaning of older records. Implementations MUST NOT compare keys across
+generations.
 
-**IDE-5 (MUST, L1).** Область уникальности ключа MUST быть тройкой «тенант, имя инструмента,
-ключ»: вызывающий отвечает за уникальность ключа в пределах своего тенанта и инструмента, а
-реализация MUST NOT расширять область до глобальной и MUST NOT сужать её до отдельной
-сессии. Глобальная область даёт коллизию двух тенантов, посессионная — теряет дедупликацию
-ровно там, где вызывающий повторяет намерение из новой сессии.
+**IDE-5 (MUST, L1).** Key uniqueness MUST be scoped to the tenant, tool name and key tuple. The caller
+ensures uniqueness for its tenant and tool. The implementation MUST NOT expand the scope globally or narrow
+it to a session.
 
-**IDE-6 (MUST, L1).** Отпечаток аргументов MUST вычисляться формулой
+**IDE-6 (MUST, L1).** The argument fingerprint MUST be calculated using the following formula.
 
 ```
-args_fingerprint = "sha-256:" + hex( SHA-256( JCS( <аргументы вызова> ) ) )
+args_fingerprint = "sha-256:" + hex( SHA-256( JCS( <call arguments> ) ) )
 ```
 
-где `JCS(·)` — каноническая форма документа `08` (`AOB-32`), а `hex(·)` — 64 знака строчного
-шестнадцатеричного алфавита. Формула приводится ревизией **ровно один раз**: второй её
-экземпляр стал бы вторым носителем одного факта и разошёлся бы с первым при первой же
-правке. Вход формулы — доменные аргументы вызова; зарезервированный аргумент токена
-подтверждения (`CNF-17`) и блок `_meta` во вход MUST NOT входить.
+Here `JCS(·)` is the canonical form from document `08` (`AOB-32`) and `hex(·)` produces 64 lowercase
+hexadecimal digits. This formula is defined once. The input consists of domain arguments. The reserved
+confirmation token argument (`CNF-17`) and the `_meta` block MUST NOT be included.
 
-**IDE-7 (MUST, L1).** Исключение токена из входа отпечатка MUST соблюдаться обеими фазами
-одинаково. Это условие выполнимости `CNF-38`: на подготовке токена ещё нет, на применении он
-предъявлен обычным аргументом, и без исключения `args_hash_at_decision` и
-`args_hash_at_commit` не совпали бы никогда, а инвариант допуска был бы невыполним.
+**IDE-7 (MUST, L1).** Both phases MUST exclude the token from the fingerprint input in the same way. The
+token exists only at commit. Exclusion lets `args_hash_at_decision` and `args_hash_at_commit` match under
+`CNF-38`.
 
-**IDE-8 (MUST NOT, L1).** Реализация MUST NOT использовать отпечаток аргументов как
-первичный идентификатор дедупликации и MUST NOT разрешать по нему ключ. Отпечаток ловит
-**misuse** — предъявление того же ключа с другими аргументами (`IDE-15`), — и этим его роль
-исчерпывается.
+**IDE-8 (MUST NOT, L1).** Implementations MUST NOT use the argument fingerprint as the primary deduplication
+identifier or use it to resolve a key. Its purpose is to detect reuse of a key with different arguments
+(`IDE-15`).
 
-**IDE-9 (MUST, L1).** Вызов инструмента, объявившего `idempotent_commit` (`TLP-15`), без
-ключа идемпотентности MUST отвергаться ошибкой исполнения инструмента с кодом
-`agentools.validation.idempotency_key_missing`. Молчаливое исполнение вызова без ключа
-неотличимо от исполнения с ключом ровно до первого повтора, и цена различия — дубль
-необратимого эффекта.
+**IDE-9 (MUST, L1).** A call to a tool that declares `idempotent_commit` (`TLP-15`) MUST return the tool
+execution error `agentools.validation.idempotency_key_missing` when the key is absent.
 
-## 3. Три состояния записи дедупликации
+## 3. Deduplication Record States
 
-**IDE-10 (MUST, L1).** Разрешение ключа на границе инструмента MUST давать **ровно одно** из
-трёх состояний записи — `new`, `duplicate_completed`, `concurrent_in_flight`. Перечень
-закрыт, единственный носитель — `schema/idempotency.json#/$defs/DedupState`; четвёртого
-состояния ревизия не вводит, и реализация MUST NOT его заводить.
+**IDE-10 (MUST, L1).** Resolving a key at the tool boundary MUST yield exactly one of `new`,
+`duplicate_completed` and `concurrent_in_flight`. The closed list is defined solely by
+`schema/idempotency.json#/$defs/DedupState`. Implementations MUST NOT introduce a fourth state.
 
-**IDE-11 (MUST, L1).** Состояние `new` MUST означать, что записи по ключу не было и она
-создана этим же разрешением **атомарно**; атомарность MUST обеспечиваться уникальностью
-ключа в хранилище, а не проверкой существования с последующей вставкой. Проверка и вставка
-двумя шагами — это гонка, в которой оба вызывающих получают `new`.
+**IDE-11 (MUST, L1).** A `new` result MUST mean that the record did not exist and this same resolution
+created it atomically. Storage uniqueness MUST enforce atomicity. A separate existence check followed by
+insertion admits a race.
 
-**IDE-12 (MUST, L1).** Состояние `duplicate_completed` MUST означать, что работа по ключу
-завершена, и реализация MUST вернуть сохранённый результат **как есть, включая ошибку**, не
-переисполняя работу. Сохранённый отказ есть такой же результат, как сохранённый успех: он
-получен ровно один раз и повтором не переспрашивается.
+**IDE-12 (MUST, L1).** A `duplicate_completed` result MUST mean that work has completed for the key. The
+implementation MUST return the stored result unchanged, including any error, without executing the work
+again.
 
-**IDE-13 (MUST NOT, L1).** Реализация MUST NOT заводить отдельное состояние для работы,
-завершившейся отказом, и MUST NOT разрешать по тому же ключу новый прогон. Состояние
-«завершилось отказом, можно повторить» и есть тот самый четвёртый вариант: оно выглядит
-снисходительностью к сбою, а на деле снимает защиту ровно на классе повторов, ради которого
-ключ введён — новая попытка того же намерения обязана предъявить новый ключ.
+**IDE-13 (MUST NOT, L1).** Implementations MUST NOT introduce a separate state for completed work that
+failed or admit a fresh run under the same key. Retrying execution after a stored failure requires a new
+key.
 
-**IDE-14 (MUST, L1).** Состояние `concurrent_in_flight` MUST означать, что работа по ключу
-уже идёт, и реализация MUST **немедленно** вернуть ошибку исполнения инструмента с кодом
-`agentools.conflict.idempotency_in_flight`. Отказ повторяем позже: он говорит «не сейчас», а
-не «никогда».
+**IDE-14 (MUST, L1).** A `concurrent_in_flight` result MUST mean that work is already running for the key.
+The implementation MUST immediately return the tool execution error
+`agentools.conflict.idempotency_in_flight`. The caller can retry later.
 
-**IDE-15 (MUST NOT, L1).** Реализация MUST NOT ожидать завершения параллельного запроса — ни
-блокирующим ожиданием, ни опросом внутри вызова, ни «опционально» по настройке. Ожидание
-превращает дедупликацию в очередь, удерживает соединение на время чужой работы и
-проваливается вместе с ней; немедленный отказ оставляет решение о повторе вызывающему.
+**IDE-15 (MUST NOT, L1).** Implementations MUST NOT wait for a concurrent request to finish, including by
+blocking, polling inside the call or enabling an optional wait mode. The caller decides when to retry.
 
-**IDE-16 (MUST, L1).** Предъявление того же ключа с отпечатком аргументов, отличным от
-записанного, MUST давать **отдельный** код `agentools.validation.idempotency_key_reuse`,
-не совпадающий с кодом конфликта по времени (`IDE-14`). Слияние двух кодов в один скрывает
-баг вызывающего: конфликт по времени — штатная гонка, а тот же ключ с другими аргументами —
-дефект генерации ключа, и лечатся они по-разному.
+**IDE-16 (MUST, L1).** Presenting the same key with a different argument fingerprint MUST produce the
+distinct code `agentools.validation.idempotency_key_reuse`. The concurrency code in `IDE-14` identifies a
+different failure.
 
-**IDE-17 (MUST, L1).** Запись дедупликации MUST нести отпечаток аргументов первого
-предъявления и дайджест сохранённого результата, а байтовое равенство обоих значений
-MUST устанавливаться канонизацией документа `08`. Собственного правила равенства настоящий
-документ не вводит: второе определение канонической формы разошлось бы с первым на числах и
-на ключах вне BMP.
+**IDE-17 (MUST, L1).** The deduplication record MUST carry the first presentation's argument fingerprint and
+a digest of the stored result. Byte equality for both MUST use the canonicalization in document `08`.
 
-## 4. Два независимых таймера
+## 4. Two Independent Timers
 
-**IDE-18 (MUST, L1).** Срок жизни записи дедупликации и срок ожидания решения по гейту
-(`04_confirmation.md`) MUST быть **разными** параметрами реализации, и ни один из них
-MUST NOT выводиться из другого. Объединение таймеров теряет защиту от дубля ровно в окне
-между погашением токена и повтором вызывающего после перезапуска.
+**IDE-18 (MUST, L1).** Deduplication record lifetime and gate decision timeout (`04_confirmation.md`) MUST
+be separate implementation parameters. Implementations MUST NOT derive either one from the other.
 
-**IDE-19 (MUST, L1).** Срок жизни записи дедупликации MUST быть не меньше суммы срока
-ожидания решения по гейту и окна клиентских повторов, объявленного реализацией. Запись,
-истёкшая раньше последнего допустимого повтора, делает повтор новым намерением — то есть
-даёт дубль в момент, когда защита формально включена.
+**IDE-19 (MUST, L1).** The deduplication record lifetime MUST be at least the sum of the gate decision
+timeout and the implementation's declared client retry window.
 
-**IDE-20 (MUST NOT, L1).** Автор ревизии MUST NOT задавать числовое значение срока жизни
-записи константой спеки: значение назначается по классу действия и объявляется реализацией.
-Разброс эталонных провайдеров — от суток до полутора месяцев — есть функция бизнес-риска, и
-константа ревизии либо переоценит его, либо недооценит для всех сразу.
+**IDE-20 (MUST NOT, L1).** Revision authors MUST NOT prescribe one numeric record lifetime for all actions.
+The implementation declares a value for each action class according to its business risk.
 
-**IDE-21 (MUST, L1).** Разрешение ключа, срок жизни записи которого истёк, MUST давать
-состояние `new`, и реализация MUST NOT возвращать сохранённый результат по истёкшей записи.
-Истечение — это и есть граница, за которой повтор перестаёт быть повтором; выдача
-сохранённого результата за ней делает срок жизни ненаблюдаемым.
+**IDE-21 (MUST, L1).** Resolving a key whose record has expired MUST yield `new`. The implementation MUST
+NOT return the result stored in the expired record.
 
-## 5. Двухуровневая модель ошибок
+## 5. Two-Level Error Model
 
-**IDE-22 (MUST, L1).** Реализация MUST различать **протокольные** ошибки — транспорт и
-уровень JSON-RPC, не достигшие исполнения инструмента, — и **ошибки исполнения
-инструмента** — доменные и валидационные отказы состоявшегося вызова. Различие наблюдаемо:
-первые вызывающий видит вместо результата, вторые — результатом.
+**IDE-22 (MUST, L1).** Implementations MUST distinguish protocol failures at transport or JSON-RPC level
+before tool execution from domain or validation failures of a tool call. A protocol failure replaces the
+result. A tool execution failure arrives in the result.
 
-**IDE-23 (MUST, L1).** Ошибка исполнения инструмента MUST возвращаться результатом вызова с
-признаком ошибки и структурированным телом по `schema/error.json`, доступным модели. Тело
-ошибки — это то, из чего модель строит следующую попытку; спрятанное в текст сообщения, оно
-перестаёт быть данными и становится предметом угадывания.
+**IDE-23 (MUST, L1).** A tool execution failure MUST be returned as a call result marked as an error with a
+model-readable structured body conforming to `schema/error.json`.
 
-**IDE-24 (MUST NOT, L1).** Реализация MUST NOT выносить ошибку исполнения инструмента
-протокольной ошибкой и MUST NOT маскировать протокольный сбой объектом ошибки инструмента.
-Подмена в первую сторону лишает модель самокоррекции, во вторую — сообщает о доменном
-отказе там, где работа не начиналась.
+**IDE-24 (MUST NOT, L1).** Implementations MUST NOT return a tool execution failure as a protocol error or
+disguise a protocol failure as a tool error object.
 
-**IDE-25 (MUST, L1).** Объект ошибки MUST нести `code`, `category`, `retryable` и `title`;
-`detail`, `context` и `example_of_valid_call` — необязательны. Форма сближена с
-[RFC 7807](https://www.rfc-editor.org/rfc/rfc7807): `title` — краткое человекочитаемое
-описание класса отказа, `detail` — пояснение конкретного экземпляра; роль члена `type`
-исполняет строковый `code`, потому что адрес правила ревизии стабильнее сетевого адреса.
+**IDE-25 (MUST, L1).** An error object MUST carry `code`, `category`, `retryable` and `title`. The fields
+`detail`, `context` and `example_of_valid_call` are optional. As in
+[RFC 7807](https://www.rfc-editor.org/rfc/rfc7807), the title describes the failure class and the detail
+explains the instance. The string code plays the role of `type`.
 
-**IDE-26 (MUST, L1).** `code` MUST быть строкой формы `<вендор>.<категория>.<slug>`, где
-средний сегмент совпадает с полем `category`, а `slug` записывается в нижнем регистре с
-подчёркиваниями и стабилен между ревизиями. Совпадение среднего сегмента с `category`
-MUST проверять рантайм: схема ограничивает форму каждого поля по отдельности, но связать два
-поля она не может.
+**IDE-26 (MUST, L1).** The string `code` MUST have the form `<vendor>.<category>.<slug>` with the middle
+segment equal to `category`. The `slug` uses lowercase with underscores and is stable across revisions. The
+runtime MUST check the category equality in addition to the per-field schema constraints.
 
-**IDE-27 (MUST NOT, L1).** Реализация MUST NOT назначать собственным ошибкам числовые коды
-из диапазона `-32768..-32000`: `-32020..-32099` зарезервирован политикой протокола,
-`-32000..-32019` закрыт ею же для новых кодов, и занятое там число завтра означает чужую
-ошибку. Прикладной числовой код, если он понадобится контуру, лежит **вне** этого диапазона.
+**IDE-27 (MUST NOT, L1).** Implementations MUST NOT assign application errors numbers in `-32768..-32000`.
+Protocol policy reserves `-32020..-32099` and closes `-32000..-32019` to new codes. Application numeric
+codes go outside the reserved range.
 
-> Информативно. Пин протокола присваивает двум собственным ошибкам числа `-32003` и
-> `-32004`, лежащие внутри диапазона, объявленного текстом протокола закрытым для новых
-> кодов. Это расхождение текста протокола с его же схемой, а не наша ошибка: запрет
-> `IDE-27` опирается на диапазонную политику целиком и от конкретных промахнувшихся чисел
-> не зависит. Раннер соответствия, сверяющий коды с реальным сервером протокола, обязан
-> ожидать фактические числа, а не названные текстом.
-> RAG:✅ 2026-07-27 — findings/P1-mcp-final-delta.md стр. 5 (`schema.json`, коммит
-> `9d700ed6`): `MissingRequiredClientCapabilityError` = `-32003`,
-> `UnsupportedProtocolVersionError` = `-32004`.
+> Informative. The PING protocol assigns the error codes `-32003` and `-32004` to its own errors, which fall
+> within the range specified by the protocol text. This discrepancy between the protocol text and its own
+> schema is not our error: the restriction on `IDE-27` relies on the entire range policy and is independent of
+> specific, incorrect numbers. The protocol conformance test, which compares codes with the actual protocol
+> server, must expect the actual numbers, not those specified in the text.
+> RAG: ✅ 2026-07-27 — findings/P1-mcp-final-delta.md, page 5 (`schema.json`, commit `9d700ed6`): `MissingRequiredClientCapabilityError` = `-32003`, `UnsupportedProtocolVersionError` = `-32004`.
 
-**IDE-28 (MUST, L1).** `retryable` MUST выражать обратимость **экземпляра** отказа и
-MUST быть авторитетнее умолчания его категории. Умолчание описывает класс, экземпляр —
-случай: тот же класс отказа бывает повторяем у одного контрагента и терминален у другого.
+**IDE-28 (MUST, L1).** The `retryable` flag MUST describe the individual failure's recoverability and MUST
+take precedence over the category default.
 
-**IDE-29 (MUST, L1).** `context` MUST быть уже замаскирован от персональных данных по
-составу, допущенному `AOB-14`, а `example_of_valid_call` MUST содержать форму корректного
-вызова, а не повтор отвергнутых аргументов. Обучающая ошибка отличается от простого отказа
-ровно этим: она даёт модели, чем заменить неверное, а не приглашает повторить его.
+**IDE-29 (MUST, L1).** The `context` MUST already have personal data masked and follow the composition
+allowed by `AOB-14`. An `example_of_valid_call` MUST illustrate a valid call without echoing rejected
+arguments.
 
-## 6. Коды ошибок ревизии
+## 6. Revision Error Codes
 
-**IDE-30 (MUST, L1).** Коды ошибок ревизии MUST быть объявлены **одним** перечислением в
-одном узле `$defs` (`schema/error.json#/$defs/ErrorCode`) и подключаться `$ref`.
-Инлайн-копия перечисления кодов запрещена, даже когда значения совпадают побайтно: два
-носителя одного словаря расходятся молча и обнаруживаются на чужой реализации.
+**IDE-30 (MUST, L1).** Revision error codes MUST have a single enumeration at
+`schema/error.json#/$defs/ErrorCode`, referenced through `$ref`. Inline copies are prohibited, including
+byte-identical copies.
 
-**IDE-31 (MUST, L1).** Каждый код ревизии MUST иметь **названного производителя** — правило,
-при исполнении которого отказ возникает, — и таблица ниже MUST быть единственным носителем
-этого соответствия. Код без производителя в ревизии не заводится (`OVR-5`).
+**IDE-31 (MUST, L1).** Each revision error code MUST name the rule that produces it. The table below MUST be
+the sole mapping. A code without a producer has no place in the revision (`OVR-5`).
 
-| Код | Категория | Производитель | Когда возникает |
+| Code | Category | Producer | When it occurs |
 |:--|:--|:--|:--|
-| `agentools.validation.idempotency_key_missing` | `validation` | `IDE-9` | вызов инструмента с `idempotent_commit` предъявлен без ключа |
-| `agentools.conflict.idempotency_in_flight` | `conflict` | `IDE-14` | по тому же ключу уже идёт работа |
-| `agentools.validation.idempotency_key_reuse` | `validation` | `IDE-16` | тот же ключ предъявлен с другим отпечатком аргументов |
-| `agentools.conflict.version_conflict` | `conflict` | `ALC-21` | `expected_prev_seq` не равен фактическому номеру последнего события |
-| `agentools.precondition.descriptor_drift` | `precondition` | `TLP-22` | дайджест дескриптора изменился между подготовкой и применением |
-| `agentools.precondition.confirmation_args_mismatch` | `precondition` | `CNF-18`, `CNF-38` | отпечаток аргументов токена не совпал с предъявленными аргументами |
-| `agentools.precondition.confirmation_expired` | `precondition` | `CNF-19` | срок токена истёк к моменту применения |
-| `agentools.precondition.confirmation_token_spent` | `precondition` | `CNF-20` | токен предъявлен повторно |
-| `agentools.permission.confirmation_principal_mismatch` | `permission` | `CNF-21` | токен предъявлен принципалом, отличным от покрытого |
-| `agentools.permission.foreign_access_token` | `permission` | `SEC-3` | предъявленный токен доступа выпущен не для этой реализации |
-| `agentools.precondition.extension_unsupported` | `precondition` | `EXT-15` | расширение обязательно для операции, а контрагент его не объявил |
-| `agentools.budget.clarification_rounds_exhausted` | `budget` | `CLR-12` | исчерпан бюджет раундов уточнения, назначенный рантаймом |
-| `agentools.validation.unknown_result_type` | `validation` | `CLR-18` | признак вида результата неизвестен, и форма результата не определена |
-| `agentools.budget.limit_exceeded` | `budget` | `SCN-21` | превышен лимит вычислителя выражений, прогона сценария или размера данных по документу `12` |
-| `agentools.precondition.task_input_required_while_applying` | `precondition` | `LOP-14` | задача просит ввод у действия, уже запросившего внешний эффект |
-| `agentools.budget.baggage_limit_exceeded` | `budget` | `AOB-31` | превышен лимит числа элементов либо суммарного размера baggage |
-| `agentools.validation.canonicalization_failed` | `validation` | `AOB-36`, `AOB-37` | вход канонизации несёт `NaN`, бесконечность либо дублирующиеся ключи |
-| `agentools.conflict.idempotency_lost_lease` | `conflict` | `HRD-16`, `IDE-14` | CAS complete/fail не вернул lease |
-| `agentools.precondition.idempotency_ambiguous_effect` | `precondition` | `HRD-18` | ambiguous external effect после takeover |
-| `agentools.precondition.idempotency_capability_unknown` | `precondition` | `HRD-17` | high-risk tool без capability |
-| `agentools.conflict.event_id_collision` | `conflict` | `HRD-22` | тот же `event_id`, другой hash |
-| `agentools.conflict.event_batch_partial_overlap` | `conflict` | `HRD-22` | частичное пересечение batch |
-| `agentools.validation.event_batch_empty` | `validation` | `HRD-22` | пустой batch |
+| `agentools.validation.idempotency_key_missing` | `validation` | `IDE-9` | Calling the tool with `idempotent_commit` without a key |
+| `agentools.conflict.idempotency_in_flight` | `conflict` | `IDE-14` | An operation is already in progress for the same key. |
+| `agentools.validation.idempotency_key_reuse` | `validation` | `IDE-16` | The same key is presented with different argument values. |
+| `agentools.conflict.version_conflict` | `conflict` | `ALC-21` | `expected_prev_seq` does not match the actual number of the last event |
+| `agentools.precondition.descriptor_drift` | `precondition` | `TLP-22` | The descriptor's description has changed between preparation and application. |
+| `agentools.precondition.confirmation_args_mismatch` | `precondition` | `CNF-18`, `CNF-38` | Token arguments mismatch with provided arguments |
+| `agentools.precondition.confirmation_expired` | `precondition` | `CNF-19` | Token expired at the time of application |
+| `agentools.precondition.confirmation_token_spent` | `precondition` | `CNF-20` | Confirmation token has been used again |
+| `agentools.permission.confirmation_principal_mismatch` | `permission` | `CNF-21` | The token was presented by a principal different from the one covered by the permission. |
+| `agentools.permission.foreign_access_token` | `permission` | `SEC-3` | The access token was issued for a different implementation. |
+| `agentools.precondition.extension_unsupported` | `precondition` | `EXT-15` | The extension is required for the operation, but the counterparty has not declared it. |
+| `agentools.budget.clarification_rounds_exhausted` | `budget` | `CLR-12` | Clarification rounds budget exhausted by the runtime. |
+| `agentools.validation.unknown_result_type` | `validation` | `CLR-18` | The result type is unknown, and the result format is not defined. |
+| `agentools.budget.limit_exceeded` | `budget` | `SCN-21` | Indicates that the expression evaluator, scenario run, or data size limit for document `12` has been exceeded. |
+| `agentools.precondition.task_input_required_while_applying` | `precondition` | `LOP-14` | The task requires input from an action that has already requested an external effect. |
+| `agentools.budget.baggage_limit_exceeded` | `budget` | `AOB-31` | Indicates whether the number of elements or the total size of baggage exceeds the limit. |
+| `agentools.validation.canonicalization_failed` | `validation` | `AOB-36`, `AOB-37` | The canonicalization input results in `NaN`, infinity, or duplicate keys. |
+| `agentools.conflict.idempotency_lost_lease` | `conflict` | `HRD-16`, `IDE-14` | CAS complete/fail did not return the lease |
+| `agentools.precondition.idempotency_ambiguous_effect` | `precondition` | `HRD-18` | Ambiguous external effect after takeover |
+| `agentools.precondition.idempotency_capability_unknown` | `precondition` | `HRD-17` | High-risk tool without idempotency capability |
+| `agentools.conflict.event_id_collision` | `conflict` | `HRD-22` | Same `event_id`, different hash |
+| `agentools.conflict.event_batch_partial_overlap` | `conflict` | `HRD-22` | partial overlap of batch |
+| `agentools.validation.event_batch_empty` | `validation` | `HRD-22` | empty batch |
 | `agentools.validation.event_batch_limit` | `validation` | `HRD-22` | batch > 64 |
-| `agentools.validation.event_id_duplicate_in_batch` | `validation` | `HRD-22` | duplicate id в batch |
+| `agentools.validation.event_id_duplicate_in_batch` | `validation` | `HRD-22` | Duplicate ID in Batch |
 | `agentools.validation.event_id_seq_derived` | `validation` | `HRD-22` | seq-derived event_id |
-| `agentools.validation.event_stream_identity` | `validation` | `HRD-21` | отсутствует tenant/action |
+| `agentools.validation.event_stream_identity` | `validation` | `HRD-21` | Missing tenant/action |
 | `agentools.validation.audit_forbidden_field` | `validation` | `HRD-24` | audit deny-list |
 | `agentools.validation.metric_label_forbidden` | `validation` | `HRD-24` | metric label deny-list |
-| `agentools.budget.event_page_limit` | `budget` | `HRD-23` | limit вне [1,1000] |
+| `agentools.budget.event_page_limit` | `budget` | `HRD-23` | Limit: between [1, 1000] |
 | `agentools.validation.confirmation_token_invalid` | `validation` | `HRD-9` | malformed token |
 | `agentools.precondition.confirmation_record_missing` | `precondition` | `HRD-4` | record missing |
 | `agentools.permission.confirmation_context_mismatch` | `permission` | `HRD-12` | tenant/context mismatch |
@@ -302,141 +239,96 @@ MUST быть авторитетнее умолчания его категор�
 | `agentools.precondition.confirmation_token_not_yet_valid` | `precondition` | `HRD-12` | nbf in future |
 | `agentools.conflict.confirmation_token_collision` | `conflict` | `HRD-10` | token digest collision |
 
-**IDE-32 (MUST NOT, L1).** Реализация MUST NOT подменять код ревизии более общим и
-MUST NOT сливать два кода в один. Четыре отказа применения `CNF-18`, `CNF-19`, `CNF-20` и
-`CNF-21` различимы четырьмя кодами таблицы — этого требует `CNF-22`; отказ чужого токена
-доступа `SEC-3` использует отдельный permission-код таблицы и не подменяется
-`confirmation_principal_mismatch`; `descriptor_drift` не сливается с отказом авторизации или
-валидации — этого требует `TLP-23`. Неразличимые отказы делают попытку
-подмены наблюдаемо равной штатной просрочке.
+**IDE-32 (MUST NOT, L1).** Implementations MUST NOT replace a revision code with a more general one or
+combine distinct codes. The four commit failures in `CNF-18` through `CNF-21` have four codes (`CNF-22`). An
+access token for another recipient (`SEC-3`) has its own permission code, distinct from
+`confirmation_principal_mismatch`. The `descriptor_drift` failure remains distinct from authorization and
+validation failures (`TLP-23`).
 
-**IDE-33 (MUST, L1).** Категория ошибки MUST отображаться на класс отказа шага (`SCN-6`) по
-таблице ниже, и таблица MUST быть единственным носителем этого отображения. Без него класс
-отказа выбирался бы рантаймом по месту, и один и тот же код маршрутизировался бы в разных
-контурах по-разному.
+**IDE-33 (MUST, L1).** Each error category MUST map to a step failure class (`SCN-6`) according to the table
+below. The table MUST be the sole mapping.
 
-| `category` | Класс отказа шага | `retryable` по умолчанию | Почему |
+| `category` | Step Failure Class | `retryable` (default) | Reason |
 |:--|:--|:--|:--|
-| `validation` | семантический | `false` | аргументы не прошли схему либо доменное правило; повтор тем же вводом бесполезен |
-| `permission` | семантический | `false` | прав нет; повтор их не выдаёт |
-| `not_found` | семантический | `false` | ссылка на отсутствующую сущность; вызывающий переуточняет |
-| `precondition` | семантический | `false` | состояние не допускает действие; повтор допустим только после смены состояния |
-| `conflict` | технический | `true` | гонка либо конфликт версий; повтор после паузы может пройти |
-| `unavailable` | технический | `true` | контрагент не ответил вовремя; повтор с задержкой осмыслен |
-| `budget` | технический | `false` | бюджет либо лимит исчерпан; повтор его не возвращает |
-| `internal` | технический | `false` | непредвиденный сбой рантайма; требуется вмешательство |
+| `validation` | semantic | `false` | Arguments failed schema validation or domain rule; repeating with the same input is pointless |
+| `permission` | semantic | `false` | No permission; does not grant them again |
+| `not_found` | semantic | `false` | Link to the missing entity; the caller re-queries |
+| `precondition` | semantic | `false` | The condition prevents the action; the action can only be repeated after the condition changes. |
+| `conflict` | technical | `true` | race or version conflict; resuming after a pause may resolve the conflict |
+| `unavailable` | technical | `true` | Counterparty did not respond in a timely manner; retry with a delay is implied |
+| `budget` | technical | `false` | The budget or limit has been exhausted; repeating it does not restore it. |
+| `internal` | technical | `false` | unexpected runtime failure; requires intervention |
 
-**IDE-34 (MUST, L1).** Категории ядра MUST оставаться словарём **доменных** отказов
-инструмента: их потребитель — каждый инструмент контура, а не отдельное правило ревизии,
-поэтому категория без собственного кода в таблице `IDE-31` точкой расширения «про запас»
-(`OVR-5`) не является. Категория, у которой нет ни кода ревизии, ни доменного потребителя,
-из перечисления MUST быть удалена по правилам раздела 8.
+**IDE-34 (MUST, L1).** Core categories MUST retain their meaning as a vocabulary of domain-level tool
+failures. A category without a revision code can have a domain consumer (`IDE-31`, `OVR-5`). A category with
+neither a revision code nor a domain consumer MUST be removed under section 8.
 
-## 7. Открытые перечисления
+## 7. Enumerated Types
 
-**IDE-35 (MUST, L1).** Перечисление, значения которого пополняет продуктовый контур — виды
-событий, категории и коды ошибок, виды аудит-событий, классы побочного эффекта, — MUST быть
-объявлено **открытым**: `oneOf` из `const`-ветвей значений ядра плюс ветвь-расширение с
-шаблоном продуктового префикса, всё одним узлом `$defs`. Голое закрытое перечисление делает
-добавление значения ломающим изменением автоматически.
+**IDE-35 (MUST, L1).** Enumerations that products extend MUST be open. This covers event kinds, error
+categories and codes, audit event kinds and side-effect classes. Define each in a single `$defs` node as a
+`oneOf` with core `const` branches and a product-prefix pattern branch.
 
-**IDE-36 (MUST NOT, L1).** Ветвь-расширение открытого перечисления MUST NOT принимать ни
-одно значение ядра того же перечисления. Значение, удовлетворяющее двум ветвям `oneOf`
-сразу, схемой **отвергается** — открытость перечисления обернулась бы отказом на собственных
-значениях ревизии, то есть ровно противоположным эффектом.
+**IDE-36 (MUST NOT, L1).** The extension branch MUST NOT accept any core value of the same enumeration. A
+value matching two `oneOf` branches fails schema validation.
 
-**IDE-37 (MUST, L1).** Исключение пространства значений ядра из ветви-расширения MUST
-выражаться схемным ключевым словом `not` с шаблоном исключаемого пространства, а не
-отрицательным просмотром вперёд внутри самого шаблона. Три разобранных семейства регулярных
-выражений одинаково ведут себя на `not` и не гарантируют одинакового поведения на просмотре
-вперёд, а различие проявилось бы расхождением двух реализаций на одном значении.
+**IDE-37 (MUST, L1).** The schema MUST exclude the core namespace from the extension branch using `not` with
+a pattern for that namespace. Negative lookahead inside the pattern lacks portable behavior across the
+supported regex engines.
 
-**IDE-38 (MUST NOT, L1).** Автор ревизии MUST NOT включать продуктовые значения открытых
-перечислений в обязательное покрытие соответствия: обязательным остаётся поведение на
-значениях ядра и на **заведомо неизвестном** значении. Иначе покрытие растёт произведением
-«ревизия × расширение × расширение» и перестаёт быть исполнимым.
+**IDE-38 (MUST NOT, L1).** Revision authors MUST NOT require coverage of product-specific values for
+conformance. Required coverage includes core values and a deliberately unknown value.
 
 ## 8. Must-ignore
 
-**IDE-39 (MUST, L1).** Получатель, встретивший неизвестное значение открытого перечисления
-либо неизвестный ключ под префиксом `dev.agentools/`, MUST его **игнорировать** — то есть
-не разбирать и не трактовать, — и продолжить обработку сообщения. Ни ядро протокола, ни
-JSON-RPC такого требования не содержат, поэтому носителем нормы является настоящее правило,
-а не вывод из открытой сигнатуры типа.
+**IDE-39 (MUST, L1).** A recipient encountering an unknown open-enumeration value or unknown key under
+`dev.agentools/` MUST ignore its meaning and continue processing the message without parsing or interpreting
+that member.
 
-**IDE-40 (MUST NOT, L1).** Получатель MUST NOT отклонять сообщение, запись журнала или
-дескриптор на основании неизвестного значения либо неизвестного ключа под нашим префиксом.
-Отклонение делает добавление значения ломающим изменением для контрагента, который его ещё
-не знает, — то есть отменяет открытость перечислений.
+**IDE-40 (MUST NOT, L1).** Recipients MUST NOT reject a message, journal entry or descriptor because of an
+unknown open-enumeration value or unknown key under the revision prefix.
 
-**IDE-41 (MUST, L1).** Получатель MUST сохранять исходное сообщение **целиком**, включая
-неизвестные ему члены. Проверяемое следствие: при повторной выдаче сохранённого сообщения
-наружу — возврате сохранённого результата по `IDE-12`, чтении журнала, экспорте записи —
-неизвестные члены присутствуют в том же месте и с теми же значениями, а канонические формы
-исходного и выданного сообщений байт-равны (`AOB-42`).
+**IDE-41 (MUST, L1).** Recipients MUST preserve the entire original message, including unknown members.
+Replaying a result (`IDE-12`), reading the journal or exporting a record retains those members in their
+original positions with their original values. The canonical forms of input and output are byte-identical
+(`AOB-42`).
 
-**IDE-42 (MUST NOT, L1).** Получатель MUST NOT пересобирать сохраняемое сообщение из
-разобранных им членов. Пересборка теряет ровно то, что не разобрано, и потеря не наблюдаема
-на стороне, которая её совершает: неизвестное поле исчезает молча, а обнаруживается на
-контрагенте через одну ревизию.
+**IDE-42 (MUST NOT, L1).** Recipients MUST NOT reconstruct a persisted message from the fields they
+recognize. Such reconstruction silently loses unknown fields.
 
-**IDE-43 (MUST NOT, L1).** Правило must-ignore MUST NOT ослаблять норму, требующую отказа
-или консервативной трактовки. Неизвестный класс побочного эффекта трактуется как требующий
-гейта (`OVR-19`, `TLP-13`), неизвестный признак вида результата завершает вызов
-типизированной ошибкой (`CLR-18`), неизвестный статус задачи не меняет состояния действия
-(`LOP-12`). Обязанность **сохранить** неизвестное и право **действовать** по нему — разные
-вещи, и must-ignore даёт только первое.
+**IDE-43 (MUST NOT, L1).** Must-ignore MUST NOT override a rule requiring rejection or conservative
+treatment. An unknown side-effect class requires a gate (`OVR-19`, `TLP-13`). An unknown result
+discriminator ends the call with a typed error (`CLR-18`). An unknown task status leaves the action state
+intact (`LOP-12`). Preserving a value gives no authority to act on it.
 
-Точки приложения правил `IDE-39`…`IDE-43` в ревизии, перечисленные информативно: неизвестный
-вид события журнала (`ALC-9`), неизвестный вид аудит-события (`AOB-8`), неизвестная запись
-объявления расширения и неизвестный идентификатор расширения (`EXT-16`), неизвестное значение
-класса побочного эффекта (`TLP-13`), неизвестное решение по гейту (`04_confirmation.md`
-раздел решений), неизвестный признак вида результата (`CLR-18`) и неизвестный статус задачи
-(`LOP-12`). Перечень собран для навигации; норму несут сами правила разделов-владельцев.
+The application rules `IDE-39`...`IDE-43` in the revision are listed informatively: unknown event type
+(`ALC-9`), unknown audit event type (`AOB-8`), unknown extension announcement record and unknown extension
+identifier (`EXT-16`), unknown side effect class value (`TLP-13`), unknown gate resolution
+(`04_confirmation.md` section), unknown result type attribute (`CLR-18`), and unknown task status
+(`LOP-12`). The list is compiled for navigation; the rules of the owning sections are responsible for the
+norms.
 
-## 9. Жизненный цикл значений
+## 9. Value Lifecycle
 
-**IDE-44 (MUST, L2, Not testable: ревизия v1 не вводит ни одного депрекированного core-значения — стадия наблюдаема только начиная с ревизии, депрецирующей первое такое значение).** Стадия значения ядра открытого перечисления — `Active`,
-`Deprecated`, `Removed` — MUST быть выражена в схеме-носителе перечисления: депрекированная
-ветвь `const` остаётся в перечислении и помечается ключевым словом `deprecated`. Само окно
-депрекации нормирует `OVR-24`; настоящее правило нормирует его наблюдаемый носитель — без
-носителя стадия остаётся сведением из заметок к выпуску. Уровень `L2`, потому что стадия
-наблюдаема только на перечислениях, которые реализация уровня ядра не пополняет: реализация
-`L1` остаётся полноценной, не наблюдая ни одного депрекированного значения.
+**IDE-44 (MUST, L2, Not testable: v1 deprecates no core value, so the stage becomes observable only in the first revision that deprecates one).** The owning schema MUST represent the stage of each core open-enumeration value (`Active`, `Deprecated`, `Removed`). A deprecated `const` stays in the enumeration with the `deprecated` keyword throughout the `OVR-24` window. This rule is level L2, because a complete L1 implementation need never encounter a deprecated value in these extensible enumerations.
 
-**IDE-45 (MUST, L2, Not testable: та же причина, что IDE-44 — ни одно депрекированное core-значение в ревизии v1 не существует, поведение по нему ненаблюдаемо до первой депрекации).** Получатель MUST принимать депрекированное значение наравне с
-активным и MUST NOT понижать по нему поведение — ни трактовкой как неизвестного, ни отказом,
-ни предупреждением вместо результата. Уровень `L2`, потому что правило действует на тех же
-перечислениях, что `IDE-44`, и вне их не наблюдаемо.
+**IDE-45 (MUST, L2, Not testable: as in IDE-44, v1 has no deprecated core value whose behavior can be observed).** A recipient MUST accept a deprecated value like an active one and MUST NOT downgrade its behavior by treating it as unknown, rejecting it or returning a warning in place of a result. This rule is level L2, because it applies to the enumerations in `IDE-44`.
 
-**IDE-46 (MUST NOT, L2, Not testable: та же причина, что IDE-44 — без депрекированного core-значения в корпусе нет производителя, которого можно поймать на его использовании).** Производитель записи MUST NOT употреблять депрекированное
-значение в новых записях: окно депрекации существует для чтения старых записей и для
-контрагента, ещё не перешедшего на замену, а не для продолжения выпуска устаревшего
-значения. Уровень `L2`, потому что обязанность адресована производителю тех же расширяемых
-перечислений.
+**IDE-46 (MUST NOT, L2, Not testable: as in IDE-44, the corpus has no deprecated core value against which to check producer use).** Producers MUST NOT use deprecated values in new records. The window supports reading older records and peers that have yet to migrate. This rule is level L2, because it applies to producers of those extensible enumerations.
 
-**IDE-47 (MUST, L2, Not testable: та же причина, что IDE-44 — ревизия v1 не несёт ни одного удалённого после окна core-значения, отвергать закрытой схемой пока нечего).** Значение, удалённое после окна, MUST отвергаться **закрытым**
-вариантом схемы (`schema/authoring/`), а получатель на проводе MUST обрабатывать его
-правилом must-ignore (`IDE-39`). Слой отказа — авторинг ревизии и её корпус, а не рантайм:
-иначе удаление значения ломало бы обратную совместимость провода, ради которой перечисления
-и открыты. Уровень `L2`, потому что различение двух слоёв наблюдаемо там же, где наблюдаема
-сама стадия значения.
+**IDE-47 (MUST, L2, Not testable: as in IDE-44, v1 has no core value removed after a deprecation window for the closed schema to reject).** After the window, the closed schema (`schema/authoring/`) MUST reject a removed value, while a wire recipient MUST apply must-ignore (`IDE-39`). This rule is level L2, because the distinction becomes observable at the same level as the value's stage.
 
-**IDE-48 (MUST NOT, L2, Not testable: адресат — автор будущей ревизии, вводящей удаление core-значения; ревизия v1 сама ни одного значения не удаляет и депрекированных значений не имеет).** Автор ревизии MUST NOT удалять значение ядра из перечисления,
-пока в корпус не добавлены оба вектора границы окна, названные `OVR-24`. Уровень `L2`,
-потому что обязанность адресована автору ревизии и её корпусу и проверяется прогоном
-линтера, а не поведением реализации уровня ядра.
+**IDE-48 (MUST NOT, L2, Not testable: this addresses a future revision author removing a core value, and v1 neither removes nor deprecates a core value).** Revision authors MUST NOT remove a core value until the corpus contains both window-boundary vectors specified in `OVR-24`. This rule is level L2, because the revision linter verifies the corpus obligation.
 
-## 10. Схемы и примеры
+## 10. Schemas and Examples
 
-`schema/idempotency.json` описывает запись дедупликации и владеет формой ключа, формой
-отпечатка аргументов и закрытым перечислением состояний записи. `schema/error.json`
-описывает объект ошибки исполнения инструмента и владеет перечислениями кода и категории.
-Производные закрытые варианты живут в `schema/authoring/` и сгенерированы
-`tools/close_schema.py`.
+`schema/idempotency.json` defines the deduplication record and contains the key format, argument fingerprint
+format, and a closed enumeration of record states. `schema/error.json` defines the execution error object
+and contains enumerations of codes and categories. Derived closed variants reside in `schema/authoring/` and
+are generated by `tools/close_schema.py`.
 
-Пример 1 — запись дедупликации в состоянии `duplicate_completed`: повтор с этим ключом
-возвращает сохранённый результат без переисполнения (`IDE-12`).
+Example 1: A deduplication entry in the `duplicate_completed` state: a retry with this key returns the
+previously saved result without re-execution (`IDE-12`).
 
 ```json
 // example: idempotency.json
@@ -456,8 +348,8 @@ JSON-RPC такого требования не содержат, поэтому
 }
 ```
 
-Пример 2 — конфликт по времени: по тому же ключу уже идёт работа, ответ возвращается
-немедленно и повторяем позже (`IDE-14`, `IDE-15`).
+Example 2 – Time conflict: The same key is already in use, the response is returned immediately, and we
+retry later (`IDE-14`, `IDE-15`).
 
 ```json
 // example: error.json
@@ -465,17 +357,16 @@ JSON-RPC такого требования не содержат, поэтому
   "code": "agentools.conflict.idempotency_in_flight",
   "category": "conflict",
   "retryable": true,
-  "title": "Работа по этому ключу идемпотентности уже выполняется",
-  "detail": "Повторите вызов с тем же ключом позже: ожидание завершения параллельного запроса контрактом не предусмотрено.",
+  "title": "Work for this idempotency key is already in progress",
+  "detail": "Retry later with the same key. The contract does not wait for the concurrent request to finish.",
   "context": {
     "idempotency_key": "at1:9c1f4b7e2d"
   }
 }
 ```
 
-Пример 3 — ошибка исполнения инструмента доменного контура: код принадлежит продуктовому
-пространству, а не пространству ревизии, и несёт форму корректного вызова для самокоррекции
-(`IDE-23`, `IDE-29`, `IDE-35`).
+Example 3 – Error in executing the domain contour: the code belongs to the product space, not the revision
+space, and carries the correct call format for self-correction (`IDE-23`, `IDE-29`, `IDE-35`).
 
 ```json
 // example: error.json
@@ -483,8 +374,8 @@ JSON-RPC такого требования не содержат, поэтому
   "code": "fina.validation.period_closed",
   "category": "validation",
   "retryable": false,
-  "title": "Период учёта закрыт",
-  "detail": "Проводка в закрытый период невозможна; выберите дату внутри открытого периода.",
+  "title": "The accounting period is closed",
+  "detail": "Choose a date in an open period. Entries cannot be posted to a closed period.",
   "context": {
     "field": "posted_at",
     "earliest_open": "2026-09-01"
@@ -499,9 +390,8 @@ JSON-RPC такого требования не содержат, поэтому
 }
 ```
 
-Пример 4 — отказ применения по истёкшему токену: один из четырёх различимых отказов
-`CNF-18`…`CNF-21`, возвращается ошибкой исполнения инструмента, а не протокольной ошибкой
-(`CNF-19`, `IDE-24`, `IDE-32`).
+Example 4 – Failure due to expired token: One of the four distinguishable failures `CNF-18`…`CNF-21` results
+in an execution error, rather than a protocol error (`CNF-19`, `IDE-24`, `IDE-32`).
 
 ```json
 // example: error.json
@@ -509,8 +399,8 @@ JSON-RPC такого требования не содержат, поэтому
   "code": "agentools.precondition.confirmation_expired",
   "category": "precondition",
   "retryable": false,
-  "title": "Срок ожидания решения по предложению истёк",
-  "detail": "Подготовьте предложение заново и предъявите новый токен: истёкший токен погашен и повторному предъявлению не подлежит.",
+  "title": "The proposal decision deadline has passed",
+  "detail": "Prepare a new proposal and present its new token. The expired token is spent.",
   "context": {
     "proposal_id": "prp-4c8d-1",
     "expires_at": "2026-09-11T09:41:19.204Z"
@@ -518,16 +408,16 @@ JSON-RPC такого требования не содержат, поэтому
 }
 ```
 
-## Покрытие решений DR-01
+## Decision coverage DR-01
 
-| Решение | Правила |
+| Decision | Rules |
 |:--|:--|
-| §D1 (клиентский ключ и отпечаток аргументов — два разных поля) | IDE-1, IDE-2, IDE-3, IDE-4, IDE-5, IDE-6, IDE-7, IDE-8, IDE-9 |
-| §D2 (три состояния записи дедупликации, без четвёртого) | IDE-10, IDE-11, IDE-12, IDE-13, IDE-14, IDE-15, IDE-16 |
-| §D3 (два независимых таймера) | IDE-18, IDE-19, IDE-20, IDE-21 |
-| §D4 (канонизация — JCS; настоящий документ ссылается, не переобъявляет) | IDE-6, IDE-17, IDE-41 |
-| §E1 (двухуровневая модель ошибок, строковые коды) | IDE-22, IDE-23, IDE-24, IDE-25, IDE-26, IDE-27, IDE-28, IDE-29, IDE-30, IDE-31, IDE-32, IDE-33 |
-| §E2 (открытые перечисления вместо закрытых) | IDE-35, IDE-36, IDE-37, IDE-38 |
-| §E3 (must-ignore пишем сами) | IDE-39, IDE-40, IDE-41, IDE-42, IDE-43 |
-| §E6 (точка расширения только с потребителем) | IDE-31, IDE-34 |
-| §E7 (жизненный цикл значений Active → Deprecated → Removed) | IDE-44, IDE-45, IDE-46, IDE-47, IDE-48 |
+| §D1 (client key and argument hash – two separate fields) | IDE-1, IDE-2, IDE-3, IDE-4, IDE-5, IDE-6, IDE-7, IDE-8, IDE-9 |
+| §D2 (three deduplication record states, without the fourth) | IDE-10, IDE-11, IDE-12, IDE-13, IDE-14, IDE-15, IDE-16 |
+| §D3 (two independent timers) | IDE-18, IDE-19, IDE-20, IDE-21 |
+| §D4 (Canonicalization – JCS; this document references, but does not redefine) | IDE-6, IDE-17, IDE-41 |
+| §E1 (Two-level error model, string codes) | IDE-22, IDE-23, IDE-24, IDE-25, IDE-26, IDE-27, IDE-28, IDE-29, IDE-30, IDE-31, IDE-32, IDE-33 |
+| §E2 (Use of open enumerations instead of closed ones) | IDE-35, IDE-36, IDE-37, IDE-38 |
+| §E3 (must-ignore – implemented by us) | IDE-39, IDE-40, IDE-41, IDE-42, IDE-43 |
+| §E6 (extension point only for the consumer) | IDE-31, IDE-34 |
+| §E7 (Lifecycle of values: Active → Deprecated → Removed) | IDE-44, IDE-45, IDE-46, IDE-47, IDE-48 |

@@ -1,25 +1,25 @@
 {
   "$defs": {
     "ClarificationDirection": {
-      "description": "Направление раунда: запрос недостающего ввода либо ответ на него. Перечисление закрытое — третьего направления у раунда нет (правило CLR-15).",
+      "description": "Direction of a round, either a request for missing input or a response. The enumeration is closed.",
       "enum": [
         "request",
         "response"
       ]
     },
     "ResultType": {
-      "description": "Признак вида результата вызова, наблюдённый в раунде. Перечисление открытое: значения пина плюс ветка неизвестного значения, обрабатываемого по правилу CLR-18.",
+      "description": "Observed call result discriminator. The open enumeration includes the pinned values and a fallback for an unknown result.",
       "oneOf": [
         {
           "const": "complete",
-          "description": "Вызов завершён, дальнейший ввод не требуется."
+          "description": "The call completed and requires no further input."
         },
         {
           "const": "input_required",
-          "description": "Вызову недостаёт ввода: результат несёт запросы ввода и состояние запроса."
+          "description": "The call needs more input. Its result carries the requests and request state."
         },
         {
-          "description": "Значение, неизвестное ревизии: записывается как наблюдалось и не трактуется ни как завершение, ни как уточнение.",
+          "description": "An unknown result discriminator is recorded as observed and interpreted as neither completion nor clarification.",
           "minLength": 1,
           "not": {
             "enum": [
@@ -35,20 +35,20 @@
   "$id": "https://agentools.dev/schema/v1/authoring/clarification.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Запись одного раунда уточнения в журнале действия: направление, номер раунда и снимок протокольных членов раунда как они наблюдались. Внутреннюю форму членов протокола ревизия не переописывает — снимок хранится как есть.",
+  "description": "One clarification round in the action journal, with direction, round number and a snapshot of the protocol members.",
   "properties": {
     "action_id": {
-      "description": "Идентификатор действия, в журнал которого записан раунд.",
+      "description": "Identifier of the action whose journal contains the round.",
       "minLength": 1,
       "type": "string"
     },
     "call_id": {
-      "description": "Идентификатор JSON-RPC вызова, в котором наблюдался раунд. У повторного вызова он иной, чем у исходного — этим наблюдаемо правило CLR-10.",
+      "description": "Identifier of the JSON-RPC call in which the round was observed. A subsequent call has its own identifier.",
       "minLength": 1,
       "type": "string"
     },
     "clarification_id": {
-      "description": "Идентификатор диалога уточнения. Один логический вызов инструмента ведёт один диалог; раунды диалога делят этот идентификатор.",
+      "description": "Identifier of the clarification dialogue for a logical tool call, shared by its rounds.",
       "minLength": 1,
       "type": "string"
     },
@@ -57,16 +57,16 @@
     },
     "input_requests": {
       "additionalProperties": true,
-      "description": "Снимок мапы запросов ввода раунда: ключ адресует один запрашиваемый ввод. Открыт намеренно — форму запроса задаёт протокол пина, а не эта схема.",
+      "description": "Snapshot of the round's input requests keyed by input. The open map accommodates peer-defined request keys.",
       "type": "object"
     },
     "input_responses": {
       "additionalProperties": true,
-      "description": "Снимок мапы ответов раунда, адресованных теми же ключами, что и запросы. Открыт намеренно по той же причине, что и снимок запросов.",
+      "description": "Snapshot of responses, keyed by the corresponding input request. It is open for the same reason as the request map.",
       "type": "object"
     },
     "request_state": {
-      "description": "Непрозрачное состояние запроса, выданное контрагентом и предъявляемое обратно как получено. Записывается для трассируемости раунда, разбору не подлежит.",
+      "description": "Opaque request state issued by the peer and returned as received. The journal records it for traceability.",
       "minLength": 1,
       "type": "string"
     },
@@ -74,7 +74,7 @@
       "$ref": "#/$defs/ResultType"
     },
     "round": {
-      "description": "Номер раунда в диалоге, начиная с единицы. Номер растёт на единицу и в записи запроса, и в записи ответа на него.",
+      "description": "One-based round number. Each successive round increments the number in its request and response records.",
       "minimum": 1,
       "type": "integer"
     }
@@ -86,6 +86,6 @@
     "direction",
     "call_id"
   ],
-  "title": "Раунд уточнения",
+  "title": "Clarification round",
   "type": "object"
 }

@@ -1,6 +1,6 @@
 {
   "id": "conftoken-103",
-  "title": "Commit принимает совпадающий digest дескриптора",
+  "title": "Commit accepts a matching descriptor digest",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

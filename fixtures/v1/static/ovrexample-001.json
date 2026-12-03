@@ -1,6 +1,6 @@
 {
   "id": "ovrexample-001",
-  "title": "Пример несёт ключ верхнего уровня, не объявленный схемой (anti-regression №2)",
+  "title": "An example has an undeclared top-level key (anti-regression #2)",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "структурная сверка, anti-regression №2"
+    "diagnostic_substring": "structural check, anti-regression #2"
   }
 }

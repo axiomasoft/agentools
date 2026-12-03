@@ -1,6 +1,6 @@
 {
   "id": "security-006",
-  "title": "SEC-6: запрещённое состояние — confirmation token в роли access token",
+  "title": "SEC-6 negative case for using a confirmation token as an access token",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

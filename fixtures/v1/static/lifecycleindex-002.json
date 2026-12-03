@@ -1,6 +1,6 @@
 {
   "id": "lifecycleindex-002",
-  "title": "Candidate совпадает с canonical ALC table",
+  "title": "The candidate matches the canonical ALC table",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

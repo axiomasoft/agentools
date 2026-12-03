@@ -1,6 +1,6 @@
 {
   "id": "hrunfirst-001",
-  "title": "Нарушение последовательности фаз: сообщение run подано до config",
+  "title": "Sending run before config violates phase ordering",
   "vector_class": "harness",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "cfhcodegen-001",
-  "title": "Генератор закрытых схем остаётся производным инструментом и не становится источником runtime-валидации",
+  "title": "The closed-schema generator produces authoring schemas independently of runtime validation",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

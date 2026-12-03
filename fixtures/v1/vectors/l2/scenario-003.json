@@ -1,6 +1,6 @@
 {
   "id": "scenario-003",
-  "title": "AST-интерпретатор отвергает host-code до вычисления и принимает выражения только в when/input_map",
+  "title": "The AST interpreter rejects host code before evaluation and accepts expressions only in when and input_map",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

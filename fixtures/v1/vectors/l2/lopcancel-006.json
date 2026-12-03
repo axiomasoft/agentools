@@ -1,6 +1,6 @@
 {
   "id": "lopcancel-006",
-  "title": "Запрос отмены записывается событием и не меняет состояния сам по себе; вызов отмены не возвращает исход отмены синхронно и не отзывается",
+  "title": "A cancellation request records an event without changing state. Its call returns no synchronous cancellation outcome and cannot be revoked.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

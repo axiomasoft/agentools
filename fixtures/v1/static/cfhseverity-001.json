@@ -1,6 +1,6 @@
 {
   "id": "cfhseverity-001",
-  "title": "Severity выводится из нормативного слова, Not testable печатается с причиной и не считается pass",
+  "title": "Severity follows the normative keyword. Not testable is reported with a reason and excluded from passes.",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "idempotency-003",
-  "title": "Предзаданная запись concurrent_in_flight немедленно даёт повторяемый конфликт",
+  "title": "A preexisting concurrent_in_flight record immediately returns a retryable conflict",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

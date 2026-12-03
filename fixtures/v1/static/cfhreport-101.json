@@ -1,6 +1,6 @@
 {
   "id": "cfhreport-101",
-  "title": "Failed L3 выведен из raw records",
+  "title": "Raw records determine which L3 vectors failed",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "idempotency-007",
-  "title": "Повтор того же ключа из другой сессии того же тенанта возвращает сохранённый результат",
+  "title": "Reusing a key from another session in the same tenant returns the stored result",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

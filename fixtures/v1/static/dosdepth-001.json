@@ -1,6 +1,6 @@
 {
   "id": "dosdepth-001",
-  "title": "Авторинг отклоняет схему с физической глубиной 17",
+  "title": "Authoring rejects a schema with physical depth 17",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "глубина схемы 17 превышает максимум 16"
+    "diagnostic_substring": "schema depth 17 exceeds maximum 16"
   }
 }

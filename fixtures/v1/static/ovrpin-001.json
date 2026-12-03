@@ -1,6 +1,6 @@
 {
   "id": "ovrpin-001",
-  "title": "Пин MCP-ревизии 2026-07-28, поверх которого MUST реализовываться ревизия v1",
+  "title": "Revision v1 requires the MCP pin 2026-07-28",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

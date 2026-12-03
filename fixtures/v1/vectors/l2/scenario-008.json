@@ -1,6 +1,6 @@
 {
   "id": "scenario-008",
-  "title": "65-й шаг прогона превышает предел 64 с учётом retry и компенсаций",
+  "title": "The 65th executed step exceeds the run limit of 64, including retries and compensations",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

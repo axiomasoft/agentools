@@ -1,6 +1,6 @@
 {
   "id": "lopbind-004",
-  "title": "Идентификатор задачи записывается событием task_bound до первого опроса или подписки — единственный носитель идентификатора",
+  "title": "The sole task identifier record is task_bound, appended before the first poll or subscription",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

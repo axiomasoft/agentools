@@ -1,6 +1,6 @@
 {
   "id": "clarification-001",
-  "title": "MRTR happy path: input_required внутри одного вызова, ответ, завершение",
+  "title": "An MRTR call receives input_required and completes after the response",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,59 +1,23 @@
 #!/usr/bin/env python3
-"""spec_lint.py — проверка целостности ревизии спецификации AgenTools.
+"""Check the integrity of AgenTools specification revision v1.
 
-Использование:
-    python3 tools/spec_lint.py <revision_dir> [--allow-missing] [--coverage --write|--check]
-    python3 tools/spec_lint.py --keywords-check <schema.json> [--list A|B]
-    python3 tools/spec_lint.py --legacy-check <revision_dir>
-    python3 tools/spec_lint.py --fixtures-check <fixtures_root>
-    python3 tools/spec_lint.py --namespace-inventory <revision_dir>
-    python3 tools/spec_lint.py --namespace-inventory-selftest
-    python3 tools/spec_lint.py --actionable-description-selftest <revision_dir>
-    python3 tools/spec_lint.py --schema-values-selftest <revision_dir>
-    python3 tools/spec_lint.py --driver-state-selftest <fixtures_root>
-    python3 tools/spec_lint.py --observational-carriers-check|--observational-carriers-selftest <fixtures_root>
-    python3 tools/spec_lint.py --behavior-executability-check <fixtures_root>
-    python3 tools/spec_lint.py --gate-b-remediation-write|--gate-b-remediation-check <fixtures_root>
+The revision lives in spec/v1 and its corpus in fixtures/v1. The revision
+directory name selects the profile. An unknown name fails. The vendored MCP
+pin is external to this revision.
 
-Ревизия одна: каталог `spec/v1` и корпус `fixtures/v1`. Профиль выбирается по имени
-каталога (`v1`); неизвестное имя — ошибка, а не молчаливый дефолт. Пин MCP
-`2026-07-28` — чужая схема, не ревизия Agentools.
+The linter checks schema identifiers, required documents, local Markdown
+links, JSON examples and their named schemas, vector structure and golden
+pairs. The v1 profile also checks shared enumerations, descriptive schema
+annotations, offline references, allowed keywords, rule-line grammar,
+example structure, scoped legacy terms, decision coverage and the disjoint
+core and extension branches of open enumerations.
 
-Общие проверки:
-  1. Каждый schema/*.json парсится и содержит корректные $schema/$id.
-  2. Каждый нормативный NN_*.md существует (пропускается с --allow-missing).
-  3. Markdown-ссылки на файлы внутри ревизии разрешаются.
-  4. Блоки ```json в доках парсятся как валидный JSON.
-  5. Если json-блок начинается с комментарием "// example: <schema-file>" —
-     соответствующий файл схемы должен существовать.
-  6. fixtures/ — структура тест-векторов и golden-пар.
-
-Дополнительные проверки ревизии `v1` (все — следствия anti-regression списка
-`research/00-user-intent.md` §4, конвенции — `research/02-p3-authoring-conventions-v1.md` §5):
-  1. Одно перечисление — один $defs (№1).
-  2. `description` не вводит норму RFC 2119 (№5).
-  3. Каждый $ref резолвится офлайн (№6).
-  4. Ключевые слова схем по Спискам A/B (`DR-02` §2–§3).
-  5. Грамматика нормативной строки: уникальный маркер, ровно один уровень (№3).
-  6. Структурная сверка примера со своей схемой (№2).
-  7. Легаси-лексика вне огороженного блока (D20/D45).
-  8. Таблица покрытия решений `DR-01` в каждом документе.
-  9. У каждого расширяемого string `$defs` core-ветви `oneOf` не пересекаются
-     с fallback-ветвью; адресный `--schema-values-selftest` исполняет probes.
-
-Режим `--fixtures-check` (P4.1/P4.5, `research/03-p4-vector-corpus-v1.md` §3) — структурная
-сверка корпуса `fixtures/v1/**` со схемой класса своего вектора (`behavior`/`artifact`/
-`harness`), проверка `spec_rev`, потолка `spec_rule_ids` (8, анти-вырождение) и соответствия
-каталога классу. Класс `artifact` дополнительно исполняется: фактический приговор над `subject`
-сверяется с `expect.linter` и адресной `diagnostic_substring`. Полная JSON-Schema-валидация
-`behavior`/`harness` вне периметра (D14, stdlib-only) — приходит эмпирически и с
-раннером фазы P6. Двунаправленная traceability и отчёт покрытия включаются общим проходом
-поддерживаемой ревизии; `--coverage --write|--check` владеет её производным
-`fixtures/<revision>/coverage.md`.
-
-Без сетевых обращений, stdlib-only. Ошибки собираются списком и печатаются
-разом; exit 1 при наличии хотя бы одной ошибки, иначе exit 0.
-"""
+--fixtures-check validates corpus structure, directory and class, spec_rev,
+and the eight-rule reference limit. For artifact vectors it executes the
+linter on the subject and checks the verdict and diagnostic substring. The
+conformance runner executes behavior and harness vectors. --coverage writes
+or checks the generated rule coverage. Run the script without arguments for
+the full list of modes."""
 import hashlib
 import json
 import re
@@ -105,8 +69,8 @@ LEGACY_FENCE_DOC = "00_overview.md"
 
 RFC2119_WORDS_RE = re.compile(r"(?<![A-Za-z])(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)(?![A-Za-z])")
 
-COVERAGE_HEADING = "## Покрытие решений"
-ERROR_CODE_TABLE_HEADER = "| Код | Категория | Производитель | Когда возникает |"
+COVERAGE_HEADING = '## Decision coverage'
+ERROR_CODE_TABLE_HEADER = '| Code | Category | Producer | When it occurs |'
 
 # Извлечение label решения из строки таблицы покрытия: первая ячейка вида
 # «§B7 (пиннинг дескриптора, …)» или «D19 (…)» — label обрывается на первом
@@ -294,7 +258,7 @@ def resolve_profile(revision_dir):
     profile = REVISION_PROFILES.get(name)
     if profile is None:
         known = ", ".join(sorted(REVISION_PROFILES))
-        raise KeyError(f"неизвестная ревизия {name!r}: профиля нет (известны: {known})")
+        raise KeyError(f'Unknown revision {name!r}: no profile found (known profiles: {known})')
     return profile
 
 
@@ -316,7 +280,7 @@ def load_json(path, errors):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        errors.append(f"{path}: невалидный JSON ({exc})")
+        errors.append(f'{path}: Invalid JSON ({exc})')
         return None
 
 
@@ -338,7 +302,7 @@ def check_required_docs(revision_dir, profile, allow_missing, errors):
         return
     for name in profile["required_docs"]:
         if not (revision_dir / name).is_file():
-            errors.append(f"отсутствует обязательный документ: {name}")
+            errors.append(f'The following mandatory document is missing: {name}')
 
 
 def check_schemas(revision_dir, profile, errors):
@@ -348,20 +312,19 @@ def check_schemas(revision_dir, profile, errors):
         if data is None:
             continue
         if not isinstance(data, dict):
-            errors.append(f"{schema_file}: корень схемы должен быть объектом")
+            errors.append(f'{schema_file}: The root of the schema must be an object.')
             continue
         schema_dialect = data.get("$schema")
         if schema_dialect != EXPECTED_SCHEMA_DIALECT:
             errors.append(
-                f"{schema_file}: $schema должен быть '{EXPECTED_SCHEMA_DIALECT}', "
-                f"получено {schema_dialect!r}"
+                f"{schema_file}: The schema must be '{EXPECTED_SCHEMA_DIALECT}', obtained {schema_dialect!r}"
             )
         prefix = base + ("authoring/" if list_name == "B" else "")
         expected_id = f"{prefix}{schema_file.name}"
         actual_id = data.get("$id")
         if actual_id != expected_id:
             errors.append(
-                f"{schema_file}: $id должен быть '{expected_id}', получено {actual_id!r}"
+                f'{schema_file}: The value of `{expected_id}` must be `{actual_id!r}`, and it was obtained.'
             )
         if profile.get("fixtures_multi_class"):
             try:
@@ -371,11 +334,11 @@ def check_schemas(revision_dir, profile, errors):
             else:
                 if depth > MAX_SCHEMA_DEPTH:
                     errors.append(
-                        f"{schema_file}: глубина схемы {depth} превышает максимум {MAX_SCHEMA_DEPTH}"
+                        f'{schema_file}: schema depth {depth} exceeds maximum {MAX_SCHEMA_DEPTH}'
                     )
                 if count > MAX_SCHEMA_SUBSCHEMAS:
                     errors.append(
-                        f"{schema_file}: число подсхем {count} превышает максимум {MAX_SCHEMA_SUBSCHEMAS}"
+                        f'{schema_file}: subschema count {count} exceeds maximum {MAX_SCHEMA_SUBSCHEMAS}'
                     )
 
 
@@ -397,7 +360,7 @@ def check_markdown_links(revision_dir, errors):
                 # ссылка выходит за пределы ревизии — не наша забота
                 continue
             if not resolved.exists():
-                errors.append(f"{md_file}: битая ссылка на {target!r}")
+                errors.append(f'{md_file}: Broken link to {target!r}')
 
 
 def iter_example_blocks(revision_dir):
@@ -420,13 +383,12 @@ def check_json_blocks(revision_dir, errors):
     for md_file, index, schema_name, json_text in iter_example_blocks(revision_dir):
         if schema_name is not None and not (schema_dir / schema_name).is_file():
             errors.append(
-                f"{md_file}: json-блок #{index} ссылается на несуществующую "
-                f"схему {schema_name!r}"
+                f'{md_file}: The JSON block #{index} references a non-existent schema {schema_name!r}'
             )
         try:
             json.loads(json_text)
         except json.JSONDecodeError as exc:
-            errors.append(f"{md_file}: json-блок #{index} невалиден ({exc})")
+            errors.append(f'{md_file}: The JSON block #{index} is invalid ({exc})')
 
 
 def _spec_ref_exists(ref, docs_corpus):
@@ -451,7 +413,7 @@ def check_fixtures(revision_dir, profile, errors):
     if not fixtures_dir.is_dir():
         if min_vectors == 0:
             return
-        errors.append(f"отсутствует директория {profile['fixtures_root']}/ (P0.9)")
+        errors.append(f"The directory `{profile['fixtures_root']}/` (P0.9) is missing.")
         return
 
     if profile.get("fixtures_multi_class"):
@@ -463,7 +425,7 @@ def check_fixtures(revision_dir, profile, errors):
 
     fixture_schema_path = fixtures_dir / "schema" / "fixture.json"
     if not fixture_schema_path.is_file():
-        errors.append(f"отсутствует {profile['fixtures_root']}/schema/fixture.json (P0.9)")
+        errors.append(f"{profile['fixtures_root']}/schema/fixture.json is missing (P0.9)")
     else:
         load_json(fixture_schema_path, errors)
 
@@ -477,8 +439,7 @@ def check_fixtures(revision_dir, profile, errors):
     vector_files = sorted(vectors_dir.glob("**/*.json")) if vectors_dir.is_dir() else []
     if len(vector_files) < min_vectors:
         errors.append(
-            f"{profile['fixtures_root']}/vectors: найдено {len(vector_files)} векторов, "
-            f"требуется минимум {min_vectors} (P0.9)"
+            f"{profile['fixtures_root']}/vectors: {len(vector_files)} vectors found, minimum of {min_vectors} (P0.9) is required."
         )
 
     spec_ref_re = profile["spec_ref_re"]
@@ -488,60 +449,60 @@ def check_fixtures(revision_dir, profile, errors):
         if data is None:
             continue
         if not isinstance(data, dict):
-            errors.append(f"{vf}: корень вектора должен быть объектом")
+            errors.append(f'{vf}: The root of the vector must be an object.')
             continue
 
         for key in FIXTURE_REQUIRED_KEYS:
             if key not in data:
-                errors.append(f"{vf}: отсутствует обязательное поле '{key}'")
+                errors.append(f"{vf}: The required field '{key}' is missing.")
         if any(key not in data for key in FIXTURE_REQUIRED_KEYS):
             continue
 
         vector_id = data["id"]
         if vf.stem != vector_id:
-            errors.append(f"{vf}: id вектора '{vector_id}' не совпадает с именем файла (Implementation Rules P0.9)")
+            errors.append(f"{vf}: The ID of vector '{vector_id}' does not match the filename (Implementation Rules P0.9)")
         if vector_id in seen_ids:
-            errors.append(f"{vf}: дублирующийся id '{vector_id}' (уже в {seen_ids[vector_id]})")
+            errors.append(f"{vf}: Duplicate ID '{vector_id}' (already present in {seen_ids[vector_id]})")
         else:
             seen_ids[vector_id] = vf
 
         spec_refs = data.get("spec_refs")
         if not isinstance(spec_refs, list) or not spec_refs:
-            errors.append(f"{vf}: spec_refs должен быть непустым списком (P0.9)")
+            errors.append(f'{vf}: The `spec_refs` list must not be empty (P0.9)')
         else:
             for ref in spec_refs:
                 if not isinstance(ref, str) or not spec_ref_re.match(ref):
-                    errors.append(f"{vf}: spec_ref '{ref}' не соответствует формату маркера")
+                    errors.append(f"{vf}: The spec_ref '{ref}' does not conform to the marker format.")
                 elif not _spec_ref_exists(ref, docs_corpus):
-                    errors.append(f"{vf}: spec_ref '{ref}' не найден ни в одном нормативном доке")
+                    errors.append(f"{vf}: The specification reference '{ref}' was not found in any normative document.")
 
         if data.get("conformance_level") not in ("L1", "L2", "L3"):
-            errors.append(f"{vf}: conformance_level должен быть L1|L2|L3")
+            errors.append(f'{vf}: The conformance level must be L1|L2|L3')
 
         given = data.get("given")
         if not isinstance(given, dict) or not given.get("tools"):
-            errors.append(f"{vf}: given.tools должен быть непустым списком дескрипторов")
+            errors.append(f'{vf}: `given.tools` must be a non-empty list of descriptors.')
 
         script = data.get("script")
         if not isinstance(script, list) or not script:
-            errors.append(f"{vf}: script должен быть непустым списком шагов")
+            errors.append(f'{vf}: The script must be a non-empty list of steps.')
         else:
             for i, step in enumerate(script):
                 if not isinstance(step, dict) or len(step) != 1:
-                    errors.append(f"{vf}: script[{i}] должен быть объектом ровно с одним ключом")
+                    errors.append(f'{vf}: The `script[{i}]` must be an object with exactly one key.')
                     continue
                 (step_key,) = step.keys()
                 if step_key not in SCRIPT_STEP_KEYS:
-                    errors.append(f"{vf}: script[{i}] несёт неизвестный ключ '{step_key}'")
+                    errors.append(f"{vf}: The `script[{i}]` command uses an unknown key '{step_key}'.")
 
         expect = data.get("expect")
         if not isinstance(expect, dict):
-            errors.append(f"{vf}: expect должен быть объектом")
+            errors.append(f'{vf}: `expect` must be an object.')
         else:
             if not isinstance(expect.get("events"), list):
-                errors.append(f"{vf}: expect.events должен быть списком")
+                errors.append(f'{vf}: `expect.events` should be a list.')
             if expect.get("final_state") not in SESSION_STATES:
-                errors.append(f"{vf}: expect.final_state отсутствует или не входит в состояния FSM")
+                errors.append(f'{vf}: The `expect.final_state` is missing or does not correspond to any of the states in the FSM.')
 
     check_golden_pairs(fixtures_dir / "golden" / "jcs", "vector-*.input.json", errors, min_pairs=3)
     check_golden_pairs(fixtures_dir / "golden" / "idempotency", "key-*.input.json", errors, min_pairs=1)
@@ -549,23 +510,23 @@ def check_fixtures(revision_dir, profile, errors):
 
 def check_golden_pairs(golden_dir, input_glob, errors, min_pairs):
     if not golden_dir.is_dir():
-        errors.append(f"отсутствует директория {golden_dir} (P0.9)")
+        errors.append(f'The directory `{golden_dir}` is missing (P0.9)')
         return
     input_files = sorted(golden_dir.glob(input_glob))
     if len(input_files) < min_pairs:
-        errors.append(f"{golden_dir}: найдено {len(input_files)} input-файлов, требуется минимум {min_pairs}")
+        errors.append(f'{golden_dir}: {len(input_files)} input files found, a minimum of {min_pairs} is required.')
     for input_file in input_files:
         golden_file = input_file.with_name(input_file.name.replace(".input.json", ".golden.txt"))
         if not golden_file.is_file():
-            errors.append(f"{input_file}: нет парного golden-файла {golden_file.name}")
+            errors.append(f'{input_file}: No corresponding golden file {golden_file.name}')
             continue
         content = golden_file.read_bytes()
         if not content.endswith(b"\n") or content.endswith(b"\n\n"):
-            errors.append(f"{golden_file}: MUST заканчиваться РОВНО одним переводом строки (AU-18)")
+            errors.append(f'{golden_file}: MUST end with exactly one newline character (AU-18)')
         try:
             json.loads(input_file.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            errors.append(f"{input_file}: невалидный JSON ({exc})")
+            errors.append(f'{input_file}: Invalid JSON ({exc})')
 
 
 # --- проверки профиля `v1` ----------------------------------------------
@@ -611,13 +572,11 @@ def check_enum_single_defs(revision_dir, profile, errors):
     for values, places in sorted(inline.items()):
         if len(places) > 1:
             errors.append(
-                f"перечисление {list(values)} материализовано инлайн {len(places)} раз "
-                f"({', '.join(places)}) — обязано жить одним $defs-узлом (anti-regression №1)"
+                f"enumeration {list(values)} appears inline {len(places)} times ({', '.join(places)}) and must use one $defs node (anti-regression #1)"
             )
         elif values in defined:
             errors.append(
-                f"перечисление {list(values)} объявлено и в $defs ({defined[values][0]}), "
-                f"и инлайн ({places[0]}) — инлайн-копия обязана быть $ref (anti-regression №1)"
+                f'The `{list(values)}` is declared both in `$defs` ({defined[values][0]}) and inline ({places[0]}) – the inline copy must be a `$ref` (anti-regression #1).'
             )
 
 
@@ -714,20 +673,20 @@ def _check_open_string_definition(schema_file, pointer, name, definition, errors
     """Fail-closed проверяет внешний carrier и каждую ветвь канона D147."""
     location = f"{schema_file}{pointer}"
     if not isinstance(definition, dict):
-        errors.append(f"{location}: open-enum definition обязан быть object")
+        errors.append(f'{location}: The definition of an open enum must be an object.')
         return [], []
 
     unknown = sorted(set(definition) - OPEN_ENUM_DEFINITION_KEYS)
     missing = sorted(OPEN_ENUM_DEFINITION_KEYS - set(definition))
     if unknown:
-        errors.append(f"{location}: definition содержит неизвестные keywords: {', '.join(unknown)}")
+        errors.append(f"{location}: unknown definition keywords: {', '.join(unknown)}")
     if missing:
-        errors.append(f"{location}: definition не содержит обязательные keywords: {', '.join(missing)}")
+        errors.append(f"{location}: missing required definition keywords: {', '.join(missing)}")
     if not isinstance(definition.get("description"), str):
-        errors.append(f"{location}: definition обязан иметь string description")
+        errors.append(f'{location}: The definition must have a string description.')
     variants = definition.get("oneOf")
     if not isinstance(variants, list):
-        errors.append(f"{location}: definition oneOf обязан быть list")
+        errors.append(f'{location}: The `oneOf` definition must be a list.')
         return [], []
 
     core_branches = []
@@ -735,58 +694,58 @@ def _check_open_string_definition(schema_file, pointer, name, definition, errors
     for index, branch in enumerate(variants):
         branch_location = f"{location}/oneOf/{index}"
         if not isinstance(branch, dict):
-            errors.append(f"{branch_location}: branch обязан быть object, получено {type(branch).__name__}")
+            errors.append(f'{branch_location}: The branch must be an object, and {type(branch).__name__} must be obtained.')
             continue
         if "const" in branch:
             if not isinstance(branch["const"], str):
-                errors.append(f"{branch_location}: core const обязан быть string")
+                errors.append(f'{branch_location}: The `core const` variable must be of type string.')
                 continue
             unknown = sorted(set(branch) - OPEN_ENUM_CORE_KEYS)
             if unknown:
-                errors.append(f"{branch_location}: core branch содержит неизвестные keywords: {', '.join(unknown)}")
+                errors.append(f"{branch_location}: The core branch contains unknown keywords: {', '.join(unknown)}")
                 continue
             if not isinstance(branch.get("description"), str):
-                errors.append(f"{branch_location}: core branch обязан иметь string description")
+                errors.append(f'{branch_location}: The core branch must have a string description.')
                 continue
             core_branches.append(branch)
             continue
 
         if branch.get("type") != "string":
-            errors.append(f"{branch_location}: non-string branch вне канонического open-enum shape")
+            errors.append(f'{branch_location}: A non-string branch that deviates from the canonical open-enum shape.')
             continue
         unknown = sorted(set(branch) - OPEN_ENUM_FALLBACK_KEYS)
         if unknown:
-            errors.append(f"{branch_location}: fallback содержит неизвестные keywords: {', '.join(unknown)}")
+            errors.append(f"{branch_location}: The `fallback` mechanism contains unrecognized keywords: {', '.join(unknown)}")
             continue
         if not isinstance(branch.get("description"), str):
-            errors.append(f"{branch_location}: fallback обязан иметь string description")
+            errors.append(f'{branch_location}: The fallback must have a string description.')
         if "minLength" in branch and (isinstance(branch["minLength"], bool) or not isinstance(branch["minLength"], int) or branch["minLength"] < 1):
-            errors.append(f"{branch_location}: fallback minLength обязан быть integer >= 1")
+            errors.append(f'{branch_location}: The minimum length must be an integer greater than or equal to 1.')
         if "pattern" in branch and not isinstance(branch["pattern"], str):
-            errors.append(f"{branch_location}: fallback pattern обязан быть string")
+            errors.append(f'{branch_location}: The fallback pattern must be a string.')
         if "not" in branch:
             not_node = branch["not"]
             if not isinstance(not_node, dict) or frozenset(not_node) not in OPEN_ENUM_NOT_FORMS:
-                errors.append(f"{branch_location}/not: разрешена только форма not.enum или not.pattern")
+                errors.append(f'{branch_location}/not: Only the `not.enum` or `not.pattern` form is allowed.')
             elif "enum" in not_node and (not isinstance(not_node["enum"], list) or not all(isinstance(value, str) for value in not_node["enum"])):
-                errors.append(f"{branch_location}/not/enum: обязан быть списком string core-значений")
+                errors.append(f'{branch_location}/not/enum: must be a list of core string values.')
             elif "pattern" in not_node and not isinstance(not_node["pattern"], str):
-                errors.append(f"{branch_location}/not/pattern: обязан быть string")
+                errors.append(f'{branch_location}/not/pattern: must be a string')
         if "pattern" not in branch and "not" not in branch:
-            errors.append(f"{branch_location}: fallback обязан ограничиваться pattern либо not.enum")
+            errors.append(f'{branch_location}: The `fallback` mechanism must be limited to either a pattern or a `not.enum`.')
         fallbacks.append(branch)
 
     core_values = [branch["const"] for branch in core_branches]
     if not core_values:
-        errors.append(f"{location}: extensible string $defs обязан иметь string core const-ветви")
+        errors.append(f'{location}: The extensible string `$defs` must have a `string` core and `const` branches.')
     elif len(set(core_values)) != len(core_values):
-        errors.append(f"{location}: core const-значения повторяются: {core_values}")
+        errors.append(f'{location}: The core constant values are repeated: {core_values}')
     if len(fallbacks) != 1:
-        errors.append(f"{location}: extensible string $defs обязан иметь ровно один string fallback, найдено {len(fallbacks)}")
+        errors.append(f'{location}: Extensible string `$defs` must have exactly one string fallback, which was found in {len(fallbacks)}.')
     elif core_values and isinstance(fallbacks[0].get("not"), dict) and "enum" in fallbacks[0]["not"]:
         excluded = fallbacks[0]["not"]["enum"]
         if excluded != core_values:
-            errors.append(f"{location}: fallback not.enum обязан в точности повторять core-набор в его порядке")
+            errors.append(f'{location}: The `not.enum` must exactly replicate the core set in the specified order.')
 
     return core_branches, fallbacks
 
@@ -799,7 +758,7 @@ def check_open_enum_contracts(revision_dir, errors):
     return definitions
 
 
-LIFECYCLE_EVENT_LIST_PREFIX = "**Виды событий.** "
+LIFECYCLE_EVENT_LIST_PREFIX = '**Event kinds.** '
 LIFECYCLE_EVENT_LIST_RE = re.compile(r"^`[a-z][a-z0-9_]*`(?:, `[a-z][a-z0-9_]*`)*\.$")
 
 
@@ -809,13 +768,13 @@ def lifecycle_markdown_event_names(revision_dir, errors):
     try:
         lines = document.read_text(encoding="utf-8").splitlines()
     except OSError as exc:
-        errors.append(f"{document}: канонический перечень EventKind недоступен ({exc})")
+        errors.append(f'{document}: The canonical list of `EventKind` is unavailable ({exc}).')
         return None
 
     headings = [index for index, line in enumerate(lines) if line.startswith(LIFECYCLE_EVENT_LIST_PREFIX)]
     if len(headings) != 1:
         errors.append(
-            f"{document}: канонический перечень EventKind должен быть ровно одной строкой '**Виды событий.**'"
+            f"{document}: The canonical list of `EventKind` must consist of exactly one line: `'Event Types.'`"
         )
         return None
 
@@ -828,13 +787,13 @@ def lifecycle_markdown_event_names(revision_dir, errors):
     items_text = " ".join(items)
     if not LIFECYCLE_EVENT_LIST_RE.fullmatch(items_text):
         errors.append(
-            f"{document}: канонический перечень EventKind должен быть списком backtick-имён, разделённых запятыми"
+            f'{document}: The canonical list of `EventKind` must be a comma-separated list of backticks-enclosed names.'
         )
         return None
 
     names = re.findall(r"`([a-z][a-z0-9_]*)`", items_text)
     if len(names) != len(set(names)):
-        errors.append(f"{document}: канонический перечень EventKind содержит повтор: {names}")
+        errors.append(f'{document}: The canonical list of `EventKind` contains the following duplicate: {names}')
         return None
     return set(names)
 
@@ -843,7 +802,7 @@ def event_kind_schema_names(definitions, errors):
     """Возвращает core-имена `EventKind`; fallback намеренно не является core-значением."""
     entries = [entry for entry in definitions if entry[2] == "EventKind"]
     if len(entries) != 1:
-        errors.append(f"schema-values: $defs.EventKind должен быть найден ровно в одной published schema, найдено {len(entries)}")
+        errors.append(f'schema-values: The `$defs.EventKind` definition must be found exactly once in a published schema. Found {len(entries)}')
         return None
     definition = entries[0][3]
     variants = definition.get("oneOf", []) if isinstance(definition, dict) else []
@@ -874,17 +833,17 @@ def check_lifecycle_event_contract(revision_dir, errors, definitions=None):
 def run_schema_values_selftest(revision_dir):
     """Адресный Draft 2020-12 selftest P4.14 с явной test-зависимостью."""
     if not revision_dir.is_dir():
-        print(f"Ошибка: {revision_dir} не является директорией", file=sys.stderr)
+        print(f'Error: {revision_dir} is not a directory', file=sys.stderr)
         return 2
     try:
         resolve_profile(revision_dir)
     except KeyError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f'Error: {exc}', file=sys.stderr)
         return 2
     try:
         from jsonschema import Draft202012Validator
     except ImportError:
-        print("Ошибка: prerequisite python-jsonschema (Draft202012Validator) недоступен", file=sys.stderr)
+        print('Error: prerequisite `python-jsonschema` (Draft202012Validator) is not available.', file=sys.stderr)
         return 2
 
     errors = []
@@ -903,7 +862,7 @@ def run_schema_values_selftest(revision_dir):
     found = {name for _, _, name, _ in definitions}
     missing = sorted(required - found)
     if missing:
-        errors.append(f"schema-values selftest: отсутствуют regression $defs: {', '.join(missing)}")
+        errors.append(f"schema-values selftest: missing regression $defs: {', '.join(missing)}")
 
     check_lifecycle_event_contract(revision_dir, errors, definitions)
 
@@ -915,17 +874,17 @@ def run_schema_values_selftest(revision_dir):
             Draft202012Validator.check_schema(oracle_definition)
             validator = Draft202012Validator(oracle_definition)
         except Exception as exc:
-            errors.append(f"{schema_file}{pointer}: Draft202012Validator не принял schema ({exc})")
+            errors.append(f'{schema_file}{pointer}: The draft 202012Validator did not accept the schema ({exc}).')
             continue
         core_values = [branch["const"] for branch in core_branches]
         if any(not validator.is_valid(value) for value in core_values):
-            errors.append(f"{schema_file}{pointer}: oracle отверг core probe")
+            errors.append(f'{schema_file}{pointer}: Oracle rejected the core probe.')
         vendor_candidates = ("crm.custom", "crm.custom.value", "vendor.extension", "vendor.extension.value")
         vendor = next((candidate for candidate in vendor_candidates if validator.is_valid(candidate)), None)
         if vendor is None:
-            errors.append(f"{schema_file}{pointer}: oracle не принял ни один vendor probe")
+            errors.append(f'{schema_file}{pointer}: The Oracle did not accept any vendor probes.')
         if validator.is_valid(""):
-            errors.append(f"{schema_file}{pointer}: oracle принял пустую строку")
+            errors.append(f'{schema_file}{pointer}: oracle accepted an empty string')
         if not errors:
             print(f"schema values: {name}: core accepted, vendor accepted, empty rejected")
 
@@ -933,7 +892,7 @@ def run_schema_values_selftest(revision_dir):
     # verdicts: Draft показывает семантику, structural/inventory gate — shape.
     result_type = next((entry for entry in checked if entry[2] == "ResultType"), None)
     if result_type is None:
-        errors.append("schema-values selftest: не найден $defs.ResultType для mutation probes")
+        errors.append('schema-values selftest: The `$defs.ResultType` definition was not found for mutation probes.')
     else:
         schema_file, pointer, name, definition, _, _, _ = result_type
         if isinstance(definition, dict) and isinstance(definition.get("oneOf"), list):
@@ -950,7 +909,7 @@ def run_schema_values_selftest(revision_dir):
                 None,
             )
             if max_length_fallback is None:
-                errors.append("schema-values selftest: не найден fallback ResultType для maxLength mutation")
+                errors.append('schema-values selftest: No fallback `ResultType` found for `maxLength` mutation')
             else:
                 max_length_fallback["maxLength"] = 1
                 structural_errors = []
@@ -961,9 +920,9 @@ def run_schema_values_selftest(revision_dir):
                     "vendor.extension"
                 )
                 if not oracle_rejects_vendor:
-                    errors.append("schema-values selftest: maxLength mutation oracle принял vendor.extension")
+                    errors.append('schema-values selftest: maxLength mutation oracle accepted from vendor.extension')
                 if not structural_errors:
-                    errors.append("schema-values selftest: maxLength mutation structural gate не отклонил")
+                    errors.append('schema-values selftest: maxLength mutation structural gate: no deviation')
                 if oracle_rejects_vendor and structural_errors:
                     print("schema values mutation maxLength: oracle vendor reject; structural reject")
 
@@ -975,9 +934,9 @@ def run_schema_values_selftest(revision_dir):
             )
             oracle_accepts_integer = Draft202012Validator(integer_definition).is_valid(7)
             if not oracle_accepts_integer:
-                errors.append("schema-values selftest: extra integer branch oracle отверг 7")
+                errors.append('schema-values selftest: extra integer branch oracle rejected 7')
             if not structural_errors:
-                errors.append("schema-values selftest: extra integer branch structural gate не отклонил")
+                errors.append('schema-values selftest: The `extra integer branch structural gate` did not deviate.')
             if oracle_accepts_integer and structural_errors:
                 print("schema values mutation extra integer branch: oracle integer accept; structural reject")
 
@@ -991,19 +950,19 @@ def run_schema_values_selftest(revision_dir):
                 "vendor.extension"
             )
             structural_rejects_keyword = any(
-                "definition содержит неизвестные keywords: maxLength" in error
+                'unknown definition keywords: maxLength' in error
                 for error in structural_errors
             )
             if not oracle_rejects_vendor:
-                errors.append("schema-values selftest: outer maxLength oracle принял vendor.extension")
+                errors.append('schema-values selftest: outer maxLength oracle accepted vendor.extension')
             if not structural_rejects_keyword:
-                errors.append("schema-values selftest: outer maxLength structural gate не отклонил keyword")
+                errors.append('schema-values selftest: outer maxLength structural gate: no deviation detected')
             if oracle_rejects_vendor and structural_rejects_keyword:
                 print("schema values mutation outer maxLength: oracle vendor reject; structural reject")
 
     content_origin = next((entry for entry in checked if entry[2] == "ContentOrigin"), None)
     if content_origin is None:
-        errors.append("schema-values selftest: не найден $defs.ContentOrigin для allOf mutation")
+        errors.append('schema-values selftest: The `allOf` mutation does not find the `$defs.ContentOrigin` definition.')
     else:
         schema_file, pointer, name, definition, _, _, _ = content_origin
         if isinstance(definition, dict) and isinstance(definition.get("oneOf"), list):
@@ -1017,16 +976,16 @@ def run_schema_values_selftest(revision_dir):
             oracle_rejects_core = not validator.is_valid("model")
             oracle_rejects_vendor = not validator.is_valid("vendor.extension")
             structural_rejects_shape = any(
-                "definition содержит неизвестные keywords: allOf" in error
+                'unknown definition keywords: allOf' in error
                 for error in structural_errors
             ) and any(
-                "definition не содержит обязательные keywords: oneOf" in error
+                'missing required definition keywords: oneOf' in error
                 for error in structural_errors
             )
             if not oracle_rejects_core or not oracle_rejects_vendor:
-                errors.append("schema-values selftest: oneOf→allOf oracle не отверг core+vendor")
+                errors.append('schema-values selftest: oneOf → allOf oracle rejected core+vendor')
             if not structural_rejects_shape:
-                errors.append("schema-values selftest: oneOf→allOf structural gate не отклонил shape")
+                errors.append('schema-values selftest: oneOf → allOf structural gate did not deviate shape')
             if oracle_rejects_core and oracle_rejects_vendor and structural_rejects_shape:
                 print("schema values mutation oneOf→allOf: oracle core+vendor reject; structural reject")
 
@@ -1037,13 +996,13 @@ def run_schema_values_selftest(revision_dir):
         "open-enum inventory missing: tool-descriptor.json#/$defs/ContentOrigin" in error
         for error in inventory_errors
     ):
-        errors.append("schema-values selftest: inventory removal gate не выявил ContentOrigin")
+        errors.append('The `schema-values` `selftest: inventory removal gate` did not detect `ContentOrigin`.')
     else:
         print("schema values mutation inventory removal: missing ContentOrigin rejected")
 
     event_kind = next((entry for entry in definitions if entry[2] == "EventKind"), None)
     if event_kind is None:
-        errors.append("schema-values selftest: не найден $defs.EventKind для negative probe")
+        errors.append('schema-values selftest: The `$defs.EventKind` definition was not found for the negative probe.')
     else:
         schema_file, pointer, name, definition = event_kind
         variants = definition.get("oneOf", []) if isinstance(definition, dict) else []
@@ -1065,7 +1024,7 @@ def run_schema_values_selftest(revision_dir):
                     f"lifecycle EventKind missing_in_schema: {', '.join(missing_in_schema)}"
                 )
         if not any("missing_in_schema: task_bound" in error for error in negative_errors):
-            errors.append("schema-values selftest: negative EventKind probe не выявил missing_in_schema: task_bound")
+            errors.append('schema-values selftest: negative EventKind probe did not detect missing_in_schema: task_bound')
 
     return report(
         errors,
@@ -1080,7 +1039,7 @@ def check_error_code_registry(revision_dir, errors):
     text = document.read_text(encoding="utf-8")
     table_start = text.find(ERROR_CODE_TABLE_HEADER)
     if table_start == -1:
-        errors.append(f"{document}: не найдена каноническая таблица IDE-31 кодов ошибок")
+        errors.append(f'{document}: The canonical IDE-31 error code table was not found.')
         return
 
     table_codes = []
@@ -1089,37 +1048,37 @@ def check_error_code_registry(revision_dir, errors):
             break
         cells = [cell.strip() for cell in line.split("|")[1:-1]]
         if len(cells) != 4:
-            errors.append(f"{document}: строка таблицы IDE-31 должна нести четыре ячейки: {line}")
+            errors.append(f'{document}: The string in the IDE-31 table should contain four cells: {line}')
             continue
         code, category = cells[:2]
         if not (code.startswith("`") and code.endswith("`")):
-            errors.append(f"{document}: код IDE-31 обязан быть заключён в backticks: {code!r}")
+            errors.append(f'{document}: The IDE-31 code must be enclosed in backticks: {code!r}')
             continue
         code = code[1:-1]
         parts = code.split(".")
         if not code.startswith("agentools."):
-            errors.append(f"{document}: код IDE-31 обязан принадлежать agentools.: {code!r}")
+            errors.append(f'{document}: The code for IDE-31 must be part of the agentools package.: {code!r}')
         if len(parts) != 3 or parts[1] != category.strip("`"):
-            errors.append(f"{document}: категория {category!r} не согласована с кодом {code!r}")
+            errors.append(f'{document}: The category {category!r} is not compatible with the code {code!r}.')
         table_codes.append(code)
 
     duplicates = sorted({code for code in table_codes if table_codes.count(code) > 1})
     if duplicates:
-        errors.append(f"{document}: дублирующиеся коды IDE-31: {', '.join(duplicates)}")
+        errors.append(f"{document}: Duplicate IDE-31 codes: {', '.join(duplicates)}")
 
     schema = load_json(schema_file, errors)
     try:
         variants = schema["$defs"]["ErrorCode"]["oneOf"]
     except (TypeError, KeyError):
-        errors.append(f"{schema_file}: не найден $defs/ErrorCode/oneOf")
+        errors.append(f'{schema_file}: The `oneOf` pattern in `$defs/ErrorCode` was not found.')
         return
     enum_codes = [variant["const"] for variant in variants if isinstance(variant, dict) and isinstance(variant.get("const"), str)]
     missing_from_schema = sorted(set(table_codes) - set(enum_codes))
     missing_from_table = sorted(set(enum_codes) - set(table_codes))
     if missing_from_schema:
-        errors.append(f"{schema_file}: коды IDE-31 отсутствуют в ErrorCode: {', '.join(missing_from_schema)}")
+        errors.append(f"{schema_file}: IDE-31 codes are not present in ErrorCode: {', '.join(missing_from_schema)}")
     if missing_from_table:
-        errors.append(f"{document}: ErrorCode содержит коды вне IDE-31: {', '.join(missing_from_table)}")
+        errors.append(f"{document}: The `ErrorCode` field contains codes outside the range IDE-31: {', '.join(missing_from_table)}")
 
 
 def check_description_no_norm(revision_dir, profile, errors):
@@ -1136,21 +1095,15 @@ def check_description_no_norm(revision_dir, profile, errors):
             found = RFC2119_WORDS_RE.findall(description)
             if found:
                 errors.append(
-                    f"{schema_file}:{path}: description несёт нормативные слова "
-                    f"{sorted(set(found))} — норма живёт в markdown-правиле (anti-regression №5)"
+                    f'{schema_file}:{path}: description contains normative keywords {sorted(set(found))}. Requirements belong in Markdown rules (anti-regression #5)'
                 )
 
 
 ACTIONABLE_DESCRIPTION_POSITIVE = (
-    "Purpose: Возвращает отчёт.\n"
-    "Call when: Пользователь запросил отчёт.\n"
-    "Required arguments: period\n"
-    "Example: report_get({\"period\":\"2026-07\"})"
+    'Purpose: Returns a report.\nCall when: The user has requested a report.\nRequired arguments: period\nExample: `report_get({"period":"2026-07"})`'
 )
 ACTIONABLE_DESCRIPTION_NEGATIVE = (
-    "Purpose: Возвращает отчёт.\n"
-    "Call when: Пользователь запросил отчёт.\n"
-    "Required arguments: period"
+    'Purpose: Returns a report.\nCall when: The user has requested a report.\nRequired arguments: period'
 )
 
 
@@ -1170,10 +1123,10 @@ def check_actionable_description_profile(revision_dir, profile, errors):
         try:
             pattern = data["properties"]["description"]["pattern"]
         except (TypeError, KeyError):
-            errors.append(f"{schema_file}: properties/description не несёт actionable pattern")
+            errors.append(f'{schema_file}: The "properties/description" does not represent an actionable pattern.')
             continue
         if not isinstance(pattern, str) or not pattern:
-            errors.append(f"{schema_file}: actionable pattern обязан быть непустой строкой")
+            errors.append(f'{schema_file}: The actionable pattern must be a non-empty string.')
             continue
         patterns.append((schema_file, pattern))
 
@@ -1181,18 +1134,18 @@ def check_actionable_description_profile(revision_dir, profile, errors):
         return
     if patterns[0][1] != patterns[1][1]:
         errors.append(
-            f"{patterns[1][0]}: actionable pattern расходится с published-схемой {patterns[0][0]}"
+            f'{patterns[1][0]}: The actionable pattern differs from the published schema {patterns[0][0]}.'
         )
         return
     try:
         compiled = re.compile(patterns[0][1])
     except re.error as exc:
-        errors.append(f"{patterns[0][0]}: actionable pattern не компилируется: {exc}")
+        errors.append(f'{patterns[0][0]}: The specified pattern is not compilable: {exc}')
         return
     if compiled.search(ACTIONABLE_DESCRIPTION_POSITIVE) is None:
-        errors.append(f"{patterns[0][0]}: actionable positive-пример отвергнут")
+        errors.append(f'{patterns[0][0]}: The example of a positive action was rejected.')
     if compiled.search(ACTIONABLE_DESCRIPTION_NEGATIVE) is not None:
-        errors.append(f"{patterns[0][0]}: actionable negative-пример без Example принят")
+        errors.append(f'{patterns[0][0]}: The "actionable negative example" without Example has been accepted.')
 
 
 def check_refs_offline(revision_dir, profile, errors):
@@ -1208,15 +1161,14 @@ def check_refs_offline(revision_dir, profile, errors):
                 continue
             if ref.startswith(("http://", "https://")):
                 errors.append(
-                    f"{schema_file}:{path}: сетевой $ref {ref!r} запрещён "
-                    f"(автодереференс — DR-01 §E5, SEP-2106)"
+                    f'{schema_file}:{path}: network $ref {ref!r} is forbidden (automatic dereferencing, DR-01 §E5, SEP-2106)'
                 )
                 continue
             if ref.startswith("#"):
                 continue
             target = (schema_file.parent / ref.split("#", 1)[0]).resolve()
             if not target.is_file():
-                errors.append(f"{schema_file}:{path}: $ref {ref!r} не резолвится офлайн")
+                errors.append(f'{schema_file}:{path}: Reference {ref!r} cannot be resolved offline.')
 
 
 def check_keywords(data, list_name, source, errors):
@@ -1229,36 +1181,31 @@ def check_keywords(data, list_name, source, errors):
         for keyword in KEYWORDS_FORBIDDEN_ALWAYS:
             if keyword in node:
                 errors.append(
-                    f"{source}:{path}: ключевое слово {keyword!r} запрещено "
-                    f"(Список {list_name}, DR-02 §2–§3)"
+                    f'{source}:{path}: The keyword {keyword!r} is prohibited (List {list_name}, DR-02 §2–§3)'
                 )
         ref = node.get("$ref")
         if isinstance(ref, str) and ref.startswith(("http://", "https://")):
-            errors.append(f"{source}:{path}: сетевой $ref {ref!r} запрещён (Список {list_name})")
+            errors.append(f'{source}:{path}: network $ref {ref!r} is forbidden (list {list_name})')
 
         has_composition = any(k in node for k in ("allOf", "anyOf", "oneOf", "$ref"))
         if list_name == "A":
             for keyword in KEYWORDS_FORBIDDEN_LIST_A:
                 if keyword in node:
                     errors.append(
-                        f"{source}:{path}: {keyword!r} запрещён в опубликованной схеме — "
-                        f"провод открыт (Список A, DR-01 §J9)"
+                        f'{source}:{path}: {keyword!r} is prohibited in the published scheme – the wire is exposed (List A, DR-01 §J9)'
                     )
             if node.get("additionalProperties") is False:
                 errors.append(
-                    f"{source}:{path}: 'additionalProperties: false' запрещён в опубликованной "
-                    f"схеме — ломает must-ignore (Список A, DR-01 §E3/§E5)"
+                    f"""{source}:{path}: 'additionalProperties: false' is prohibited in the published schema – this violates the "must-ignore" rule (List A, DR-01 §E3/§E5)."""
                 )
         else:
             if "unevaluatedProperties" in node and not has_composition:
                 errors.append(
-                    f"{source}:{path}: 'unevaluatedProperties' разрешён только на внешнем "
-                    f"уровне композиции (Список B, DR-01 §E5)"
+                    f"{source}:{path}: The use of `'unevaluatedProperties'` is only permitted at the top level of the composition (List B, DR-01 §E5)."
                 )
             if node.get("additionalProperties") is False and has_composition:
                 errors.append(
-                    f"{source}:{path}: 'additionalProperties: false' разрешён только в листовых "
-                    f"подсхемах без allOf/$ref (Список B, DR-01 §E5)"
+                    f'{source}:{path}: The `additionalProperties: false` constraint is only permitted in leaf schemas without `allOf/$ref` (List B, DR-01 §E5).'
                 )
 
 
@@ -1292,32 +1239,28 @@ def check_rule_lines(revision_dir, profile, errors):
             match = rule_line_re.match(line)
             if not match:
                 errors.append(
-                    f"{doc}:{lineno}: строка правила не соответствует грамматике "
-                    f"'**<ID> (<СЛОВО>, <Ln>[, Not testable: <причина>]).** <текст>'"
+                    f"{doc}:{lineno}: rule line does not match the grammar '**<ID> (<WORD>, <Ln>[, Not testable: <reason>]).** <text>'"
                 )
                 continue
             rule_id = match.group("id")
             prefix = rule_id.split("-", 1)[0]
             if prefix != own_prefix:
                 errors.append(
-                    f"{doc}:{lineno}: маркер {rule_id} принадлежит документу с префиксом "
-                    f"{own_prefix!r} — чужой префикс запрещён (research/02-… §2)"
+                    f'{doc}:{lineno}: The marker {rule_id} belongs to a document with the prefix {own_prefix!r} — a foreign prefix is prohibited (research/02-… §2)'
                 )
             if rule_id in seen:
-                errors.append(f"{doc}:{lineno}: дублирующийся маркер {rule_id} (уже в {seen[rule_id]})")
+                errors.append(f'{doc}:{lineno}: duplicate rule identifier {rule_id} (already in {seen[rule_id]})')
             else:
                 seen[rule_id] = f"{doc}:{lineno}"
             word = match.group("word")
             if word in ("MUST", "MUST NOT") and not match.group("text").strip():
                 errors.append(
-                    f"{doc}:{lineno}: правило {rule_id} ({word}) несёт пустой "
-                    f"нормативный текст (research/00-user-intent.md §3 п.1)"
+                    f'{doc}:{lineno}: The rule {rule_id} ({word}) results in an empty normative text (research/00-user-intent.md §3, paragraph 1).'
                 )
             reason = match.group("reason")
             if reason is not None and not reason.strip():
                 errors.append(
-                    f"{doc}:{lineno}: правило {rule_id} несёт пустую причину "
-                    f"'Not testable:' — тихого SKIP не существует (DR-01 §J3)"
+                    f"{doc}:{lineno}: rule {rule_id} has an empty 'Not testable:' reason. A silent SKIP is prohibited (DR-01 §J3)"
                 )
 
 
@@ -1382,13 +1325,11 @@ def check_examples_structural(revision_dir, profile, errors):
             if any(re.search(pattern, key) for pattern in patterns):
                 continue
             errors.append(
-                f"{md_file}: json-блок #{index}: ключ {key!r} не объявлен в {schema_name} "
-                f"(структурная сверка, anti-regression №2)"
+                f'{md_file}: JSON block #{index}: key {key!r} is not declared in {schema_name} (structural check, anti-regression #2)'
             )
         for key in sorted(required - set(example)):
             errors.append(
-                f"{md_file}: json-блок #{index}: обязательное поле {key!r} схемы "
-                f"{schema_name} отсутствует в примере (структурная сверка)"
+                f'{md_file}: JSON block #{index}: required field {key!r} in the schema {schema_name} is missing in the example (structural validation)'
             )
 
 
@@ -1416,20 +1357,19 @@ def check_legacy_lexicon(revision_dir, profile, errors):
         text = md_file.read_text(encoding="utf-8")
         stripped, fences = strip_legacy_fence(text)
         if fences == -1:
-            errors.append(f"{md_file}: блок {LEGACY_FENCE_START} не закрыт")
+            errors.append(f'{md_file}: The {LEGACY_FENCE_START} block is not closed.')
             continue
         if fences and md_file.name != LEGACY_FENCE_DOC:
             errors.append(
-                f"{md_file}: огороженный блок легаси-лексики допускается только в "
-                f"{LEGACY_FENCE_DOC} (D45)"
+                f'{md_file}: The legacy lexicon must be contained within a fenced block and is only permitted in {LEGACY_FENCE_DOC} (D45).'
             )
         if fences > 1:
-            errors.append(f"{md_file}: огороженных блоков {fences}, допускается ровно один (D45)")
+            errors.append(f'{md_file}: Fenced blocks {fences}, with a maximum of one (D45) allowed.')
         for line in stripped.split("\n"):
             for term in terms:
                 if term in line:
                     errors.append(
-                        f"{md_file}: легаси-термин {term!r} вне огороженного блока (D20)"
+                        f'{md_file}: legacy term {term!r} outside the fenced block (D20)'
                     )
 
 
@@ -1448,7 +1388,7 @@ def _coverage_table_labels(doc_text):
         if not match:
             continue
         first_cell = match.group(1).strip()
-        if first_cell == "Решение" or set(first_cell) <= set("-: "):
+        if first_cell == 'Decision' or set(first_cell) <= set("-: "):
             continue
         label_match = COVERAGE_LABEL_RE.match(first_cell)
         if label_match:
@@ -1474,9 +1414,7 @@ def check_coverage_matrix(revision_dir, profile, errors):
         for decision in decisions:
             if decision not in labels:
                 errors.append(
-                    f"{doc}: решение {decision!r} (research/02-p3-authoring-conventions-"
-                    f"v1.md §7) не покрыто ни одной строкой таблицы "
-                    f"'{COVERAGE_HEADING} DR-01' — сводный гейт покрытия (P3.14)"
+                    f"{doc}: The solution described in {decision!r} (research/02-p3-authoring-conventions-v1.md §7) is not covered by any row in table '{COVERAGE_HEADING} DR-01' – the summary coverage gate (P3.14)."
                 )
 
 
@@ -1490,8 +1428,7 @@ def check_coverage_tables(revision_dir, profile, errors):
             continue
         if COVERAGE_HEADING not in doc.read_text(encoding="utf-8"):
             errors.append(
-                f"{doc}: нет раздела '{COVERAGE_HEADING} DR-01' — покрытие решений "
-                f"обязано быть носителем в самом документе (research/02-… §7)"
+                f"{doc}: There is no section '{COVERAGE_HEADING} DR-01' — the solution must be a carrier within the document itself (research/02-… §7)."
             )
 
 
@@ -1500,7 +1437,7 @@ def schema_metrics(schema, depth=0):
     if isinstance(schema, bool):
         return depth, 1
     if not isinstance(schema, dict):
-        raise TypeError(f"schema-узел должен быть object|boolean, получено {type(schema).__name__}")
+        raise TypeError(f'The schema node must be of type `object|boolean`, and the value is `{type(schema).__name__}`.')
     children = []
     for key in SCHEMA_MAP_KEYWORDS:
         value = schema.get(key)
@@ -1521,7 +1458,7 @@ def schema_metrics(schema, depth=0):
 def check_schema_artifact(data, source, errors):
     """Проверки schema-subject, общие для реальных схем и artifact-векторов."""
     if not isinstance(data, (dict, bool)):
-        errors.append(f"{source}: схема должна быть object|boolean")
+        errors.append(f'{source}: The schema should be object|boolean')
         return
     try:
         depth, count = schema_metrics(data)
@@ -1529,9 +1466,9 @@ def check_schema_artifact(data, source, errors):
         errors.append(f"{source}: {exc}")
         return
     if depth > MAX_SCHEMA_DEPTH:
-        errors.append(f"{source}: глубина схемы {depth} превышает максимум {MAX_SCHEMA_DEPTH}")
+        errors.append(f'{source}: schema depth {depth} exceeds maximum {MAX_SCHEMA_DEPTH}')
     if count > MAX_SCHEMA_SUBSCHEMAS:
-        errors.append(f"{source}: число подсхем {count} превышает максимум {MAX_SCHEMA_SUBSCHEMAS}")
+        errors.append(f'{source}: subschema count {count} exceeds maximum {MAX_SCHEMA_SUBSCHEMAS}')
 
     inline_enums = {}
     defined_enums = {}
@@ -1541,16 +1478,14 @@ def check_schema_artifact(data, source, errors):
         ref = node.get("$ref")
         if isinstance(ref, str) and ref.startswith(("http://", "https://")):
             errors.append(
-                f"{source}:{path}: сетевой $ref {ref!r} запрещён "
-                f"(автодереференс — DR-01 §E5, SEP-2106)"
+                f'{source}:{path}: network $ref {ref!r} is forbidden (automatic dereferencing, DR-01 §E5, SEP-2106)'
             )
         description = node.get("description")
         if isinstance(description, str):
             found = RFC2119_WORDS_RE.findall(description)
             if found:
                 errors.append(
-                    f"{source}:{path}: description несёт нормативные слова {sorted(set(found))} — "
-                    f"норма живёт в markdown-правиле (anti-regression №5)"
+                    f'{source}:{path}: description contains normative keywords {sorted(set(found))}. Requirements belong in Markdown rules (anti-regression #5)'
                 )
         values = _enumeration_values(node)
         if values is not None:
@@ -1559,13 +1494,11 @@ def check_schema_artifact(data, source, errors):
     for values, places in sorted(inline_enums.items()):
         if len(places) > 1:
             errors.append(
-                f"{source}: перечисление {list(values)} материализовано инлайн {len(places)} раз "
-                f"— обязано жить одним $defs-узлом (anti-regression №1)"
+                f'{source}: enumeration {list(values)} appears inline {len(places)} times and must use one $defs node (anti-regression #1)'
             )
         elif values in defined_enums:
             errors.append(
-                f"{source}: перечисление {list(values)} объявлено и в $defs, и инлайн — "
-                f"инлайн-копия обязана быть $ref (anti-regression №1)"
+                f'{source}: The enumeration {list(values)} is declared both in `$defs` and inline, and the inline copy must be a `$ref` (anti-regression #1).'
             )
 
 
@@ -1576,21 +1509,21 @@ def check_rule_line_artifact(text, source, errors):
             continue
         match = RULE_LINE_RE_2026_08.match(line)
         if not match:
-            errors.append(f"{source}:{lineno}: строка правила не соответствует грамматике")
+            errors.append(f'{source}:{lineno}: rule line does not match the grammar')
             continue
         rule_id = match.group("id")
         if rule_id in seen:
-            errors.append(f"{source}:{lineno}: дублирующийся маркер {rule_id}")
+            errors.append(f'{source}:{lineno}: duplicate rule identifier {rule_id}')
         else:
             seen[rule_id] = lineno
         reason = match.group("reason")
         if reason is not None and not reason.strip():
-            errors.append(f"{source}:{lineno}: тихого SKIP не существует (DR-01 §J3)")
+            errors.append(f'{source}:{lineno}: silent SKIP is prohibited (DR-01 §J3)')
 
 
 def check_example_artifact(data, source, errors):
     if not isinstance(data, dict) or not isinstance(data.get("example"), dict) or not isinstance(data.get("schema"), dict):
-        errors.append(f"{source}: example_block должен нести объекты example и schema")
+        errors.append(f'{source}: The `example_block` should contain the `example` and `schema` objects.')
         return
     example = data["example"]
     schema = data["schema"]
@@ -1598,33 +1531,33 @@ def check_example_artifact(data, source, errors):
     for key in sorted(example):
         if key in properties or any(re.search(pattern, key) for pattern in patterns):
             continue
-        errors.append(f"{source}: ключ {key!r} не объявлен (структурная сверка, anti-regression №2)")
+        errors.append(f'{source}: key {key!r} is not declared (structural check, anti-regression #2)')
     for key in sorted(required - set(example)):
-        errors.append(f"{source}: обязательное поле {key!r} отсутствует (структурная сверка)")
+        errors.append(f'{source}: Required field {key!r} is missing (structural validation)')
 
 
 def check_doc_text_artifact(text, source, errors):
     stripped, fences = strip_legacy_fence(text)
     if fences == -1:
-        errors.append(f"{source}: блок {LEGACY_FENCE_START} не закрыт")
+        errors.append(f'{source}: The {LEGACY_FENCE_START} block is not closed.')
         return
     for term in LEGACY_TERMS_2026_08:
         if term in stripped:
-            errors.append(f"{source}: легаси-термин {term!r} вне огороженного блока (D20)")
+            errors.append(f'{source}: legacy term {term!r} outside the fenced block (D20)')
 
 
 def resolve_artifact_path(repo_root, raw_path, source, errors):
     if not isinstance(raw_path, str) or not raw_path:
-        errors.append(f"{source}: subject.path должен быть непустой строкой")
+        errors.append(f'{source}: The `subject.path` must be a non-empty string.')
         return None
     path = (repo_root / raw_path).resolve()
     try:
         path.relative_to(repo_root.resolve())
     except ValueError:
-        errors.append(f"{source}: subject.path выходит за корень репозитория")
+        errors.append(f'{source}: The `subject.path` points outside the repository root.')
         return None
     if not path.is_file():
-        errors.append(f"{source}: subject.path не существует: {raw_path}")
+        errors.append(f'{source}: subject.path does not exist: {raw_path}')
         return None
     return path
 
@@ -1634,10 +1567,10 @@ def _artifact_object(raw, source, errors):
     try:
         value = json.loads(raw)
     except (TypeError, json.JSONDecodeError) as exc:
-        errors.append(f"{source}: невалидный JSON subject ({exc})")
+        errors.append(f'{source}: Invalid JSON subject ({exc})')
         return None
     if not isinstance(value, dict):
-        errors.append(f"{source}: subject должен быть JSON-объектом")
+        errors.append(f'{source}: The subject must be a JSON object.')
         return None
     return value
 
@@ -1694,15 +1627,15 @@ def validate_artifact_subject(subject, repo_root, source):
     errors = []
     kind = subject.get("kind") if isinstance(subject, dict) else None
     if not isinstance(kind, str):
-        return [f"{source}: subject.kind отсутствует"]
+        return [f'{source}: The `subject.kind` attribute is missing.']
     has_path = "path" in subject
     has_inline = "inline" in subject
     if has_path == has_inline:
-        return [f"{source}: subject обязан нести ровно одно из path/inline"]
+        return [f'{source}: The subject must choose exactly one of the options: `path` or `inline`.']
     path = resolve_artifact_path(repo_root, subject.get("path"), source, errors) if has_path else None
     inline = subject.get("inline") if has_inline else None
     if has_inline and not isinstance(inline, str):
-        errors.append(f"{source}: subject.inline должен быть строкой")
+        errors.append(f'{source}: The `subject.inline` property must be a string.')
         return errors
     if has_path and path is None:
         return errors
@@ -1711,7 +1644,7 @@ def validate_artifact_subject(subject, repo_root, source):
         try:
             data = json.loads(inline if has_inline else path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            return [f"{source}: невалидный JSON ({exc})"]
+            return [f'{source}: Invalid JSON ({exc})']
         check_schema_artifact(data, source, errors)
     elif kind == "rule_line":
         check_rule_line_artifact(inline if has_inline else path.read_text(encoding="utf-8"), source, errors)
@@ -1719,7 +1652,7 @@ def validate_artifact_subject(subject, repo_root, source):
         try:
             data = json.loads(inline if has_inline else path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            return [f"{source}: невалидный JSON ({exc})"]
+            return [f'{source}: Invalid JSON ({exc})']
         check_example_artifact(data, source, errors)
     elif kind == "doc_text":
         check_doc_text_artifact(inline if has_inline else path.read_text(encoding="utf-8"), source, errors)
@@ -1728,22 +1661,22 @@ def validate_artifact_subject(subject, repo_root, source):
             try:
                 data = json.loads(inline)
             except json.JSONDecodeError as exc:
-                return [f"{source}: невалидный JSON ({exc})"]
+                return [f'{source}: Invalid JSON ({exc})']
             if "x_hand_edited_marker" in data:
-                errors.append(f"{source}: производная схема расходится с генератором (непустой diff)")
+                errors.append(f'{source}: derived schema differs from generator output (nonempty diff)')
     elif kind == "derived_index":
         try:
             data = json.loads(inline if has_inline else path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            return [f"{source}: невалидный JSON ({exc})"]
+            return [f'{source}: Invalid JSON ({exc})']
         if has_inline:
             rules_path = repo_root / "spec/v1/rules.json"
             actual = json.loads(rules_path.read_text(encoding="utf-8"))["rules"]
             expected = next((rule for rule in actual if rule["rule_id"] == data.get("rule_id")), None)
             if expected != data:
-                errors.append(f"{source}: индекс правил расходится со сгенерированным (--check)")
+                errors.append(f'{source}: rule index differs from generated output (--check)')
         elif not isinstance(data, dict) or not isinstance(data.get("rules"), list):
-            errors.append(f"{source}: rules.json не несёт список rules")
+            errors.append(f'{source}: The `rules.json` file does not contain a list of rules.')
     elif kind == "known_failures":
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1755,11 +1688,11 @@ def validate_artifact_subject(subject, repo_root, source):
             or not all(isinstance(row[key], str) and row[key] for key in row)
             for row in rows
         ):
-            errors.append(f"{source}: baseline entry обязан нести scenario/check/rule_id/issue-link")
+            errors.append(f'{source}: The baseline entry must include the `scenario/check/rule_id/issue-link`.')
             return errors
         known = {f"{row['scenario']}:{row['check']}" for row in rows}
         if any(row["scenario"].startswith("grease-") or row["check"] == "not_testable" for row in rows):
-            errors.append(f"{source}: baseline не может содержать GREASE/Not testable")
+            errors.append(f'{source}: baseline must not contain GREASE/Not testable')
         runs = data.get("runs")
         if not isinstance(runs, list) or not runs or any(
             not isinstance(run, dict) or set(run) != {"run_id", "implementation", "outcomes"}
@@ -1768,23 +1701,23 @@ def validate_artifact_subject(subject, repo_root, source):
             or not isinstance(run.get("outcomes"), dict)
             for run in runs
         ):
-            errors.append(f"{source}: baseline обязан нести raw run outcomes PHP/Dart")
+            errors.append(f'{source}: The baseline implementation is responsible for handling the raw results of the execution. This includes PHP and Dart.')
         else:
             if any(
                 any(run["outcomes"].get(key) != "failed" for run in runs)
                 for key in known
             ):
-                errors.append(f"{source}: healed baseline entry обязана быть ошибкой прогона")
+                errors.append(f'{source}: The healed baseline entry must be a result of a failed run.')
     elif kind == "ci_pipeline":
         data = json.loads(inline)
         expected = ["spec_lint", "derived_freshness", "sdk_tests_both", "cross_language_vectors"]
         if data.get("layers") != expected or data.get("order") != "strict" or data.get("missing_subject") != "not_applicable_not_pass":
-            errors.append(f"{source}: четыре слоя CI заданы неполно или не в строгом порядке")
+            errors.append(f'{source}: The four CI layers are incomplete or not in the correct order.')
     elif kind == "harness_boundary":
         data = json.loads(inline)
         required = {"transport": "jsonl-stdio", "stdout": "protocol-only", "stderr": "diagnostics", "adapter_process": "separate"}
         if any(data.get(key) != value for key, value in required.items()):
-            errors.append(f"{source}: граница harness-протокола нарушена")
+            errors.append(f'{source}: The harness protocol boundary has been violated.')
     elif kind == "conformance_report":
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1792,7 +1725,7 @@ def validate_artifact_subject(subject, repo_root, source):
         records = data.get("vectors")
         if "rule_id" in data:
             if data.get("normative_word") not in {"MUST", "MUST NOT", "SHOULD", "SHOULD NOT", "MAY"} or data.get("outcome") == "Not testable" and (not data.get("reason") or data.get("counts_toward_level") is not False):
-                errors.append(f"{source}: severity/Not testable report нарушает контракт")
+                errors.append(f'{source}: Severity/Not testable report violates the contract.')
             return errors
         if not isinstance(records, list) or not records or any(
             not isinstance(row, dict)
@@ -1803,28 +1736,28 @@ def validate_artifact_subject(subject, repo_root, source):
             or not isinstance(row["rule_ids"], list) or not row["rule_ids"]
             for row in records
         ):
-            errors.append(f"{source}: отчёт обязан нести per-vector records id/outcome/rule_ids")
+            errors.append(f'{source}: The report must include per-vector records with id/outcome/rule_ids.')
             return errors
         if [row["id"] for row in records] != sorted(row["id"] for row in records):
-            errors.append(f"{source}: per-vector records не отсортированы по vector_id")
+            errors.append(f'{source}: The `per-vector` records are not sorted by `vector_id`.')
         if data.get("submitted_vectors") != [row["id"] for row in records]:
-            errors.append(f"{source}: отчёт потерял переданные векторы")
+            errors.append(f'{source}: Report lost transmitted vectors')
         failed_l3 = sorted(row["id"] for row in records if row["level"] == "L3" and row["outcome"] != "completed")
         if data.get("failed_l3") != failed_l3:
-            errors.append(f"{source}: перечень непройденных L3 не выведен из per-vector outcomes")
+            errors.append(f'{source}: non-passing L3 vectors are not derived from per-vector outcomes')
         if any(not row.get("reason") for row in data.get("not_testable", [])):
-            errors.append(f"{source}: Not testable без причины")
+            errors.append(f'{source}: Not testable without a specific reason.')
         if data.get("success") is True and (data.get("failed") or data.get("counts_toward_level") is False):
-            errors.append(f"{source}: success противоречит фактическому результату")
+            errors.append(f'{source}: success contradicts the actual result')
         if "reported_vectors" in data and data.get("submitted_vectors") != data.get("reported_vectors"):
-            errors.append(f"{source}: отчёт потерял переданные векторы")
+            errors.append(f'{source}: Report lost transmitted vectors')
     elif kind == "extension_identity":
         data = _artifact_object(inline, source, errors)
         if data is None:
             return errors
         keys = {"category", "extension_id", "breaking_extension_id", "data_key"}
         if set(data) != keys or data.get("category") != "Unofficial per SEP-2133" or data.get("extension_id") != "dev.agentools/core" or data.get("breaking_extension_id") != "dev.agentools/core-v2" or not re.fullmatch(r"dev\.agentools/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?", str(data.get("data_key"))) or re.search(r"(?:[-/]v[0-9]+)$", data.get("data_key", "")):
-            errors.append(f"{source}: identity расширения расходится с контрактом EXT-1..EXT-9")
+            errors.append(f'{source}: extension identity differs from EXT-1..EXT-9')
     elif kind == "extension_negotiation":
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1848,37 +1781,37 @@ def validate_artifact_subject(subject, repo_root, source):
             or data.get("unknown_extension") != "ignore"
             or data.get("cache_scope") != "exchange"
         ):
-            errors.append(f"{source}: negotiation расширения расходится с контрактом EXT-11..EXT-17")
+            errors.append(f'{source}: extension negotiation differs from EXT-11..EXT-17')
     elif kind == "tool_contract_case":
         data = json.loads(inline)
         required = {"name", "description", "inputSchema", "outputSchema", "annotations", "_meta"}
         annotations = data.get("annotations", {})
         action = data.get("_meta", {}).get("dev.agentools/action", {})
         if set(data) != required:
-            errors.append(f"{source}: дескриптор обязан нести ровно MCP-поля профиля")
+            errors.append(f'{source}: The descriptor must contain exactly the MCP fields of the profile.')
         if not re.fullmatch(r"[a-z][a-z0-9]*(_[a-z0-9]+)+", str(data.get("name", ""))) or len(data.get("name", "")) > 64:
-            errors.append(f"{source}: name не соответствует профилю")
+            errors.append(f'{source}: The name does not match the profile.')
         if set(annotations) != {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}:
-            errors.append(f"{source}: четыре annotations должны быть заданы явно")
+            errors.append(f'{source}: Four annotations must be specified explicitly.')
         if not _actionable_description(data.get("description")):
-            errors.append(f"{source}: description не соответствует actionable contract")
+            errors.append(f'{source}: The description does not align with the actionable contract.')
         if action.get("side_effect") != "write" or action.get("confirmation") is not True or annotations.get("readOnlyHint") is not False or annotations.get("destructiveHint") is not False:
-            errors.append(f"{source}: annotations/_meta не согласованы с write-профилем")
+            errors.append(f'{source}: The annotations in the `annotations/_meta` directory are not consistent with the `write` profile.')
         if not isinstance(action, dict) or not set(action) <= {"side_effect", "confirmation", "idempotent_commit", "permissions_hint", "content_origin"}:
-            errors.append(f"{source}: action block содержит поле вне закрытого TLP-12 перечня")
+            errors.append(f'{source}: action block contains a field outside the closed TLP-12 set')
         if data.get("outputSchema", {}).get("type") != "object":
-            errors.append(f"{source}: outputSchema обязан описывать structuredContent")
+            errors.append(f'{source}: The `outputSchema` must define the `structuredContent`.')
     elif kind == "tool_catalog":
         data = _artifact_object(inline, source, errors)
         if data is None:
             return errors
         tools = data.get("tools")
         if not isinstance(tools, list) or not tools or any(not isinstance(row, dict) for row in tools):
-            errors.append(f"{source}: tool catalog обязан нести raw descriptors")
+            errors.append(f'{source}: The tool catalog is responsible for providing raw descriptors.')
         else:
             names = [row.get("name") for row in tools]
             if any(not isinstance(name, str) or not name for name in names) or len(names) != len(set(names)):
-                errors.append(f"{source}: имена инструментов каталога не уникальны")
+                errors.append(f'{source}: tool names in the catalog are not unique')
     elif kind == "descriptor_digest_case":
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1886,51 +1819,51 @@ def validate_artifact_subject(subject, repo_root, source):
         descriptor, digest_input = data.get("descriptor"), data.get("digest_input")
         keys = ["name", "description", "inputSchema", "outputSchema", "annotations"]
         if not isinstance(descriptor, dict) or not isinstance(digest_input, dict) or set(digest_input) != set(keys) or any(digest_input.get(key) != descriptor.get(key) for key in keys):
-            errors.append(f"{source}: вход descriptor_digest обязан состоять ровно из пяти членов")
+            errors.append(f'{source}: descriptor_digest input must contain exactly five members')
         if data.get("algorithm") != ["jcs", "utf8", "sha256"]:
-            errors.append(f"{source}: descriptor_digest вычисляется JCS → UTF-8 → SHA-256")
+            errors.append(f'{source}: The `descriptor_digest` is calculated as JCS → UTF-8 → SHA-256')
         if any(key in digest_input for key in ("_meta", "title", "icons")):
-            errors.append(f"{source}: во вход descriptor_digest попали ненормированные поля")
+            errors.append(f'{source}: The `descriptor_digest` input contains non-normalized fields.')
         if data.get("capture_phase") != "prepare":
-            errors.append(f"{source}: digest недетерминирован или вычисляется не на prepare")
+            errors.append(f'{source}: The digest is non-deterministic or calculated on `prepare`.')
         if data.get("mismatch_code") != "agentools.precondition.descriptor_drift":
-            errors.append(f"{source}: descriptor_drift подменён общей ошибкой")
+            errors.append(f'{source}: descriptor_drift replaced by a general error')
     elif kind == "authoring_schema_profile":
         data = _artifact_object(inline, source, errors)
         if data is None:
             return errors
         published, authoring = data.get("published"), data.get("authoring")
         if set(data) != {"published", "authoring"} or not isinstance(published, dict) or not isinstance(authoring, dict):
-            errors.append(f"{source}: authoring schema profile расходится с TLP-26..TLP-32")
+            errors.append(f'{source}: The authoring schema profile differs from TLP-26 to TLP-32.')
             return errors
         published_nodes = list(_walk_schema_nodes(published))
         if any(node.get("additionalProperties") is False or "unevaluatedProperties" in node for node in published_nodes):
-            errors.append(f"{source}: published schema закрыта (TLP-26)")
+            errors.append(f'{source}: published schema is closed (TLP-26)')
         if authoring != _closed_authoring_projection(published):
-            errors.append(f"{source}: authoring schema не является generator-derived closure (TLP-27)")
+            errors.append(f'{source}: authoring schema is not a generator-derived closure (TLP-27)')
         if any("enum" in node for node in published_nodes):
-            errors.append(f"{source}: extensible values заданы голым enum вместо oneOf+const+pattern (TLP-28)")
+            errors.append(f'{source}: extensible values use a bare enum instead of oneOf+const+pattern (TLP-28)')
         if any(
             isinstance(node.get("patternProperties"), dict)
             and any(pattern != "^dev\\.[a-z0-9.-]+/[A-Za-z0-9._-]+$" for pattern in node["patternProperties"])
             for node in published_nodes
         ):
-            errors.append(f"{source}: patternProperties применён к известным ключам (TLP-30)")
+            errors.append(f'{source}: patternProperties applied to known keys (TLP-30)')
         if any("prefixItems" in node or isinstance(node.get("items"), list) for node in published_nodes):
-            errors.append(f"{source}: tuple обязан быть объектом с именованными полями (TLP-31)")
+            errors.append(f'{source}: tuple must be an object with named fields (TLP-31)')
         if re.search(r"(?<![A-Za-z0-9_.-])-?\d+(?:\.\d+)?[eE][+-]?\d+", inline):
-            errors.append(f"{source}: exact quantity использует exponent notation (TLP-32)")
+            errors.append(f'{source}: exact quantity uses exponent notation (TLP-32)')
     elif kind == "lifecycle_index":
         data = _artifact_object(inline, source, errors)
         if data is None:
             return errors
         reference = _lifecycle_transition_reference(repo_root)
         if set(data) != {"transition_id", "from", "event", "to"} or reference.get(data.get("transition_id")) != data:
-            errors.append(f"{source}: новое состояние/событие не синхронизировано с матрицей ALC-14")
+            errors.append(f'{source}: the new state/event is out of sync with the ALC-14 matrix')
     elif kind == "rule_deviation_note":
         text = inline if has_inline else path.read_text(encoding="utf-8")
-        if not re.search(r"уровень L[123], потому что .+", text):
-            errors.append(f"{source}: отклонение уровня не содержит фразу-обоснование OVR-14")
+        if not re.search('level L[123], because .+', text):
+            errors.append(f'{source}: missing OVR-14 level justification')
     elif kind == "grease_registration":
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1938,7 +1871,7 @@ def validate_artifact_subject(subject, repo_root, source):
         vectors = data.get("vectors")
         kinds = {row.get("kind") for row in vectors} if isinstance(vectors, list) and all(isinstance(row, dict) for row in vectors) else set()
         if kinds != {"unknown_event", "unknown_error_category", "unknown_extension_key"} or any(not isinstance(row.get("id"), str) or not row["id"] or not isinstance(row.get("value"), str) or not row["value"] for row in vectors):
-            errors.append(f"{source}: GREASE registration обязан содержать три неизвестных значения")
+            errors.append(f'{source}: GREASE registration must contain three unknown values')
         vector_ids = {row.get("id") for row in vectors} if isinstance(vectors, list) else set()
         runs = data.get("runs")
         if not isinstance(runs, list) or {run.get("implementation") for run in runs if isinstance(run, dict)} != {"php", "dart"} or any(
@@ -1947,7 +1880,7 @@ def validate_artifact_subject(subject, repo_root, source):
             or set(run.get("executed_vectors", [])) != vector_ids
             for run in runs or []
         ):
-            errors.append(f"{source}: GREASE должен исполняться в каждом raw PHP/Dart run")
+            errors.append(f'{source}: GREASE must execute in each raw PHP/Dart run')
     elif kind == "tool_result_case":
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1955,13 +1888,13 @@ def validate_artifact_subject(subject, repo_root, source):
         schema, result = data.get("outputSchema"), data.get("result")
         required = schema.get("required", []) if isinstance(schema, dict) else []
         if not isinstance(result, dict) or not isinstance(required, list) or any(key not in result for key in required):
-            errors.append(f"{source}: structured result не соответствует outputSchema")
+            errors.append(f'{source}: The structured result does not conform to the output schema.')
     elif kind == "tool_description":
         data = _artifact_object(inline, source, errors)
         if data is None:
             return errors
         if set(data) != {"description"} or not _actionable_description(data.get("description")):
-            errors.append(f"{source}: description не соответствует actionable contract")
+            errors.append(f'{source}: The description does not align with the actionable contract.')
     elif kind in {"security_authoring", "audit_schema"}:
         data = _artifact_object(inline, source, errors)
         if data is None:
@@ -1969,21 +1902,21 @@ def validate_artifact_subject(subject, repo_root, source):
         raw = json.dumps(data, ensure_ascii=False)
         forbidden = "delegation_claim" if kind == "security_authoring" else "gen_ai.provider.name"
         if forbidden in raw:
-            errors.append(f"{source}: {kind} содержит запрещённый внешний/claim carrier {forbidden}")
+            errors.append(f'{source}: {kind} contains an unauthorized external/claim carrier {forbidden}')
     elif kind in {"traceability_index", "fixture_vector", "tool_descriptor"}:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            return [f"{source}: невалидный JSON ({exc})"]
+            return [f'{source}: Invalid JSON ({exc})']
         if kind == "traceability_index" and not isinstance(data.get("rules"), list):
-            errors.append(f"{source}: traceability index не несёт rules")
+            errors.append(f'{source}: The traceability index does not enforce any rules.')
         elif kind == "fixture_vector" and not all(key in data for key in FIXTURE_COMMON_REQUIRED):
-            errors.append(f"{source}: fixture_vector не соответствует общему формату")
+            errors.append(f'{source}: The `fixture_vector` does not conform to the standard format.')
         elif kind == "tool_descriptor" and not all(key in data for key in ("name", "description", "inputSchema", "_meta")):
-            errors.append(f"{source}: tool descriptor неполон")
+            errors.append(f'{source}: The tool descriptor is incomplete.')
     elif kind == "coverage_table":
         if COVERAGE_HEADING not in path.read_text(encoding="utf-8"):
-            errors.append(f"{source}: таблица покрытия решений отсутствует")
+            errors.append(f'{source}: The solution coverage table is missing.')
     elif kind in {
         "codegen_boundary", "revision_conventions", "rule_deviation_note", "mcp_pin",
         "revision_status", "harness_boundary", "conformance_report",
@@ -1992,7 +1925,7 @@ def validate_artifact_subject(subject, repo_root, source):
         # в общий проход ревизии. Inline-носители этих закрытых форм проверены выше.
         pass
     else:
-        errors.append(f"{source}: неизвестный kind artifact-вектора {kind!r}")
+        errors.append(f'{source}: unknown kind artifact vector {kind!r}')
     return errors
 
 
@@ -2005,16 +1938,16 @@ def check_artifact_expectation(vf, data, fixtures_root, errors):
     actual = validate_artifact_subject(subject, repo_root, vf)
     verdict = expect.get("linter")
     if verdict == "accept" and actual:
-        errors.append(f"{vf}: ожидался accept, фактически reject: {' | '.join(actual)}")
+        errors.append(f"{vf}: Expected `accept`, but actually received `reject`: {' | '.join(actual)}")
     elif verdict == "reject" and not actual:
-        errors.append(f"{vf}: ожидался reject, фактически accept")
+        errors.append(f'{vf}: Expected rejection, but actually accepted.')
     elif verdict == "reject":
         needle = expect.get("diagnostic_substring")
         if not isinstance(needle, str) or not needle:
-            errors.append(f"{vf}: reject обязан нести diagnostic_substring")
+            errors.append(f'{vf}: The obligation to provide the `diagnostic_substring` must be fulfilled.')
         elif needle not in "\n".join(actual):
             errors.append(
-                f"{vf}: фактическая диагностика не содержит {needle!r}: {' | '.join(actual)}"
+                f"{vf}: expected diagnostic substring {needle!r} in: {' | '.join(actual)}"
             )
 
 
@@ -2033,7 +1966,7 @@ def check_fixtures_format(fixtures_root, profile, errors):
     for dirname, meta in FIXTURE_VECTOR_CLASSES.items():
         schema_path = schema_dir / meta["schema"]
         if not schema_path.is_file():
-            errors.append(f"отсутствует {schema_path} — схема класса {meta['class']!r} (P4.1)")
+            errors.append(f"{schema_path} is missing – the class schema for {meta['class']!r} (P4.1)")
             continue
         load_json(schema_path, errors)
 
@@ -2049,99 +1982,97 @@ def check_fixtures_format(fixtures_root, profile, errors):
             if data is None:
                 continue
             if not isinstance(data, dict):
-                errors.append(f"{vf}: корень вектора должен быть объектом")
+                errors.append(f'{vf}: The root of the vector must be an object.')
                 continue
 
             missing = [k for k in FIXTURE_COMMON_REQUIRED if k not in data]
             if missing:
-                errors.append(f"{vf}: отсутствуют обязательные поля {missing}")
+                errors.append(f'{vf}: Missing required fields {missing}')
                 continue
 
             vector_id = data["id"]
             if not isinstance(vector_id, str) or not FIXTURE_ID_RE.match(vector_id):
-                errors.append(f"{vf}: id {vector_id!r} не соответствует форме '<область>-<NNN>' (README.md §8)")
+                errors.append(f'{vf}: The ID `{vector_id!r}` does not conform to the format `<area>-<NNN>` (README.md §8).')
             elif vf.stem != vector_id:
-                errors.append(f"{vf}: id вектора {vector_id!r} не совпадает с именем файла")
+                errors.append(f'{vf}: The vector ID `{vector_id!r}` does not match the filename.')
 
             key = (dirname, vector_id)
             if key in seen_ids:
-                errors.append(f"{vf}: дублирующийся id {vector_id!r} в каталоге {dirname!r} (уже в {seen_ids[key]})")
+                errors.append(f'{vf}: Duplicate ID {vector_id!r} in catalog {dirname!r} (already present in {seen_ids[key]})')
             else:
                 seen_ids[key] = vf
 
             if data["vector_class"] != meta["class"]:
                 errors.append(
-                    f"{vf}: vector_class {data['vector_class']!r} не совпадает с классом каталога "
-                    f"{dirname!r} (ожидался {meta['class']!r})"
+                    f"{vf}: The `vector_class` for {data['vector_class']!r} does not match the catalog class {dirname!r} (expected {meta['class']!r})."
                 )
             if data["spec_rev"] != fixtures_root.name:
                 errors.append(
-                    f"{vf}: spec_rev {data['spec_rev']!r} должен быть {fixtures_root.name!r}"
+                    f"{vf}: The specification revision {data['spec_rev']!r} must be {fixtures_root.name!r}"
                 )
 
             rule_ids = data["spec_rule_ids"]
             if not isinstance(rule_ids, list) or not rule_ids:
-                errors.append(f"{vf}: spec_rule_ids должен быть непустым списком")
+                errors.append(f'{vf}: The `spec_rule_ids` list must not be empty.')
             else:
                 if len(rule_ids) > 8:
                     errors.append(
-                        f"{vf}: spec_rule_ids несёт {len(rule_ids)} маркеров, потолок 8 "
-                        f"(анти-вырождение, research/03-… §7)"
+                        f'{vf}: `spec_rule_ids` carries {len(rule_ids)} markers, with a maximum of 8 (anti-decay, research/03-… §7)'
                     )
                 for ref in rule_ids:
                     if not isinstance(ref, str) or not spec_ref_re.match(ref):
-                        errors.append(f"{vf}: spec_rule_id {ref!r} не соответствует формату маркера ревизии v1")
+                        errors.append(f'{vf}: The `spec_rule_id {ref!r}` does not conform to the revision marker v1 format.')
 
             if data["conformance_level"] not in ("L1", "L2", "L3"):
-                errors.append(f"{vf}: conformance_level должен быть L1|L2|L3")
+                errors.append(f'{vf}: The conformance level must be L1|L2|L3')
 
             required_extra = meta["required"]
             missing_extra = [k for k in required_extra if k not in data]
             if missing_extra:
-                errors.append(f"{vf}: отсутствуют обязательные поля класса {meta['class']!r}: {missing_extra}")
+                errors.append(f"{vf}: Missing required fields for class {meta['class']!r}: {missing_extra}")
 
             allowed_keys = set(FIXTURE_COMMON_REQUIRED) | set(required_extra)
             if dirname == "harness":
                 allowed_keys.add("mcp_errors")
             unknown = sorted(set(data) - allowed_keys)
             if unknown:
-                errors.append(f"{vf}: неизвестные поля верхнего уровня {unknown} (схема класса {meta['class']!r} закрыта)")
+                errors.append(f"{vf}: Unknown top-level fields in {unknown} (class schema {meta['class']!r} is closed)")
 
             if dirname == "vectors":
                 given = data.get("given")
                 script = data.get("script")
                 expect = data.get("expect")
                 if not isinstance(given, dict) or not isinstance(given.get("tools"), list) or not given["tools"]:
-                    errors.append(f"{vf}: given.tools должен быть непустым списком")
+                    errors.append(f'{vf}: `given.tools` must be a non-empty list.')
                 if not isinstance(script, list) or not script:
-                    errors.append(f"{vf}: script должен быть непустым списком")
+                    errors.append(f'{vf}: The script must be a non-empty list.')
                 if not isinstance(expect, dict) or not isinstance(expect.get("events"), list):
-                    errors.append(f"{vf}: expect.events должен быть списком")
+                    errors.append(f'{vf}: `expect.events` should be a list.')
             elif dirname == "static":
                 subject = data.get("subject")
                 expect = data.get("expect")
                 if not isinstance(subject, dict) or (("path" in subject) == ("inline" in subject)):
-                    errors.append(f"{vf}: subject обязан нести ровно одно из path/inline")
+                    errors.append(f'{vf}: The subject must choose exactly one of the options: `path` or `inline`.')
                 if not isinstance(expect, dict) or expect.get("linter") not in ("accept", "reject"):
-                    errors.append(f"{vf}: expect.linter должен быть accept|reject")
+                    errors.append(f'{vf}: expect.linter should be accept|reject')
                 elif expect["linter"] == "reject" and not expect.get("diagnostic_substring"):
-                    errors.append(f"{vf}: reject обязан нести diagnostic_substring")
+                    errors.append(f'{vf}: The obligation to provide the `diagnostic_substring` must be fulfilled.')
                 check_artifact_expectation(vf, data, fixtures_root, errors)
             elif dirname == "harness":
                 transcript = data.get("transcript")
                 expect = data.get("expect")
                 if not isinstance(transcript, list) or not transcript:
-                    errors.append(f"{vf}: transcript должен быть непустым списком")
+                    errors.append(f'{vf}: The transcript must be a non-empty list.')
                 else:
                     for index, row in enumerate(transcript):
                         if not isinstance(row, dict) or set(row) != {"direction", "message"}:
-                            errors.append(f"{vf}: transcript[{index}] должен нести только direction/message")
+                            errors.append(f'{vf}: The `transcript[{index}]` must only carry the direction/message.')
                         elif row.get("direction") not in ("runner_to_adapter", "adapter_to_runner"):
-                            errors.append(f"{vf}: transcript[{index}].direction неизвестен")
+                            errors.append(f'{vf}: transcript[{index}].direction is unknown')
                 if not isinstance(expect, dict) or expect.get("outcome") not in ("conformant", "violation"):
-                    errors.append(f"{vf}: expect.outcome должен быть conformant|violation")
+                    errors.append(f'{vf}: The `expect.outcome` must conform / violate')
                 elif expect["outcome"] == "violation" and not expect.get("violated_rule"):
-                    errors.append(f"{vf}: violation обязан нести violated_rule")
+                    errors.append(f'{vf}: The party in violation is obligated to bear the consequences of the violated rule.')
                 has_cfh55 = "CFH-55" in rule_ids if isinstance(rule_ids, list) else False
                 mcp_errors = data.get("mcp_errors")
                 if has_cfh55:
@@ -2155,36 +2086,35 @@ def check_fixtures_format(fixtures_root, profile, errors):
                         not isinstance(row, dict) or set(row) != {"name", "code"} or not isinstance(row.get("code"), int)
                         for row in mcp_errors
                     ):
-                        errors.append(f"{vf}: CFH-55 обязан нести точные два mcp_errors name/code")
+                        errors.append(f'{vf}: CFH-55 must contain exactly two `mcp_errors` entries, each with a unique name/code.')
                     elif vector_id == "hmcpcode-001" and {
                         row["name"]: row["code"] for row in mcp_errors
                     } != {"MissingRequiredClientCapabilityError": -32003, "UnsupportedProtocolVersionError": -32004}:
-                        errors.append(f"{vf}: CFH-55 positive обязан нести core-коды -32003/-32004")
+                        errors.append(f'{vf}: CFH-55 must be responsible for the core codes -32003/-32004.')
                 elif mcp_errors is not None:
-                    errors.append(f"{vf}: mcp_errors разрешён только CFH-55 harness-кейсу")
+                    errors.append(f'{vf}: The `mcp_errors` setting is only valid for the CFH-55 harness case.')
 
     positive = fixtures_root / "harness" / "hmcpcode-001.json"
     negative = fixtures_root / "harness" / "hmcpcodebad-001.json"
     if positive.exists() or negative.exists():
         positive_data, negative_data = load_json(positive, errors), load_json(negative, errors)
         if not isinstance(positive_data, dict) or not isinstance(negative_data, dict):
-            errors.append("CFH-55 harness-пара должна состоять из двух JSON-объектов")
+            errors.append('The CFH-55 harness specification must consist of two JSON objects.')
         else:
             def _pair_view(data):
                 return {key: value for key, value in data.items() if key not in {"id", "title", "expect", "mcp_errors"}}
             if _pair_view(positive_data) != _pair_view(negative_data):
-                errors.append("CFH-55 negative обязан сохранять transcript и вход positive-пары")
+                errors.append('The CFH-55 negative test must preserve both the transcript and the positive pair.')
             pos = {row.get("name"): row.get("code") for row in positive_data.get("mcp_errors", []) if isinstance(row, dict)}
             neg = {row.get("name"): row.get("code") for row in negative_data.get("mcp_errors", []) if isinstance(row, dict)}
             changed = [name for name in pos if pos.get(name) != neg.get(name)]
             if len(changed) != 1 or set(pos) != set(neg) or negative_data.get("expect") != {"outcome": "violation", "violated_rule": "CFH-55"}:
-                errors.append("CFH-55 negative обязан менять ровно один code и ждать violation/CFH-55")
+                errors.append('CFH-55 negative must change exactly one code and wait for a violation/CFH-55 to occur.')
 
     check_golden_meta(fixtures_root, profile, errors)
     if vector_count < profile["min_vectors"]:
         errors.append(
-            f"{fixtures_root}: найдено {vector_count} векторов трёх классов, "
-            f"требуется минимум {profile['min_vectors']}"
+            f"{fixtures_root}: {vector_count} vectors belonging to three classes were found. A minimum of {profile['min_vectors']} is required."
         )
 
 
@@ -2207,16 +2137,16 @@ def check_golden_meta(fixtures_root, profile, errors):
         meta_path = pair_file.with_name(f"{stem}.meta.json")
         outcomes = [path for path in (golden_txt, error_json) if path.is_file()]
         if not outcomes:
-            errors.append(f"{pair_file}: нет результата {golden_txt.name} или {error_json.name}")
+            errors.append(f'{pair_file}: No result from {golden_txt.name} or {error_json.name}')
         elif len(outcomes) > 1:
-            errors.append(f"{pair_file}: одновременно существуют {golden_txt.name} и {error_json.name}")
+            errors.append(f'{pair_file}: {golden_txt.name} and {error_json.name} both exist simultaneously.')
         elif error_json.is_file():
             error_data = load_json(error_json, errors)
             if isinstance(error_data, dict):
                 if set(error_data) != {"code"}:
-                    errors.append(f"{error_json}: отрицательный golden-кейс несёт только поле code")
+                    errors.append(f'{error_json}: A negative golden case only contains the `code` field.')
                 elif error_data["code"] != "agentools.validation.canonicalization_failed":
-                    errors.append(f"{error_json}: code должен быть 'agentools.validation.canonicalization_failed'")
+                    errors.append(f"{error_json}: The code must be 'agentools.validation.canonicalization_failed'")
             try:
                 duplicate_keys = []
 
@@ -2227,37 +2157,37 @@ def check_golden_meta(fixtures_root, profile, errors):
 
                 json.loads(pair_file.read_text(encoding="utf-8"), object_pairs_hook=collect_pairs)
                 if not duplicate_keys:
-                    errors.append(f"{pair_file}: отрицательный golden-кейс должен нести дублирующийся ключ объекта")
+                    errors.append(f'{pair_file}: The negative golden case should carry a duplicate object key.')
             except json.JSONDecodeError as exc:
-                errors.append(f"{pair_file}: невалидный сырой JSON ({exc})")
+                errors.append(f'{pair_file}: Invalid raw JSON ({exc})')
         if not meta_path.is_file():
-            errors.append(f"{pair_file}: нет компаньона {meta_path.name} (README.md §7 — golden-пара непокрыта)")
+            errors.append(f'{pair_file}: missing companion {meta_path.name} (uncovered golden pair, README.md §7)')
             continue
         meta = load_json(meta_path, errors)
         if not isinstance(meta, dict):
             continue
         unknown = sorted(set(meta) - {"spec_rule_ids", "conformance_level"})
         if unknown:
-            errors.append(f"{meta_path}: неизвестные поля {unknown} (компаньон несёт только spec_rule_ids/conformance_level)")
+            errors.append(f'{meta_path}: Unknown fields {unknown} (the companion carries only `spec_rule_ids`/`conformance_level`)')
         rule_ids = meta.get("spec_rule_ids")
         if not isinstance(rule_ids, list) or not rule_ids:
-            errors.append(f"{meta_path}: spec_rule_ids должен быть непустым списком")
+            errors.append(f'{meta_path}: The `spec_rule_ids` list must not be empty.')
         else:
             for ref in rule_ids:
                 if not isinstance(ref, str) or not spec_ref_re.match(ref):
-                    errors.append(f"{meta_path}: spec_rule_id {ref!r} не соответствует формату маркера ревизии {fixtures_root.name}")
+                    errors.append(f'{meta_path}: The `spec_rule_id {ref!r}` does not conform to the revision marker format {fixtures_root.name}.')
         if meta.get("conformance_level") not in ("L1", "L2", "L3"):
-            errors.append(f"{meta_path}: conformance_level должен быть L1|L2|L3")
+            errors.append(f'{meta_path}: The conformance level must be L1|L2|L3')
 
     for meta_path in sorted(golden_dir.glob("**/*.meta.json")):
         stem = meta_path.name[: -len(".meta.json")]
         if not meta_path.with_name(f"{stem}.input.json").is_file():
-            errors.append(f"{meta_path}: нет парного {stem}.input.json (компаньон без пары)")
+            errors.append(f'{meta_path}: no corresponding {stem}.input.json (unpaired companion)')
 
     for error_path in sorted(golden_dir.glob("**/*.error.json")):
         stem = error_path.name[: -len(".error.json")]
         if not error_path.with_name(f"{stem}.input.json").is_file():
-            errors.append(f"{error_path}: нет парного {stem}.input.json (результат без входа)")
+            errors.append(f'{error_path}: No corresponding {stem}.input.json (result without input)')
 
 
 def collect_coverage_records(fixtures_root, errors):
@@ -2376,7 +2306,7 @@ def _pair_evidence(rule_id, records, errors):
     """Строит единственное typed evidence-отношение для behavior rule-pair."""
     members = sorted(records, key=lambda record: record["id"])
     if len(members) != 2 or any(record["class"] != "behavior" for record in members):
-        errors.append(f"gate-b remediation: {rule_id} требует ровно 2 behavior member")
+        errors.append(f'gate-b remediation: {rule_id} requires exactly 2 behavior members')
         return None
     left, right = members
     left_input = {key: left["data"].get(key) for key in ("given", "script")}
@@ -2384,7 +2314,7 @@ def _pair_evidence(rule_id, records, errors):
     differences = _input_counterfactuals(left_input, right_input)
     if len(differences) != 1:
         errors.append(
-            f"gate-b remediation: {rule_id} {left['id']}/{right['id']} должен иметь ровно один given/script counterfactual, получено {len(differences)}"
+            f"gate-b remediation: {rule_id} {left['id']}/{right['id']} must have exactly one given/script counterfactual, with {len(differences)} obtained."
         )
         return None
     difference = differences[0]
@@ -2393,7 +2323,7 @@ def _pair_evidence(rule_id, records, errors):
     explicit = _explicit_stimulus_pointers(left["data"]) + _explicit_stimulus_pointers(right["data"])
     if explicit and any(candidate != pointer for candidate in explicit):
         errors.append(
-            f"gate-b remediation: {rule_id} explicit stimulus_pointer {sorted(set(explicit))} не совпадает с {pointer}"
+            f'gate-b remediation: {rule_id} explicit stimulus_pointer {sorted(set(explicit))} does not match {pointer}'
         )
         return None
 
@@ -2407,24 +2337,24 @@ def _pair_evidence(rule_id, records, errors):
                 observation["value_hash"] = hashlib.sha256(_canonical_json(value).encode("utf-8")).hexdigest()
         elif relation == "length":
             if not isinstance(value, list):
-                errors.append(f"gate-b remediation: {rule_id} {record['id']} length pointer {pointer} не указывает на общий list-container")
+                errors.append(f"gate-b remediation: {rule_id} {record['id']} length pointer {pointer} does not point to the main `list-container`.")
                 return None
             observation["length"] = len(value)
         else:
             if value is _MISSING:
-                errors.append(f"gate-b remediation: {rule_id} {record['id']} value pointer {pointer} отсутствует")
+                errors.append(f"gate-b remediation: {rule_id} {record['id']} value pointer {pointer} is missing")
                 return None
             observation["value_hash"] = hashlib.sha256(_canonical_json(value).encode("utf-8")).hexdigest()
         observations.append(observation)
 
     if relation == "presence" and {item["present"] for item in observations} != {False, True}:
-        errors.append(f"gate-b remediation: {rule_id} presence relation не различает absent/present")
+        errors.append(f'gate-b remediation: The `{rule_id}` presence relation does not distinguish between "absent" and "present".')
         return None
     if relation == "length" and observations[0]["length"] == observations[1]["length"]:
-        errors.append(f"gate-b remediation: {rule_id} length relation не различает длины")
+        errors.append(f'gate-b remediation: The `{rule_id}` length relation does not differentiate between lengths.')
         return None
     if relation == "value" and observations[0]["value_hash"] == observations[1]["value_hash"]:
-        errors.append(f"gate-b remediation: {rule_id} value relation не различает canonical values")
+        errors.append(f'gate-b remediation: The `{rule_id}` value relation does not distinguish between canonical values.')
         return None
     return {"pointer": pointer, "relation": relation, "members": observations}
 
@@ -2436,9 +2366,9 @@ def _canonical_json(value):
 def _validate_gate_b_manifest(actual, expected):
     """Pure validator: фактический manifest обязан быть exact projection corpus+matrix."""
     if not isinstance(actual, dict):
-        return ["gate-b remediation: manifest должен быть JSON object"]
+        return ['gate-b remediation: the manifest must be a JSON object']
     if _canonical_json(actual) != _canonical_json(expected):
-        return ["gate-b remediation: manifest не является exact deterministic projection corpus+matrix"]
+        return ['gate-b remediation: The manifest is not an exact, deterministic projection corpus + matrix.']
     return []
 
 
@@ -2505,9 +2435,9 @@ def _semantic_preflight_checks(by_rule, repo_root):
         except (KeyError, IndexError, TypeError, ValueError, StopIteration, json.JSONDecodeError):
             mutant_rejected = True
         if not canonical:
-            errors.append(f"semantic preflight {name}: canonical carrier не доказывает invariant")
+            errors.append(f'semantic preflight {name}: canonical carrier does not prove the invariant')
         if canonical and not mutant_rejected:
-            errors.append(f"semantic preflight {name}: адресная мутация не отвергнута")
+            errors.append(f'semantic preflight {name}: address mutation not rejected')
         results.append({
             "name": name,
             "rule_ids": list(rule_ids),
@@ -2739,7 +2669,7 @@ def build_gate_b_semantic_manifest(fixtures_root):
     try:
         validator = _fixture_vector_validator(fixtures_root)
     except Exception as exc:
-        errors.append(f"gate-b semantic manifest: offline vector validator недоступен ({exc})")
+        errors.append(f'gate-b semantic manifest: offline vector validator is unavailable ({exc})')
     for rule_id in target:
         expected_class = "behavior" if rule_id in OBSERVATIONAL_BEHAVIOR_RULES else "artifact"
         members = sorted(
@@ -2747,13 +2677,13 @@ def build_gate_b_semantic_manifest(fixtures_root):
             key=lambda record: record["id"],
         )
         if len(members) != 2:
-            errors.append(f"gate-b semantic manifest: {rule_id} требует exact 2 {expected_class} carriers, получено {len(members)}")
+            errors.append(f'gate-b semantic manifest: {rule_id} requires exactly 2 {expected_class} carriers, {len(members)} were obtained.')
             continue
         shortcuts = sorted({
             path for member in members for path in _walk_observational_shortcuts(member["data"])
         })
         if shortcuts:
-            errors.append(f"gate-b semantic manifest: {rule_id} содержит shortcuts {shortcuts}")
+            errors.append(f'gate-b semantic manifest: {rule_id} contains shortcuts {shortcuts}')
         row = {
             "rule_id": rule_id,
             "finding": _observational_finding(rule_id),
@@ -2783,7 +2713,7 @@ def build_gate_b_semantic_manifest(fixtures_root):
             mutant_errors = []
             _check_behavior_observation_ownership(mutant, f"mutant:{rule_id}", mutant_errors)
             if not mutant_errors:
-                errors.append(f"gate-b semantic manifest: {rule_id} self-report mutant не отвергнут")
+                errors.append(f'gate-b semantic manifest: {rule_id} self-reported mutant not rejected')
             row.update({
                 "stimulus": pair,
                 "observations": observations,
@@ -2793,12 +2723,12 @@ def build_gate_b_semantic_manifest(fixtures_root):
             negative = [member for member in members if member["data"].get("expect", {}).get("linter") == "reject"]
             positive = [member for member in members if member["data"].get("expect", {}).get("linter") == "accept"]
             if len(negative) != 1 or len(positive) != 1:
-                errors.append(f"gate-b semantic manifest: {rule_id} требует raw negative + positive")
+                errors.append(f'gate-b semantic manifest: {rule_id} requires both raw positive and negative data.')
                 continue
             positive_errors = validate_artifact_subject(positive[0]["data"].get("subject"), repo_root, positive[0]["id"])
             negative_errors = validate_artifact_subject(negative[0]["data"].get("subject"), repo_root, negative[0]["id"])
             if positive_errors or not negative_errors:
-                errors.append(f"gate-b semantic manifest: {rule_id} raw checker pair не различается")
+                errors.append(f'gate-b semantic manifest: {rule_id} raw checker pair is not different')
             row.update({
                 "stimulus": {
                     "negative_subject_sha256": hashlib.sha256(negative[0]["data"]["subject"]["inline"].encode("utf-8")).hexdigest(),
@@ -2833,7 +2763,7 @@ def build_gate_b_semantic_manifest(fixtures_root):
         },
     }
     if len(evidence) != 51 or gaps:
-        errors.append(f"gate-b semantic manifest: exact 51 нарушен (evidence={len(evidence)}, gaps={gaps})")
+        errors.append(f'gate-b semantic manifest: 51 exact violations found (evidence={len(evidence)}, gaps={gaps})')
     return manifest, errors
 
 
@@ -2846,7 +2776,7 @@ def _semantic_manifest_pure_mutations(manifest):
         if _validate_gate_b_manifest(mutant, manifest):
             rejected += 1
         else:
-            errors.append(f"gate-b semantic manifest: pure mutation принят для {row.get('rule_id')}")
+            errors.append(f"gate-b semantic manifest: pure mutation accepted for {row.get('rule_id')}")
     if rejected != 51:
         errors.append(f"gate-b semantic manifest: pure mutation rejects {rejected}/51")
     return errors
@@ -2854,17 +2784,17 @@ def _semantic_manifest_pure_mutations(manifest):
 
 def run_gate_b_remediation_check(fixtures_root):
     if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
+        print(f'Error: {fixtures_root} is not a directory', file=sys.stderr)
         return 2
     manifest, errors = build_gate_b_semantic_manifest(fixtures_root)
     if manifest["partitions"] != {"behavior": 38, "artifact": 13, "total": 51}:
-        errors.append("gate-b semantic manifest: partition должен быть 38+13=51")
+        errors.append('gate-b semantic manifest: The partition size should be 38 + 13 = 51.')
     if manifest["mutation_reject_count"] != 51:
-        errors.append("gate-b semantic manifest: требуется 51 addressable mutation reject")
+        errors.append('gate-b semantic manifest: requires 51 addressable mutation rejects')
     errors.extend(_semantic_manifest_pure_mutations(manifest))
     path = fixtures_root / "gate-b-remediation.json"
     if not path.is_file():
-        errors.append(f"gate-b semantic manifest: отсутствует {path}")
+        errors.append(f'gate-b semantic manifest: {path} is missing')
     else:
         actual = load_json(path, errors)
         errors.extend(_validate_gate_b_manifest(actual, manifest))
@@ -2873,12 +2803,12 @@ def run_gate_b_remediation_check(fixtures_root):
 
 def run_gate_b_remediation_write(fixtures_root):
     if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
+        print(f'Error: {fixtures_root} is not a directory', file=sys.stderr)
         return 2
     manifest, errors = build_gate_b_semantic_manifest(fixtures_root)
     errors.extend(_semantic_manifest_pure_mutations(manifest))
     if errors:
-        return report(errors, "gate-b semantic manifest v2 не записан")
+        return report(errors, 'The `gate-b semantic manifest v2` is not recorded.')
     path = fixtures_root / "gate-b-remediation.json"
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=fixtures_root, delete=False) as stream:
         stream.write(_canonical_json(manifest))
@@ -2905,8 +2835,7 @@ def check_common_fragments(fixtures_root, errors):
             canonical_path, canonical = common[tool["name"]]
             if tool != canonical:
                 errors.append(
-                    f"{path}: дескриптор {tool['name']!r} расходится с каноническим "
-                    f"{canonical_path} при совпадающем name"
+                    f"{path}: The descriptor {tool['name']!r} differs from the canonical {canonical_path} even when they have the same name."
                 )
 
 
@@ -2944,7 +2873,7 @@ def run_behavior_executability_check(fixtures_root):
     errors = []
     vector_root = fixtures_root / "vectors"
     if not vector_root.is_dir():
-        print(f"Ошибка: {vector_root} не является директорией", file=sys.stderr)
+        print(f'Error: {vector_root} is not a directory', file=sys.stderr)
         return 2
 
     vectors = []
@@ -2955,11 +2884,11 @@ def run_behavior_executability_check(fixtures_root):
             continue
         expect = vector.get("expect")
         if not isinstance(expect, dict):
-            errors.append(f"behavior executability: {path} не содержит expect object")
+            errors.append(f'behavior executability: The `{path}` does not contain an `expect` object.')
             continue
         unknown = sorted(set(expect) - set(BEHAVIOR_EXPECTATION_CARRIERS))
         if unknown:
-            errors.append(f"behavior executability: {vector.get('id')} expectation без matcher/carrier: {unknown}")
+            errors.append(f"behavior executability: {vector.get('id')} expectation without matcher/carrier: {unknown}")
         projection = _behavior_projection(vector)
         projection_bytes = json.dumps(
             projection, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -3016,21 +2945,21 @@ def check_traceability(revision_dir, profile, errors, warnings):
     rules_path = revision_dir / "rules.json"
     index = load_json(rules_path, errors)
     if not isinstance(index, dict) or not isinstance(index.get("rules"), list):
-        errors.append(f"{rules_path}: индекс обязан нести список rules")
+        errors.append(f'{rules_path}: The index is responsible for maintaining the list of rules.')
         return [], []
     rules = index["rules"]
     rule_by_id = {}
     for rule in rules:
         if not isinstance(rule, dict) or not isinstance(rule.get("rule_id"), str):
-            errors.append(f"{rules_path}: запись правила не несёт rule_id")
+            errors.append(f'{rules_path}: The rule entry does not have a `rule_id`.')
             continue
         rule_id = rule["rule_id"]
         if rule_id in rule_by_id:
-            errors.append(f"{rules_path}: дублирующийся rule_id {rule_id}")
+            errors.append(f'{rules_path}: Duplicate rule_id {rule_id}')
         rule_by_id[rule_id] = rule
         reason = rule.get("not_testable")
         if reason is not None and (not isinstance(reason, str) or not reason.strip()):
-            errors.append(f"{rules_path}: правило {rule_id} помечено Not testable без причины")
+            errors.append(f'{rules_path}: The rule `{rule_id}` is marked as "Not testable" without justification.')
 
     records = collect_coverage_records(fixtures_root, errors)
     coverage = {rule_id: [] for rule_id in rule_by_id}
@@ -3043,7 +2972,7 @@ def check_traceability(revision_dir, profile, errors, warnings):
         for rule_id in refs:
             rule = rule_by_id.get(rule_id)
             if rule is None:
-                errors.append(f"{record['path']}: spec_rule_id {rule_id!r} отсутствует в rules.json")
+                errors.append(f"{record['path']}: The `spec_rule_id` `{rule_id!r}` is missing from `rules.json`.")
                 continue
             coverage[rule_id].append(record)
             resolved.append(rule)
@@ -3051,8 +2980,7 @@ def check_traceability(revision_dir, profile, errors, warnings):
             expected_level = max(resolved, key=lambda row: LEVEL_ORDER[row["level"]])["level"]
             if data.get("conformance_level") != expected_level:
                 errors.append(
-                    f"{record['path']}: conformance_level {data.get('conformance_level')!r} "
-                    f"не равен максимуму уровней покрываемых правил {expected_level!r}"
+                    f"{record['path']}: The conformance level {data.get('conformance_level')!r} is not equal to the maximum level of rules covered by {expected_level!r}."
                 )
 
     for rule_id, rule in rule_by_id.items():
@@ -3060,9 +2988,9 @@ def check_traceability(revision_dir, profile, errors, warnings):
             continue
         word = rule.get("normative_word")
         if word in ("MUST", "MUST NOT"):
-            errors.append(f"{rules_path}: {word}-правило {rule_id} не имеет покрывающего вектора")
+            errors.append(f'{rules_path}: The {word}-rule {rule_id} does not have a covering vector.')
         elif word in ("SHOULD", "SHOULD NOT"):
-            warnings.append(f"{rules_path}: {word}-правило {rule_id} не имеет покрывающего вектора")
+            warnings.append(f'{rules_path}: The {word}-rule {rule_id} does not have a covering vector.')
 
     check_common_fragments(fixtures_root, errors)
     return rules, coverage
@@ -3082,22 +3010,22 @@ def render_coverage(revision, rules, coverage, records):
     mandatory = [rule for rule in testable if rule.get("normative_word") in ("MUST", "MUST NOT")]
     mandatory_covered = [rule for rule in mandatory if coverage.get(rule["rule_id"])]
     lines = [
-        f"# Покрытие правил ревизии `{revision}`",
+        f'# Rule coverage for revision `{revision}`',
         "",
-        f"> Производный артефакт: ручная правка запрещена. Генератор: `python3 tools/spec_lint.py spec/{revision} --coverage --write`.",
+        f'> Generated by `python3 tools/spec_lint.py spec/{revision} --coverage --write`.',
         "",
-        "## Сводка",
+        '## Summary',
         "",
-        "| Метрика | Значение |",
+        '| Metric | Value |',
         "|:--|--:|",
-        f"| Правил всего | {len(rules)} |",
-        f"| Тестируемых правил | {len(testable)} |",
-        f"| Тестируемых правил с покрытием | {len(covered)} |",
-        f"| MUST/MUST NOT с покрытием | {len(mandatory_covered)} / {len(mandatory)} |",
+        f'| Total rules | {len(rules)} |',
+        f'| Testable rules | {len(testable)} |',
+        f'| Covered testable rules | {len(covered)} |',
+        f'| Covered MUST / MUST NOT rules | {len(mandatory_covered)} / {len(mandatory)} |',
         "",
-        "### По уровням",
+        '### By Level',
         "",
-        "| Уровень | Тестируемых | С покрытием |",
+        '| Level | Testable | Covered |',
         "|:--|--:|--:|",
     ]
     for level in ("L1", "L2", "L3"):
@@ -3106,9 +3034,9 @@ def render_coverage(revision, rules, coverage, records):
         lines.append(f"| {level} | {len(level_rules)} | {level_covered} |")
     lines += [
         "",
-        "### По классам корпуса",
+        '### By corpus class',
         "",
-        "| Класс | Носителей | Ссылок на правила |",
+        '| Class | Records | Rule references |',
         "|:--|--:|--:|",
     ]
     for vector_class in ("behavior", "artifact", "harness", "golden"):
@@ -3117,9 +3045,9 @@ def render_coverage(revision, rules, coverage, records):
         lines.append(f"| {vector_class} | {len(class_records)} | {refs} |")
     lines += [
         "",
-        "## Правила",
+        '## Rules',
         "",
-        "| Rule ID | Документ | Слово | Уровень | Классы | Векторы / причина Not testable |",
+        '| Rule ID | Document | Keyword | Level | Classes | Vectors or Not testable reason |',
         "|:--|:--|:--|:--|:--|:--|",
     ]
     for rule in sorted(rules, key=_rule_sort_key):
@@ -3149,7 +3077,7 @@ def apply_coverage_mode(revision_dir, rules, coverage, errors, write, check):
     if check:
         actual = target.read_text(encoding="utf-8") if target.is_file() else None
         if actual != rendered:
-            errors.append(f"{target}: coverage.md расходится с пересчитанным (--coverage --check)")
+            errors.append(f'{target}: coverage.md differs from generated output (--coverage --check)')
 
 
 # --- точечные режимы ----------------------------------------------------------
@@ -3193,25 +3121,25 @@ def collect_namespace_inventory(revision_dir, domain, vendor_prefix):
 
 def run_namespace_inventory(revision_dir):
     if not revision_dir.is_dir():
-        print(f"Ошибка: {revision_dir} не является директорией", file=sys.stderr)
+        print(f'Error: {revision_dir} is not a directory', file=sys.stderr)
         return 2
     try:
         profile = resolve_profile(revision_dir)
     except KeyError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f'Error: {exc}', file=sys.stderr)
         return 2
 
     domain = profile.get("namespace_domain")
     vendor_prefix = profile.get("namespace_vendor_prefix")
     expected = profile.get("namespace_expected")
     if not domain or not vendor_prefix or not expected:
-        print(f"Ошибка: профиль ревизии {revision_dir.name} не пиннит namespace", file=sys.stderr)
+        print(f'Error: Revision profile `{revision_dir.name}` does not specify a namespace.', file=sys.stderr)
         return 2
 
     try:
         inventory = collect_namespace_inventory(revision_dir, domain, vendor_prefix)
     except (OSError, UnicodeError) as exc:
-        print(f"Ошибка inventory: {exc}", file=sys.stderr)
+        print(f'Inventory error: {exc}', file=sys.stderr)
         return 2
 
     counts = {
@@ -3225,7 +3153,7 @@ def run_namespace_inventory(revision_dir):
     print(json.dumps(inventory, ensure_ascii=False, indent=2, sort_keys=True))
     if actual != expected:
         print(
-            f"namespace inventory расходится с пином: ожидалось {expected}, получено {actual}",
+            f'The `inventory` namespace is communicating with the pin: expected `{expected}`, received `{actual}`.',
             file=sys.stderr,
         )
         return 1
@@ -3271,12 +3199,12 @@ def namespace_inventory_selftest():
 
 def run_actionable_description_selftest(revision_dir):
     if not revision_dir.is_dir():
-        print(f"Ошибка: {revision_dir} не является директорией", file=sys.stderr)
+        print(f'Error: {revision_dir} is not a directory', file=sys.stderr)
         return 2
     try:
         profile = resolve_profile(revision_dir)
     except KeyError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f'Error: {exc}', file=sys.stderr)
         return 2
     errors = []
     check_actionable_description_profile(revision_dir, profile, errors)
@@ -3293,27 +3221,27 @@ def run_driver_state_selftest(fixtures_root):
     state, а external `$ref` остаются частью реально исполняемой проверки.
     """
     if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
+        print(f'Error: {fixtures_root} is not a directory', file=sys.stderr)
         return 2
     errors = []
     try:
         validator = _fixture_vector_validator(fixtures_root)
         tool = json.loads((fixtures_root / "common" / "tool-read.json").read_text(encoding="utf-8"))
     except ImportError:
-        print("Ошибка: prerequisite python-jsonschema (Draft202012Validator) недоступен", file=sys.stderr)
+        print('Error: prerequisite `python-jsonschema` (Draft202012Validator) is not available.', file=sys.stderr)
         return 2
     except Exception as exc:
-        return report([f"driver-state selftest: не удалось собрать offline validator ({exc})"])
+        return report([f'driver-state self-test: failed to build offline validator ({exc})'])
 
     base = {
         "id": "driverstate-000",
-        "title": "Контрольная проба driver state (не входит в корпус)",
+        "title": 'Driver state control sample (not part of the enclosure)',
         "vector_class": "behavior",
         "spec_rev": "v1",
         "spec_rule_ids": ["SEC-7"],
         "conformance_level": "L1",
         "given": {"tools": [tool]},
-        "script": [{"user_input": "проверка driver state"}],
+        "script": [{"user_input": 'checking driver state'}],
         "expect": {"events": [], "final_state": "completed"},
     }
     sections = {
@@ -3458,23 +3386,23 @@ def _check_behavior_observation_ownership(data, label, errors):
     expect = data.get("expect") if isinstance(data.get("expect"), dict) else {}
     observations = expect.get("observations")
     if not isinstance(observations, list) or not observations:
-        errors.append(f"{label}: target behavior carrier не имеет expect.observations[]")
+        errors.append(f'{label}: The target behavior carrier does not have `expect.observations[]`.')
         return
     kinds = [row.get("kind") for row in observations if isinstance(row, dict)]
     if len(kinds) != len(observations) or any(kind not in OBSERVATION_KINDS for kind in kinds):
-        errors.append(f"{label}: observation kind вне закрытого registry")
+        errors.append(f'{label}: observation type outside of a closed registry')
     probe_ids = [row.get("probe_id") for row in observations if isinstance(row, dict)]
     if len(set(probe_ids)) != len(probe_ids):
-        errors.append(f"{label}: probe_id в observations должны быть уникальны")
+        errors.append(f'{label}: The `probe_id` values in observations must be unique.')
     for shortcut in _walk_observational_shortcuts(data):
-        errors.append(f"{label}: запрещён self-report/magic shortcut {shortcut}")
+        errors.append(f'{label}: Self-reporting/magic shortcuts are prohibited for {shortcut}')
     for index, event in enumerate(expect.get("events", [])):
         if isinstance(event, dict) and (
             event.get("kind") in OBSERVATION_KINDS
             or isinstance(event.get("observation"), dict)
             or (isinstance(event.get("payload"), dict) and "observation" in event["payload"])
         ):
-            errors.append(f"{label}: harness observation подменено SUT event expect.events[{index}]")
+            errors.append(f'{label}: Harness observation replaced with SUT event expect.events[{index}]')
 
 
 def _observational_carrier_errors(fixtures_root, validator=None):
@@ -3492,7 +3420,7 @@ def _observational_carrier_errors(fixtures_root, validator=None):
         seen_behavior.update(target)
         schema_errors = list(validator.iter_errors(data))
         if schema_errors:
-            errors.append(f"{path}: behavior vector невалиден против schema/vector.json ({schema_errors[0].message})")
+            errors.append(f'{path}: The behavior vector is invalid against the schema/vector.json ({schema_errors[0].message}).')
         _check_behavior_observation_ownership(data, path, errors)
     for path in sorted((fixtures_root / "static").rglob("*.json")):
         data = load_json(path, errors)
@@ -3504,39 +3432,39 @@ def _observational_carrier_errors(fixtures_root, validator=None):
             subject = data.get("subject") if isinstance(data.get("subject"), dict) else {}
             expected_kinds = {OBSERVATIONAL_ARTIFACT_KINDS[rule] for rule in target}
             if len(target) != 1 or {subject.get("kind")} != expected_kinds or not isinstance(subject.get("inline"), str):
-                errors.append(f"{path}: artifact observation должен быть single-rule raw candidate ожидаемого kind")
+                errors.append(f'{path}: The artifact observation must be a single-rule raw candidate of the expected kind.')
             for shortcut in _walk_observational_shortcuts(data):
-                errors.append(f"{path}: запрещён self-report/magic shortcut {shortcut}")
+                errors.append(f'{path}: Self-reporting/magic shortcuts are prohibited for {shortcut}')
     missing_behavior = sorted(OBSERVATIONAL_BEHAVIOR_RULES - seen_behavior)
     missing_artifact = sorted(OBSERVATIONAL_ARTIFACT_RULES - seen_artifact)
     if missing_behavior:
-        errors.append("observational target behavior rules отсутствуют: " + ", ".join(missing_behavior))
+        errors.append('There are no observational target behavior rules.' + ", ".join(missing_behavior))
     if missing_artifact:
-        errors.append("observational target artifact rules отсутствуют: " + ", ".join(missing_artifact))
+        errors.append('The observational target artifact rules are missing:' + ", ".join(missing_artifact))
     return errors
 
 
 def run_observational_carriers_check(fixtures_root):
     if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
+        print(f'Error: {fixtures_root} is not a directory', file=sys.stderr)
         return 2
     try:
         validator = _fixture_vector_validator(fixtures_root)
     except (ImportError, Exception) as exc:
-        return report([f"observational carriers: offline validator недоступен ({exc})"])
+        return report([f'Observational carriers: offline validator is unavailable ({exc})'])
     return report(_observational_carrier_errors(fixtures_root, validator), "observational carriers: exact 51")
 
 
 def run_observational_carriers_selftest(fixtures_root):
     """Prove schema closure and ownership rejection for every observation kind."""
     if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
+        print(f'Error: {fixtures_root} is not a directory', file=sys.stderr)
         return 2
     try:
         validator = _fixture_vector_validator(fixtures_root)
         tool = json.loads((fixtures_root / "common" / "tool-read.json").read_text(encoding="utf-8"))
     except Exception as exc:
-        return report([f"observational selftest: offline validator недоступен ({exc})"])
+        return report([f'observational self-test: offline validator is unavailable ({exc})'])
     observations = {
         "tool_boundary": {
             "kind": "tool_boundary", "probe_id": "tool-spy", "tool": "invoice_read",
@@ -3569,7 +3497,7 @@ def run_observational_carriers_selftest(fixtures_root):
     errors = []
     for kind, observation in observations.items():
         base = {
-            "id": "observation-000", "title": "Контрольная observation probe",
+            "id": "observation-000", "title": 'Observation probe',
             "vector_class": "behavior", "spec_rev": "v1", "spec_rule_ids": ["TLP-11"],
             "conformance_level": "L1", "given": {"tools": [tool]},
             "script": [{"user_input": "probe"}],
@@ -3605,12 +3533,12 @@ def run_keywords_check(schema_path, list_name):
     дефолт не был молчаливым; внутри ревизии список выбирает каталог, не этот флаг."""
     errors = []
     if not schema_path.is_file():
-        print(f"Ошибка: {schema_path} не является файлом", file=sys.stderr)
+        print(f'Error: {schema_path} is not a file', file=sys.stderr)
         return 2
     data = load_json(schema_path, errors)
     if isinstance(data, dict):
         check_keywords(data, list_name, schema_path, errors)
-    return report(errors, f"--keywords-check, Список {list_name}")
+    return report(errors, f'--keywords-check, List of {list_name}')
 
 
 def run_legacy_check(revision_dir):
@@ -3618,10 +3546,10 @@ def run_legacy_check(revision_dir):
     try:
         profile = resolve_profile(revision_dir)
     except KeyError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f'Error: {exc}', file=sys.stderr)
         return 2
     if not profile["legacy_terms"]:
-        print(f"Ошибка: профиль ревизии {revision_dir.name} не нормирует легаси-лексику", file=sys.stderr)
+        print(f'Error: Revision profile `{revision_dir.name}` does not normalize legacy vocabulary.', file=sys.stderr)
         return 2
     check_legacy_lexicon(revision_dir, profile, errors)
     return report(errors, f"--legacy-check, {revision_dir.name}")
@@ -3630,11 +3558,11 @@ def run_legacy_check(revision_dir):
 def run_fixtures_check(fixtures_root):
     errors = []
     if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
+        print(f'Error: {fixtures_root} is not a directory', file=sys.stderr)
         return 2
     rev = fixtures_root.resolve().name
     if rev not in REVISION_PROFILES:
-        print(f"Ошибка: неизвестная ревизия корпуса {rev!r}", file=sys.stderr)
+        print(f'Error: unknown corpus revision {rev!r}', file=sys.stderr)
         return 2
     profile = REVISION_PROFILES[rev]
     check_fixtures_format(fixtures_root, profile, errors)
@@ -3644,16 +3572,16 @@ def run_fixtures_check(fixtures_root):
 def report(errors, suffix=None, warnings=None):
     warnings = warnings or []
     if errors:
-        print(f"spec_lint: {len(errors)} ошибок(a):", file=sys.stderr)
+        print(f'spec_lint: {len(errors)} errors:', file=sys.stderr)
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         if warnings:
-            print(f"spec_lint: {len(warnings)} предупреждений:", file=sys.stderr)
+            print(f'spec_lint: {len(warnings)} Warnings:', file=sys.stderr)
             for warning in warnings:
                 print(f"  - {warning}", file=sys.stderr)
         return 1
     if warnings:
-        print(f"spec_lint: {len(warnings)} предупреждений:", file=sys.stderr)
+        print(f'spec_lint: {len(warnings)} Warnings:', file=sys.stderr)
         for warning in warnings:
             print(f"  - {warning}", file=sys.stderr)
     print("spec_lint: OK" if suffix is None else f"spec_lint: OK ({suffix})")
@@ -3662,19 +3590,7 @@ def report(errors, suffix=None, warnings=None):
 
 def usage():
     print(
-        "Использование:\n"
-        "  python3 spec_lint.py <revision_dir> [--allow-missing] [--coverage --write|--check]\n"
-        "  python3 spec_lint.py --keywords-check <schema.json> [--list A|B]\n"
-        "  python3 spec_lint.py --legacy-check <revision_dir>\n"
-        "  python3 spec_lint.py --fixtures-check <fixtures_root>\n"
-        "  python3 spec_lint.py --namespace-inventory <revision_dir>\n"
-        "  python3 spec_lint.py --namespace-inventory-selftest\n"
-        "  python3 spec_lint.py --actionable-description-selftest <revision_dir>\n"
-        "  python3 spec_lint.py --schema-values-selftest <revision_dir>\n"
-        "  python3 spec_lint.py --driver-state-selftest <fixtures_root>\n"
-        "  python3 spec_lint.py --observational-carriers-check|--observational-carriers-selftest <fixtures_root>\n"
-        "  python3 spec_lint.py --behavior-executability-check <fixtures_root>\n"
-        "  python3 spec_lint.py --gate-b-remediation-write|--gate-b-remediation-check <fixtures_root>",
+        'Usage:\n  python3 spec_lint.py <revision_dir> [--allow-missing] [--coverage --write|--check]\n  python3 spec_lint.py --keywords-check <schema.json> [--list A|B]\n  python3 spec_lint.py --legacy-check <revision_dir>\n  python3 spec_lint.py --fixtures-check <fixtures_root>\n  python3 spec_lint.py --namespace-inventory <revision_dir>\n  python3 spec_lint.py --namespace-inventory-selftest\n  python3 spec_lint.py --actionable-description-selftest <revision_dir>\n  python3 spec_lint.py --schema-values-selftest <revision_dir>\n  python3 spec_lint.py --driver-state-selftest <fixtures_root>\n  python3 spec_lint.py --observational-carriers-check|--observational-carriers-selftest <fixtures_root>\n  python3 spec_lint.py --behavior-executability-check <fixtures_root>\n  python3 spec_lint.py --gate-b-remediation-write|--gate-b-remediation-check <fixtures_root>',
         file=sys.stderr,
     )
     return 2
@@ -3758,11 +3674,11 @@ def main():
                 except IndexError:
                     return usage()
                 if list_name not in ("A", "B"):
-                    print(f"Ошибка: --list принимает A или B, получено {list_name!r}", file=sys.stderr)
+                    print(f'Error: --list requires A or B, but received {list_name!r}', file=sys.stderr)
                     return 2
             return run_keywords_check(target, list_name)
         if not target.is_dir():
-            print(f"Ошибка: {target} не является директорией", file=sys.stderr)
+            print(f'Error: {target} is not a directory', file=sys.stderr)
             return 2
         return run_legacy_check(target)
 
@@ -3779,15 +3695,15 @@ def main():
         return usage()
     revision_dir = Path(positional[0])
     if not revision_dir.is_dir():
-        print(f"Ошибка: {revision_dir} не является директорией", file=sys.stderr)
+        print(f'Error: {revision_dir} is not a directory', file=sys.stderr)
         return 2
     try:
         profile = resolve_profile(revision_dir)
     except KeyError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f'Error: {exc}', file=sys.stderr)
         return 2
     if coverage_mode and revision_dir.resolve().name != "v1":
-        print("Ошибка: --coverage определён только для ревизии v1", file=sys.stderr)
+        print('Error: `--coverage` is only supported for revision v1.', file=sys.stderr)
         return 2
 
     errors = []

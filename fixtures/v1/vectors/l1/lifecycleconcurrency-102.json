@@ -1,6 +1,6 @@
 {
   "id": "lifecycleconcurrency-102",
-  "title": "Запись с устаревшим expected_prev_seq отклоняется",
+  "title": "An append with stale expected_prev_seq is rejected",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

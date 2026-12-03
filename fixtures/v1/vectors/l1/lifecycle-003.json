@@ -1,6 +1,6 @@
 {
   "id": "lifecycle-003",
-  "title": "Терминальное действие (rejected) тоже отвергает дальнейшее событие — терминальность не зависит от исхода",
+  "title": "A rejected action also rejects a subsequent event",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

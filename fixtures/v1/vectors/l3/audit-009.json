@@ -1,6 +1,6 @@
 {
   "id": "audit-009",
-  "title": "Baggage с персональным значением отвергается",
+  "title": "Baggage containing a personal value is rejected",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

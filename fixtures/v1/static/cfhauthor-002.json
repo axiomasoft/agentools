@@ -1,6 +1,6 @@
 {
   "id": "cfhauthor-002",
-  "title": "schema/authoring/tool-descriptor.json — актуальный прогон tools/close_schema.py --check на закоммиченном дереве",
+  "title": "The committed schema/authoring/tool-descriptor.json passes tools/close_schema.py --check",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

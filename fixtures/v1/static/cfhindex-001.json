@@ -1,6 +1,6 @@
 {
   "id": "cfhindex-001",
-  "title": "Запись rules.json несёт text_digest, не совпадающий с перегенерированным (протухший индекс)",
+  "title": "A stale rules.json entry has a text_digest that differs from the regenerated value",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -13,6 +13,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "расходится со сгенерированным (--check)"
+    "diagnostic_substring": "differs from generated output (--check)"
   }
 }

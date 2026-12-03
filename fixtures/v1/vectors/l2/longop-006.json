@@ -1,6 +1,6 @@
 {
   "id": "longop-006",
-  "title": "Кооперативная отмена живёт в журнале и ждёт исхода незавершённого эффекта",
+  "title": "Cooperative cancellation is journaled and awaits the outstanding effect's outcome",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

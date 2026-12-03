@@ -1,6 +1,6 @@
 {
   "id": "confpolicy-106",
-  "title": "Ask политики оставляет механику гейта Protocol Layer",
+  "title": "Policy ask leaves the gate mechanics to the protocol layer",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

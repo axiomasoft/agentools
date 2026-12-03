@@ -1,6 +1,6 @@
 {
   "id": "scnlimit-008",
-  "title": "Бюджет посещённых узлов дерева разбора (10000) превышен цепочкой отрицаний",
+  "title": "A chain of negations exceeds the parse-tree visit budget of 10000",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -1,6 +1,6 @@
 {
   "id": "ovrref-002",
-  "title": "Тот же узел без дефекта: $ref относительный, резолвится офлайн",
+  "title": "A relative $ref in the same node resolves offline",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

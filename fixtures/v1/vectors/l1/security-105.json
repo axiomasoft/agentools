@@ -1,6 +1,6 @@
 {
   "id": "security-105",
-  "title": "SEC-5: допустимое состояние — токен из аргумента",
+  "title": "SEC-5 positive case for tokens supplied as arguments",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

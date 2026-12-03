@@ -1,6 +1,6 @@
 {
   "id": "ovrlegacy-001",
-  "title": "Легаси-термин 'initialize' употреблён нормативно вне огороженного блока «Out of scope by design»",
+  "title": "The normative text uses the legacy term initialize outside the fenced Out of scope by design block",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
@@ -14,6 +14,6 @@
   },
   "expect": {
     "linter": "reject",
-    "diagnostic_substring": "вне огороженного блока (D20)"
+    "diagnostic_substring": "outside the fenced block (D20)"
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "security-016",
-  "title": "SEC-16: запрещённое состояние — session-wide scope вместо per-call scope",
+  "title": "SEC-16 negative case for per-call scope",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

@@ -35,11 +35,9 @@
 `--fixtures-check` исполняет его вектора по-настоящему (регрессионный корпус линтера, не
 декларация — research/03-p4-vector-corpus-v1.md §3).
 
-Общие поля всех трёх классов: `id` (`<область>-<NNN>`, MUST совпадать с именем файла без
-расширения и быть уникальным в пределах своего каталога), `title` (ru), `vector_class`
-(const своего класса), `spec_rev` (const `v1`), `spec_rule_ids` (непустой список
-маркеров, `maxItems` 8 — потолок анти-вырождения, research/03-… §7), `conformance_level`
-(`L1`\|`L2`\|`L3`).
+All three vector classes have an `id` in `<area>-<NNN>` form, matching the filename stem and unique
+within its directory. Each vector has an English `title`, its fixed `vector_class`, `spec_rev` set to
+`v1`, one to eight `spec_rule_ids` and a `conformance_level` of `L1`, `L2` or `L3`.
 
 ## 2. Класс `behavior` — формат вектора поведения
 

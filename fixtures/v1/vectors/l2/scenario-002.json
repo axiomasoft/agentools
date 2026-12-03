@@ -1,6 +1,6 @@
 {
   "id": "scenario-002",
-  "title": "Технический retry исчерпывается в abort, semantic continue оставляет результат отсутствующим",
+  "title": "Exhausted technical retries abort. Continuing after a semantic failure leaves the result absent.",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

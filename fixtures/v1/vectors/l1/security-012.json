@@ -1,6 +1,6 @@
 {
   "id": "security-012",
-  "title": "SEC-12: запрещённое состояние — наблюдаемая provenance в журнале",
+  "title": "SEC-12 negative case for journaled provenance",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

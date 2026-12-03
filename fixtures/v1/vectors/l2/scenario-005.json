@@ -1,6 +1,6 @@
 {
   "id": "scenario-005",
-  "title": "Выражение из 513 кодовых точек превышает предел 512",
+  "title": "An expression of 513 code points exceeds the limit of 512",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

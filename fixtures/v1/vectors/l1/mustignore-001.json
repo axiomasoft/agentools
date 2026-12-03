@@ -1,6 +1,6 @@
 {
   "id": "mustignore-001",
-  "title": "Неизвестный ключ под dev.agentools/action не отклоняет дескриптор и не блокирует обработку",
+  "title": "An unknown dev.agentools/action key allows the descriptor and its processing to continue",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

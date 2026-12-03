@@ -1,6 +1,6 @@
 {
   "id": "grease-001",
-  "title": "GREASE: неизвестное значение side_effect трактуется как требующее гейта, а не read (must-ignore, OVR-19/TLP-13/IDE-43)",
+  "title": "GREASE requires a gate for an unknown side_effect (OVR-19, TLP-13, IDE-43)",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["OVR-19", "TLP-13", "IDE-38", "IDE-39", "IDE-43"],

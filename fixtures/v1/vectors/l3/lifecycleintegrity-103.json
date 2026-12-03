@@ -1,6 +1,6 @@
 {
   "id": "lifecycleintegrity-103",
-  "title": "Апкаст не переписывает записанное событие",
+  "title": "An upcast preserves the stored event",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

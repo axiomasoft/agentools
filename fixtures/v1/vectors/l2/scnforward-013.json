@@ -1,6 +1,6 @@
 {
   "id": "scnforward-013",
-  "title": "Та же ссылка на результат допустима, когда её шаг уже расположен раньше",
+  "title": "A result reference is valid when the producing step appears earlier",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": ["SCN-3", "SCN-9"],

@@ -1,6 +1,6 @@
 {
   "id": "clarificationstate-102",
-  "title": "Обычный Task status не создаёт input_required",
+  "title": "An ordinary task status creates no input_required",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

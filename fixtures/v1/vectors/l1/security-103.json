@@ -1,6 +1,6 @@
 {
   "id": "security-103",
-  "title": "SEC-3: допустимое состояние — чужой токен получает отдельный permission-отказ",
+  "title": "SEC-3 positive case for the distinct permission error on a foreign token",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

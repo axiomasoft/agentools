@@ -1,6 +1,6 @@
 {
   "id": "audit-003",
-  "title": "Корреляция не удерживает span и стоимость остаётся производной журнала",
+  "title": "Correlation spans close across waits and cost is derived from the journal",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

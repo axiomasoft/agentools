@@ -1,6 +1,6 @@
 {
   "id": "ovrsfx-001",
-  "title": "Инструмент read: side_effect='read', гейт по умолчанию не требуется (нет поля confirmation)",
+  "title": "A read tool with side_effect=read needs no default gate and omits confirmation",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [

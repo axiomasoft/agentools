@@ -1,6 +1,6 @@
 {
   "id": "lifecycle-001",
-  "title": "Read-инструмент: полный цикл без гейта, конверт события несёт обязательные поля",
+  "title": "A read tool completes without a gate and its event envelope contains all required fields",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

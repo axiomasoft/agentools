@@ -1,6 +1,6 @@
 {
   "id": "security-119",
-  "title": "SEC-19: допустимое состояние — audit decision без текущего права",
+  "title": "SEC-19 positive case for current authorization after a decision",
   "vector_class": "behavior",
   "spec_rev": "v1",
   "spec_rule_ids": [

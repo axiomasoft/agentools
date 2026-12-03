@@ -1,6 +1,6 @@
 {
   "id": "extidentity-001",
-  "title": "Идентичность unofficial-расширения и вендорного пространства",
+  "title": "Identity of the unofficial extension and its vendor namespace",
   "vector_class": "artifact",
   "spec_rev": "v1",
   "spec_rule_ids": [
