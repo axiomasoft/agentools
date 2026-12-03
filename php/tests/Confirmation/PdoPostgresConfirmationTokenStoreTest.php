@@ -6,7 +6,6 @@ namespace AgenTools\Tests\Confirmation;
 
 use AgenTools\Confirmation\ConfirmationFailure;
 use AgenTools\Confirmation\PdoPostgresConfirmationTokenStore;
-use AgenTools\Confirmation\TokenConsumeAdmission;
 use AgenTools\Tests\Support\PostgresRequirement;
 use PHPUnit\Framework\TestCase;
 
@@ -80,7 +79,7 @@ final class PdoPostgresConfirmationTokenStoreTest extends TestCase
         $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
         $expires = new \DateTimeImmutable('2026-09-20T12:00:00+00:00');
         $store = new PdoPostgresConfirmationTokenStore(self::connect());
-        self::assertSame(TokenConsumeAdmission::Accepted, $store->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now));
+        $store->consume('tenant-a', 'jti-1', hash('sha256', 'token-a'), 'confirmation', $expires, $now);
         try {
             $store->consume('tenant-a', 'jti-1', hash('sha256', 'token-b'), 'confirmation', $expires, $now);
             self::fail('collision expected');

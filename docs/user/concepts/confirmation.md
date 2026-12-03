@@ -95,3 +95,9 @@ Production consume uses `PdoPostgresConfirmationTokenStore` and the table `confi
 Change the arguments between prepare and commit and you get `argsMismatch`. Change the descriptor and you get `DescriptorDrift`. Change the policy so commit is no longer allowed and you get `policyDenied` or `policyChanged`.
 
 Platform `ErrorCode::ConfirmationRequired` retries with `after_policy_refresh`. `ConfirmationInvalid` retries with `never` or `after_policy_refresh`. Neither code means the effect ran.
+
+## Confirmation store migration
+
+In PHP, implement `ConfirmationTokenStore::consume` with a `void` return type. Normal return means the presentation was admitted. Replays and collisions raise `ConfirmationFailure`. Remove checks for `TokenConsumeAdmission::Accepted`. Implement `refineOutcome` with a `TokenConsumeOutcome` parameter and persist its backing value after validating that it is a final outcome.
+
+Both SDKs spend the token after checking the signed bindings and before rechecking current policy, approvals and authorization. A refusal at those later checks leaves the token spent. Prepare a fresh token before trying again with changed permissions or approvals.

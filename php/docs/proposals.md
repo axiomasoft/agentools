@@ -6,14 +6,6 @@ Each entry names the current behaviour, the risk and the proposed direction.
 
 ## Contracts
 
-### Typed outcome in `ConfirmationTokenStore::refineOutcome()`
-
-`refineOutcome(string $tenantId, string $tokenId, string $outcome)` still takes a string.
-`TokenConsumeOutcome` now validates every value in the SDK stores, but an implementation
-outside the SDK can still receive any string. Proposal: change the parameter to
-`TokenConsumeOutcome` together with `packages/agentools-postgres`
-(`ScopedReplayStore`), which implements the interface.
-
 ### `Clock` instead of `?\Closure` in `IdempotencyCoordinator`
 
 The coordinator takes its time source as an untyped closure and checks the return type at
@@ -21,21 +13,7 @@ run time, while every other component takes the `Contracts\Clock` interface. Pro
 accept `?Clock`, and migrate `packages/agentools-testing` and the PHP tests that pass
 closures today.
 
-### Single-case `TokenConsumeAdmission`
-
-`ConfirmationTokenStore::consume()` returns an enum with the single case `Accepted`;
-every refusal is an exception. The return value carries no information. Proposal: return
-`void` at the next contract revision, or add the refusal cases and stop throwing for
-expected outcomes. Either way it is a breaking change of a public interface.
-
 ## Security
-
-### Token consumed before policy and authorization (`ConfirmationService::commit`)
-
-The token is marked as presented before the current policy, approvals and authorization are
-re-checked, so a refused commit spends the token and the user has to prepare a new one.
-This is fail-closed and the refusal reason is recorded through `TokenConsumeOutcome`, but
-it should be confirmed against the confirmation-security contract rather than left implicit.
 
 ### Default-allow in the reference `RegistryToolPort`
 
