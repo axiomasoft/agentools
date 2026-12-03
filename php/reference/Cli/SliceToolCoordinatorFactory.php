@@ -40,12 +40,3 @@ final class SliceToolCoordinatorFactory
         );
     }
 }
-
-final readonly class CoordinatorBundle
-{
-    public function __construct(
-        public SliceToolCoordinator $coordinator,
-        public DeliveryCollector $collector,
-    ) {
-    }
-}

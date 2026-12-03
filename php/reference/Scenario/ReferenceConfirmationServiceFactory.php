@@ -61,12 +61,3 @@ final readonly class ReferenceConfirmationServiceFactory
         );
     }
 }
-
-final readonly class ReferenceConfirmationBundle
-{
-    public function __construct(
-        public ConfirmationService $service,
-        public ConfirmationProtocol $protocol,
-    ) {
-    }
-}

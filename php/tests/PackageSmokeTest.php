@@ -14,13 +14,10 @@ final class PackageSmokeTest extends TestCase
         self::assertTrue(class_exists(Actor::class));
     }
 
-    /**
-     * A type declared next to another one in the same file is only loadable after that file was
-     * included for another reason, so every production type must live in its own PSR-4 file.
-     */
-    public function testEveryProductionFileDeclaresExactlyItsPsr4Type(): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('autoloadRoots')]
+    public function testEachFileDeclaresItsPsr4Type(string $directory, string $prefix): void
     {
-        $root = dirname(__DIR__) . '/src';
+        $root = dirname(__DIR__) . '/' . $directory;
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
         $checked = 0;
         foreach ($files as $file) {
@@ -28,11 +25,20 @@ final class PackageSmokeTest extends TestCase
                 continue;
             }
             $relative = substr($file->getPathname(), strlen($root) + 1, -4);
-            $expected = 'AgenTools\\' . str_replace('/', '\\', $relative);
+            if ($directory === 'reference' && in_array($relative, ['conformance/adapter', 'conformance/product_slice_adapter'], true)) {
+                continue;
+            }
+            $expected = $prefix . str_replace('/', '\\', $relative);
             self::assertSame([$expected], self::declaredTypes((string) file_get_contents($file->getPathname())), $relative . '.php');
             $checked++;
         }
-        self::assertGreaterThan(100, $checked);
+        self::assertGreaterThan(0, $checked);
+    }
+
+    /** @return list<array{string, string}> */
+    public static function autoloadRoots(): array
+    {
+        return [['src', 'AgenTools\\'], ['reference', 'AgenTools\\Reference\\']];
     }
 
     /** @return list<string> */
