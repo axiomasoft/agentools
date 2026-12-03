@@ -12,6 +12,7 @@ use AgenTools\Error\ToolExecutionException;
 use AgenTools\Error\ToolExecutionResult;
 use AgenTools\Idempotency\ArgumentsFingerprint;
 use AgenTools\Idempotency\DeduplicationPolicy;
+use AgenTools\Idempotency\DeduplicationState;
 use AgenTools\Idempotency\IdempotencyCoordinator;
 use AgenTools\Idempotency\IdempotencyKey;
 use AgenTools\Idempotency\IdempotencyRequest;
@@ -173,6 +174,53 @@ final class IdempotencyCoordinatorTest extends TestCase
         self::assertFalse($second->isError());
         self::assertSame(['probed' => true], $second->value);
         self::assertSame(0, $calls);
+    }
+
+    public function testTakeoverLeaseIsExtendedFromTheTimeAfterTheProbe(): void
+    {
+        $store = new InMemoryDeduplicationStore($this->policy());
+        $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
+        $clock = static function () use (&$now): \DateTimeImmutable {
+            return $now;
+        };
+        $this->plantInFlight($store, $now);
+        $probe = new class ($now) implements ExternalEffectProbe {
+            public function __construct(private \DateTimeImmutable &$now)
+            {
+            }
+
+            public function find(string $tool, string $idempotencyKey): ?StoredToolResult
+            {
+                $this->now = $this->now->add(new \DateInterval('PT25S'));
+                return null;
+            }
+        };
+        $competitor = null;
+        $coordinator = $this->coordinator(
+            $store,
+            new ToolIdempotencyCatalog(['pay' => ToolIdempotencyCapability::ReadBeforeWrite], ['pay' => 'write']),
+            function () use (&$now, &$competitor, $store): ToolExecutionResult {
+                // 35s after the takeover, a lease extended from the acquisition time has
+                // already expired, while one extended from the current time is still held.
+                $now = $now->add(new \DateInterval('PT10S'));
+                $competitor = $store->acquire(
+                    new IdempotencyRequest(
+                        new IdempotencyScope('tenant-1', 'pay', new IdempotencyKey('at1:abcdefgh')),
+                        ArgumentsFingerprint::fromArguments(['amount' => 1], new Canonicalizer()),
+                        'action-2',
+                    ),
+                    $now,
+                    new \DateInterval('PT30S'),
+                );
+                return ToolExecutionResult::success(['ok' => true]);
+            },
+            $clock,
+            $probe,
+        );
+        $now = $now->add(new \DateInterval('PT31S'));
+        $result = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
+        self::assertFalse($result->isError());
+        self::assertSame(DeduplicationState::ConcurrentInFlight, $competitor?->state);
     }
 
     public function testNativeKeyTakeoverReinvokesTheTool(): void

@@ -67,7 +67,8 @@ final readonly class TokenEnvelope
         }
         $signingInput = self::unb64($parts[0]);
         $mac = self::unb64($parts[1]);
-        self::rejectDuplicateNames($signingInput);
+        // Duplicate member names, escapes, whitespace and member order all fail the byte-exact
+        // comparison with the canonical re-encoding below, so no separate scanner is needed.
         try {
             $decoded = json_decode($signingInput, true, 2, JSON_THROW_ON_ERROR);
         } catch (\Throwable) {
@@ -256,97 +257,5 @@ final readonly class TokenEnvelope
             throw ConfirmationFailure::tokenInvalid();
         }
         return $decoded;
-    }
-
-    private static function rejectDuplicateNames(string $json): void
-    {
-        $i = 0;
-        $n = strlen($json);
-        self::skipWs($json, $i, $n);
-        if ($i >= $n || $json[$i] !== '{') {
-            throw ConfirmationFailure::tokenInvalid();
-        }
-        $i++;
-        $keys = [];
-        self::skipWs($json, $i, $n);
-        if ($i < $n && $json[$i] === '}') {
-            return;
-        }
-        while ($i < $n) {
-            self::skipWs($json, $i, $n);
-            $key = self::readJsonString($json, $i, $n);
-            if (isset($keys[$key])) {
-                throw ConfirmationFailure::tokenInvalid();
-            }
-            $keys[$key] = true;
-            self::skipWs($json, $i, $n);
-            if ($i >= $n || $json[$i] !== ':') {
-                throw ConfirmationFailure::tokenInvalid();
-            }
-            $i++;
-            self::skipJsonValue($json, $i, $n);
-            self::skipWs($json, $i, $n);
-            if ($i < $n && $json[$i] === ',') {
-                $i++;
-                continue;
-            }
-            if ($i < $n && $json[$i] === '}') {
-                return;
-            }
-            throw ConfirmationFailure::tokenInvalid();
-        }
-        throw ConfirmationFailure::tokenInvalid();
-    }
-
-    private static function skipWs(string $json, int &$i, int $n): void
-    {
-        while ($i < $n && ctype_space($json[$i])) {
-            $i++;
-        }
-    }
-
-    private static function readJsonString(string $json, int &$i, int $n): string
-    {
-        if ($i >= $n || $json[$i] !== '"') {
-            throw ConfirmationFailure::tokenInvalid();
-        }
-        $i++;
-        $out = '';
-        while ($i < $n) {
-            $c = $json[$i];
-            $i++;
-            if ($c === '"') {
-                return $out;
-            }
-            if ($c === '\\') {
-                if ($i >= $n) {
-                    throw ConfirmationFailure::tokenInvalid();
-                }
-                $out .= '\\' . $json[$i];
-                $i++;
-                continue;
-            }
-            $out .= $c;
-        }
-        throw ConfirmationFailure::tokenInvalid();
-    }
-
-    private static function skipJsonValue(string $json, int &$i, int $n): void
-    {
-        self::skipWs($json, $i, $n);
-        if ($i >= $n) {
-            throw ConfirmationFailure::tokenInvalid();
-        }
-        $c = $json[$i];
-        if ($c === '"') {
-            self::readJsonString($json, $i, $n);
-            return;
-        }
-        if ($c === '{' || $c === '[') {
-            throw ConfirmationFailure::tokenInvalid();
-        }
-        while ($i < $n && !in_array($json[$i], [',', '}', ']'], true) && !ctype_space($json[$i])) {
-            $i++;
-        }
     }
 }

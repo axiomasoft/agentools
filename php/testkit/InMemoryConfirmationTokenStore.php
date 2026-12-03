@@ -6,6 +6,7 @@ namespace AgenTools\TestKit;
 
 use AgenTools\Confirmation\ConfirmationFailure;
 use AgenTools\Confirmation\TokenConsumeAdmission;
+use AgenTools\Confirmation\TokenConsumeOutcome;
 use AgenTools\Confirmation\TokenEnvelope;
 use AgenTools\Contracts\ConfirmationTokenStore;
 
@@ -28,7 +29,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore
             $this->rows[$key] = [
                 'digest' => $tokenDigestHex,
                 'purpose' => $purpose,
-                'outcome' => 'presented',
+                'outcome' => TokenConsumeOutcome::Presented->value,
                 'expiresAt' => $expiresAt,
                 'presentedAt' => $now,
             ];
@@ -42,15 +43,13 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore
 
     public function refineOutcome(string $tenantId, string $tokenId, string $outcome): void
     {
+        $refined = TokenConsumeOutcome::refinement($outcome);
         $key = $tenantId . "\0" . $tokenId;
         $row = $this->rows[$key] ?? null;
-        if ($row === null || $row['outcome'] !== 'presented') {
+        if ($row === null || $row['outcome'] !== TokenConsumeOutcome::Presented->value) {
             return;
         }
-        if (!in_array($outcome, ['authorized', 'authorization_denied', 'policy_denied'], true)) {
-            throw new \InvalidArgumentException('Invalid consume outcome.');
-        }
-        $row['outcome'] = $outcome;
+        $row['outcome'] = $refined->value;
         $this->rows[$key] = $row;
     }
 

@@ -51,11 +51,3 @@ final class BaggageRefs
         return preg_match('/^[a-zA-Z0-9._:-]+$/', $value) === 1;
     }
 }
-
-final class BaggageLimitException extends \RuntimeException
-{
-    public function __construct(public readonly ToolExecutionResult $result)
-    {
-        parent::__construct('Baggage limit exceeded.');
-    }
-}

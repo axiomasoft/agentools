@@ -8,12 +8,6 @@ use AgenTools\Action\ActionStatus;
 use AgenTools\Action\Actor;
 use AgenTools\Action\FoldedAction;
 
-enum LongOperationPath: string
-{
-    case TaskBacked = 'task';
-    case Synchronous = 'sync';
-}
-
 /** Orchestrates both long-operation paths with immediate task journaling (LOP-1..LOP-5, LOP-10..LOP-19). */
 final class LongOperationCoordinator
 {
@@ -55,11 +49,7 @@ final class LongOperationCoordinator
         }
 
         $state = $journal->journal()->state();
-        try {
-            $events = $this->statusMapper->map($status, $state, $inputPayload);
-        } catch (TaskStatusMappingException $exception) {
-            throw $exception;
-        }
+        $events = $this->statusMapper->map($status, $state, $inputPayload);
 
         foreach ($events as $event) {
             $journal->append($event['kind'], $event['payload']);

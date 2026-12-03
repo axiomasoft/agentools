@@ -55,7 +55,7 @@ final readonly class ActionJournal
         return ($reducer ?? new ActionReducer('v1'))->fold($events);
     }
 
-    private static function assertSupportedRevision(string $specRevision): void
+    public static function assertSupportedRevision(string $specRevision): void
     {
         if (!in_array($specRevision, ['v1'], true)) {
             throw new \InvalidArgumentException('An action journal must declare a supported specification revision.');

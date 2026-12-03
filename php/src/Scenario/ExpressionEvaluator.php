@@ -160,7 +160,7 @@ final class ExpressionEvaluator
         }
         if ($token['type'] === 'number') {
             ++$this->position;
-            return ['kind' => 'literal', 'value' => str_contains($token['value'], '.') ? (float) $token['value'] : (int) $token['value']];
+            return ['kind' => 'literal', 'value' => str_contains($token['value'], '.') ? (float) $token['value'] : self::integerLiteral($token['value'])];
         }
         if ($token['type'] === 'word' && in_array($token['value'], ['true', 'false', 'null'], true)) {
             ++$this->position;
@@ -202,10 +202,30 @@ final class ExpressionEvaluator
         return match ($this->nodeString($node, 'operator')) {
             '&&' => $this->boolean($left) ? $this->boolean($right()) : false,
             '||' => $this->boolean($left) ? true : $this->boolean($right()),
-            '==' => $left === $right(),
-            '!=' => $left !== $right(),
+            '==' => self::valuesEqual($left, $right()),
+            '!=' => !self::valuesEqual($left, $right()),
             default => throw new \LogicException('Unknown expression operator.'),
         };
+    }
+
+    private static function valuesEqual(mixed $left, mixed $right): bool
+    {
+        if (is_int($left) && is_float($right)) {
+            return self::integerEqualsFloat($left, $right);
+        }
+        if (is_float($left) && is_int($right)) {
+            return self::integerEqualsFloat($right, $left);
+        }
+
+        return $left === $right;
+    }
+
+    private static function integerEqualsFloat(int $integer, float $number): bool
+    {
+        // The upper bound is exclusive because PHP_INT_MAX rounds up as a float.
+        // Check both directions to reject fractional and rounded integer values.
+        return $number >= PHP_INT_MIN && $number < -(float) PHP_INT_MIN
+            && (int) $number === $integer && (float) $integer === $number;
     }
 
     private function boolean(mixed $value): bool
@@ -298,4 +318,16 @@ final class ExpressionEvaluator
     private function peek(): array { return $this->tokens[$this->position]; }
     private function take(string $value): bool { if ($this->peek()['value'] !== $value) { return false; } ++$this->position; return true; }
     private function expect(string $value): void { if (!$this->take($value)) { throw new ExpressionException(null, "Expected {$value}."); } }
+
+    /** An integer literal outside the 64-bit range is a syntax error, not a silently clamped value. */
+    private static function integerLiteral(string $literal): int
+    {
+        $negative = str_starts_with($literal, '-');
+        $digits = ltrim($negative ? substr($literal, 1) : $literal, '0');
+        $value = filter_var(($negative ? '-' : '') . ($digits === '' ? '0' : $digits), FILTER_VALIDATE_INT);
+        if (!is_int($value)) {
+            throw new ExpressionException(null, 'Integer literal is outside the supported range.');
+        }
+        return $value;
+    }
 }

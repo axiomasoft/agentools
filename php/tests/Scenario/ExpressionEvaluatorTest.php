@@ -25,6 +25,60 @@ final class ExpressionEvaluatorTest extends TestCase
         self::assertFalse($evaluator->evaluate('missing($ctx.draft.parent)', $context, $steps));
     }
 
+    public function testIntegerLiteralsOutsideTheInt64RangeAreRejectedInsteadOfClamped(): void
+    {
+        $evaluator = new ExpressionEvaluator();
+        $context = ['max' => PHP_INT_MAX, 'min' => PHP_INT_MIN, 'seven' => 7];
+
+        self::assertTrue($evaluator->evaluate('$ctx.max == 9223372036854775807', $context));
+        self::assertTrue($evaluator->evaluate('$ctx.min == -9223372036854775808', $context));
+        self::assertTrue($evaluator->evaluate('$ctx.seven == 007', $context));
+        foreach (['9223372036854775808', '-9223372036854775809', '99999999999999999999'] as $literal) {
+            try {
+                $evaluator->evaluate('$ctx.max == ' . $literal, $context);
+                self::fail($literal . ' was accepted');
+            } catch (ExpressionException $exception) {
+                self::assertNull($exception->limitName);
+            }
+        }
+    }
+
+    public function testNumbersCompareByValueWithoutCoercingOtherTypes(): void
+    {
+        $evaluator = new ExpressionEvaluator();
+
+        self::assertTrue($evaluator->evaluate('$ctx.whole == 1.0', ['whole' => 1]));
+        self::assertTrue($evaluator->evaluate('$ctx.one == 1', ['one' => 1.0]));
+        self::assertTrue($evaluator->evaluate('$ctx.n == 0.90', ['n' => 0.9]));
+        self::assertFalse($evaluator->evaluate('$ctx.whole != 1.0', ['whole' => 1]));
+        self::assertFalse($evaluator->evaluate('$ctx.flag == 1', ['flag' => true]));
+        self::assertFalse($evaluator->evaluate('$ctx.text == 1', ['text' => '1']));
+        self::assertFalse($evaluator->evaluate('$ctx.zero == false', ['zero' => 0]));
+        self::assertFalse($evaluator->evaluate('$ctx.zero == null', ['zero' => 0]));
+    }
+
+    public function testSharedNumericExpressions(): void
+    {
+        $path = dirname(__DIR__, 3) . '/conformance/tests/fixtures/expression-numbers.json';
+        $json = file_get_contents($path);
+        self::assertIsString($json);
+        $cases = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($cases);
+        $evaluator = new ExpressionEvaluator();
+        foreach ($cases as $case) {
+            self::assertIsArray($case);
+            [$expression, $expected] = $case;
+            self::assertIsString($expression);
+            try {
+                $actual = $evaluator->evaluate($expression, []);
+            } catch (ExpressionException $error) {
+                self::assertNull($error->limitName, $expression);
+                $actual = 'range-error';
+            }
+            self::assertSame($expected, $actual, $expression);
+        }
+    }
+
     /** SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation. */
     public function testItRejectsHostCodeSyntax(): void
     {

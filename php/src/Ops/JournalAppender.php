@@ -8,6 +8,7 @@ use AgenTools\Action\ActionEvent;
 use AgenTools\Action\ActionJournal;
 use AgenTools\Action\ActionReducer;
 use AgenTools\Action\Actor;
+use AgenTools\Action\FoldedAction;
 use AgenTools\Contracts\AuditSink;
 use AgenTools\Contracts\Clock;
 use AgenTools\Contracts\EventStore;
@@ -19,6 +20,11 @@ final class JournalAppender
 {
     private ActionJournal $journal;
 
+    private readonly ActionReducer $reducer;
+
+    /** Folded state of $journal, advanced event by event instead of refolding the whole journal. */
+    private FoldedAction $state;
+
     public function __construct(
         private readonly EventStore $store,
         private readonly string $tenantId,
@@ -27,7 +33,7 @@ final class JournalAppender
         private readonly Clock $clock,
         private readonly int $epoch = 1,
         private readonly string $specRevision = 'v1',
-        private readonly ?ActionReducer $reducer = null,
+        ?ActionReducer $reducer = null,
         private readonly ?AuditSink $auditSink = null,
         private readonly AuditRedaction $redaction = new AuditRedaction(),
         ?ActionJournal $journal = null,
@@ -36,6 +42,8 @@ final class JournalAppender
             throw EventStoreFailure::streamIdentity();
         }
         $this->journal = $journal ?? new ActionJournal();
+        $this->reducer = $reducer ?? new ActionReducer('v1');
+        $this->state = $this->journal->state($this->reducer);
     }
 
     public function journal(): ActionJournal
@@ -59,8 +67,7 @@ final class JournalAppender
         if (str_starts_with($kind, 'audit.')) {
             $this->redaction->assertPayload($payload);
         }
-        $events = $this->journal->events();
-        $expected = $events === [] ? 0 : $events[array_key_last($events)]->seq;
+        $expected = $this->state->seq;
         $uncommitted = new UncommittedEvent(
             eventId: self::newEventId(),
             kind: $kind,
@@ -71,24 +78,32 @@ final class JournalAppender
             payload: $payload,
             epoch: $epoch ?? ($this->needsEpoch($kind) ? $this->epoch : null),
         );
-        $state = $this->journal->state($this->reducer);
         $candidate = new ActionEvent(
             eventId: $uncommitted->eventId, actionId: $this->actionId,
             seq: $expected + 1, expectedPrevSeq: $expected,
             timestamp: $uncommitted->timestamp, actor: $uncommitted->actor,
             kind: $kind, eventVersion: $uncommitted->eventVersion,
             specRevision: $uncommitted->specRevision, payload: $payload,
-            epoch: $uncommitted->epoch, previousHash: $state->previousHash,
+            epoch: $uncommitted->epoch, previousHash: $this->state->previousHash,
         );
-        $this->journal->append($candidate, $this->reducer);
+        // Reject an event the lifecycle refuses before it reaches the store.
+        $this->advance($this->state, $candidate);
         $this->store->append($this->tenantId, $this->actionId, $expected, [$uncommitted]);
         $page = $this->store->load($this->tenantId, $this->actionId, $expected, 1);
         foreach ($page->events as $committed) {
-            $this->journal = $this->journal->append($committed, $this->reducer);
+            $this->state = $this->advance($this->state, $committed);
+            $this->journal = new ActionJournal([...$this->journal->events(), $committed]);
             $this->exportAudit($committed);
         }
 
         return $this;
+    }
+
+    private function advance(FoldedAction $state, ActionEvent $event): FoldedAction
+    {
+        ActionJournal::assertSupportedRevision($event->specRevision);
+
+        return $this->reducer->next($state, $event);
     }
 
     private function exportAudit(ActionEvent $event): void
