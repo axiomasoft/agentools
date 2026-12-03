@@ -13,18 +13,17 @@ __pycache__/
 .DS_Store
 
 # AI agent tooling and local assistant state are personal setup, not product.
-/.agents/
-/.ai/
-/.claude/
-/.codex/
-/.cursor/
-/.grok/
-/.serena/
-/.swissknifeman/
-**/.cursor/
-/AGENTS.md
-/CLAUDE.md
-/GEMINI.md
+.agents/
+.ai/
+.claude/
+.codex/
+.cursor/
+.grok/
+.serena/
+.swissknifeman/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
 .mcp.json
 .mcp*.example
 /plans/
