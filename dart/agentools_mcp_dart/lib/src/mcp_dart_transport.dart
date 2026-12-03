@@ -199,11 +199,20 @@ final class _DefaultCompleteTransport
   }
 
   @override
-  Future<void> send(JsonRpcMessage message, {int? relatedRequestId}) {
-    if (message is JsonRpcRequest && message.method == Method.toolsCall) {
-      _toolCallIds.add(message.id);
+  Future<void> send(JsonRpcMessage message, {int? relatedRequestId}) async {
+    final toolCallId =
+        message is JsonRpcRequest && message.method == Method.toolsCall
+        ? message.id
+        : null;
+    if (toolCallId != null) {
+      _toolCallIds.add(toolCallId);
     }
-    return _inner.send(message, relatedRequestId: relatedRequestId);
+    try {
+      await _inner.send(message, relatedRequestId: relatedRequestId);
+    } catch (_) {
+      _toolCallIds.remove(toolCallId);
+      rethrow;
+    }
   }
 
   void _receive(JsonRpcMessage message) {
