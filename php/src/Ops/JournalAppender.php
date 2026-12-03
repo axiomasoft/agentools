@@ -20,7 +20,7 @@ final class JournalAppender
 {
     private ActionJournal $journal;
 
-    private readonly ActionReducer $folder;
+    private readonly ActionReducer $reducer;
 
     /** Folded state of $journal, advanced event by event instead of refolding the whole journal. */
     private FoldedAction $state;
@@ -33,7 +33,7 @@ final class JournalAppender
         private readonly Clock $clock,
         private readonly int $epoch = 1,
         private readonly string $specRevision = 'v1',
-        private readonly ?ActionReducer $reducer = null,
+        ?ActionReducer $reducer = null,
         private readonly ?AuditSink $auditSink = null,
         private readonly AuditRedaction $redaction = new AuditRedaction(),
         ?ActionJournal $journal = null,
@@ -42,7 +42,7 @@ final class JournalAppender
             throw EventStoreFailure::streamIdentity();
         }
         $this->journal = $journal ?? new ActionJournal();
-        $this->folder = $this->reducer ?? new ActionReducer('v1');
+        $this->reducer = $reducer ?? new ActionReducer('v1');
         $this->state = $this->journal->state($this->reducer);
     }
 
@@ -103,7 +103,7 @@ final class JournalAppender
     {
         ActionJournal::assertSupportedRevision($event->specRevision);
 
-        return $this->folder->next($state, $event);
+        return $this->reducer->next($state, $event);
     }
 
     private function exportAudit(ActionEvent $event): void
