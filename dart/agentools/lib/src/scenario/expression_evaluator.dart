@@ -78,6 +78,10 @@ final class ExpressionEvaluator {
   }
 
   bool _equal(Object? left, Object? right) => switch ((left, right)) {
+    (List() || Map(), _) || (_, List() || Map()) => throw ExpressionException(
+      null,
+      'Equality operators require scalar operands or null.',
+    ),
     (final int integer, final double number) ||
     (final double number, final int integer) =>
       number.isFinite &&

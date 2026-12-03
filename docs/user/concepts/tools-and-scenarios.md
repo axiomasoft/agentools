@@ -101,3 +101,5 @@ Dart names the same split: `run(..., IdempotencyKey?)` and `runWithId(..., runId
 - It will not authorize the caller.
 - It will not open a database transaction around the whole scenario.
 - It will not execute tools from a model callback. A model transport that returns proposals does not call `ToolPort`. See [Model adapter](../guides/model-adapter.md).
+
+Scenario equality accepts scalar values and null. Comparing a list or object with `==` or `!=` raises an expression type error. Migrate collection comparisons to explicit fields such as `$ctx.previous.id == $ctx.current.id`, or supply a boolean computed by the host.

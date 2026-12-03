@@ -1,0 +1,7 @@
+[
+  {"expression": "$ctx.a == $ctx.b", "context": {"a": [1], "b": [1]}},
+  {"expression": "$ctx.a != $ctx.b", "context": {"a": {"x": 1}, "b": {"x": 2}}},
+  {"expression": "$ctx.a == $ctx.a", "context": {"a": {}}},
+  {"expression": "$ctx.a != null", "context": {"a": []}},
+  {"expression": "1 == $ctx.b", "context": {"b": [1]}}
+]

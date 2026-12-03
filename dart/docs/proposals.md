@@ -52,13 +52,3 @@ so the call fails rather than crashing, but only after the overflow.
 **Direction.** Reject nesting deeper than a published limit (PHP's
 `json_decode` default is 512) before recursing, with the same error code in
 both SDKs.
-
-## 7. Equality of collections in scenario expressions
-
-**Problem.** The expression schema (section 3) defines `==` for strings,
-numbers, booleans and `null` only. For two lists or maps Dart compares
-identity, so `$ctx.a == $ctx.b` is `false` for equal content, while PHP's
-`===` compares structure and returns `true`.
-
-**Direction.** Decide in the spec whether comparing collections is a type
-error, always `false`, or structural, and add a vector for it.

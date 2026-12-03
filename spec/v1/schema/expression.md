@@ -95,13 +95,16 @@ Digit        = "0" | … | "9" ;
 детерминирован — от него зависит, сработает ли лимит обхода, и потому он часть контракта, а не
 свойство реализации.
 
+For `==` and `!=`, evaluating a list or object as either operand is a type error.
+This includes mixed scalar/collection comparisons and references to the same collection.
+Short-circuit evaluation can skip the comparison.
+
 ## 4. Ошибки вычисления
 
 Перечень закрыт:
 
 1. разыменование отсутствующего пути вне `missing(…)`;
-2. ошибка типов — не-логический операнд у `&&`, `||`, `!`, либо результат `when`, не
-   являющийся логическим значением;
+2. a type error in a logical operand, equality operand, or boolean `when` result;
 3. синтаксическая ошибка разбора;
 4. превышение любого из лимитов вычислителя (`06_scenarios.md` `SCN-16`…`SCN-19`).
 
