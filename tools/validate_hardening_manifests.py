@@ -2,9 +2,10 @@
 """Validate the hardening case manifests under fixtures/hardening/.
 
 Each manifest lists adversarial cases shared by the PHP and Dart SDKs. The
-check is structural: every case has the closed field set, ids are unique, the
+check is structural: every case has the required fields, ids are unique, the
 required scenarios and refusal codes are covered, and the source files that
-consume the manifests still exist.
+consume the manifests still exist. Refusal codes, invariants, and source references
+are checked against each verification contract.
 """
 
 from __future__ import annotations
@@ -16,7 +17,6 @@ import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIPPED_DIRECTORIES = frozenset({".git", "vendor", "node_modules", ".dart_tool"})
@@ -35,6 +35,8 @@ class ManifestSpec:
     required_scenarios: frozenset[str]
     required_consumers: tuple[str, ...]
     refusal_codes: frozenset[str]
+    contract_terms: tuple[str, ...]
+    minimum_source_markers: int
 
 
 SPECS: tuple[ManifestSpec, ...] = (
@@ -74,6 +76,16 @@ SPECS: tuple[ManifestSpec, ...] = (
                 "same_proposer",
             )
         ),
+        contract_terms=(
+            "tenant ID",
+            "policy ID and revision",
+            "distinct counted approver",
+            "P3",
+            "P5",
+            "P6",
+            "P7",
+        ),
+        minimum_source_markers=0,
         required_consumers=(
             "SliceToolCoordinator.php",
             "SliceToolCoordinatorFactory.php",
@@ -117,6 +129,30 @@ SPECS: tuple[ManifestSpec, ...] = (
                 "unknown_kid",
             )
         ),
+        contract_terms=(
+            "at1.",
+            "presentation-consume",
+            "token_id",
+            "jti",
+            "token_digest",
+            "ON CONFLICT",
+            "DO NOTHING",
+            "RETURNING",
+            "verify_only",
+            "compromised",
+            "retired",
+            "dual-read parser is forbidden",
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "[RAG:✅]",
+            "https://www.rfc-editor.org/rfc/rfc8725.html",
+            "https://www.rfc-editor.org/rfc/rfc8259.html",
+            "https://www.postgresql.org/docs/current/sql-insert.html",
+        ),
+        minimum_source_markers=0,
         required_consumers=(
             "ConfirmationToken.php",
             "confirmation_token.dart",
@@ -163,6 +199,47 @@ SPECS: tuple[ManifestSpec, ...] = (
                 "snapshot_hash_mismatch_discard",
             )
         ),
+        contract_terms=(
+            "UncommittedEvent",
+            "ActionEvent",
+            "expected_prev_seq",
+            "global_position",
+            "GENERATED ALWAYS AS IDENTITY",
+            "Classify-before-INSERT",
+            "idempotent_replay",
+            "content_hash",
+            "sha-256:",
+            "RFC 8785",
+            "Keyset",
+            "OFFSET",
+            "AuditSink",
+            "event_kind_class",
+            "tenant_id",
+            "action_id",
+            "Exactly-once",
+            "P3",
+            "P4",
+            "P6",
+            "P7",
+            "P8",
+            "[RAG:✅]",
+            "EventLog.append(ActionEvent)",
+            "ExpectedVersion.Any",
+            "ev-{action}-{seq}",
+            "RL-012",
+            "RL-013",
+            "RL-014",
+            "RL-020",
+            "https://docs.kurrent.io/clients/tcp/dotnet/21.2/appending",
+            "https://docs.kurrent.io/clients/python/v1.2/appending-events.md",
+            "https://www.postgresql.org/docs/current/sql-insert.html",
+            "https://www.postgresql.org/docs/18/ddl-identity-columns.html",
+            "https://www.postgresql.org/docs/18/dml-returning.html",
+            "https://www.rfc-editor.org/rfc/rfc8785.html",
+            "https://prometheus.io/docs/practices/instrumentation/",
+            "https://opentelemetry.io/docs/specs/otel/metrics/sdk/",
+        ),
+        minimum_source_markers=6,
         required_consumers=(
             "EventLog.php",
             "event_log.dart",
@@ -231,6 +308,37 @@ SPECS: tuple[ManifestSpec, ...] = (
                 "takeover_after_expiry",
             )
         ),
+        contract_terms=(
+            "acquire",
+            "heartbeat",
+            "complete(lease)",
+            "fail(lease)",
+            "in_progress",
+            "completed",
+            "DedupState",
+            "lease_token",
+            "ON CONFLICT",
+            "DO NOTHING",
+            "RETURNING",
+            "native_key",
+            "read_before_write",
+            "compensatable",
+            "at_most_once_only",
+            "exactly-once",
+            "P5",
+            "P6",
+            "P7",
+            "P8",
+            "[RAG:✅]",
+            "complete(request)",
+            "ALC epoch",
+            "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html",
+            "https://www.postgresql.org/docs/current/sql-update.html",
+            "https://www.postgresql.org/docs/current/sql-insert.html",
+            "https://docs.aws.amazon.com/powertools/python/latest/utilities/idempotency/",
+            "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-07",
+        ),
+        minimum_source_markers=4,
         required_consumers=(
             "IdempotencyStore.php",
             "idempotency_store.dart",
@@ -276,7 +384,8 @@ def repository_file_names(root: Path) -> frozenset[str]:
 
 def consumer_present(root: Path, consumer: str, file_names: frozenset[str]) -> bool:
     if consumer == "PSR-4":
-        return "psr-4" in (root / "php/composer.json").read_text(encoding="utf-8").lower()
+        composer = root / "php/composer.json"
+        return composer.is_file() and "psr-4" in composer.read_text(encoding="utf-8").lower()
     if consumer == "agentools.dart":
         return (root / "dart/agentools/lib/agentools.dart").is_file()
     return consumer in file_names
@@ -296,11 +405,11 @@ def case_errors(spec: ManifestSpec, case: object) -> list[str]:
         errors.append(f"{label}: id must start with {spec.id_prefix}")
     if not _is_text(case.get("scenario")):
         errors.append(f"{label}: scenario must be a non-empty string")
-    if case.get("phase") not in spec.phases:
+    if not isinstance(case.get("phase"), str) or case["phase"] not in spec.phases:
         errors.append(f"{label}: unknown phase {case.get('phase')!r}")
-    if case.get("category") not in spec.categories:
+    if not isinstance(case.get("category"), str) or case["category"] not in spec.categories:
         errors.append(f"{label}: unknown category {case.get('category')!r}")
-    if case.get("result") not in RESULTS:
+    if not isinstance(case.get("result"), str) or case["result"] not in RESULTS:
         errors.append(f"{label}: result must be allow or deny")
     retryable = case.get("retryable")
     if spec.retryable_must_be_false:
@@ -318,7 +427,12 @@ def case_errors(spec: ManifestSpec, case: object) -> list[str]:
 
 
 def manifest_errors(spec: ManifestSpec, root: Path, file_names: frozenset[str]) -> tuple[int, list[str]]:
-    document: Any = json.loads((root / spec.path).read_text(encoding="utf-8"))
+    try:
+        document = json.loads((root / spec.path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return 0, [f"{spec.name}: cannot read manifest: {error}"]
+    if not isinstance(document, dict):
+        return 0, [f"{spec.name}: manifest must be an object"]
     if document.get("schema_version") != spec.schema_version:
         return 0, [f"{spec.name}: schema_version must be {spec.schema_version}"]
     cases = document.get("cases")
@@ -328,17 +442,28 @@ def manifest_errors(spec: ManifestSpec, root: Path, file_names: frozenset[str]) 
     for case in cases:
         errors.extend(case_errors(spec, case))
     valid = [case for case in cases if isinstance(case, dict)]
-    ids = [case.get("id") for case in valid]
+    ids = [case["id"] for case in valid if isinstance(case.get("id"), str)]
     if len(ids) != len(set(ids)):
         errors.append(f"{spec.name}: case ids must be unique")
-    scenarios = {case.get("scenario") for case in valid}
+    scenarios = {case["scenario"] for case in valid if isinstance(case.get("scenario"), str)}
     missing = sorted(spec.required_scenarios - scenarios)
     if missing:
         errors.append(f"{spec.name}: missing required scenarios {missing}")
-    mapped = {case.get("semantic_code") for case in valid if case.get("semantic_code") != "ok"}
+    mapped = {case["semantic_code"] for case in valid if isinstance(case.get("semantic_code"), str)} - {"ok"}
     unmapped = sorted(spec.refusal_codes - mapped)
     if unmapped:
         errors.append(f"{spec.name}: refusal codes without a case {unmapped}")
+    contract_path = root / "verification/root/contracts" / Path(spec.path).with_suffix(".md").name
+    try:
+        contract = contract_path.read_text(encoding="utf-8")
+    except (OSError, ValueError) as error:
+        errors.append(f"{spec.name}: cannot read contract: {error}")
+    else:
+        for term in sorted(mapped | spec.refusal_codes | set(spec.contract_terms)):
+            if term not in contract:
+                errors.append(f"{spec.name}: contract missing {term}")
+        if contract.count("[RAG:✅]") < spec.minimum_source_markers:
+            errors.append(f"{spec.name}: missing contract source markers")
     for consumer in spec.required_consumers:
         if not consumer_present(root, consumer, file_names):
             errors.append(f"{spec.name}: missing consumer {consumer}")

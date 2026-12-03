@@ -37,12 +37,17 @@ class ValidateHardeningManifestsTests(unittest.TestCase):
             path="manifest.json",
             required_scenarios=frozenset({"a", "b"}),
             required_consumers=(),
+            contract_terms=(),
+            minimum_source_markers=0,
             refusal_codes=frozenset(),
         )
 
     def _run(self, cases: list[dict[str, object]], schema: str | None = None) -> list[str]:
         with TemporaryDirectory() as directory:
             root = Path(directory)
+            contracts = root / "verification/root/contracts"
+            contracts.mkdir(parents=True)
+            (contracts / "manifest.md").write_text("", encoding="utf-8")
             document = {"schema_version": schema or self.spec.schema_version, "cases": cases}
             (root / "manifest.json").write_text(json.dumps(document), encoding="utf-8")
             _, errors = validator.manifest_errors(self.spec, root, frozenset())
@@ -72,10 +77,24 @@ class ValidateHardeningManifestsTests(unittest.TestCase):
         errors = self._run([_case(self.spec, "a", 1)], schema="other/v1")
         self.assertEqual(len(errors), 1)
 
+    def test_unlisted_refusal_code_is_reported(self) -> None:
+        case = _case(self.spec, "a", 1) | {"semantic_code": "undocumented"}
+        errors = self._run([case, _case(self.spec, "b", 2)])
+        self.assertIn("confirmation_security: contract missing undocumented", errors)
+
+    def test_wrong_json_types_are_reported(self) -> None:
+        case = _case(self.spec, "a", 1)
+        for key in ("id", "scenario", "phase", "category", "result", "semantic_code"):
+            with self.subTest(key=key):
+                self.assertTrue(self._run([case | {key: []}, _case(self.spec, "b", 2)]))
+
     def test_missing_consumer_is_reported(self) -> None:
         spec = replace(self.spec, required_scenarios=frozenset(), required_consumers=("Nope.php",))
         with TemporaryDirectory() as directory:
             root = Path(directory)
+            contracts = root / "verification/root/contracts"
+            contracts.mkdir(parents=True)
+            (contracts / "manifest.md").write_text("", encoding="utf-8")
             document = {"schema_version": spec.schema_version, "cases": [_case(spec, "a", 1)]}
             (root / "manifest.json").write_text(json.dumps(document), encoding="utf-8")
             _, errors = validator.manifest_errors(spec, root, frozenset({"Other.php"}))
