@@ -91,14 +91,3 @@ identity, so `$ctx.a == $ctx.b` is `false` for equal content, while PHP's
 
 **Direction.** Decide in the spec whether comparing collections is a type
 error, always `false`, or structural, and add a vector for it.
-
-## 8. Formatting check
-
-**Problem.** Several files are not in `dart format` output for the current
-SDK (`conformance/adapter.dart`, `lib/src/persistence/in_memory_event_log.dart`,
-`test/adversarial/adversarial_corpus_test.dart`,
-`test/adversarial/eval_case.dart`, `test/identity/extension_identity_test.dart`),
-and CI does not run `dart format --set-exit-if-changed`.
-
-**Direction.** Format those files once and add the check to the Dart CI
-lane, together with the CI rework.

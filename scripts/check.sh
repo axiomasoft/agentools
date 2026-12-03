@@ -33,7 +33,8 @@ fast() {
   step "PHPStan"
   composer validate --strict --working-dir=php
   composer analyse --working-dir=php
-  step "dart analyze"
+  step "dart format and analyze"
+  dart format --output=none --set-exit-if-changed dart/agentools dart/agentools_mcp_dart
   (cd dart/agentools && dart analyze --fatal-infos)
   (cd dart/agentools_mcp_dart && dart analyze --fatal-infos)
 }

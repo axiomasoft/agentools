@@ -15,7 +15,7 @@ python3 -m pip install 'jsonschema>=4.18' pyyaml pytest pytest-xdist
 
 | Command | Use it when | Typical time |
 | --- | --- | --- |
-| `scripts/check.sh fast` | before every push: policy, spec lint, derived artifacts, PHPStan, `dart analyze` | under a minute |
+| `scripts/check.sh fast` | before every push: policy, spec lint, derived artifacts, PHPStan, Dart formatting and analysis | under a minute |
 | `scripts/check.sh php` | you touched `php/` | seconds |
 | `scripts/check.sh dart` | you touched `dart/` | under a minute |
 | `scripts/check.sh conformance` | you touched spec, fixtures, an SDK's behaviour or `conformance/` | a few minutes |

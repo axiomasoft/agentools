@@ -33,11 +33,6 @@ takes about seven minutes because it tokenises every PHP file in the
 repository through a PHP subprocess. Cache token streams per file digest or
 tokenise in one PHP process to bring the `tools` CI job under two minutes.
 
-## Format the Dart sources and enforce it
-
-`dart format --set-exit-if-changed` reports five unformatted files in
-`dart/agentools`. Format them and add the check to the `lint (dart)` job.
-
 ## Decide the repository visibility and license wording
 
 The GitHub repository is public while `LICENSE` calls the code confidential
