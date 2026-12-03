@@ -1,9 +1,10 @@
 # agentools_mcp_dart
 
-MCP transport companion for the Dart core SDK. Depends on `agentools` via
-`path: ../agentools` and is distributed only as a **private-paired** RC subject.
+MCP transport for the Dart AgenTools SDK. It implements the core
+`McpTransport` port on top of `mcp_dart` and depends on `agentools` through
+`path: ../agentools`, so both must come from the same checkout.
 
-## Install and test
+## Develop
 
 ```bash
 dart pub get
@@ -13,16 +14,9 @@ dart test
 
 ## Boundary
 
-- Implements the core `McpTransport` port; does not replace core confirmation,
-  idempotency, or event-store semantics.
-- Official MCP **scenario compatibility** evidence is recorded separately in
-  conformance reports; this package does not claim upstream MCP certification.
-- Not registered in the main four-layer SDK conformance registry; validate via
-  this package's tests and the MCP applicability summary.
-
-## Publication
-
-`publish_to: none` until owner `[OWNER-GATE:G-RELEASE]`. Requires matching
-`dart-core` subject digest from the private RC aggregate.
+- Confirmation, idempotency and event-store semantics stay in the core SDK.
+- Official MCP scenario compatibility is measured by `conformance/mcp/bin/run`
+  and recorded in `conformance/reports/mcp-official/`; this is not an
+  upstream MCP certification.
 
 See [API.md](API.md).

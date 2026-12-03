@@ -33,8 +33,8 @@ Proof::run([
  },
  'cache.warm-accounting-replay'=>static function (): void {
     $f=new F(); $f->sink->lost=true; H::rejects(fn ()=>$f->manager->warm($f->key(),$f->warm(),$f->policy(),$f->now),RuntimeException::class);
-    H::check(!$f->store->get($f->key())->usable($f->now)); $f->sink->lost=false;
-    H::check($f->manager->reconcileWarm() && count($f->sink->events)===1 && $f->provider->creates===1 && $f->store->get($f->key())->usable($f->now));
+    H::check(!$f->stored()->usable($f->now)); $f->sink->lost=false;
+    H::check($f->manager->reconcileWarm() && count($f->sink->events)===1 && $f->provider->creates===1 && $f->stored()->usable($f->now));
  },
  'cache.refresh-and-idle-retire'=>static function (): void {
     $f=new F(); $f->store->put($f->descriptor());

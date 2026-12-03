@@ -1,17 +1,22 @@
 # spec/
 
-Нормативная спецификация AgenTools. Протокол имеет одну ревизию, `v1`
-(`spec/v1/`). Предшественника и лестницы миграции нет.
+Normative AgenTools specification. The protocol has one revision, `v1`
+(`spec/v1/`); there is no predecessor and no migration ladder.
 
-Пин MCP `2026-07-28` — чужая схема (`spec/vendor/mcp/2026-07-28/`), не ревизия Agentools.
+The MCP pin `2026-07-28` is a vendored external schema
+(`spec/vendor/mcp/2026-07-28/`), not an AgenTools revision.
 
-| Ревизия | Против MCP | Статус |
-|:--|:--|:--|
-| `v1` | 2026-07-28 | единственная ревизия |
+| Revision | MCP pin | Status |
+| --- | --- | --- |
+| `v1` | 2026-07-28 | the only revision |
 
-Ревизия содержит нормативные документы (`NN_<slug>.md` с пронумерованными
-правилами вида `EXT-1`, `ALC-T3`, …) и JSON Schema (`schema/*.json`, диалект
-2020-12). Документ описывает словами то, что схема описывает структурой.
+A revision consists of normative documents (`NN_<slug>.md` with numbered
+rules such as `EXT-1` or `ALC-T3`) and JSON Schema (`schema/*.json`, dialect
+2020-12). The documents state in words what the schemas state in structure.
+The platform contract is in `spec/platform/v1/`.
 
-Проверка целостности: `python3 tools/spec_lint.py spec/v1`.
-Линтер выбирает профиль по имени каталога; неизвестное имя — ошибка.
+Integrity check: `python3 tools/spec_lint.py spec/v1`. The linter picks its
+profile from the directory name; an unknown name is an error.
+
+The normative text of `spec/v1` is currently written in Russian; see
+[proposals](../docs/developer/proposals.md).

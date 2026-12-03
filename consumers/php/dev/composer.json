@@ -1,6 +1,6 @@
 {
   "name": "agentools/consumer-php-dev",
-  "description": "P7.4 clean consumer: dev autoload includes TestKit contour.",
+  "description": "Clean consumer: dev autoload includes TestKit contour.",
   "type": "project",
   "license": "proprietary",
   "require": {

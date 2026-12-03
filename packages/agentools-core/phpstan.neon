@@ -7,16 +7,12 @@ parameters:
     paths:
         - src
         - tests
+    scanDirectories:
+        - ../agentools-postgres/src
+        - ../agentools-testing/src
+        - ../../examples/platform/confirmed-write/src
+        - ../../examples/platform/direct-action/src
     scanFiles:
-        - ../agentools-postgres/src/Profiles/Authority.php
-        - ../agentools-postgres/src/Profiles/BundleRepository.php
-        - ../agentools-postgres/src/Profiles/Schema.php
-        - ../agentools-postgres/src/Profiles/SessionRepository.php
-        - ../agentools-postgres/src/Profiles/StoredBundle.php
-        - ../agentools-postgres/src/Runtime/Connection.php
-        - ../agentools-postgres/src/Runtime/ContextRevision.php
-        - ../agentools-postgres/src/Runtime/RepositoryContext.php
-        - ../agentools-postgres/src/Runtime/StorageFailure.php
         - ../agentools-postgres/tests/Profiles/DatabaseCase.php
         - ../agentools-postgres/tests/Profiles/Fixture.php
         - ../agentools-postgres/tests/IsolatedDatabase.php

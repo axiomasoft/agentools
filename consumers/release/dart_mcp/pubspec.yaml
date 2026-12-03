@@ -1,5 +1,5 @@
 name: agentools_consumer_release_mcp
-description: P10.3 paired-private MCP consumer (public-release-blocked).
+description: Release MCP transport consumer (path dependency).
 publish_to: none
 version: 0.0.1
 

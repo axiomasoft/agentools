@@ -328,7 +328,7 @@ class EvaluationTests(unittest.TestCase):
                 h.local_file(ROOT,ref)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root/'escape').symlink_to(ROOT/'DEVELOPMENT.md')
+            (root/'escape').symlink_to(ROOT/'README.md')
             with self.assertRaises(h.EvaluationError):
                 h.local_file(root,'escape')
 

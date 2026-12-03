@@ -1,45 +1,33 @@
 # Security policy
 
-AgenTools is distributed as a **private, proprietary** codebase. This document
-describes how to report security issues for the current private distribution. It
-does **not** define a public SLA, bug bounty, or guaranteed response time.
+## Reporting a vulnerability
 
-## Supported versions
+Please report suspected vulnerabilities privately through a GitHub Security Advisory:
+<https://github.com/axiomasoft/agentools/security/advisories/new>.
+Do not open public issues with exploit details.
 
-Security fixes are considered only for the **current private release candidate**
-bytes described in the latest `P9-private-rc` aggregate (PHP SDK, Dart core, and
-private-paired MCP companion). Older workspace checkouts without a matching
-subject digest are unsupported.
+Include:
 
-| Component | Identity |
-|:--|:--|
-| PHP SDK | `agentools/sdk` (Composer, proprietary) |
-| Dart core | `agentools` (`publish_to: none`) |
-| Dart MCP companion | `agentools_mcp_dart` (paired private subject) |
+- the affected package and commit,
+- reproduction steps or a proof of concept,
+- the impact (confidentiality, integrity, availability).
 
-Spec revision **v1** is the only protocol revision. There is no predecessor.
+There is no bug bounty and no guaranteed response time.
 
-## Reporting
+## Scope
 
-Report suspected vulnerabilities through a private GitHub Security Advisory:
-<https://github.com/axiomasoft/agentools/security/advisories/new>. This route does
-not imply that GitHub public private-vulnerability reporting is enabled. Include:
+Security fixes target the current `main` branch of:
 
-- affected package and version/commit or RC subject digest
-- reproduction steps or proof-of-concept
-- impact assessment (confidentiality, integrity, availability)
+| Component | Package |
+| --- | --- |
+| PHP SDK | `agentools/sdk` |
+| PHP platform | `agentools/platform-*` |
+| Dart SDK | `agentools` |
+| Dart MCP transport | `agentools_mcp_dart` |
 
-Do not open public issues for exploit details.
+Defects in confirmation tokens, idempotency leases, replay protection and the
+event store are triaged against the guarantees in
+`verification/root/contracts/`. A fix may require key rotation; see
+[operations](docs/user/operations.md).
 
-## Handling principles
-
-- Confirmation, token, idempotency, and event-store defects are triaged against
-  the hardening guarantee catalog (for example replay, fencing, collision).
-- Fixes may require SQL migration or key rotation; see [docs/operations.md](docs/operations.md).
-- Claims of MCP upstream certification are out of scope; only documented
-  **official MCP scenario compatibility** evidence applies.
-
-## Non-goals
-
-- Public CVE assignment workflow until owner publication policy (D5) is decided
-- Hosted attestation guarantees (currently unavailable on this plan tier)
+Upstream MCP certification is not claimed and is out of scope.

@@ -1,7 +1,6 @@
 """Regression tests for audit findings in verification infrastructure."""
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -62,28 +61,6 @@ class AuditInfrastructureTests(unittest.TestCase):
             for assertion, expected in [(False, False), (True, True)]:
                 output = '\n'.join(json.dumps(e) for e in [{'type': 'error', 'isFailure': assertion}, {'type': 'done', 'success': False}])
                 self.assertEqual(mutation.assertion_failure(subprocess.CompletedProcess([], 1, output, ''), None), expected)
-
-    def test_generator_preserves_external_blocks_when_source_changes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            tree = Path(directory)
-            (tree / 'scripts').mkdir()
-            (tree / '.ai/guidelines').mkdir(parents=True)
-            shutil.copy2(ROOT / 'scripts/build-agent-docs.sh', tree / 'scripts/build-agent-docs.sh')
-            source = tree / '.ai/guidelines/agent-entrypoint.md'
-            source.write_text('# First\n')
-            command = ['bash', 'scripts/build-agent-docs.sh']
-            subprocess.run(command, cwd=tree, check=True)
-            suffix = '\n<!-- swissknifeman:hub:start -->\nexternal bytes\n<!-- swissknifeman:hub:end -->\n<!-- maind:healthcheck hash=test -->\nmanaged\n<!-- /maind:healthcheck -->\n'
-            target = tree / 'CLAUDE.md'
-            target.write_text(target.read_text() + suffix)
-            source.write_text('# Second\n')
-            subprocess.run(command, cwd=tree, check=True)
-            rendered = target.read_bytes()
-            self.assertTrue(rendered.endswith(suffix.encode()))
-            self.assertIn(b'# Second', rendered)
-            subprocess.run(command, cwd=tree, check=True)
-            self.assertEqual(rendered, target.read_bytes())
-            subprocess.run(command + ['--check'], cwd=tree, check=True)
 
     def test_rc_bootstraps_all_dependencies_and_live_storage(self):
         bootstrap = (ROOT / 'scripts/ci-bootstrap.sh').read_text()

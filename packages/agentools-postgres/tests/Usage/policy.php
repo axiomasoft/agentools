@@ -8,6 +8,7 @@ use AgenToolsPlatform\Postgres\Budget\OwnerResolution;
 use AgenToolsPlatform\Postgres\Usage\{BacklogPolicy,ExportStatus};
 use AgenToolsPlatform\Postgres\Tests\Usage\Proof;
 use AgenToolsPlatform\Tests\Harness as H;
+use AgenToolsPlatform\Core\Usage\Values;
 use AgenToolsPlatform\Tests\Usage\{Fixture as F,Owner};
 
 Proof::run([
@@ -35,8 +36,10 @@ Proof::run([
         $f=new F(); H::check($f->hasher->hash(F::ref('op')->tenant,'test',$content)->value
             ===$f->hasher->hash(F::ref('op')->tenant,'test',json_decode($json,flags:JSON_THROW_ON_ERROR))->value);
         $path=dirname(__DIR__,4).'/fixtures/platform/v1/admission/backlog-policy.json';
-        $p=json_decode(file_get_contents($path),true,flags:JSON_THROW_ON_ERROR);
+        $raw=file_get_contents($path);
+        if ($raw===false) { throw new RuntimeException('Missing backlog policy fixture'); }
+        $p=Values::object(json_decode($raw,true,flags:JSON_THROW_ON_ERROR));
         H::check($p['production_enabled']===false && $p['owner_policy_required']===true);
-        new BacklogPolicy($p['max_pending_facts_and_reservations'],$p['max_oldest_export_age_seconds'],$p['max_attempts'],$p['lease_seconds'],$p['retry_seconds']);
+        new BacklogPolicy(Values::integer($p['max_pending_facts_and_reservations']),Values::integer($p['max_oldest_export_age_seconds']),Values::integer($p['max_attempts']),Values::integer($p['lease_seconds']),Values::integer($p['retry_seconds']));
     },
 ]);

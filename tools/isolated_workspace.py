@@ -16,7 +16,7 @@ def copy_workspace(source: Path, target: Path, *, include_vendors: bool = True) 
         if (source / name).exists():
             shutil.copytree(source / name, target / name, symlinks=True,
                             ignore=lambda _dir, names: set(names) & excluded)
-    for name in ("README.md", "DEVELOPMENT.md", "LICENSE", ".gitleaks.toml"):
+    for name in ("README.md", "LICENSE", ".gitleaks.toml"):
         if (source / name).is_file():
             shutil.copy2(source / name, target / name)
     # Reuse resolution, not compiled kernels or snapshots of original sources.

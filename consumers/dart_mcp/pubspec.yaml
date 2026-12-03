@@ -1,5 +1,5 @@
 name: agentools_consumer_mcp
-description: P7.4 paired-private MCP companion consumer (path dependency; not pub.dev-ready).
+description: MCP transport consumer (path dependency).
 publish_to: none
 version: 0.0.1
 

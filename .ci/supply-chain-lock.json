@@ -1,19 +1,19 @@
 {
   "schema_version": "agentools.supply-chain-lock/v1",
-  "reviewed_at": "2026-09-20",
-  "reviewer_note": "Full-length commit SHAs and release tarball digests reviewed for P9.1; workflows adopt these pins in P9.2.",
+  "reviewed_at": "2026-12-02",
+  "reviewer_note": "Full-length commit SHAs of the latest releases (Node 24 runtime) and release tarball digests; workflows and the setup composite action must use exactly these pins.",
   "github_actions": [
     {
       "id": "actions/checkout",
-      "ref_human": "v4",
-      "ref_immutable": "11d5960a326750d5838078e36cf38b85af677262",
+      "ref_human": "v7.0.1",
+      "ref_immutable": "3d3c42e5aac5ba805825da76410c181273ba90b1",
       "source": "https://github.com/actions/checkout",
       "license": "MIT"
     },
     {
       "id": "shivammathur/setup-php",
-      "ref_human": "v2",
-      "ref_immutable": "f3e473d116dcccaddc5834248c87452386958240",
+      "ref_human": "2.40.0",
+      "ref_immutable": "eb7c497e18156a6bbabfef1d3a82760b9eda3962",
       "source": "https://github.com/shivammathur/setup-php",
       "license": "MIT"
     },
@@ -26,24 +26,31 @@
     },
     {
       "id": "actions/upload-artifact",
-      "ref_human": "v4",
-      "ref_immutable": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "ref_human": "v7.0.2",
+      "ref_immutable": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
       "source": "https://github.com/actions/upload-artifact",
       "license": "MIT"
     },
     {
       "id": "actions/setup-node",
-      "ref_human": "v6",
-      "ref_immutable": "249970729cb0ef3589644e2896645e5dc5ba9c38",
+      "ref_human": "v7.2.0",
+      "ref_immutable": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       "source": "https://github.com/actions/setup-node",
       "license": "MIT"
     },
     {
       "id": "dart-lang/setup-dart",
-      "ref_human": "v1",
-      "ref_immutable": "6afc89df92d6eb3834022f73cd65adc8cdfcb92d",
+      "ref_human": "v1.8.2",
+      "ref_immutable": "2286a0c042b44434fe26d292bbce8d34f7ec662b",
       "source": "https://github.com/dart-lang/setup-dart",
       "license": "BSD-3-Clause"
+    },
+    {
+      "id": "actions/cache",
+      "ref_human": "v6.1.0",
+      "ref_immutable": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+      "source": "https://github.com/actions/cache",
+      "license": "MIT"
     }
   ],
   "cli_tools": [

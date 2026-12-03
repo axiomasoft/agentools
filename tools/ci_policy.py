@@ -97,9 +97,8 @@ def display_path(path: Path) -> str:
         return path.as_posix()
 
 
-def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violation]:
+def check_action_steps(steps: Iterable[dict[str, Any]], location: str) -> list[Violation]:
     violations: list[Violation] = []
-    rel = display_path(path)
     lock = load_lock()
     lock_actions = {
         str(entry.get("id")): str(entry.get("ref_immutable"))
@@ -112,6 +111,74 @@ def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violat
         if isinstance(entry, dict)
     }
 
+    for step in steps:
+        uses = action_uses(step)
+        if not uses:
+            continue
+        if "${{" in uses:
+            violations.append(
+                Violation(
+                    "SC-EXPR-001",
+                    location,
+                    f"dynamic action ref forbidden: {uses}",
+                )
+            )
+            continue
+        if "/" not in uses:
+            continue
+        if uses.startswith("./") or uses.startswith("../"):
+            continue
+        if not is_pinned_action(uses):
+            violations.append(
+                Violation(
+                    "SC-PIN-001",
+                    location,
+                    f"third-party action not pinned to 40-char SHA: {uses}",
+                )
+            )
+            if MUTABLE_ACTION_RE.match(uses):
+                violations.append(
+                    Violation(
+                        "SC-PIN-002",
+                        location,
+                        f"mutable action ref: {uses}",
+                    )
+                )
+        else:
+            repo, pin = uses.rsplit("@", 1)
+            locked_pin = lock_actions.get(repo)
+            if locked_pin is None:
+                owner = sha_actions.get(pin)
+                message = f"action missing from supply-chain lock: {repo}"
+                if owner is not None:
+                    message = f"action repository mismatch: {repo}@{pin} is locked for {owner}"
+                violations.append(
+                    Violation("SC-LOCK-001", location, message)
+                )
+            elif locked_pin != pin:
+                violations.append(
+                    Violation(
+                        "SC-LOCK-002",
+                        location,
+                        f"action SHA mismatch: {repo}@{pin}; lock has {locked_pin}",
+                    )
+                )
+        if uses.startswith("actions/checkout@") and is_pinned_action(uses):
+            with_block = step.get("with") or {}
+            if isinstance(with_block, dict) and with_block.get("persist-credentials") is not False:
+                violations.append(
+                    Violation(
+                        "SC-CHK-001",
+                        location,
+                        "checkout must set persist-credentials: false",
+                    )
+                )
+    return violations
+
+
+def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violation]:
+    violations: list[Violation] = []
+    rel = display_path(path)
     on = document.get("on") or document.get(True)
     events: set[str] = set()
     if isinstance(on, str):
@@ -190,68 +257,7 @@ def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violat
                             "service container image must be digest-pinned",
                         )
                     )
-        for step in iter_steps(job):
-            uses = action_uses(step)
-            if not uses:
-                continue
-            if "${{" in uses:
-                violations.append(
-                    Violation(
-                        "SC-EXPR-001",
-                        f"{rel}#jobs.{job_name}",
-                        f"dynamic action ref forbidden: {uses}",
-                    )
-                )
-                continue
-            if "/" not in uses:
-                continue
-            if uses.startswith("./") or uses.startswith("../"):
-                continue
-            if not is_pinned_action(uses):
-                violations.append(
-                    Violation(
-                        "SC-PIN-001",
-                        f"{rel}#jobs.{job_name}",
-                        f"third-party action not pinned to 40-char SHA: {uses}",
-                    )
-                )
-                if MUTABLE_ACTION_RE.match(uses):
-                    violations.append(
-                        Violation(
-                            "SC-PIN-002",
-                            f"{rel}#jobs.{job_name}",
-                            f"mutable action ref: {uses}",
-                        )
-                    )
-            else:
-                repo, pin = uses.rsplit("@", 1)
-                locked_pin = lock_actions.get(repo)
-                if locked_pin is None:
-                    owner = sha_actions.get(pin)
-                    message = f"action missing from supply-chain lock: {repo}"
-                    if owner is not None:
-                        message = f"action repository mismatch: {repo}@{pin} is locked for {owner}"
-                    violations.append(
-                        Violation("SC-LOCK-001", f"{rel}#jobs.{job_name}", message)
-                    )
-                elif locked_pin != pin:
-                    violations.append(
-                        Violation(
-                            "SC-LOCK-002",
-                            f"{rel}#jobs.{job_name}",
-                            f"action SHA mismatch: {repo}@{pin}; lock has {locked_pin}",
-                        )
-                    )
-            if uses.startswith("actions/checkout@") and is_pinned_action(uses):
-                with_block = step.get("with") or {}
-                if isinstance(with_block, dict) and with_block.get("persist-credentials") is not False:
-                    violations.append(
-                        Violation(
-                            "SC-CHK-001",
-                            f"{rel}#jobs.{job_name}",
-                            "checkout must set persist-credentials: false",
-                        )
-                    )
+        violations.extend(check_action_steps(iter_steps(job), f"{rel}#jobs.{job_name}"))
     return violations
 
 
@@ -268,6 +274,14 @@ def check_all_workflows(directory: Path = WORKFLOWS) -> list[Violation]:
     violations: list[Violation] = []
     for path in sorted(directory.glob("*.yml")) + sorted(directory.glob("*.yaml")):
         violations.extend(check_workflow_file(path))
+    actions = directory.parent / "actions"
+    for path in sorted((*actions.rglob("action.yml"), *actions.rglob("action.yaml"))):
+        document = load_workflow(path)
+        runs = document.get("runs") if isinstance(document, dict) else None
+        if not isinstance(runs, dict):
+            violations.append(Violation("SC-YAML-001", display_path(path), "action requires runs"))
+        elif runs.get("using") == "composite":
+            violations.extend(check_action_steps(iter_steps(runs), display_path(path)))
     return violations
 
 
@@ -403,7 +417,7 @@ class CiPolicyTests(unittest.TestCase):
         self.assertIn("SC-PIN-002", rules)
 
     def test_least_privilege_fixture_green(self) -> None:
-        sha = "11d5960a326750d5838078e36cf38b85af677262"
+        sha = "3d3c42e5aac5ba805825da76410c181273ba90b1"
         doc = {
             "on": "pull_request",
             "permissions": {},

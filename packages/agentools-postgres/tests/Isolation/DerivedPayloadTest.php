@@ -102,8 +102,9 @@ final class DerivedPayloadTest extends TestCase
 
     private function denied(callable $operation): void
     {
-        try { $operation(); self::fail('Expected closed or incomplete operation'); }
-        catch (ContractViolation) { self::assertTrue(true); }
+        $denied=false;
+        try { $operation(); } catch (ContractViolation) { $denied=true; }
+        self::assertTrue($denied, 'Expected closed or incomplete operation');
     }
 
     private function completedCount(): int
@@ -144,7 +145,7 @@ final class DerivedPayloadTest extends TestCase
             self::assertSame($receipt->value, $this->cleanup($dependency)->value);
             self::assertSame('purged', $this->payloads()->status($context, $this->handle($dependency)->slot));
         }
-        self::assertCount(8, glob($this->directory . '/*.purged'));
+        self::assertCount(8, $this->files($this->directory . '/*.purged'));
         self::assertSame(7, $this->completedCount());
         $db = $this->fixture->environment->db;
         $this->denied(fn () => $db->execute('DELETE FROM ' . $db->table('derived_cleanup_receipts')));
@@ -232,14 +233,14 @@ final class DerivedPayloadTest extends TestCase
             'restricted', 'assist.read', $this->expiry(100));
         $this->payloads()->register($context, $payload, $handle);
         $this->crashWrite($handle, 'put');
-        $staged = glob($this->directory . '/*.write-*');
+        $staged = $this->files($this->directory . '/*.write-*');
         self::assertCount(1, $staged);
-        self::assertStringStartsWith('ATPS1', file_get_contents($staged[0]));
-        self::assertStringNotContainsString('CRASH-LEFT-CIPHERTEXT', file_get_contents($staged[0]));
+        self::assertStringStartsWith('ATPS1', $this->contents($staged[0]));
+        self::assertStringNotContainsString('CRASH-LEFT-CIPHERTEXT', $this->contents($staged[0]));
 
         // A crash while writing the purge marker leaves another associated draft.
         $this->crashWrite($handle, 'purge');
-        self::assertCount(2, glob($this->directory . '/*.write-*'));
+        self::assertCount(2, $this->files($this->directory . '/*.write-*'));
         $legacy = $this->directory . '/write-legacy';
         file_put_contents($legacy, 'UNATTRIBUTED');
         $other = $this->handle('other-handle');
@@ -247,11 +248,26 @@ final class DerivedPayloadTest extends TestCase
         $this->expire($payload);
         $this->payloads()->purge($context, $payload->ref);
         self::assertSame('purged', $this->payloads()->status($context, $payload->ref));
-        self::assertCount(1, glob($this->directory . '/*.write-*'));
-        self::assertSame('UNATTRIBUTED', file_get_contents($legacy));
+        self::assertCount(1, $this->files($this->directory . '/*.write-*'));
+        self::assertSame('UNATTRIBUTED', $this->contents($legacy));
         $this->payloads()->purge($context, $payload->ref);
         $this->expectException(IntegrityConflict::class);
         $this->store->put($context, $handle, 'CRASH-LEFT-CIPHERTEXT');
+    }
+
+
+    /** @return list<string> */
+    private function files(string $pattern): array
+    {
+        $files=glob($pattern);
+        return $files===false ? [] : $files;
+    }
+
+    private function contents(string $path): string
+    {
+        $raw=file_get_contents($path);
+        self::assertIsString($raw, 'Expected readable file: '.$path);
+        return $raw;
     }
 
     private function crashWrite(PayloadHandle $handle, string $operation): void

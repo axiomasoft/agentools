@@ -1,6 +1,6 @@
 # Private platform quickstart
 
-Install the private packages as described in [installation](../installation.md).
+Install the private packages as described in [installation](../user/installation.md).
 The platform is additive to the dated SDK; keep existing SDK consumers on their
 documented API. External owners, provider credentials and durable storage must be
 supplied and qualified by the host.

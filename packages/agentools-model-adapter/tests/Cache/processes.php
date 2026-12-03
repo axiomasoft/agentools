@@ -24,7 +24,7 @@ Proof::run([
         $p->repository->put($p->f->descriptor()); $use=new Process($p->schema,'use'); $revoke=new Process($p->schema,'revoke'); $workers=[$use,$revoke];
         $use->go(); H::check($use->line()['boundary']==='admission-ready'); $revoke->go(); H::check($revoke->line()['status']==='invalidated');
         $use->go(); H::check($use->line()['status']==='denied'); $exits=[$use->finish(),$revoke->finish()]; $workers=[]; H::check($exits===[0,0]);
-        H::check(!$p->repository->get($p->f->key())->usable($p->f->now));
+        H::check(!$p->f->stored()->usable($p->f->now));
         Proof::$observations['cache.pg-competing-use-revoke']=['backends'=>[$use->backend,$revoke->backend],'exits'=>$exits,'after_revoke'=>'denied'];
     } finally { foreach ($workers as $w) { $w->kill(); } $p->drop(); }
  },
@@ -38,14 +38,14 @@ Proof::run([
                 $p->sql("CREATE FUNCTION cache_commit_barrier() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN PERFORM pg_advisory_xact_lock(hashtextextended('".$barrier."',0)); RETURN NEW; END \$\$");
                 $p->sql('CREATE TRIGGER cache_commit_barrier AFTER INSERT ON model_cache_fence FOR EACH ROW EXECUTE FUNCTION cache_commit_barrier()');
                 $w=new Process($p->schema,'revoke'); $w->go(); $end=microtime(true)+8; $blocked=false;
-                do { $blocked=$p->sql("SELECT wait_event_type='Lock' FROM pg_stat_activity WHERE pid=:pid",['pid'=>$w->backend])->fetchColumn()===true; if ($blocked) { break; } usleep(1000); } while (microtime(true)<$end);
+                do { $blocked=$p->sql("SELECT wait_event_type FROM pg_stat_activity WHERE pid=:pid",['pid'=>$w->backend])->fetchColumn()==='Lock'; if ($blocked) { break; } usleep(1000); } while (microtime(true)<$end);
                 H::check($blocked); $signal=$w->kill(); $w=null; $p->sql('SELECT pg_advisory_unlock(hashtextextended(:key,0))',['key'=>$barrier]);
                 H::check($p->sql('SELECT count(*) FROM model_cache_fence')->fetchColumn()===0 && $p->sql('SELECT count(*) FROM model_cache_delete')->fetchColumn()===0);
-                H::check($p->repository->get($f->key())->usable($f->now));
+                H::check($f->stored()->usable($f->now));
             } else {
                 $w=new Process($p->schema,'after-local-revoke'); $w->go(); H::check($w->line()['boundary']==='after-local-revoke'); $signal=$w->kill(); $w=null;
                 H::check($p->sql('SELECT count(*) FROM model_cache_fence')->fetchColumn()===1 && $p->sql('SELECT count(*) FROM model_cache_delete')->fetchColumn()===1);
-                $fresh=new PgFixture($p->schema); H::check(!$fresh->repository->get($fresh->f->key())->usable($fresh->f->now));
+                $fresh=new PgFixture($p->schema); H::check(!$fresh->f->stored()->usable($fresh->f->now));
                 H::check($fresh->f->manager->reconcileDeletion($fresh->f->now) && $fresh->f->provider->deletes===1);
             }
             H::check($signal['signaled'] && $signal['signal']===9 && $signal['exit']!==0); $windows[$mode]=$signal;
@@ -58,7 +58,7 @@ Proof::run([
         $p->repository->put($p->f->descriptor()); $w=new Process($p->schema,'delete-ack'); $w->go(); H::check($w->line()['boundary']==='delete-ack'); $signal=$w->kill(); $w=null;
         H::check($signal['signaled'] && $signal['signal']===9 && $p->sql('SELECT status FROM model_cache_delete')->fetchColumn()==='unknown');
         $p->sql('UPDATE model_cache_delete SET next_at=clock_timestamp()'); $fresh=new PgFixture($p->schema);
-        $fresh->f->provider->onStatus=function ($op) use ($fresh): ProviderResult {
+        $fresh->f->provider->onStatus=function (\AgenToolsPlatform\Core\Common\Ref $op) use ($fresh): ProviderResult {
             H::check($fresh->sql('SELECT kind FROM host_cache_receipts WHERE id=:id',['id'=>$op->value])->fetchColumn()==='delete');
             return new ProviderResult('deleted',receipt:$fresh->f->ref('verified-owner-receipt'));
         };

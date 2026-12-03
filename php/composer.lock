@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ccfca3f65c017c6b0c3f2bfbc65a62e4",
+    "content-hash": "1f513c7cf9f8dfd0dda812e50011abdd",
     "packages": [
         {
             "name": "mmccook/php-json-canonicalization-scheme",
@@ -1593,7 +1593,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-07-29T17:39:32+00:00"
+            "time": "2026-07-29T17:39:32+00:00",
+            "published-time": "2026-07-29T17:39:47+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -4654,5 +4655,5 @@
     "platform-overrides": {
         "php": "8.4.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

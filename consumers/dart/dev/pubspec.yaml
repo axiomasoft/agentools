@@ -1,5 +1,5 @@
 name: agentools_consumer_dev
-description: P7.4 clean Dart dev consumer (testkit library).
+description: Clean Dart dev consumer (testkit library).
 publish_to: none
 version: 0.0.1
 

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace AgenToolsPlatform\ModelAdapter\Tests\Cache;
+use AgenToolsPlatform\Core\Usage\Values;
 final class Process
 {
     /** @var resource */ private $process;
@@ -10,14 +11,14 @@ final class Process
     {
         $pipes=[]; $p=proc_open([PHP_BINARY,__DIR__.'/worker.php',$schema,$mode],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
         if (!is_resource($p)) { throw new \RuntimeException('Cache worker failed to start'); }
-        $this->process=$p; $this->pipes=$pipes; stream_set_timeout($pipes[1],15); $this->backend=$this->line()['backend'];
+        $this->process=$p; $this->pipes=$pipes; stream_set_timeout($pipes[1],15); $this->backend=Values::integer($this->line()['backend']);
     }
     public function go(): void { fwrite($this->pipes[0],"GO\n"); fflush($this->pipes[0]); }
     /** @return array<string,mixed> */
     public function line(): array
     {
         $line=fgets($this->pipes[1]); if ($line===false) { throw new \RuntimeException('Worker output missing: '.stream_get_contents($this->pipes[2])); }
-        return json_decode($line,true,flags:JSON_THROW_ON_ERROR);
+        return Values::object(json_decode($line,true,flags:JSON_THROW_ON_ERROR));
     }
     /** @return array<string,mixed> */
     public function kill(): array

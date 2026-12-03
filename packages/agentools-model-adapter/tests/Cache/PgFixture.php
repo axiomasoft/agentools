@@ -38,6 +38,16 @@ final class PgFixture
         $this->database->pdo->exec('SET search_path TO "'.$this->schema.'",pg_catalog');
         $s=$this->database->pdo->prepare($sql); $s->execute($parameters); return $s;
     }
+    /**
+     * @param array<string,scalar|null> $parameters
+     * @return array<string,mixed>
+     */
+    public function row(string $sql,array $parameters=[]): array
+    {
+        $row=$this->sql($sql,$parameters)->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) { throw new \RuntimeException('Expected SQL row'); }
+        return $row;
+    }
     public function drop(): void
     { if ($this->database->pdo->inTransaction()) { $this->database->pdo->rollBack(); } $this->database->dropSchema($this->schema); }
 }

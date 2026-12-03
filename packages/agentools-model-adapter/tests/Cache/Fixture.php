@@ -3,8 +3,8 @@ declare(strict_types=1);
 namespace AgenToolsPlatform\ModelAdapter\Tests\Cache;
 use AgenToolsPlatform\Core\Budget\{AdmissionScope,BudgetBoundary};
 use AgenToolsPlatform\Core\Common\{CanonicalHasher,PayloadHash,Ref,TenantId,UtcInstant};
-use AgenToolsPlatform\Core\Models\Cache\{Descriptor,Key,Prepared,Store,WarmPolicy};
-use AgenToolsPlatform\Core\Usage\ProviderMapping;
+use AgenToolsPlatform\Core\Models\Cache\{Deletion,Descriptor,Key,Prepared,Store,WarmPolicy};
+use AgenToolsPlatform\Core\Usage\{ProviderMapping,Values};
 use AgenToolsPlatform\ModelAdapter\Cache\{Manager,WarmAccounting,WarmRequest};
 use AgenToolsPlatform\Tests\JcsAdapter;
 
@@ -30,7 +30,18 @@ final class Fixture
     }
     /** @return array<string,mixed> */
     public static function document(string $name): array
-    { return \AgenToolsPlatform\Core\Usage\Values::object(json_decode(file_get_contents(dirname(__DIR__,4).'/fixtures/platform/v1/cache/'.$name.'.json'),true,flags:JSON_THROW_ON_ERROR)); }
+    {
+        $path=dirname(__DIR__,4).'/fixtures/platform/v1/cache/'.$name.'.json';
+        $raw=file_get_contents($path);
+        if ($raw===false) { throw new \RuntimeException('Missing cache fixture: '.$name); }
+        return Values::object(json_decode($raw,true,flags:JSON_THROW_ON_ERROR));
+    }
+    public function stored(?Key $key=null): Descriptor
+    { return $this->store->get($key ?? $this->key()) ?? throw new \RuntimeException('Expected cache descriptor'); }
+    public function deletion(?Deletion $deletion): Deletion
+    { return $deletion ?? throw new \RuntimeException('Expected cache deletion'); }
+    public function dimension(Key $key,string $field): string
+    { return Values::text($key->dimensions[$field] ?? null); }
     /** @param array<string,mixed> $changes */
     public function key(array $changes=[]): Key { return Key::fromArray(array_replace(self::document('key'),$changes),$this->hasher); }
     public function ref(string $id): Ref { return new Ref(new TenantId('alpha'),$id); }
@@ -39,13 +50,13 @@ final class Fixture
     public function prepared(Key $key): Prepared
     { return new Prepared($key,new Ref($key->id->tenant,'snapshot-current'),new PayloadHash('sha-256:'.str_repeat('f',64)),100,1000,100,100,10); }
     public function policy(int $ops=2,int $units=100): WarmPolicy
-    { return new WarmPolicy(new PayloadHash(self::document('key')['profile_hash']),new UtcInstant('2020-01-01T00:00:00Z'),new UtcInstant('2030-01-01T00:00:00Z'),$ops,$units,2,60,
+    { return new WarmPolicy(new PayloadHash(Values::text(self::document('key')['profile_hash'])),new UtcInstant('2020-01-01T00:00:00Z'),new UtcInstant('2030-01-01T00:00:00Z'),$ops,$units,2,60,
         new \AgenToolsPlatform\Core\Models\Cache\WarmEconomics(10,100,5,1,1000,500,'USD','synthetic','USD','synthetic')); }
     public function warm(string $operation='warm-1',string $kind='create'): WarmRequest
     {
-        $d=\AgenToolsPlatform\Tests\Usage\Fixture::read('admission-request'); $key=$this->key();
-        $d['operation_key']='admit:'.$operation; $d['invocation_ref']='invoke:'.$operation; $d['business_operation_ref']='warm-profile:'.$key->dimensions['profile_hash'];
-        $d['deployment_ref']=$key->dimensions['deployment_ref']; $d['profile_hash']=$key->dimensions['profile_hash']; $d['desired_deadline']='2030-01-01T00:00:00Z';
+        $d=\AgenToolsPlatform\Tests\Usage\Fixture::read('admission-request'); $key=$this->key(); $profile=$this->dimension($key,'profile_hash');
+        $d['operation_key']='admit:'.$operation; $d['invocation_ref']='invoke:'.$operation; $d['business_operation_ref']='warm-profile:'.$profile;
+        $d['deployment_ref']=$this->dimension($key,'deployment_ref'); $d['profile_hash']=$profile; $d['desired_deadline']='2030-01-01T00:00:00Z';
         $meta=\AgenToolsPlatform\Tests\Usage\Fixture::read('metadata'); $meta['invocation_ref']=$d['invocation_ref'];
         $meta['business_operation_ref']=$d['business_operation_ref']; $meta['deployment_ref']=$d['deployment_ref']; $meta['subject_ref']=null;
         return new WarmRequest($this->ref($operation),AdmissionScope::fromArray($d),$meta,new UtcInstant('2030-01-01T00:00:00Z'),10,5,$kind);

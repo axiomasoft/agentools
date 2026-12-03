@@ -1,5 +1,5 @@
 name: agentools_consumer_core
-description: P7.4 clean Dart core consumer (supported libraries only).
+description: Clean Dart core consumer (supported libraries only).
 publish_to: none
 version: 0.0.1
 

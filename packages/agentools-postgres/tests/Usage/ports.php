@@ -9,6 +9,9 @@ use AgenToolsPlatform\Postgres\Tests\Usage\Proof;
 use AgenToolsPlatform\Tests\{Harness as H};
 use AgenToolsPlatform\Tests\Usage\{Fixture as F,Owner};
 
+/**
+ * @return array{0:F,1:Owner,2:BudgetBoundary,3:AdmissionScope}
+ */
 function boundary(): array {
     $f=new F(); $owner=new Owner();
     return [$f,$owner,new BudgetBoundary($owner,$owner,$f->hasher),AdmissionScope::fromArray(F::read('admission-request'))];
@@ -21,7 +24,8 @@ Proof::run([
     'ECO-ADM-005'=>static function (): void { [$f,$o,$b,$s]=boundary(); $o->denied=true; H::rejects(fn ()=>$b->admit($s,F::now()),LogicException::class); H::check($o->admissions===0); },
     'V2ALL-ADMISSION-POSITIVE'=>static function (): void {
         [$f,$o,$b,$s]=boundary(); $reply=$b->admit($s,F::now()); $event=$f->event([],['certainty'=>'final']);
-        $saved=new ReservationCheckpoint($s->request($f->hasher),$reply->reservationRef,ReservationStatus::Active,Exposure::Known);
+        $reservation=$reply->reservationRef ?? throw new RuntimeException('Expected reservation');
+        $saved=new ReservationCheckpoint($s->request($f->hasher),$reservation,ReservationStatus::Active,Exposure::Known);
         H::check($b->settle($saved,$event,F::now())->status===ReservationStatus::Settled && $o->settlements===1 && $o->guards>=3);
     },
 ]);

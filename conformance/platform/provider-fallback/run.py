@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Required offline fallback/SDK/cost/probe contracts. Live checks remain explicit pending opt-in."""
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -8,23 +7,6 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-
-
-def verify_packet(handoff, input_hashes, root=ROOT):
-    if handoff.get('status') != 'materialized_pending_coordinator_review' or handoff.get('reviewer_dispatched') is not False:
-        raise RuntimeError('Complete pre-review handoff required; executor cannot dispatch the review')
-    index = handoff.get('input_index', {})
-    if not index.get('inputs') or index.get('missing') or index.get('pinned_artifact_drift'):
-        raise RuntimeError('Exact required review inputs missing/drifted')
-    wanted = hashlib.sha256(json.dumps(input_hashes, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    if handoff.get('current_P9_5_candidate', {}).get('dependency_manifest_digest') != wanted:
-        raise RuntimeError('Review packet does not match current P9.5 source inputs')
-    archive = root / handoff['archive']['path']
-    raw = archive.read_bytes()
-    if len(raw) != handoff['archive']['bytes'] or hashlib.sha256(raw).hexdigest() != handoff['archive']['sha256']:
-        raise RuntimeError('Review archive changed after materialization')
-    return {'status': handoff['status'], 'input_count': len(index['inputs']), 'archive_sha256': handoff['archive']['sha256'],
-            'reviewer_read_proof': 'not_yet_available', 'historical_pass_is_not_current_pass': True}
 
 
 def run():

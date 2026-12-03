@@ -9,7 +9,7 @@ use AgenToolsPlatform\Core\Security\ExecutionContext;
 use AgenToolsPlatform\Postgres\Inbox\IntakeRepository;
 use AgenToolsPlatform\Postgres\Migrator;
 use AgenToolsPlatform\Postgres\Payloads\{BoundedPayloadPolicy, EncryptedPayloadStore, ExpiryCandidates, FileEncryptedPayloadStore, PayloadDescriptor, PayloadHandle, PayloadHolds, PayloadRepository};
-use AgenToolsPlatform\Postgres\Runtime\{SessionRepository, StorageFailure};
+use AgenToolsPlatform\Postgres\Runtime\{Connection, SessionRepository, StorageFailure};
 use AgenToolsPlatform\Postgres\Tests\IsolatedDatabase;
 use AgenToolsPlatform\Postgres\Tests\Runtime\Fixture;
 use PHPUnit\Framework\TestCase;
@@ -101,12 +101,17 @@ final class RetentionControlsTest extends TestCase
 
     private function denied(callable $operation): void
     {
-        try {
-            $operation();
-            self::fail('Expected retained payload');
-        } catch (ContractViolation) {
-            self::assertTrue(true);
-        }
+        $denied=false;
+        try { $operation(); } catch (ContractViolation) { $denied=true; }
+        self::assertTrue($denied, 'Expected retained payload');
+    }
+
+    /** @return array<string,mixed> */
+    private function requiredRow(string $sql): array
+    {
+        $row=$this->fixture->environment->db->row($sql);
+        self::assertIsArray($row, 'Expected SQL row');
+        return $row;
     }
 
     public function testBoundsDoNotReplaceCurrentSourceAuthority(): void
@@ -115,7 +120,7 @@ final class RetentionControlsTest extends TestCase
         $this->denied(fn () => $this->register('already-expired', -100));
         $this->sourcePolicy->denied = true;
         $this->denied(fn () => $this->register('revoked', 1000));
-        self::assertSame(0, $this->fixture->environment->db->row('SELECT count(*) AS n FROM ' . $this->fixture->environment->db->table('payload_refs'))['n']);
+        self::assertSame(0, Connection::number($this->requiredRow('SELECT count(*) AS n FROM ' . $this->fixture->environment->db->table('payload_refs')), 'n'));
     }
 
     public function testHoldAuthorityCannotCrossSessionsOrEraseItsHistory(): void
@@ -130,7 +135,7 @@ final class RetentionControlsTest extends TestCase
         $this->denied(fn () => $db->execute('DELETE FROM ' . $db->table('payload_holds')));
         $this->holds()->release($context, $payload->ref, $hold);
         $this->denied(fn () => $db->execute('UPDATE ' . $db->table('payload_holds') . ' SET released_by=NULL,released_at=NULL,version=version+1'));
-        self::assertSame(1, $db->row('SELECT count(*) AS n FROM ' . $db->table('payload_holds') . ' WHERE released_at IS NOT NULL')['n']);
+        self::assertSame(1, Connection::number($this->requiredRow('SELECT count(*) AS n FROM ' . $db->table('payload_holds') . ' WHERE released_at IS NOT NULL'), 'n'));
     }
 
     public function testHoldsSurviveRestartAndPurgeAllRegisteredCopies(): void
@@ -154,8 +159,8 @@ final class RetentionControlsTest extends TestCase
         $this->repository()->purge($context, $payload->ref);
         self::assertSame('purged', $this->repository()->status($context, $payload->ref));
         $db = $this->fixture->environment->db;
-        self::assertSame(1, $db->row('SELECT count(*) AS n FROM ' . $db->table('payload_materializations') . ' WHERE purged_at IS NOT NULL AND encrypted_ref IS NULL')['n']);
-        self::assertSame(2, $db->row('SELECT count(*) AS n FROM ' . $db->table('payload_holds') . ' WHERE released_at IS NOT NULL')['n']);
+        self::assertSame(1, Connection::number($this->requiredRow('SELECT count(*) AS n FROM ' . $db->table('payload_materializations') . ' WHERE purged_at IS NOT NULL AND encrypted_ref IS NULL'), 'n'));
+        self::assertSame(2, Connection::number($this->requiredRow('SELECT count(*) AS n FROM ' . $db->table('payload_holds') . ' WHERE released_at IS NOT NULL'), 'n'));
         $this->holds()->place($context, $payload->ref, $hold);
         $this->denied(fn () => $this->holds()->place($context, $payload->ref, new Ref($this->fixture->tenant, 'late-hold')));
         $this->expectException(IntegrityConflict::class);
@@ -209,7 +214,7 @@ final class RetentionControlsTest extends TestCase
         self::assertCount(1, (new ExpiryCandidates($this->fixture->environment))->scan($context));
         $this->denied(fn () => $this->repository()->purge($context, $payload->ref));
         self::assertSame('VISIBLE-TEXT', $this->store->read($context, $this->handle('unknown')));
-        self::assertSame('unknown', $db->row('SELECT outcome FROM ' . $db->table('delivery_intents'))['outcome']);
+        self::assertSame('unknown', Connection::text($this->requiredRow('SELECT outcome FROM ' . $db->table('delivery_intents')), 'outcome'));
         self::assertSame('expired', $this->repository()->status($context, $payload->ref));
     }
 
@@ -231,7 +236,7 @@ final class RetentionControlsTest extends TestCase
         $this->repository()->purge($context, $late->ref);
         $this->denied(fn () => $direct->application->submit($direct->submission(key: 'late')));
         $db = $this->fixture->environment->db;
-        self::assertSame(1, $db->row('SELECT count(*) AS n FROM ' . $db->table('action_submissions'))['n']);
-        self::assertSame(1, $db->row('SELECT count(*) AS n FROM ' . $db->table('agentools_events'))['n']);
+        self::assertSame(1, Connection::number($this->requiredRow('SELECT count(*) AS n FROM ' . $db->table('action_submissions')), 'n'));
+        self::assertSame(1, Connection::number($this->requiredRow('SELECT count(*) AS n FROM ' . $db->table('agentools_events')), 'n'));
     }
 }

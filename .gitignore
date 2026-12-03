@@ -11,52 +11,34 @@ __pycache__/
 *.py[cod]
 *.log
 .DS_Store
-.mcp.json
-.mcp.json.bak
 
-# Machine-specific ecosystem (mAInd / swissknifeman) — do not commit
-.cursor/mcp.json
-.cursor/mcp.json.bak
-.cursor/memory.env.ini
-.cursor/state/
-.cursor/logs/
-.cursor/runs/
-**/.cursor/state/
-.claude/settings.json
-.claude/settings.local.json
-.claude/settings.json.bak
-.claude/settings.local.json.bak
-.claude/auto-approve.env.ini
-.claude/memory.env.ini
-.claude/review-gate.env.ini
-.claude/maind-*.sh
-.claude/.maind-feature-log.last
-.claude/scheduled_tasks.lock
-.claude/skills/
+# AI agent tooling and local assistant state are personal setup, not product.
+.agents/
+.ai/
+.claude/
 .codex/
-.swissknifeman/task-terminal/
-/.swissknifeman/terminal-admission/
-/.serena/memories/
-/plans/*/.plan-cache/
+.cursor/
+.grok/
+.serena/
+.swissknifeman/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.mcp.json
+.mcp*.example
+/plans/
+/05-Projects
 *.bak
 *.last
-
-# Erroneous vault mirror — must never be committed (see Brain finding P10-agentools-vault-symlink)
-/05-Projects
-
 
 .phpunit.result.cache
 /php/tmp/
 /php/infection.json
 /php/infection.html
-.grok/config.toml
-plans/*/artifacts/**/*.jsonl
-.swissknifeman/backups/
 
 # Installed package dependencies; keep private candidate source and lockfiles only.
 /packages/*/vendor/
 /extensions/*/vendor/
-.swissknifeman/orch/
 
 # Local audit, bakeoff, and timestamped MCP evidence. Not source.
 audits/

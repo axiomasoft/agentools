@@ -1,62 +1,98 @@
 # Conformance runner
 
-`conformance/bin/run` исполняет векторы класса `behavior` ревизии `v1` против отдельного
-процесса-адаптера. Диалог определён в `11_conformance-harness.md` и использует протокол `1.1`:
-`start → config → run × N → stop`. Фикстуры и ожидания принадлежат раннеру; адаптер реализует
-поведение и пишет в stdout только протокольные JSON-строки.
+`conformance/bin/run` executes the `behavior` vectors of protocol revision
+`v1` against a separate adapter process. The dialogue is defined in
+`spec/v1/11_conformance-harness.md` (harness protocol `1.1`):
+`start → config → run × N → stop`. The runner owns fixtures and expectations;
+the adapter implements behaviour and writes only protocol JSON lines to
+stdout.
 
-Локальный прогон:
+```mermaid
+sequenceDiagram
+    participant R as conformance/bin/run
+    participant A as adapter process
+    R->>A: start
+    R->>A: config
+    loop each vector
+        R->>A: run (spec_rev, spec_rule_ids, conformance_level, given, script)
+        A->>R: probe_call
+        R->>A: probe_result
+        A->>R: result
+    end
+    R->>A: stop
+```
+
+## Run it
 
 ```sh
 composer install --working-dir=conformance
-php conformance/bin/run --adapter 'php conformance/tests/fixtures/adapters/probe.php' --vectors conformance/tests/fixtures/probe-corpus --spec-rev v1 --report out/conformance-report.json
+php conformance/bin/run \
+  --adapter 'php conformance/tests/fixtures/adapters/probe.php' \
+  --vectors conformance/tests/fixtures/probe-corpus \
+  --spec-rev v1 \
+  --report out/conformance-report.json
 ```
 
-Опциональный `--rules` выбирает срез по `spec_rule_ids`: точные идентификаторы и шаблоны
-пространства `PREFIX-*` перечисляются через запятую. Список нормализуется в отчёте;
-невалидный selector и selector с нулевым результатом завершают прогон ошибкой.
+`--rules` selects a slice by `spec_rule_ids`: exact identifiers and `PREFIX-*`
+patterns, comma-separated. The normalised selection is written to the report;
+an invalid selector or one that matches nothing fails the run.
 
-Harness protocol `1.1` не передаёт адаптеру `expect`, `id`, `title` или `vector_class`:
-`run.vector` содержит только `spec_rev`, `spec_rule_ids`, `conformance_level`, `given`, `script`.
-Фактические вызовы границ идут парой `probe_call`/`probe_result`; `tool_calls` и
-`observations` раннер строит из этого transcript и отвергает их в итоговом `result` адаптера.
+The adapter never receives `expect`, `id`, `title` or `vector_class`. Boundary
+calls travel as `probe_call` / `probe_result` pairs; the runner builds
+`tool_calls` and `observations` from that transcript and rejects them if an
+adapter puts them in its final `result`.
 
-Коды возврата: `0` — все проверки прошли; `1` — наблюдается отказ SUT, включая тайм-аут или
-завершение адаптера; `2` — ошибка протокола или самого раннера; `3` — неверный вызов CLI.
+| Exit code | Meaning |
+| --- | --- |
+| `0` | every check passed |
+| `1` | the system under test failed, including timeouts and adapter exits |
+| `2` | protocol or runner error |
+| `3` | invalid command line |
 
-Статусы отчёта закрыты PHP-enum: `pass`, `fail`, `warn`, `not-testable`,
-`baseline-expected`; статуса `skip` не существует. Строгость отказа берётся из
-`rules.json`, а `not-testable` допускается только с дословной причиной правила. Baseline — JSON
-object с ключами `<vector-id>` или `<vector-id>:<check-id>`; каждая запись содержит `reason`,
-`owner`, `since`, `issue`. Пока у репозитория нет issue-tracker (Q-2), `issue` указывает на
-адрес плана, например `P6.4` или `Q-2`. Пустой `baseline/reference.json` намерен: эталонный
-адаптер обязан оставаться зелёным без исключений; исчезнувшая baseline-запись — ошибка.
+Report statuses are a closed set: `pass`, `fail`, `warn`, `not-testable`,
+`baseline-expected`. There is no `skip`. Failure severity comes from
+`rules.json`; `not-testable` is allowed only with the rule's verbatim reason.
 
-Эталонный адаптер появится в P6.2/P6.3. Он не является источником семантики: нормой остаются
-замороженные ревизия и корпус векторов.
+## Baseline
 
-## Локальный CI-гейт и честная граница remote
+`conformance/baseline/reference.json` maps `<vector-id>` or
+`<vector-id>:<check-id>` to an accepted deviation with `reason`, `owner`,
+`since` and `issue`. It is intentionally empty: the reference adapter must
+stay green without exceptions, and a baseline entry whose deviation has
+disappeared is an error.
 
-`python3 tools/ci_gate.py --all` — единственный носитель состава и строгого порядка четырёх
-слоёв CI. `.github/workflows/ci.yml` вызывает только его слои, поэтому локальная проверка и
-workflow не получают расходящуюся логику. Ветка слоя 2 сейчас соответствует отсутствию решения
-владельца по `DR-02` §6: SDK-часть прямо названа не имеющей предмета, а свежесть трёх производных
-артефактов ревизии всё равно проверяется.
+## Adapters
 
-Remote `origin` настроен, но запуск CI и merge protection не наблюдались этой фазой и остаются
-непроверенными. Поэтому local gate и отдельные отрицательные прогоны каждого слоя — обязательное
-доказательство; наличие workflow не объявляется доказательством блокировки merge.
+| Adapter | Command |
+| --- | --- |
+| Reference | `php conformance/adapters/reference/adapter.php` |
+| PHP SDK | `php php/conformance/adapter.php` |
+| Dart SDK | `dart run dart/agentools/conformance/adapter.dart` |
 
-## Lockstep ревизии SDK
+SDK adapters are registered in `conformance/sdks.json`. The reference adapter
+is not a source of semantics; the frozen revision and vector corpus are.
 
-`conformance/bin/lockstep` сначала сверяет имя каталога корпуса `spec/v1` с
-аннотированным тегом `spec-v1`, затем проверяет каждый SDK из `conformance/sdks.json`.
-Реестр содержит только `id`, `language`, `manifest_path`, `adapter_command` и `test_command`;
-он намеренно не содержит revision. PHP SDK объявляет её единственным носителем в
-`composer.json` по пути `extra.agentools.spec_rev`; Dart SDK — в расширенном ключе
-`agentools.spec_rev` файла `pubspec.yaml`. При отсутствии объявления или несовпадении проверка
-красная, включая пустой реестр: связь «корпус ↔ тег» проверяется всегда.
+## Gates
 
-Сверка не выбирает стратегию релиза pub и не настраивает автоматизацию: это открытый вопрос
-Q-8, адресат — владелец либо фаза P8. Она остаётся одинаковой при `release-please` и при
-ручном согласованном bump связанных пакетов.
+`python3 tools/ci_gate.py --all` runs the four conformance layers in order:
+
+1. spec lint and fixture structure,
+2. freshness of derived artifacts (rule index, closed schemas, coverage),
+3. runner tests and each registered SDK's test command,
+4. revision lockstep, harness self-test and the integrated reference gate.
+
+`conformance/bin/lockstep` first checks that the `spec/v1` corpus matches the
+annotated tag `spec-v1` or, while that tag does not exist, that
+`spec/v1/revision.lock.json` is current; then that every registered SDK declares the same
+revision (`extra.agentools.spec_rev` in `php/composer.json`,
+`agentools.spec_rev` in `dart/agentools/pubspec.yaml`).
+
+`conformance/bin/semantic-parity` checks that reference, PHP and Dart
+reports cover the same case set with zero failures.
+
+## MCP scenarios
+
+`conformance/mcp/bin/run` runs the pinned official MCP conformance package
+(`conformance/mcp/package-lock.json`) against the Dart MCP transport and
+writes `conformance/reports/mcp-official/`. Install it with
+`npm ci --ignore-scripts --prefix conformance/mcp`.

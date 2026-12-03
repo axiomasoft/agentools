@@ -10,7 +10,11 @@ final class Provider implements Port
     /** @var list<string> */ public array $enabled=['create','use','refresh','delete','status'];
     public string $useStatus='hit'; public bool $lostCreate=false; public bool $lostDelete=false;
     public int $creates=0; public int $uses=0; public int $deletes=0; public int $refreshes=0;
-    public ?\Closure $afterCreate=null; public ?\Closure $onRefresh=null; public ?\Closure $onDelete=null; public ?\Closure $afterDelete=null; public ?\Closure $onStatus=null;
+    /** @var (\Closure():void)|null */ public ?\Closure $afterCreate=null;
+    /** @var (\Closure():void)|null */ public ?\Closure $onRefresh=null;
+    /** @var (\Closure():void)|null */ public ?\Closure $onDelete=null;
+    /** @var (\Closure():void)|null */ public ?\Closure $afterDelete=null;
+    /** @var (\Closure(Ref):ProviderResult)|null */ public ?\Closure $onStatus=null;
     /** @var list<string> */ public array $lookups=[];
     public function __construct(private Fixture $f) {}
     public function capabilities(Key $key): Capabilities
