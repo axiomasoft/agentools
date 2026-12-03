@@ -14,11 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
-
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / ".ci/supply-chain-lock.json"
 WORKFLOWS = ROOT / ".github/workflows"
@@ -45,8 +40,10 @@ class Violation:
 
 
 def load_yaml(text: str) -> Any:
-    if yaml is None:
-        raise RuntimeError("PyYAML is required: python3 -m pip install pyyaml")
+    try:
+        import yaml
+    except ImportError as error:
+        raise RuntimeError("PyYAML is required: python3 -m pip install pyyaml") from error
     return yaml.safe_load(text)
 
 

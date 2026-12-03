@@ -16,11 +16,6 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
-
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
@@ -72,8 +67,10 @@ NODE_CI = "26.14.0"
 
 
 def load_yaml(text: str) -> Any:
-    if yaml is None:
-        raise RuntimeError("PyYAML is required")
+    try:
+        import yaml
+    except ImportError as error:
+        raise RuntimeError("PyYAML is required") from error
     return yaml.safe_load(text)
 
 

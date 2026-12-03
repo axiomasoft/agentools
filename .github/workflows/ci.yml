@@ -334,10 +334,10 @@ jobs:
           dart: ${{ env.DART_SDK }}
           dart-packages: dart/agentools dart/agentools_mcp_dart
           python-deps: "true"
+      - name: Install Python lint and type checkers
+        run: python3 -m pip install --user --break-system-packages ruff==0.17.6 mypy==2.4.1
       - name: Gate self-tests
-        run: |
-          python3 tools/ci_policy.py test
-          python3 -m pytest -q -n auto --durations=10 tests/tools tools/tests tools/test_audit_fixes.py
+        run: scripts/check.sh tools
 
   compat:
     name: compat ${{ matrix.resolution }} (${{ matrix.ecosystem }})

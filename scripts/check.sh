@@ -69,10 +69,12 @@ platform_tier() {
 
 tools_tier() {
   step "gate self-tests"
+  python3 -m ruff check tools tests/tools conformance/platform
+  python3 -m mypy tools
+  python3 tools/validate_hardening_manifests.py
   python3 tools/ci_policy.py test
-  # Needs pytest and pytest-xdist; tools/tests/test_platform_gate.py scans the
-  # whole tree and takes several minutes.
-  python3 -m pytest -q -n auto tests/tools tools/tests tools/test_audit_fixes.py
+  python3 -m pytest -q -n auto --durations=10 tests/tools tools/tests
+  python3 -m pytest -q conformance/platform/test_harness.py
 }
 
 case "${1:-fast}" in

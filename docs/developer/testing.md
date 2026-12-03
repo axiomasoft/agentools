@@ -10,7 +10,7 @@ Install dependencies once:
 
 ```bash
 bash scripts/ci-bootstrap.sh          # PHP, conformance, Dart, MCP runner
-python3 -m pip install 'jsonschema>=4.18' pyyaml pytest pytest-xdist
+python3 -m pip install 'jsonschema>=4.18' pyyaml pytest pytest-xdist ruff==0.17.6 mypy==2.4.1
 ```
 
 | Command | Use it when | Typical time |
@@ -20,7 +20,7 @@ python3 -m pip install 'jsonschema>=4.18' pyyaml pytest pytest-xdist
 | `scripts/check.sh dart` | you touched `dart/` | under a minute |
 | `scripts/check.sh conformance` | you touched spec, fixtures, an SDK's behaviour or `conformance/` | a few minutes |
 | `scripts/check.sh platform packages/agentools-core` | you touched one platform package or extension | depends on the package |
-| `scripts/check.sh tools` | you touched `tools/` or `tests/` | several minutes (one tree scan dominates) |
+| `scripts/check.sh tools` | you touched `tools/` or `tests/` | a few minutes |
 | `scripts/check.sh all` | rarely; CI does this for you | long |
 | `python3 scripts/check-doc-links.py` | you edited Markdown | seconds |
 
