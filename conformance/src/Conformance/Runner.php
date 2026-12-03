@@ -51,8 +51,9 @@ final class Runner
             'vectors' => [],
         ];
 
+        $adapter = null;
         try {
-            $adapter = new AdapterProcess($options['adapter']);
+            $adapter = new AdapterProcess($options['adapter'], $options['timeout']);
             $adapter->send(['type' => 'start', 'harness_protocol_version' => self::PROTOCOL_VERSION, 'spec_rev' => $options['spec_rev']]);
             $ready = $adapter->receive($options['timeout']);
             $this->requireType($ready, 'ready');
@@ -77,14 +78,22 @@ final class Runner
                 $report['vectors'][] = $this->runVector($adapter, $vector, $options['timeout'], $catalog);
             }
             $adapter->send(['type' => 'stop']);
-            $adapter->stop();
+            $shutdownError = $adapter->stop();
+            if ($shutdownError !== null) {
+                throw new SutFailure($shutdownError);
+            }
         } catch (SutFailure $e) {
+            $report['adapter_error'] = $e->getMessage();
             $detail = 'отказ SUT: ' . $e->getMessage();
             foreach ($vectors as $vector) {
                 if (!array_filter($report['vectors'], static fn(array $entry): bool => $entry['id'] === $vector['id'])) {
                     $report['vectors'][] = $this->failure($vector, $detail, $catalog);
                 }
             }
+        } finally {
+            // Also reached on timeouts and protocol violations: a hung adapter
+            // must be terminated, not waited for.
+            $adapter?->stop();
         }
 
         usort($report['vectors'], static fn(array $a, array $b): int => $a['id'] <=> $b['id']);

@@ -4,15 +4,18 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
-import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_lf as canonical_json
+from tools.gate_common import sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -91,18 +94,6 @@ FROZEN_RESIDUALS = (
     "RES-P7-DART-CONF",
     "RES-P7-PUBLISH",
 )
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
 
 
 def source_digests() -> dict[str, str]:
@@ -227,7 +218,6 @@ def rows() -> list[dict[str, Any]]:
     php_dart = ["php:src", "dart:lib"]
     rc_mut = "verification/artifacts/P8-mutation-baseline.json"
     rc_fuzz = "verification/artifacts/P8-property-fuzz.json"
-    rc_sched = "verification/artifacts/P8-postgres-schedules.json"
     rc_res = "verification/artifacts/P8-resource-baseline.json"
     rc_pkg = "verification/artifacts/P7-package-gate.json"
     all_tiers = ["focused", "bounded", "extended", "release-candidate"]
@@ -367,7 +357,7 @@ def build_manifest() -> dict[str, Any]:
 
 
 def referenced_ids(manifest: dict[str, Any]) -> dict[str, set[str]]:
-    used = {
+    used: dict[str, set[str]] = {
         "oracles": set(),
         "mutants": set(),
         "schedules": set(),

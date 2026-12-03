@@ -54,8 +54,8 @@
 Без сетевых обращений, stdlib-only. Ошибки собираются списком и печатаются
 разом; exit 1 при наличии хотя бы одной ошибки, иначе exit 0.
 """
-import json
 import hashlib
+import json
 import re
 import sys
 import tempfile
@@ -644,22 +644,6 @@ OPEN_ENUM_INVENTORY = frozenset(
 )
 
 
-def _matches_open_enum_branch(branch, value):
-    """Исполняет только уже проверенную каноническую форму open-enum ветви."""
-    if "const" in branch:
-        return value == branch["const"]
-    if not isinstance(value, str) or branch.get("type") != "string":
-        return False
-    if "minLength" in branch and len(value) < branch["minLength"]:
-        return False
-    if "pattern" in branch and re.search(branch["pattern"], value) is None:
-        return False
-    not_node = branch.get("not", {})
-    if "enum" in not_node:
-        return value not in not_node["enum"]
-    return "pattern" not in not_node or re.search(not_node["pattern"], value) is None
-
-
 def _looks_like_open_string_definition(definition):
     """Находит незарегистрированный string candidate без доверия к `oneOf`."""
     if not isinstance(definition, dict):
@@ -923,7 +907,7 @@ def run_schema_values_selftest(revision_dir):
 
     check_lifecycle_event_contract(revision_dir, errors, definitions)
 
-    for schema_file, pointer, name, definition, variants, core_branches, fallbacks in checked:
+    for schema_file, pointer, name, definition, _variants, core_branches, fallbacks in checked:
         if not core_branches or len(fallbacks) != 1:
             continue
         try:
@@ -1441,7 +1425,7 @@ def check_legacy_lexicon(revision_dir, profile, errors):
             )
         if fences > 1:
             errors.append(f"{md_file}: огороженных блоков {fences}, допускается ровно один (D45)")
-        for lineno, line in enumerate(stripped.split("\n"), start=1):
+        for line in stripped.split("\n"):
             for term in terms:
                 if term in line:
                     errors.append(
@@ -2236,9 +2220,9 @@ def check_golden_meta(fixtures_root, profile, errors):
             try:
                 duplicate_keys = []
 
-                def collect_pairs(pairs):
+                def collect_pairs(pairs, found=duplicate_keys):
                     seen = set()
-                    duplicate_keys.extend(key for key, _ in pairs if key in seen or seen.add(key))
+                    found.extend(key for key, _ in pairs if key in seen or seen.add(key))
                     return dict(pairs)
 
                 json.loads(pair_file.read_text(encoding="utf-8"), object_pairs_hook=collect_pairs)
@@ -2308,10 +2292,6 @@ GATE_B_CARRIERS = (
     "scnorder-002", "security-001", "security-002", "security-003", "security-004",
     "toolauthoring-001", "toolcontract-001", "tooldigest-001",
 )
-def _gate_b_matrix_rows(repo_root):
-    """The round-1 matrix was removed with plans/. The live check does not call this."""
-    del repo_root
-    return [], ["gate-b remediation: historical round-1 matrix was removed; use fixtures/v1/gate-b-remediation.json"]
 
 
 _MISSING = object()
@@ -2449,68 +2429,6 @@ def _pair_evidence(rule_id, records, errors):
     return {"pointer": pointer, "relation": relation, "members": observations}
 
 
-def _gate_b_raw_evidence(record):
-    """P4.12 static/harness subjects остаются наблюдаемыми raw-contracts."""
-    data = record["data"]
-    if record["class"] == "artifact":
-        return {"class": "artifact", "id": record["id"], "subject": data.get("subject"), "expect": data.get("expect")}
-    if record["class"] == "harness":
-        return {"class": "harness", "id": record["id"], "mcp_errors": data.get("mcp_errors"), "expect": data.get("expect")}
-    return {"class": record["class"], "id": record["id"], "expect": data.get("expect")}
-
-
-def build_gate_b_remediation_manifest(fixtures_root):
-    """Строит canonical evidence-map P4.13 из matrix и наблюдаемого корпуса."""
-    repo_root = fixtures_root.resolve().parents[1]
-    errors = []
-    matrix_rows, matrix_errors = _gate_b_matrix_rows(repo_root)
-    errors.extend(matrix_errors)
-    records = collect_coverage_records(fixtures_root, errors)
-    by_rule = {}
-    for record in records:
-        for rule_id in record["data"].get("spec_rule_ids", []):
-            by_rule.setdefault(rule_id, []).append(record)
-
-    evidence = []
-    for row in matrix_rows:
-        replacements = sorted(by_rule.get(row["rule_id"], []), key=lambda item: (item["class"], item["id"]))
-        if not replacements:
-            errors.append(f"gate-b remediation: {row['rule_id']} не имеет replacement carrier")
-            continue
-        entry = {**row, "status": "replaced"}
-        is_behavior = row["finding"] in ("FAIL F1", "FAIL F2", "FAIL F4") and row["rule_id"] not in {"SEC-17", "AOB-26"}
-        if is_behavior:
-            pair = _pair_evidence(row["rule_id"], replacements, errors)
-            if pair is not None:
-                entry["pair_evidence"] = pair
-        else:
-            entry["raw_evidence"] = [_gate_b_raw_evidence(record) for record in replacements]
-        evidence.append(entry)
-
-    behavior = [row for row in evidence if "pair_evidence" in row]
-    static = [row for row in evidence if row["finding"] in ("FAIL F3", "FAIL F6") or row["rule_id"] in {"SEC-17", "AOB-26"}]
-    scenario = [row for row in evidence if row["finding"] == "FAIL F5"]
-    manifest = {
-        "schema_version": GATE_B_MANIFEST_VERSION,
-        "reported_carrier_count": GATE_B_REPORTED_CARRIER_COUNT,
-        "round1_fixture_carriers": list(GATE_B_CARRIERS),
-        "round1_fail_rules": [row["rule_id"] for row in matrix_rows],
-        "driver_schema_subject": "fixtures/v1/schema/vector.json",
-        "checker_subject": "tools/spec_lint.py",
-        "partitions": {
-            "behavior_rule_count": len(behavior),
-            "retained_carrier": {"negative": "longop-002", "positive": "longop-102", "rule_ids": ["LOP-6", "LOP-7", "LOP-8"]},
-            "scenario_rule_count": len(scenario),
-            "static_rule_count": len(static),
-            "static_replacements": {"SEC-17": "securityauthoring-001/002", "AOB-26": "auditschema-001/002"},
-            "cfh55_pair": {"positive": "hmcpcode-001", "negative": "hmcpcodebad-001"},
-        },
-        "evidence": evidence,
-        "gaps": [],
-    }
-    return manifest, errors
-
-
 def _canonical_json(value):
     return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
@@ -2524,111 +2442,6 @@ def _validate_gate_b_manifest(actual, expected):
     return []
 
 
-def _gate_b_mutation_errors(manifest):
-    """Каждый мутант проходит тот же pure validator и обязан получить reject."""
-    errors = []
-    for finding, rule_id, mutation in (
-        ("F1", "SEC-1", ("pair_evidence.pointer", "/missing-predicate")),
-        ("F2", "SEC-7", ("pair_evidence.pointer", "/missing-predicate")),
-        ("F3", "EXT-1", ("raw_evidence.expect", {"mutated": True})),
-        ("F4", "CNF-3", ("pair_evidence.pointer", "/missing-predicate")),
-        ("F5", "SCN-9", ("raw_evidence.expect", {"mutated": True})),
-        ("F6", "OVR-14", ("raw_evidence.expect", {"mutated": True})),
-        ("ALC-35 presence", "ALC-35", ("pair_evidence.relation", "value")),
-        ("AOB-31 length", "AOB-31", ("pair_evidence.pointer", "/given/driver_state/baggage/0")),
-        ("SEC-11 explicit-pointer", "SEC-11", ("pair_evidence.pointer", "/given/tools/0")),
-    ):
-        mutant = deepcopy(manifest)
-        row = next((item for item in mutant["evidence"] if item["rule_id"] == rule_id), None)
-        if row is None:
-            errors.append(f"gate-b remediation mutation {finding}: отсутствует rule {rule_id}")
-            continue
-        target, value = mutation
-        if target == "pair_evidence.pointer" and "pair_evidence" in row:
-            row["pair_evidence"]["pointer"] = value
-        elif target == "pair_evidence.relation" and "pair_evidence" in row:
-            row["pair_evidence"]["relation"] = value
-        elif target == "raw_evidence.expect" and row.get("raw_evidence"):
-            row["raw_evidence"][0]["expect"] = value
-        else:
-            errors.append(f"gate-b remediation mutation {finding}: нет проверяемого evidence")
-            continue
-        rejected = _validate_gate_b_manifest(mutant, manifest)
-        if not rejected:
-            errors.append(f"gate-b remediation mutation {finding}: pure validator принял мутант")
-        else:
-            print(f"gate-b remediation mutation {finding}: expected reject ({rejected[0]})")
-    return errors
-
-
-def _cfh55_pair_is_distinguishing(positive, negative):
-    expected_names = {"MissingRequiredClientCapabilityError", "UnsupportedProtocolVersionError"}
-    positive_codes = {row.get("name"): row.get("code") for row in positive.get("mcp_errors", []) if isinstance(row, dict)}
-    negative_codes = {row.get("name"): row.get("code") for row in negative.get("mcp_errors", []) if isinstance(row, dict)}
-    return (
-        positive_codes == {"MissingRequiredClientCapabilityError": -32003, "UnsupportedProtocolVersionError": -32004}
-        and set(negative_codes) == expected_names
-        and sum(positive_codes[name] != negative_codes[name] for name in expected_names) == 1
-        and negative.get("expect") == {"outcome": "violation", "violated_rule": "CFH-55"}
-    )
-
-
-def run_gate_b_remediation_check(fixtures_root):
-    if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
-        return 2
-    manifest_path = fixtures_root / "gate-b-remediation.json"
-    manifest, errors = build_gate_b_remediation_manifest(fixtures_root)
-    if manifest["round1_fixture_carriers"] != sorted(manifest["round1_fixture_carriers"]):
-        errors.append("gate-b remediation: round1 fixture carriers должны быть отсортированным exact set")
-    if len(manifest["round1_fixture_carriers"]) != 27:
-        errors.append("gate-b remediation: ожидается exact 27 round-1 fixture carriers")
-    if len(manifest["round1_fail_rules"]) != 116:
-        errors.append("gate-b remediation: ожидается exact 116 round-1 FAIL rules")
-    if manifest["partitions"]["behavior_rule_count"] != 65:
-        errors.append("gate-b remediation: D156 требует exact 65 behavior rules")
-    if not manifest_path.is_file():
-        errors.append(f"gate-b remediation: отсутствует {manifest_path}")
-    else:
-        actual = load_json(manifest_path, errors)
-        errors.extend(_validate_gate_b_manifest(actual, manifest))
-    errors.extend(_gate_b_mutation_errors(manifest))
-    positive = load_json(fixtures_root / "harness" / "hmcpcode-001.json", errors)
-    negative = load_json(fixtures_root / "harness" / "hmcpcodebad-001.json", errors)
-    if not isinstance(positive, dict) or not isinstance(negative, dict) or not _cfh55_pair_is_distinguishing(positive, negative):
-        errors.append("gate-b remediation: CFH-55 exact/wrong-code pair не различается")
-    else:
-        mutant = deepcopy(positive)
-        mutant["mcp_errors"][0]["code"] = -32002
-        if _cfh55_pair_is_distinguishing(mutant, negative):
-            errors.append("gate-b remediation mutation CFH-55: wrong code не был обнаружен")
-        else:
-            print("gate-b remediation mutation CFH-55: expected reject")
-    return report(errors, "gate-b remediation: exact 27 carriers / 116 rules; 6 F-mutations + CFH-55 input checked")
-
-
-def run_gate_b_remediation_write(fixtures_root):
-    """Атомарно публикует единственный производный P4.13 manifest."""
-    if not fixtures_root.is_dir():
-        print(f"Ошибка: {fixtures_root} не является директорией", file=sys.stderr)
-        return 2
-    manifest, errors = build_gate_b_remediation_manifest(fixtures_root)
-    if manifest["partitions"]["behavior_rule_count"] != 65:
-        errors.append("gate-b remediation: D156 требует exact 65 behavior rules")
-    errors.extend(_gate_b_mutation_errors(manifest))
-    if errors:
-        return report(errors, "gate-b remediation: manifest не записан")
-    manifest_path = fixtures_root / "gate-b-remediation.json"
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=fixtures_root, delete=False) as stream:
-        stream.write(_canonical_json(manifest))
-        temporary_path = Path(stream.name)
-    temporary_path.replace(manifest_path)
-    return report([], f"gate-b remediation: wrote only {manifest_path}")
-
-
-# P4.19/D161: v2 supersedes the historical round-1 relation manifest above. The
-# old builder remains readable as the evidence implementation that produced the
-# append-only round-1/2 audit, while these final definitions own the CLI names.
 GATE_B_SEMANTIC_MANIFEST_VERSION = 2
 
 

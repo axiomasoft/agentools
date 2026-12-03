@@ -5,11 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -19,11 +20,19 @@ from tools.storage_chaos import preflight_dsn
 REPORT = "verification/findings/P1-P5-execution.json"
 CHECKS = {
     "P1": ("threat_model_v1", "hardening_guarantees_v1", "resource_envelope_v1"),
-    "P2": ("confirmation_security_v1", "confirmation_boundary"),
-    "P3": ("token_replay_v1",),
-    "P4": ("idempotency_lease_v1",),
-    "P5": ("event_store_v1",),
+    "P2": ("confirmation_security", "confirmation_boundary"),
+    "P3": ("token_replay",),
+    "P4": ("idempotency_lease",),
+    "P5": ("event_store",),
 }
+# Validators that are cases of tools/validate_hardening_manifests.py.
+MANIFEST_VALIDATORS = frozenset({"confirmation_security", "token_replay", "idempotency_lease", "event_store"})
+
+
+def validator_command(check: str) -> list[str]:
+    if check in MANIFEST_VALIDATORS:
+        return [sys.executable, "-E", "tools/validate_hardening_manifests.py", "--only", check]
+    return [sys.executable, "-E", f"tools/validate_{check}.py"]
 # Each required file must contribute at least one passing, non-skipped test.
 SUITES = {
     "P2": (("ConfirmationServiceTest", "ConfirmationSecurityModelTest", "GatePolicyTest",
@@ -68,7 +77,7 @@ def source_commit() -> str:
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
-def checksum(value: dict) -> str:
+def checksum(value: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -83,7 +92,9 @@ def php_suites(path: Path) -> dict[str, list[str]]:
 
 
 def dart_suites(output: str) -> dict[str, list[str]]:
-    suite_names, tests, suites = {}, {}, {}
+    suite_names: dict[int, str] = {}
+    tests: dict[int, tuple[int, str]] = {}
+    suites: dict[str, list[str]] = {}
     finished = False
     for line in output.splitlines():
         event = json.loads(line)
@@ -106,7 +117,7 @@ def dart_suites(output: str) -> dict[str, list[str]]:
     return suites
 
 
-def checked_phases(doc: dict, commit: str) -> set[str]:
+def checked_phases(doc: dict[str, Any], commit: str) -> set[str]:
     if not isinstance(doc, dict):
         return set()
     body = dict(doc)
@@ -145,10 +156,10 @@ def capture() -> None:
     report.unlink(missing_ok=True)
     commit = source_commit()
     preflight_dsn(os.environ.get("AGENTOOLS_TEST_PG_DSN"), connect=True)
-    phases = {}
+    phases: dict[str, dict[str, Any]] = {}
     for phase, checks in CHECKS.items():
         for check in checks:
-            subprocess.run([sys.executable, "-E", f"tools/validate_{check}.py"], cwd=ROOT, check=True)
+            subprocess.run(validator_command(check), cwd=ROOT, check=True)
         phases[phase] = {"validators": list(checks)}
     with tempfile.TemporaryDirectory() as tmp:
         xml = Path(tmp) / "phpunit.xml"

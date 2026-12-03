@@ -41,6 +41,9 @@ while (($line = fgets(STDIN)) !== false) {
         echo json_encode(['type' => 'result', 'vector_id' => $message['vector_id'], 'outcome' => 'completed', 'final_state' => 'completed']) . "\n";
     }
     if (($message['type'] ?? '') === 'stop') {
-        exit(0);
+        if (($argv[1] ?? null) === 'hang-on-stop') {
+            sleep(60);
+        }
+        exit(($argv[1] ?? null) === 'exit-error' ? 17 : 0);
     }
 }

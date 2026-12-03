@@ -17,9 +17,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_ascii_lf as canonical_json
+from tools.gate_common import now_iso, sha256_bytes, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -64,22 +69,6 @@ DART_DEPTH_MUTANT = (
     "      if (_parseDepth > _limits.maxDepth) {",
     "      if (false && _parseDepth > _limits.maxDepth) {",
 )
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def git_commit() -> str:
@@ -218,10 +207,6 @@ def b64url(raw: bytes) -> str:
 def issue_token(payload: str = TOKEN_CANONICAL) -> str:
     mac = hmac.new(TOKEN_SECRET, payload.encode(), hashlib.sha256).digest()
     return "at1." + b64url(payload.encode()) + "." + b64url(mac)
-
-
-def portable_case(ok: bool, cls: str) -> dict[str, Any]:
-    return {"ok": ok, "class": cls}
 
 
 def expect_limit(result: dict[str, Any]) -> bool:
@@ -575,7 +560,7 @@ def collect_timing(fp: dict[str, Any]) -> dict[str, Any]:
     inners = workload_inners()
     workloads = {}
     for workload_id, inner in inners.items():
-        per_sdk = {}
+        per_sdk: dict[str, dict[str, Any]] = {}
         for sdk in ("php", "dart"):
             timed = invoke(sdk, {"op": "timed", "inner": inner, "warmup": WARMUP, "samples": SAMPLES})
             raw = [int(v) for v in timed.get("raw_ns") or []]
@@ -925,6 +910,9 @@ def build_receipts() -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 class ResourceGateTests(unittest.TestCase):
+    php_constants: dict[str, Any]
+    dart_constants: dict[str, Any]
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.php_constants = invoke("php", {"op": "constants"})
@@ -981,7 +969,7 @@ class ResourceGateTests(unittest.TestCase):
         self.assertEqual(row["verdict"], "red")
 
     def test_growth_mutant_red(self) -> None:
-        fake = {
+        fake: dict[str, Any] = {
             "sdk": "synthetic",
             "series": [
                 {"size": 1, "input_bytes": 10, "output_bytes": 10},
@@ -1023,7 +1011,7 @@ class ResourceGateTests(unittest.TestCase):
         prefix, payload, signature = token.split(".")
         signature = ("A" if signature[0] != "A" else "B") + signature[1:]
         malformed_signature = ".".join((prefix, payload, signature))
-        requests = [
+        requests: list[dict[str, Any]] = [
             {"op": "expression", "source": "("},
             {"op": "event_fold", "events": 0},
             {"op": "token_parse", "token": malformed_signature},

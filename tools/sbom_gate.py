@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
 import io
 import json
 import shutil
@@ -18,6 +17,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, sha256_bytes, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -46,18 +49,6 @@ CAPABILITY_STATES = frozenset(
 
 class SbomError(RuntimeError):
     pass
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
 
 
 def load_lock() -> dict[str, Any]:
@@ -527,7 +518,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         FINDING_PATH.parent.mkdir(parents=True, exist_ok=True)
         FINDING_PATH.write_text(render_finding(payload), encoding="utf-8")
         print(canonical_json({"status": payload["status"], "errors": errors}))
-        return 0 if payload["status"] == "green" else 1  # noqa: PLR1711
+        return 0 if payload["status"] == "green" else 1
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

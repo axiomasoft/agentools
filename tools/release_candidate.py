@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import time
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,7 +23,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools import package_gate as pg  # noqa: E402
+from tools import package_gate as pg
+from tools.gate_common import canonical_json, sha256_file
 
 SCHEMA_VERSION = "release-candidate-receipt/v1"
 CONTRACT_REL = (
@@ -68,14 +68,6 @@ KNOWN_DIGEST_ENVELOPES = frozenset({"sha256"})
 
 class RcError(RuntimeError):
     pass
-
-
-def sha256_file(path: Path) -> str:
-    return pg.sha256_file(path)
-
-
-def canonical_json(value: Any) -> str:
-    return pg.canonical_json(value)
 
 
 def git_head_sha(repo: Path) -> str:
@@ -230,7 +222,7 @@ def collect_inventories(
         "dart-core": packages["dart_agentools"],
         "dart-mcp-companion": packages["dart_mcp"],
     }
-    return packages, extracted, inventories, roots  # type: ignore[return-value]
+    return packages, extracted, inventories, roots
 
 
 def build_all_subjects(
@@ -241,7 +233,7 @@ def build_all_subjects(
 ) -> list[BuiltSubject]:
     _, _, inventories, roots = collect_inventories(work)
     built: list[BuiltSubject] = []
-    for subject_id, spec in SUBJECT_SPECS.items():
+    for subject_id in SUBJECT_SPECS:
         inventory = inventories[subject_id]
         allow_errors = compare_p7_allowlist(subject_id, inventory, oracle)
         if allow_errors:

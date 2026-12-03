@@ -26,13 +26,16 @@ final class SemanticParityTest extends TestCase
         foreach (SemanticParity::FAMILIES as $family) {
             $normative[$family] = $manifest[$family];
         }
+        // The profile scripts read fixtures relative to the working directory, so
+        // run them from the repository root regardless of where PHPUnit started.
+        $inRoot = 'cd ' . escapeshellarg($root) . ' && ';
         $phpJson = shell_exec(
-            'php ' . escapeshellarg($root . '/php/conformance/semantic_profile.php')
+            $inRoot . 'php ' . escapeshellarg($root . '/php/conformance/semantic_profile.php')
         );
         self::assertIsString($phpJson);
         $php = json_decode($phpJson, true, flags: JSON_THROW_ON_ERROR);
         $dartJson = shell_exec(
-            'dart run ' . escapeshellarg($root . '/dart/agentools/conformance/semantic_profile.dart')
+            $inRoot . 'dart run ' . escapeshellarg($root . '/dart/agentools/conformance/semantic_profile.dart')
         );
         self::assertIsString($dartJson);
         $dart = json_decode($dartJson, true, flags: JSON_THROW_ON_ERROR);

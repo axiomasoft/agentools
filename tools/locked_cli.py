@@ -16,8 +16,9 @@ import tarfile
 import tempfile
 import unittest
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 CACHE_ROOT = Path(tempfile.gettempdir()) / "agentools-locked-cli"
 
@@ -29,7 +30,7 @@ class LockedToolError(RuntimeError):
 
 
 def _download(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - https enforced below
+    with urllib.request.urlopen(url, timeout=120) as response:
         data: bytes = response.read()
     return data
 

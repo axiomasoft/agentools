@@ -10,9 +10,12 @@ import re
 import subprocess
 import sys
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, now_iso, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -67,18 +70,6 @@ SNIPPET_CHECKS = [
     ("php/README.md", "bash", ["composer", "test", "--working-dir=php"], None),
     ("dart/agentools/README.md", "bash", ["dart", "analyze"], "dart/agentools"),
 ]
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def load_matrix() -> dict[str, Any]:

@@ -7,15 +7,15 @@ This module never reads plan state and never installs dependencies or calls prov
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = "packages/agentools-core"
@@ -1450,7 +1450,7 @@ def digest(data: bytes) -> str:
 
 
 def utc():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def tool_version(command):
@@ -1488,7 +1488,7 @@ def validate_report(spec: Suite, report):
                 'bootstrap evidence scope inflated')
         require(report.get('input_hashes') == hashes(ROOT,spec.dependencies), 'bootstrap inputs missing/stale')
         require(isinstance(report.get('limitations'),list) and report['limitations'], 'bootstrap limitations missing')
-        keys=(('read-journey','e2e'),('write-recovery','e2e'),('bootstrap-restore','pg-test'))
+        keys: tuple[tuple[str, str], ...] = (('read-journey','e2e'),('write-recovery','e2e'),('bootstrap-restore','pg-test'))
         parts=report.get('parts')
         require(isinstance(parts,list) and len(parts)==len(keys), 'bootstrap recovery partition missing')
         for key,part in zip(keys,parts):
@@ -1496,7 +1496,8 @@ def validate_report(spec: Suite, report):
                     and part.get('exit')==0 and part.get('dependency_hashes')==hashes(ROOT,SUITES[key].dependencies),
                     'bootstrap recovery partition failed/stale')
             validate_report(SUITES[key],part.get('report'))
-            proof=part['report']['isolation']; overall=report.get('isolation',{})
+            proof=part['report']['isolation']
+            overall=report.get('isolation',{})
             require(all(proof.get(k)==overall.get(k) for k in ('database','owner','allow_marker_verified')),
                     'bootstrap recovery isolation mismatch')
     if spec.owner == 'P12.5':
@@ -2005,9 +2006,9 @@ def validate_report(spec: Suite, report):
         require(set(crash) == set(WRITE_BOUNDARIES), 'exact SIGKILL boundary matrix missing')
         for name, fact in crash.items():
             require(type(fact.get('worker_exit')) is int and fact['worker_exit'] != 0, 'worker was not killed')
-            expected = 'unresolved' if name == 'invocation-intent' else 'completed'
-            require(fact.get('after', {}).get('status') == expected, 'wrong crash recovery outcome')
-            require(fact['after'].get('owner_writes') == (0 if expected == 'unresolved' else 1), 'duplicate or missing owner effect')
+            recovered = 'unresolved' if name == 'invocation-intent' else 'completed'
+            require(fact.get('after', {}).get('status') == recovered, 'wrong crash recovery outcome')
+            require(fact['after'].get('owner_writes') == (0 if recovered == 'unresolved' else 1), 'duplicate or missing owner effect')
         require(crash['owner-commit'].get('before', {}).get('outcome') == 'unknown', 'lost owner result erased unknown')
         atomic = observations.get('atomic-matrix', {}).get('boundaries', {})
         require(set(atomic) == set(WRITE_ATOMIC_BOUNDARIES), 'exact deferred-commit fault matrix missing')
@@ -2109,11 +2110,35 @@ MODULES = {
 }
 
 
+_TOKEN_CACHE: dict[str, list] = {}
+
+
+def prime_php_tokens(sources: list[str], root: Path = ROOT) -> None:
+    """Tokenize all not yet cached sources in a single PHP process.
+
+    Failures are left uncached so php_tokens() reports them with the file path.
+    """
+    pending = {f"k{i}": source for i, source in enumerate(dict.fromkeys(sources)) if source not in _TOKEN_CACHE}
+    if not pending:
+        return
+    process = subprocess.run(["php", str(root / TESTING / "bin/php-tokens.php"), "--batch"], input=json.dumps(pending), text=True,
+                             capture_output=True, timeout=180)
+    require(process.returncode == 0, f"PHP batch tokenizer failed: {process.stderr}")
+    for key, outcome in json.loads(process.stdout).items():
+        if "tokens" in outcome:
+            _TOKEN_CACHE[pending[key]] = outcome["tokens"]
+
+
 def php_tokens(root: Path, source: str, path: str):
+    cached = _TOKEN_CACHE.get(source)
+    if cached is not None:
+        return cached
     process = subprocess.run(["php", str(root / TESTING / "bin/php-tokens.php")],
                              input=source, text=True, capture_output=True, timeout=15)
     require(process.returncode == 0, f"PHP parse/tokenizer failed: {path}: {process.stderr}")
-    return json.loads(process.stdout)
+    tokens = json.loads(process.stdout)
+    _TOKEN_CACHE[source] = tokens
+    return tokens
 
 
 def source_errors(root: Path, source: str, path: str):
@@ -2122,7 +2147,7 @@ def source_errors(root: Path, source: str, path: str):
     namespace = None
     declaration = False
     declared = set()
-    for i, (kind, value, _) in enumerate(tokens):
+    for i, (kind, _value, _) in enumerate(tokens):
         if kind == "T_NAMESPACE":
             namespace = tokens[i + 1][1]
             break
@@ -2135,7 +2160,7 @@ def source_errors(root: Path, source: str, path: str):
     relative = Path(path).parts
     if "src" in relative and relative[relative.index("src") + 1] != module:
         errors.append(f"{path}: namespace/path module mismatch")
-    for i, (kind, value, _) in enumerate(tokens[:-1]):
+    for i, (kind, _value, _) in enumerate(tokens[:-1]):
         if kind in {"T_CLASS", "T_INTERFACE", "T_TRAIT", "T_ENUM"}:
             declared.add(tokens[i + 1][1])
     forbidden = {"T_EVAL", "T_INCLUDE", "T_INCLUDE_ONCE", "T_REQUIRE", "T_REQUIRE_ONCE",
@@ -2257,17 +2282,17 @@ def check_boundaries(root=ROOT):
     production_sources = []
     for file in manifests:
         doc = json.loads(file.read_text())
-        if not doc["name"].startswith("agentools/platform-") or doc["name"] == "agentools/platform-testing":
-            continue
-        for source in sorted((file.parent / "src").rglob("*.php")):
-            production_sources.append(source)
-            if source.is_relative_to(root / 'packages/agentools-laravel/src/Host'):
-                errors.extend(host_source_errors(root, source.read_text(), str(source.relative_to(root))))
-            # Unlike a Composer closure check, this catches an undeclared import.
-            for kind, value, line in php_tokens(root, source.read_text(), str(source.relative_to(root))):
-                if kind in {"T_NAME_QUALIFIED", "T_NAME_FULLY_QUALIFIED", "T_STRING"} and re.search(
-                        r"(?:^|\\)(?:Testing|TestKit|Fake\w*|InMemory\w*)(?:\\|$)|AgenTools\\Reference(?:\\|$)", value):
-                    errors.append(f"{source.relative_to(root)}:{line}: production testing/fake source dependency")
+        if doc["name"].startswith("agentools/platform-") and doc["name"] != "agentools/platform-testing":
+            production_sources.extend(sorted((file.parent / "src").rglob("*.php")))
+    prime_php_tokens([path.read_text() for path in sources + production_sources], root)
+    for source in production_sources:
+        if source.is_relative_to(root / 'packages/agentools-laravel/src/Host'):
+            errors.extend(host_source_errors(root, source.read_text(), str(source.relative_to(root))))
+        # Unlike a Composer closure check, this catches an undeclared import.
+        for kind, value, line in php_tokens(root, source.read_text(), str(source.relative_to(root))):
+            if kind in {"T_NAME_QUALIFIED", "T_NAME_FULLY_QUALIFIED", "T_STRING"} and re.search(
+                    r"(?:^|\\)(?:Testing|TestKit|Fake\w*|InMemory\w*)(?:\\|$)|AgenTools\\Reference(?:\\|$)", value):
+                errors.append(f"{source.relative_to(root)}:{line}: production testing/fake source dependency")
     for path in sources:
         errors.extend(source_errors(root, path.read_text(), str(path.relative_to(root))))
     require(not errors, "\n".join(errors))

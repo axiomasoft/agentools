@@ -26,13 +26,6 @@ that directory are inputs of `tools/platform_gate.py` and the package
 consumer tests, not documentation. Move them to `spec/platform/v1/contract/`
 (or similar) and keep only prose in `docs/`.
 
-## Speed up the tree-scan gate test
-
-`tools/tests/test_platform_gate.py::GateTests::test_boundary_current_tree`
-takes about seven minutes because it tokenises every PHP file in the
-repository through a PHP subprocess. Cache token streams per file digest or
-tokenise in one PHP process to bring the `tools` CI job under two minutes.
-
 ## Decide the repository visibility and license wording
 
 The GitHub repository is public while `LICENSE` calls the code confidential

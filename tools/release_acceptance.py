@@ -4,13 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
-import subprocess
 import sys
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +15,8 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from tools import hardening_evidence
+from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
+from tools.gate_common import git_head_sha as gate_git_head_sha
 
 PLAN = REPO / "verification"
 CONTRACT = PLAN / "root/contracts/release-acceptance-v1.md"
@@ -91,33 +90,8 @@ class AcceptanceError(RuntimeError):
     pass
 
 
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def git_head_sha() -> str:
-    proc = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise AcceptanceError(proc.stderr.strip() or "git rev-parse failed")
-    return proc.stdout.strip()
+    return gate_git_head_sha(REPO, AcceptanceError)
 
 
 def evidence_ref(rel: str) -> dict[str, str]:
@@ -445,10 +419,6 @@ def build_rows() -> list[dict[str, Any]]:
                 item["evidence"]["note"] = "A successful private RC for the current commit is required"
 
     return sorted(rows, key=lambda r: r["id"])
-
-
-def required_ids(rows: list[dict[str, Any]]) -> set[str]:
-    return {str(r["id"]) for r in rows}
 
 
 def compute_verdicts(rows: list[dict[str, Any]]) -> dict[str, Any]:

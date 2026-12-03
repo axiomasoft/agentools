@@ -49,6 +49,12 @@ adapter puts them in its final `result`.
 | `2` | protocol or runner error |
 | `3` | invalid command line |
 
+When an adapter closes its input early, times out, or exits unsuccessfully,
+the runner records the reason in the optional top-level `adapter_error` field
+and exits with code 1. Completed vectors keep their individual results. On
+Linux with `setsid` and PHP's POSIX extension, cleanup also terminates helpers
+in the adapter's process group. Other environments terminate the direct adapter.
+
 Report statuses are a closed set: `pass`, `fail`, `warn`, `not-testable`,
 `baseline-expected`. There is no `skip`. Failure severity comes from
 `rules.json`; `not-testable` is allowed only with the rule's verbatim reason.

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
 import io
 import json
 import os
@@ -19,7 +18,6 @@ import time
 import unittest
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -27,9 +25,10 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from tools import package_gate as pg  # noqa: E402
-from tools import release_candidate as rc  # noqa: E402
-from tools.storage_chaos import (  # noqa: E402
+from tools import package_gate as pg
+from tools import release_candidate as rc
+from tools.gate_common import canonical_json, now_iso, sha256_bytes, sha256_file
+from tools.storage_chaos import (
     DSN_ENV,
     drop_namespace,
     preflight_dsn,
@@ -62,22 +61,6 @@ WORKSPACE_PATH_RE = pg.WORKSPACE_PATH_RE
 
 class ConsumerGateError(RuntimeError):
     pass
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def git_head_sha() -> str:
@@ -572,7 +555,7 @@ class ReleaseConsumerGateTests(unittest.TestCase):
         self.assertEqual(3, len(expected))
 
     def test_complete_execution_receipt_and_missing_evidence(self) -> None:
-        doc = {
+        doc: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "generated_at": now_iso(),
             "source_commit": git_head_sha(),

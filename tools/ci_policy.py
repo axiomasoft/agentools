@@ -9,14 +9,10 @@ import json
 import re
 import sys
 import unittest
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / ".ci/supply-chain-lock.json"
@@ -44,8 +40,10 @@ class Violation:
 
 
 def load_yaml(text: str) -> Any:
-    if yaml is None:
-        raise RuntimeError("PyYAML is required: python3 -m pip install pyyaml")
+    try:
+        import yaml
+    except ImportError as error:
+        raise RuntimeError("PyYAML is required: python3 -m pip install pyyaml") from error
     return yaml.safe_load(text)
 
 
@@ -83,11 +81,6 @@ def is_pinned_action(ref: str) -> bool:
     if "${{" in pin:
         return False
     return bool(SHA_RE.match(pin))
-
-
-def workflow_permissions_empty(document: dict[str, Any]) -> bool:
-    perms = document.get("permissions")
-    return perms == {} or perms is None and False
 
 
 def display_path(path: Path) -> str:
@@ -179,7 +172,9 @@ def check_action_steps(steps: Iterable[dict[str, Any]], location: str) -> list[V
 def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violation]:
     violations: list[Violation] = []
     rel = display_path(path)
-    on = document.get("on") or document.get(True)
+    # YAML 1.1 loaders parse the bare key `on` as the boolean True.
+    keyed: dict[Any, Any] = document
+    on = keyed.get("on") or keyed.get(True)
     events: set[str] = set()
     if isinstance(on, str):
         events.add(on)

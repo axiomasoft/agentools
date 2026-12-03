@@ -1,14 +1,14 @@
 """Focused offline tests of tooling, not evidence of future platform runtime."""
 import contextlib
-from dataclasses import replace
 import io
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,16 +37,16 @@ class GateTests(unittest.TestCase):
               'input_hashes':gate.hashes(ROOT,spec.dependencies),'limitations':['no live'],
               'baseline':json.loads((ROOT/'docs/platform/baseline.json').read_text())}
         gate.validate_report(spec,data)
-        for patch in ({'cases':[]},{'input_hashes':{}},{'live_provider':'pass'},
-                      {'readiness_claim':'production'},{'limitations':[]},{'baseline':{}}):
-            with self.subTest(patch=patch),self.assertRaises(gate.GateError):
-                gate.validate_report(spec,dict(data,**patch))
+        for override in ({'cases':[]},{'input_hashes':{}},{'live_provider':'pass'},
+                         {'readiness_claim':'production'},{'limitations':[]},{'baseline':{}}):
+            with self.subTest(patch=override),self.assertRaises(gate.GateError):
+                gate.validate_report(spec,dict(data,**override))
         altered=deepcopy(data);altered['baseline']['measurements'][0]['provider_calls']=1
         with self.assertRaises(gate.GateError):gate.validate_report(spec,altered)
 
     def test_observability_registry(self):
-        from copy import deepcopy
         import importlib.util
+        from copy import deepcopy
         source=importlib.util.spec_from_file_location('privacy_case_map',ROOT/'packages/agentools-laravel/tests/Observability/run.py')
         mapping=importlib.util.module_from_spec(source);source.loader.exec_module(mapping)
         self.assertEqual(set(mapping.CASES.values()),set(gate.OBSERVABILITY_PG_CASES))
@@ -84,8 +84,8 @@ class GateTests(unittest.TestCase):
             self.assertTrue(gate.source_errors(ROOT,source,'packages/agentools-core/src/Observability/Bad.php'))
 
     def test_operations_registry(self):
-        from copy import deepcopy
         import importlib.util
+        from copy import deepcopy
         source=importlib.util.spec_from_file_location('ops_case_map',ROOT/'packages/agentools-laravel/tests/Operations/Facade/run.py')
         mapping=importlib.util.module_from_spec(source);source.loader.exec_module(mapping)
         self.assertEqual(set(mapping.CASES.values()),set(gate.OPERATIONS_FACADE_CASES))
@@ -1375,7 +1375,7 @@ class GateTests(unittest.TestCase):
         with patch.object(gate,'run_suite',return_value={'ok':True}) as run:
             self.assertEqual(gate.execute(args),[{'ok':True}])
         run.assert_called_once_with(ROOT,contract,isolated=False)
-        from importlib.util import spec_from_file_location,module_from_spec
+        from importlib.util import module_from_spec, spec_from_file_location
         spec=spec_from_file_location('definitions_attribution',ROOT/'packages/agentools-laravel/tests/Definitions/attribution.py')
         attribution=module_from_spec(spec);spec.loader.exec_module(attribution);attribution.check()
         with tempfile.TemporaryDirectory(prefix='definitions_attribution_negative_') as directory:
@@ -1416,7 +1416,7 @@ class GateTests(unittest.TestCase):
         with patch.object(gate,'run_suite',return_value={'ok':True}) as run:
             self.assertEqual(gate.execute(args),[{'ok':True}])
         run.assert_called_once_with(ROOT,contract,isolated=False)
-        from importlib.util import spec_from_file_location, module_from_spec
+        from importlib.util import module_from_spec, spec_from_file_location
         spec = spec_from_file_location('laravel_reuse_check', ROOT / 'packages/agentools-laravel/tests/Composition/reuse.py')
         reuse = module_from_spec(spec); spec.loader.exec_module(reuse)
         reuse.check()
@@ -1441,7 +1441,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual((durable.owner, durable.tier, len(durable.cases)), ('P5.5', 'local-host-e2e', 52))
         self.assertTrue(durable.requires_pg)
         gate.hashes(ROOT, durable.dependencies)
-        from importlib.util import spec_from_file_location, module_from_spec
+        from importlib.util import module_from_spec, spec_from_file_location
         spec = spec_from_file_location('portable_validator', ROOT / 'conformance/platform/write-journey/parity.py')
         parity = module_from_spec(spec); spec.loader.exec_module(parity)
         fixtures = json.loads((ROOT / 'fixtures/platform/v1/recovery/portable.json').read_text())['cases']
@@ -1508,6 +1508,7 @@ class GateTests(unittest.TestCase):
 
     def test_usage_registry(self):
         import copy
+
         import jsonschema
         spec = gate.SUITES[('usage-normalization', 'test')]
         portable = gate.SUITES[('usage-parity', 'test')]
@@ -1950,6 +1951,7 @@ if __name__ == "__main__":
         sys.argv.remove("--report")
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(GateTests)
     result = unittest.TextTestRunner(stream=sys.stderr, verbosity=2, resultclass=RecordingResult).run(suite)
+    assert isinstance(result, RecordingResult)
     report = {"mode": "tooling-self", "tier": "unit", "cases": result.cases}
     if report_mode:
         print(json.dumps(report))

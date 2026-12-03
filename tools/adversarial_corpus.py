@@ -11,10 +11,15 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json_ascii_lf as canonical_json
+from tools.gate_common import sha256_bytes, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -35,18 +40,6 @@ TOKEN_CANONICAL = '{"action_id":"act-1","alg":"HS256","args_fingerprint":"fp","a
 TOKEN_SECRET = b"k" * 32
 
 
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
-
-
 class CounterPrng:
     def __init__(self, seed: int) -> None:
         self.seed = seed
@@ -60,10 +53,6 @@ class CounterPrng:
     def randint(self, lo: int, hi: int) -> int:
         span = hi - lo + 1
         return lo + int.from_bytes(self.block()[:8], "big") % span
-
-    def choice(self, items: list[Any]) -> Any:
-        return items[self.randint(0, len(items) - 1)]
-
 
 def b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
@@ -104,7 +93,7 @@ def iter_cases(seed: int = BOUNDED_SEED, budget: int = BOUNDED_BUDGET) -> Iterat
     for path in sorted(ORACLE_INPUT.glob("*.json")):
         expected = (ORACLE_OUTPUT / path.name).read_text(encoding="utf-8").rstrip("\n")
         raw = path.read_text(encoding="utf-8")
-        request = {"op": "jcs", "json": raw, "case_id": f"JCS-ORACLE-{path.stem}"}
+        request: dict[str, Any] = {"op": "jcs", "json": raw, "case_id": f"JCS-ORACLE-{path.stem}"}
         yield case_record(request["case_id"], "jcs.oracle", seed, index, request, {"class": "accept", "bytes": expected})
         index += 1
 
@@ -190,15 +179,6 @@ def write_corpus(seed: int = BOUNDED_SEED, budget: int = BOUNDED_BUDGET) -> list
         "timezone": "UTC",
     }
     META_PATH.write_text(canonical_json(meta), encoding="utf-8")
-    return cases
-
-
-def load_cases(path: Path = CASES_PATH) -> list[dict[str, Any]]:
-    cases = []
-    with path.open(encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                cases.append(json.loads(line))
     return cases
 
 
@@ -326,6 +306,8 @@ def write_receipt(rows: list[dict[str, Any]], extra: dict[str, Any] | None = Non
 
 
 class CorpusTests(unittest.TestCase):
+    cases: list[dict[str, Any]]
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.cases = write_corpus()

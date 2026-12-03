@@ -1,10 +1,9 @@
 """Offline P1.2 experiments; never import a live provider or the future P4 adapter."""
 import copy
 import json
-from pathlib import Path
 import subprocess
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tools/platform_probe_sdk.php"

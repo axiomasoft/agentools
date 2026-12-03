@@ -2,11 +2,15 @@
 """Generate digest-qualified semantic-profile/v1 for revision v1."""
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.gate_common import canonical_json, sha256_file, sha256_text
 
 REPO = Path(__file__).resolve().parents[1]
 REVISION = REPO / "spec/v1"
@@ -26,23 +30,11 @@ CATEGORY_DEFAULT_RETRYABLE = {
 }
 
 
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def canonical_json(value) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def parse_ide31_table(text: str) -> dict[str, dict]:
+def parse_ide31_table(text: str) -> dict[str, dict[str, Any]]:
     start = text.find("| Код | Категория |")
     if start == -1:
         raise SystemExit("IDE-31 table not found")
-    rows: dict[str, dict] = {}
+    rows: dict[str, dict[str, Any]] = {}
     for line in text[start:].splitlines()[2:]:
         if not line.startswith("|"):
             break
@@ -184,7 +176,7 @@ def load_capabilities() -> list[dict]:
     return [{"capability": value} for value in sorted(found)]
 
 
-def build_manifest() -> dict:
+def build_manifest() -> dict[str, Any]:
     error_doc = (REVISION / "09_idempotency-errors.md").read_text(encoding="utf-8")
     schema_path = REVISION / "schema/error.json"
     table = parse_ide31_table(error_doc)
