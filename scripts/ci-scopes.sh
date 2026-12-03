@@ -7,26 +7,31 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 scopes=(php dart conformance platform tools)
 declare -A hit=()
-all() { for s in "${scopes[@]}"; do hit[$s]=1; done; }
+all() { for s in "${scopes[@]}"; do hit[$s]=true; done; }
 
-if [ "$#" -eq 0 ] || [ -z "$1" ]; then
-  all
-else
-  while IFS= read -r path; do
+emit_scopes() {
+  for s in "${scopes[@]}"; do
+    echo "$s=${hit[$s]:-false}"
+  done
+}
+
+classify() {
+  while IFS= read -r -d '' path; do
     case "$path" in
-      # Protocol and pipeline inputs affect every implementation.
-      spec/*|fixtures/*|.github/*|.ci/*|scripts/*|api/*) all ;;
-      php/*) hit[php]=1; hit[dart]=1; hit[conformance]=1; hit[platform]=1 ;;
-      dart/*) hit[dart]=1; hit[conformance]=1 ;;
-      conformance/platform/*|examples/platform/*) hit[platform]=1 ;;
-      conformance/*) hit[conformance]=1 ;;
-      packages/*|extensions/*|docs/platform/*) hit[platform]=1 ;;
-      tools/*|tests/*) hit[tools]=1; hit[conformance]=1 ;;
-      verification/*|benchmarks/*|consumers/*) hit[tools]=1 ;;
+      docs/platform/*) hit[platform]=true; hit[tools]=true ;;
+      docs/user/*.md|docs/developer/*.md|README.md|SECURITY.md|SUPPORT.md) ;;
+      dart/*) hit[dart]=true; hit[conformance]=true; hit[tools]=true ;;
+      extensions/*|examples/platform/*) hit[platform]=true; hit[tools]=true ;;
+      *) all ;;
     esac
-  done < <(git diff --name-only "$1"...HEAD)
-fi
+  done
+  emit_scopes
+}
 
-for s in "${scopes[@]}"; do
-  if [ -n "${hit[$s]:-}" ]; then echo "$s=true"; else echo "$s=false"; fi
-done
+if [ -z "${1:-}" ]; then
+  all
+  emit_scopes
+else
+  # Include both sides of renames. Pipefail propagates a missing merge base.
+  git diff --no-renames --name-only -z "$1"...HEAD -- | classify
+fi

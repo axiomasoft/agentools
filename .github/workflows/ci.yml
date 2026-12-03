@@ -43,8 +43,8 @@ jobs:
           fetch-depth: 0
       - id: scopes
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: bash scripts/ci-scopes.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        run: bash scripts/ci-scopes.sh "$BASE" >> "$GITHUB_OUTPUT"
 
   lint-spec:
     name: lint (spec and pipeline)
