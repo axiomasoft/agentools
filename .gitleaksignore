@@ -20,3 +20,6 @@ aa5160ed89d8b18bab5397292e33e799f53f3ce1:fixtures/platform/v1/cache/key.json:gen
 29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:223
 29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:224
 29482e1c6b2bcd19d63d5f3e2ead0e6ffa07665a:spec/revisions/2026-09/revision.lock.json:generic-api-key:225
+
+# Planner API revision digest in the historical bootstrap inventory before the contract moved.
+e993633ba3f670e15e74e3fa9b82696dcdcc2d0f:docs/platform/bootstrap.json:generic-api-key:618
