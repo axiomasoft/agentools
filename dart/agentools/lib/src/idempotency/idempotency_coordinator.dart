@@ -53,23 +53,23 @@ final class IdempotencyCoordinator implements ToolPort {
   final DateTime Function()? _clock;
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     try {
-      return _invoke(tool, arguments, idempotencyKey);
+      return await _invoke(tool, arguments, idempotencyKey);
     } on ToolExecutionException catch (exception) {
       return ToolExecutionResult.failure(exception.error);
     }
   }
 
-  ToolExecutionResult _invoke(
+  Future<ToolExecutionResult> _invoke(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     final capability = _catalog.capability(tool);
     if (capability == ToolIdempotencyCapability.unknown &&
         _catalog.isHighRisk(tool)) {
@@ -85,7 +85,7 @@ final class IdempotencyCoordinator implements ToolPort {
       ),
       actionId: actionId,
     );
-    final acquisition = _store.acquire(request, now, leaseDuration);
+    final acquisition = await _store.acquire(request, now, leaseDuration);
     if (acquisition.state == DeduplicationState.duplicateCompleted) {
       return _replay(acquisition);
     }
@@ -99,7 +99,7 @@ final class IdempotencyCoordinator implements ToolPort {
       throw StateError('A new acquisition must carry a lease.');
     }
     if (acquisition.takeover) {
-      final decided = _takeoverDecision(
+      final decided = await _takeoverDecision(
         capability,
         tool,
         idempotencyKey,
@@ -112,17 +112,21 @@ final class IdempotencyCoordinator implements ToolPort {
     }
     // Renew from the current time: a takeover probe may have run since `now`
     // was read, and a lease counted from then could lapse during the call.
-    _store.heartbeat(lease, _now(), leaseDuration);
-    final result = _invokeTool(tool, arguments, idempotencyKey).bounded();
+    await _store.heartbeat(lease, _now(), leaseDuration);
+    final result = (await _invokeTool(
+      tool,
+      arguments,
+      idempotencyKey,
+    )).bounded();
     final stored = _stored(result);
     final digest = StoredResultDigest.fromJcs(
       _canonicalizer.canonicalize(stored.error?.toMap() ?? stored.value ?? {}),
     );
     try {
       if (result.isError) {
-        _store.fail(lease, stored, digest, _now());
+        await _store.fail(lease, stored, digest, _now());
       } else {
-        _store.complete(lease, stored, digest, _now());
+        await _store.complete(lease, stored, digest, _now());
       }
     } on IdempotencyFailure catch (failure) {
       if (failure.error.code == IdempotencyFailure.lostLease().error.code) {
@@ -139,34 +143,34 @@ final class IdempotencyCoordinator implements ToolPort {
   /// expires. Any other error means the effect is unknown; it propagates and
   /// the lease is left to expire so that the takeover protocol decides by tool
   /// capability.
-  ToolExecutionResult _invokeTool(
+  Future<ToolExecutionResult> _invokeTool(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     try {
-      return _tools.call(tool, arguments, idempotencyKey);
+      return await _tools.call(tool, arguments, idempotencyKey);
     } on ToolExecutionException catch (exception) {
       return ToolExecutionResult.failure(exception.error);
     }
   }
 
-  ToolExecutionResult? _takeoverDecision(
+  Future<ToolExecutionResult?> _takeoverDecision(
     ToolIdempotencyCapability capability,
     String tool,
     String idempotencyKey,
     IdempotencyLease lease,
     DateTime now,
-  ) {
+  ) async {
     if (capability == ToolIdempotencyCapability.nativeKey) {
       return null;
     }
     if (capability == ToolIdempotencyCapability.readBeforeWrite) {
       final probe = this.probe;
       if (probe == null) {
-        return _storeAmbiguous(lease, now);
+        return await _storeAmbiguous(lease, now);
       }
-      final found = probe.find(tool, idempotencyKey);
+      final found = await probe.find(tool, idempotencyKey);
       if (found == null) {
         return null;
       }
@@ -178,22 +182,25 @@ final class IdempotencyCoordinator implements ToolPort {
         ),
       );
       if (result.isError) {
-        _store.fail(lease, stored, digest, now);
+        await _store.fail(lease, stored, digest, now);
       } else {
-        _store.complete(lease, stored, digest, now);
+        await _store.complete(lease, stored, digest, now);
       }
       return result;
     }
-    return _storeAmbiguous(lease, now);
+    return await _storeAmbiguous(lease, now);
   }
 
-  ToolExecutionResult _storeAmbiguous(IdempotencyLease lease, DateTime now) {
+  Future<ToolExecutionResult> _storeAmbiguous(
+    IdempotencyLease lease,
+    DateTime now,
+  ) async {
     final error = IdempotencyFailure.ambiguousEffect().error;
     final stored = StoredToolResult(error: error);
     final digest = StoredResultDigest.fromJcs(
       _canonicalizer.canonicalize(error.toMap()),
     );
-    _store.fail(lease, stored, digest, now);
+    await _store.fail(lease, stored, digest, now);
     return ToolExecutionResult.failure(error);
   }
 

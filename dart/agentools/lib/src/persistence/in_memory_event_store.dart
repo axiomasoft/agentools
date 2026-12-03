@@ -36,12 +36,12 @@ final class InMemoryEventStore implements EventStore {
   }
 
   @override
-  AppendResult append(
+  Future<AppendResult> append(
     String tenantId,
     String actionId,
     int expectedPrevSeq,
     List<UncommittedEvent> events,
-  ) {
+  ) async {
     assertAppendable(tenantId, actionId, events);
 
     final actual = _currentSeq(tenantId, actionId);
@@ -99,12 +99,12 @@ final class InMemoryEventStore implements EventStore {
   }
 
   @override
-  EventStreamPage load(
+  Future<EventStreamPage> load(
     String tenantId,
     String actionId, {
     int afterSeq = 0,
     int limit = defaultPage,
-  }) {
+  }) async {
     if (tenantId.isEmpty || actionId.isEmpty) {
       throw EventStoreFailure.streamIdentity();
     }

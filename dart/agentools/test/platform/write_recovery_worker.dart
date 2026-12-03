@@ -19,7 +19,7 @@ List<Map<String, dynamic>> recoveryCases() {
   return cases;
 }
 
-Map<String, dynamic> exerciseRecovery(Map<String, dynamic> item) {
+Future<Map<String, dynamic>> exerciseRecovery(Map<String, dynamic> item) async {
   switch (item['kind']) {
     case 'action':
       var state = FoldedAction();
@@ -105,7 +105,7 @@ Map<String, dynamic> exerciseRecovery(Map<String, dynamic> item) {
       );
       final args = item['arguments'] as Map<String, dynamic>;
       final change = item['change'] as Map<String, dynamic>;
-      final token = service.prepare(
+      final token = await service.prepare(
         actionId: 'action-1',
         toolName: 'platform_confirmed_action',
         arguments: args,
@@ -125,17 +125,17 @@ Map<String, dynamic> exerciseRecovery(Map<String, dynamic> item) {
       if (change['consume_after_denial'] == true) {
         ports.proof = 'none';
         try {
-          service.commit(token: token.value, arguments: args);
+          await service.commit(token: token.value, arguments: args);
         } on ConfirmationFailure {
           /* The unchanged protocol consumes this presentation. */
         }
         ports.proof = 'ui';
       }
       if (change['replay'] == true) {
-        service.commit(token: token.value, arguments: args);
+        await service.commit(token: token.value, arguments: args);
       }
       try {
-        service.commit(
+        await service.commit(
           token: token.value,
           arguments: change['arguments'] ?? args,
         );
@@ -154,7 +154,7 @@ Map<String, dynamic> exerciseRecovery(Map<String, dynamic> item) {
         ),
       );
       final start = DateTime.parse('2026-11-01T00:00:00Z');
-      store.acquire(
+      await store.acquire(
         IdempotencyRequest(
           scope: IdempotencyScope(
             tenantId: 'tenant-a',
@@ -190,8 +190,8 @@ Map<String, dynamic> exerciseRecovery(Map<String, dynamic> item) {
             : _Probe(item['probe'] == 'found'),
       );
       final args = {'amount': item['changed_hash'] == true ? 2 : 1};
-      final first = coordinator.call('write', args, 'at1:abcdefgh');
-      final second = coordinator.call('write', args, 'at1:abcdefgh');
+      final first = await coordinator.call('write', args, 'at1:abcdefgh');
+      final second = await coordinator.call('write', args, 'at1:abcdefgh');
       return {
         'accepted': !first.isError,
         'calls': port.calls,
@@ -208,11 +208,11 @@ Map<String, dynamic> exerciseRecovery(Map<String, dynamic> item) {
 final class _Owner implements ToolPort {
   int calls = 0;
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     ++calls;
     return ToolExecutionResult.success({'receipt': 'first'});
   }
@@ -222,18 +222,18 @@ final class _Probe implements ExternalEffectProbe {
   _Probe(this.found);
   final bool found;
   @override
-  StoredToolResult? find(String tool, String idempotencyKey) =>
+  Future<StoredToolResult?> find(String tool, String idempotencyKey) async =>
       found ? StoredToolResult(value: {'receipt': 'first'}) : null;
 }
 
-void main() {
+Future<void> main() async {
   print(
     jsonEncode({
       'consumer': 'dart-sdk',
       'tier': 'contract-scripted',
       'cases': [
         for (final item in recoveryCases())
-          {'id': item['id'], 'observed': exerciseRecovery(item)},
+          {'id': item['id'], 'observed': await exerciseRecovery(item)},
       ],
     }),
   );

@@ -3,7 +3,7 @@ import '../confirmation/authorization_context.dart';
 import '../confirmation/resolved_policy.dart';
 
 abstract interface class ConfirmationPolicyResolver {
-  ResolvedPolicy? resolvePolicy(
+  Future<ResolvedPolicy?> resolvePolicy(
     AuthenticatedActor actor,
     AuthorizationContext context,
     String actionId,

@@ -74,14 +74,14 @@ WHERE state = 'completed' AND expires_at < @now
 ''';
 
   @override
-  IdempotencyAcquisition acquire(
+  Future<IdempotencyAcquisition> acquire(
     IdempotencyRequest request,
     DateTime now,
     Duration leaseDuration,
-  ) {
+  ) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
     for (var i = 0; i < 3; i++) {
-      final result = _attemptAcquire(request, now, seconds);
+      final result = await _attemptAcquire(request, now, seconds);
       if (result != null) {
         return result;
       }
@@ -90,14 +90,14 @@ WHERE state = 'completed' AND expires_at < @now
   }
 
   @override
-  IdempotencyLease heartbeat(
+  Future<IdempotencyLease> heartbeat(
     IdempotencyLease lease,
     DateTime now,
     Duration leaseDuration,
-  ) {
+  ) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
     final until = now.add(Duration(seconds: seconds));
-    final result = _executor.execute(heartbeatSql, {
+    final result = await _executor.execute(heartbeatSql, {
       ..._scope(lease.request),
       'lease_until': until.toUtc().toIso8601String(),
       'lease_token': lease.token,
@@ -114,40 +114,40 @@ WHERE state = 'completed' AND expires_at < @now
   }
 
   @override
-  void complete(
+  Future<void> complete(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
     DateTime now,
-  ) {
-    _finish(lease, result, digest);
+  ) async {
+    await _finish(lease, result, digest);
   }
 
   @override
-  void fail(
+  Future<void> fail(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
     DateTime now,
-  ) {
-    _finish(lease, result, digest);
+  ) async {
+    await _finish(lease, result, digest);
   }
 
   @override
-  int cleanup(DateTime now) {
-    return _executor.execute(cleanupSql, {
+  Future<int> cleanup(DateTime now) async {
+    return (await _executor.execute(cleanupSql, {
       'now': now.toUtc().toIso8601String(),
-    }).affectedRows;
+    })).affectedRows;
   }
 
-  IdempotencyAcquisition? _attemptAcquire(
+  Future<IdempotencyAcquisition?> _attemptAcquire(
     IdempotencyRequest request,
     DateTime now,
     int seconds,
-  ) {
+  ) async {
     final leaseUntil = now.add(Duration(seconds: seconds));
     final token = IdempotencyLease.issue(request, leaseUntil).token;
-    final inserted = _executor.execute(insertSql, {
+    final inserted = await _executor.execute(insertSql, {
       ..._scope(request),
       'fingerprint': request.argumentsFingerprint.value,
       'lease_token': token,
@@ -165,7 +165,7 @@ WHERE state = 'completed' AND expires_at < @now
         ),
       );
     }
-    final selected = _executor.execute(selectSql, _scope(request));
+    final selected = await _executor.execute(selectSql, _scope(request));
     if (selected.rows.isEmpty) {
       return null;
     }
@@ -173,7 +173,7 @@ WHERE state = 'completed' AND expires_at < @now
     if (row['state']?.toString() == 'completed') {
       final expires = DateTime.parse(row['expires_at']!.toString());
       if (!expires.isAfter(now)) {
-        _executor.execute(deleteCompletedSql, {
+        await _executor.execute(deleteCompletedSql, {
           ..._scope(request),
           'now': now.toUtc().toIso8601String(),
         });
@@ -202,7 +202,7 @@ WHERE state = 'completed' AND expires_at < @now
       );
     }
     final takeoverToken = IdempotencyLease.issue(request, leaseUntil).token;
-    final taken = _executor.execute(takeoverSql, {
+    final taken = await _executor.execute(takeoverSql, {
       ..._scope(request),
       'lease_token': takeoverToken,
       'lease_until': leaseUntil.toUtc().toIso8601String(),
@@ -223,15 +223,15 @@ WHERE state = 'completed' AND expires_at < @now
     );
   }
 
-  void _finish(
+  Future<void> _finish(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
-  ) {
+  ) async {
     final payload = result.error != null
         ? {'error': result.error!.toMap()}
         : {'value': result.value};
-    final updated = _executor.execute(finishSql, {
+    final updated = await _executor.execute(finishSql, {
       ..._scope(lease.request),
       'result_json': jsonEncode(payload),
       'result_digest': digest.value,

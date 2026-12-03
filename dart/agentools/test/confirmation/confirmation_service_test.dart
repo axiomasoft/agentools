@@ -5,10 +5,13 @@ import 'package:agentools/agentools_testkit.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('passes a bare SHA-256 hex digest to the durable token store', () {
+  test('passes a bare SHA-256 hex digest to the durable token store', () async {
     final harness = _Harness();
-    final token = harness.prepare();
-    harness.service.commit(token: token.value, arguments: _Harness.arguments);
+    final token = await harness.prepare();
+    await harness.service.commit(
+      token: token.value,
+      arguments: _Harness.arguments,
+    );
 
     expect(
       harness.tokenStore.lastDigestHex,
@@ -21,15 +24,12 @@ void main() {
     expect(harness.tokenStore.outcomes, [TokenConsumeOutcome.authorized]);
   });
 
-  test('records authorization_denied when the authorizer refuses', () {
+  test('records authorization_denied when the authorizer refuses', () async {
     final harness = _Harness(authorizer: _DenyAuthorizer());
-    final token = harness.prepare();
+    final token = await harness.prepare();
 
-    expect(
-      () => harness.service.commit(
-        token: token.value,
-        arguments: _Harness.arguments,
-      ),
+    await expectLater(
+      harness.service.commit(token: token.value, arguments: _Harness.arguments),
       throwsA(isA<ConfirmationFailure>()),
     );
     expect(harness.tokenStore.outcomes, [
@@ -37,49 +37,40 @@ void main() {
     ]);
   });
 
-  test('records policy_denied when the commit policy is gone', () {
+  test('records policy_denied when the commit policy is gone', () async {
     final harness = _Harness();
-    final token = harness.prepare();
+    final token = await harness.prepare();
     harness.policies.value = null;
 
-    expect(
-      () => harness.service.commit(
-        token: token.value,
-        arguments: _Harness.arguments,
-      ),
+    await expectLater(
+      harness.service.commit(token: token.value, arguments: _Harness.arguments),
       throwsA(isA<ConfirmationFailure>()),
     );
     expect(harness.tokenStore.outcomes, [TokenConsumeOutcome.policyDenied]);
   });
 
-  test('records policy_denied when the policy changed since prepare', () {
+  test('records policy_denied when the policy changed since prepare', () async {
     final harness = _Harness();
-    final token = harness.prepare();
+    final token = await harness.prepare();
     harness.policies.value = harness.policy(revision: '2');
 
-    expect(
-      () => harness.service.commit(
-        token: token.value,
-        arguments: _Harness.arguments,
-      ),
+    await expectLater(
+      harness.service.commit(token: token.value, arguments: _Harness.arguments),
       throwsA(isA<ConfirmationFailure>()),
     );
     expect(harness.tokenStore.outcomes, [TokenConsumeOutcome.policyDenied]);
   });
 
-  test('leaves the token presented on other commit failures', () {
+  test('leaves the token presented on other commit failures', () async {
     final harness = _Harness();
-    final token = harness.prepare();
+    final token = await harness.prepare();
     harness.actors.actor = AuthenticatedActor(
       id: 'someone-else',
       tenantId: 'tenant-a',
     );
 
-    expect(
-      () => harness.service.commit(
-        token: token.value,
-        arguments: _Harness.arguments,
-      ),
+    await expectLater(
+      harness.service.commit(token: token.value, arguments: _Harness.arguments),
       throwsA(
         isA<ConfirmationFailure>().having(
           (failure) => failure.error.code,
@@ -171,7 +162,7 @@ final class _Harness {
     );
   }
 
-  ConfirmationToken prepare() => service.prepare(
+  Future<ConfirmationToken> prepare() async => await service.prepare(
     actionId: 'action-1',
     toolName: descriptor.name,
     arguments: arguments,
@@ -186,16 +177,16 @@ final class _RecordingTokenStore implements ConfirmationTokenStore {
   final List<TokenConsumeOutcome> outcomes = [];
 
   @override
-  TokenConsumeAdmission consume({
+  Future<TokenConsumeAdmission> consume({
     required String tenantId,
     required String tokenId,
     required String tokenDigestHex,
     required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
-  }) {
+  }) async {
     lastDigestHex = tokenDigestHex;
-    return _delegate.consume(
+    return await _delegate.consume(
       tenantId: tenantId,
       tokenId: tokenId,
       tokenDigestHex: tokenDigestHex,
@@ -206,13 +197,13 @@ final class _RecordingTokenStore implements ConfirmationTokenStore {
   }
 
   @override
-  void refineOutcome({
+  Future<void> refineOutcome({
     required String tenantId,
     required String tokenId,
     required TokenConsumeOutcome outcome,
-  }) {
+  }) async {
     outcomes.add(outcome);
-    _delegate.refineOutcome(
+    await _delegate.refineOutcome(
       tenantId: tenantId,
       tokenId: tokenId,
       outcome: outcome,
@@ -220,8 +211,10 @@ final class _RecordingTokenStore implements ConfirmationTokenStore {
   }
 
   @override
-  int cleanup({required DateTime now, required Duration retention}) =>
-      _delegate.cleanup(now: now, retention: retention);
+  Future<int> cleanup({
+    required DateTime now,
+    required Duration retention,
+  }) async => await _delegate.cleanup(now: now, retention: retention);
 }
 
 final class _ActorProvider implements AuthenticatedActorProvider {
@@ -230,7 +223,7 @@ final class _ActorProvider implements AuthenticatedActorProvider {
   AuthenticatedActor actor;
 
   @override
-  AuthenticatedActor currentActor() => actor;
+  Future<AuthenticatedActor> currentActor() async => actor;
 }
 
 final class _DescriptorRegistry implements ToolDescriptorRegistry {
@@ -239,7 +232,7 @@ final class _DescriptorRegistry implements ToolDescriptorRegistry {
   final ToolDescriptor value;
 
   @override
-  ToolDescriptor? descriptor(String toolName) =>
+  Future<ToolDescriptor?> descriptor(String toolName) async =>
       toolName == value.name ? value : null;
 }
 
@@ -249,23 +242,23 @@ final class _ContextResolver implements AuthorizationContextResolver {
   final AuthorizationContext value;
 
   @override
-  AuthorizationContext resolveContext(
+  Future<AuthorizationContext> resolveContext(
     AuthenticatedActor actor,
     String actionId,
     String toolName,
-  ) => value;
+  ) async => value;
 }
 
 final class _PolicyResolver implements ConfirmationPolicyResolver {
   ResolvedPolicy? value;
 
   @override
-  ResolvedPolicy? resolvePolicy(
+  Future<ResolvedPolicy?> resolvePolicy(
     AuthenticatedActor actor,
     AuthorizationContext context,
     String actionId,
     String toolName,
-  ) => value;
+  ) async => value;
 }
 
 final class _RecordStore implements ConfirmationRecordStore {
@@ -275,29 +268,31 @@ final class _RecordStore implements ConfirmationRecordStore {
       _records.values.map((record) => record.proposal.proposalId);
 
   @override
-  void save(ConfirmationRecord record) {
+  Future<void> save(ConfirmationRecord record) async {
     _records['${record.proposal.proposalId}:${record.proposal.proposalVersion}'] =
         record;
   }
 
   @override
-  ConfirmationRecord? record(String proposalId, int proposalVersion) =>
-      _records['$proposalId:$proposalVersion'];
+  Future<ConfirmationRecord?> record(
+    String proposalId,
+    int proposalVersion,
+  ) async => _records['$proposalId:$proposalVersion'];
 }
 
 final class _NoApprovals implements ApprovalEvidenceReader {
   @override
-  ApprovalEvidence? read(ConfirmationRecord record) => null;
+  Future<ApprovalEvidence?> read(ConfirmationRecord record) async => null;
 }
 
 final class _AllowAuthorizer implements ConfirmationAuthorizer {
   @override
-  AuthorizationDecision authorize(AuthorizationRequest request) =>
+  Future<AuthorizationDecision> authorize(AuthorizationRequest request) async =>
       const AuthorizationDecision.allow();
 }
 
 final class _DenyAuthorizer implements ConfirmationAuthorizer {
   @override
-  AuthorizationDecision authorize(AuthorizationRequest request) =>
+  Future<AuthorizationDecision> authorize(AuthorizationRequest request) async =>
       const AuthorizationDecision.deny();
 }

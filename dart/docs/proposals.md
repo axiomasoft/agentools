@@ -4,26 +4,6 @@ Changes that are too large or too cross-cutting for a cleanup branch. Each
 entry names the problem, the evidence and a direction. None of them is
 implemented yet.
 
-## 1. Asynchronous ports
-
-**Problem.** Every port the core calls is synchronous: `SqlExecutor.execute`,
-`ToolPort.call`, `IdempotencyStore`, `ConfirmationTokenStore`, `EventStore`,
-`ExternalEffectProbe`. In Dart, network and database I/O is only available
-as `Future`s; `package:postgres` and `package:http` have no blocking API.
-So a production runtime cannot back `SqlEventStore`, `SqlIdempotencyStore`
-or `SqlConfirmationTokenStore` with a real Postgres connection, and a
-`ToolPort` cannot call a remote tool. The SQL stores are exercised only
-with scripted executors; the Postgres scenarios run through a separate
-async worker in `test/adversarial/storage_worker.dart`.
-
-**Direction.** Make the I/O ports return `Future`s (`Future<SqlQueryResult>`,
-`Future<ToolExecutionResult>`, and so on) and make the coordinators and
-services `async`. Keep the pure parts (reducer, canonicalizer, token
-envelope, expression evaluator) synchronous. The PHP SDK keeps its
-synchronous shape; parity is about observable results, which do not change.
-This is a breaking change for every port implementer and needs its own
-branch with conformance re-run.
-
 ## 2. Transport errors owned by core
 
 **Problem.** `McpDartTransport` surfaces mcp_dart types on failure:

@@ -9,7 +9,10 @@ class _ScriptedExecutor implements SqlExecutor {
   var _index = 0;
 
   @override
-  SqlQueryResult execute(String sql, Map<String, Object?> params) {
+  Future<SqlQueryResult> execute(
+    String sql,
+    Map<String, Object?> params,
+  ) async {
     calls.add((sql, params));
     if (_index >= responses.length) {
       throw StateError('Unexpected SQL: $sql');
@@ -73,7 +76,7 @@ void main() {
     },
   );
 
-  test('insert returning yields a new lease', () {
+  test('insert returning yields a new lease', () async {
     final executor = _ScriptedExecutor([
       const SqlQueryResult(
         rows: [
@@ -89,7 +92,7 @@ void main() {
     ]);
     final store = SqlIdempotencyStore(executor, _policy());
     final now = DateTime.parse('2026-09-20T10:00:00Z');
-    final acquisition = store.acquire(
+    final acquisition = await store.acquire(
       _request(),
       now,
       const Duration(seconds: 30),
@@ -101,7 +104,7 @@ void main() {
 
   test(
     'expired completed key accepts new fingerprint; in-progress remains fenced',
-    () {
+    () async {
       final now = DateTime.parse('2026-09-20T10:00:00Z');
       final executor = _ScriptedExecutor([
         const SqlQueryResult(rows: [], affectedRows: 0),
@@ -123,7 +126,7 @@ void main() {
           affectedRows: 1,
         ),
       ]);
-      final result = SqlIdempotencyStore(
+      final result = await SqlIdempotencyStore(
         executor,
         _policy(),
       ).acquire(_request(), now, const Duration(seconds: 30));
@@ -145,8 +148,8 @@ void main() {
             affectedRows: 1,
           ),
         ]);
-        expect(
-          () => SqlIdempotencyStore(
+        await expectLater(
+          SqlIdempotencyStore(
             retained,
             _policy(),
           ).acquire(_request(), now, const Duration(seconds: 30)),
@@ -157,7 +160,7 @@ void main() {
     },
   );
 
-  test('empty finish returning is lost-lease', () {
+  test('empty finish returning is lost-lease', () async {
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
     ]);
@@ -170,8 +173,8 @@ void main() {
       attempt: 1,
       leaseUntil: now.add(const Duration(seconds: 30)),
     );
-    expect(
-      () => store.complete(
+    await expectLater(
+      store.complete(
         lease,
         StoredToolResult(value: {'ok': true}),
         StoredResultDigest.fromJcs('{"ok":true}'),
@@ -187,7 +190,7 @@ void main() {
     );
   });
 
-  test('empty heartbeat returning is lost-lease', () {
+  test('empty heartbeat returning is lost-lease', () async {
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
     ]);
@@ -200,8 +203,8 @@ void main() {
       attempt: 1,
       leaseUntil: now.add(const Duration(seconds: 30)),
     );
-    expect(
-      () => store.heartbeat(lease, now, const Duration(seconds: 30)),
+    await expectLater(
+      store.heartbeat(lease, now, const Duration(seconds: 30)),
       throwsA(
         isA<IdempotencyFailure>().having(
           (failure) => failure.error.code,
@@ -212,7 +215,7 @@ void main() {
     );
   });
 
-  test('select of live in-progress is concurrent in-flight', () {
+  test('select of live in-progress is concurrent in-flight', () async {
     final now = DateTime.parse('2026-09-20T10:00:00Z');
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
@@ -232,7 +235,7 @@ void main() {
       ),
     ]);
     final store = SqlIdempotencyStore(executor, _policy());
-    final acquisition = store.acquire(
+    final acquisition = await store.acquire(
       _request(),
       now,
       const Duration(seconds: 30),
@@ -242,7 +245,7 @@ void main() {
     expect(executor.calls[1].$1, SqlIdempotencyStore.selectSql);
   });
 
-  test('takeover returning empty does not authorize an effect', () {
+  test('takeover returning empty does not authorize an effect', () async {
     final now = DateTime.parse('2026-09-20T10:00:00Z');
     final executor = _ScriptedExecutor([
       const SqlQueryResult(rows: [], affectedRows: 0),
@@ -266,8 +269,8 @@ void main() {
       const SqlQueryResult(rows: [], affectedRows: 0),
     ]);
     final store = SqlIdempotencyStore(executor, _policy());
-    expect(
-      () => store.acquire(_request(), now, const Duration(seconds: 30)),
+    await expectLater(
+      store.acquire(_request(), now, const Duration(seconds: 30)),
       throwsA(isA<StateError>()),
     );
     expect(

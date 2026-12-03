@@ -90,8 +90,8 @@ final class LedgerConfirmation {
     ),
   );
 
-  ConfirmationToken prepare({String actionId = 'action-1'}) {
-    return service.prepare(
+  Future<ConfirmationToken> prepare({String actionId = 'action-1'}) async {
+    return await service.prepare(
       actionId: actionId,
       toolName: toolName,
       arguments: arguments,
@@ -99,11 +99,11 @@ final class LedgerConfirmation {
     );
   }
 
-  ConfirmationToken commit(
+  Future<ConfirmationToken> commit(
     ConfirmationToken token, {
     Object? arguments = LedgerConfirmation.arguments,
-  }) {
-    return service.commit(token: token.value, arguments: arguments);
+  }) async {
+    return await service.commit(token: token.value, arguments: arguments);
   }
 }
 
@@ -113,14 +113,14 @@ final class _Actors implements AuthenticatedActorProvider {
   AuthenticatedActor actor;
 
   @override
-  AuthenticatedActor currentActor() => actor;
+  Future<AuthenticatedActor> currentActor() async => actor;
 }
 
 final class _Approvals implements ApprovalEvidenceReader {
   var granted = false;
 
   @override
-  ApprovalEvidence? read(ConfirmationRecord record) {
+  Future<ApprovalEvidence?> read(ConfirmationRecord record) async {
     if (!granted) {
       return null;
     }
@@ -148,7 +148,7 @@ final class _Authorizer implements ConfirmationAuthorizer {
   var allowed = true;
 
   @override
-  AuthorizationDecision authorize(AuthorizationRequest request) {
+  Future<AuthorizationDecision> authorize(AuthorizationRequest request) async {
     return allowed
         ? const AuthorizationDecision.allow()
         : const AuthorizationDecision.deny();
@@ -161,7 +161,7 @@ final class _DescriptorRegistry implements ToolDescriptorRegistry {
   final ToolDescriptor value;
 
   @override
-  ToolDescriptor? descriptor(String toolName) =>
+  Future<ToolDescriptor?> descriptor(String toolName) async =>
       toolName == value.name ? value : null;
 }
 
@@ -171,11 +171,11 @@ final class _ContextResolver implements AuthorizationContextResolver {
   final LedgerConfirmation bench;
 
   @override
-  AuthorizationContext resolveContext(
+  Future<AuthorizationContext> resolveContext(
     AuthenticatedActor actor,
     String actionId,
     String toolName,
-  ) {
+  ) async {
     return AuthorizationContext(
       tenantId: bench.followActorTenant ? actor.tenantId : bench.foreignTenant,
       resourceId: 'ledger-1',
@@ -189,24 +189,26 @@ final class _PolicyResolver implements ConfirmationPolicyResolver {
   final ResolvedPolicy policy;
 
   @override
-  ResolvedPolicy? resolvePolicy(
+  Future<ResolvedPolicy?> resolvePolicy(
     AuthenticatedActor actor,
     AuthorizationContext context,
     String actionId,
     String toolName,
-  ) => policy;
+  ) async => policy;
 }
 
 final class _RecordStore implements ConfirmationRecordStore {
   final Map<String, ConfirmationRecord> _records = {};
 
   @override
-  void save(ConfirmationRecord record) {
+  Future<void> save(ConfirmationRecord record) async {
     final proposal = record.proposal;
     _records['${proposal.proposalId}:${proposal.proposalVersion}'] = record;
   }
 
   @override
-  ConfirmationRecord? record(String proposalId, int proposalVersion) =>
-      _records['$proposalId:$proposalVersion'];
+  Future<ConfirmationRecord?> record(
+    String proposalId,
+    int proposalVersion,
+  ) async => _records['$proposalId:$proposalVersion'];
 }

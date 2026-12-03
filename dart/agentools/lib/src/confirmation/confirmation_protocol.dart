@@ -87,7 +87,7 @@ final class ConfirmationProtocol {
 
   /// Unsafe application boundary: security inputs are caller-controlled.
   @Deprecated('Use ConfirmationService.commit')
-  ConfirmationToken commit({
+  Future<ConfirmationToken> commit({
     required String token,
     required ArgumentsFingerprint actualArguments,
     required DescriptorDigest currentDescriptor,
@@ -97,7 +97,7 @@ final class ConfirmationProtocol {
     String? proposerId,
     bool dualControl = false,
     DecisionAudit? decision,
-  }) {
+  }) async {
     decision?.assertAllowsCommit(actualArguments);
     final envelope = TokenEnvelope.parse(
       token: token,
@@ -125,7 +125,7 @@ final class ConfirmationProtocol {
       );
     }
 
-    _store.consume(
+    await _store.consume(
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
       tokenDigestHex: _digestToken(token),
@@ -134,8 +134,8 @@ final class ConfirmationProtocol {
       now: now,
     );
 
-    if (!authorizer.isAllowed(principal, parsed.toolName)) {
-      _store.refineOutcome(
+    if (!(await authorizer.isAllowed(principal, parsed.toolName))) {
+      await _store.refineOutcome(
         tenantId: envelope.tenantId,
         tokenId: envelope.jti,
         outcome: TokenConsumeOutcome.authorizationDenied,
@@ -143,7 +143,7 @@ final class ConfirmationProtocol {
       throw ConfirmationFailure.authorizationDenied();
     }
 
-    _store.refineOutcome(
+    await _store.refineOutcome(
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
       outcome: TokenConsumeOutcome.authorized,

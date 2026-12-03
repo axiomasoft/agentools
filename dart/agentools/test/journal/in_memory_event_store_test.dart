@@ -26,13 +26,13 @@ void main() {
 
   test('empty stream starts at seq one', () async {
     final store = InMemoryEventStore();
-    final result = store.append('tenant-a', 'action-1', 0, [
+    final result = await store.append('tenant-a', 'action-1', 0, [
       _event('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
     ]);
     expect(result.firstSeq, 1);
     expect(result.lastSeq, 1);
     expect(result.outcome, AppendResult.appended);
-    final page = store.load('tenant-a', 'action-1');
+    final page = await store.load('tenant-a', 'action-1');
     expect(page.events, hasLength(1));
     expect(page.events.first.seq, 1);
     expect(page.events.first.expectedPrevSeq, 0);
@@ -46,9 +46,9 @@ void main() {
   test('tenant isolation', () async {
     final store = InMemoryEventStore();
     final event = _event('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
-    store.append('tenant-a', 'action-1', 0, [event]);
-    store.append('tenant-b', 'action-1', 0, [event]);
-    expect((store.load('tenant-a', 'action-1')).events, hasLength(1));
-    expect((store.load('tenant-b', 'action-1')).events, hasLength(1));
+    await store.append('tenant-a', 'action-1', 0, [event]);
+    await store.append('tenant-b', 'action-1', 0, [event]);
+    expect((await store.load('tenant-a', 'action-1')).events, hasLength(1));
+    expect((await store.load('tenant-b', 'action-1')).events, hasLength(1));
   });
 }

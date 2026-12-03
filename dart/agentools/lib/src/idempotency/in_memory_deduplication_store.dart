@@ -18,11 +18,11 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
   final Map<String, _Record> _records = {};
 
   @override
-  IdempotencyAcquisition acquire(
+  Future<IdempotencyAcquisition> acquire(
     IdempotencyRequest request,
     DateTime now,
     Duration leaseDuration,
-  ) {
+  ) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
     final key = request.scope.storageKey();
     var record = _records[key];
@@ -77,11 +77,11 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
   }
 
   @override
-  IdempotencyLease heartbeat(
+  Future<IdempotencyLease> heartbeat(
     IdempotencyLease lease,
     DateTime now,
     Duration leaseDuration,
-  ) {
+  ) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
     _requireLease(lease);
     final extended = IdempotencyLease(
@@ -95,27 +95,27 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
   }
 
   @override
-  void complete(
+  Future<void> complete(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
     DateTime now,
-  ) {
+  ) async {
     _finish(lease, result, digest);
   }
 
   @override
-  void fail(
+  Future<void> fail(
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
     DateTime now,
-  ) {
+  ) async {
     _finish(lease, result, digest);
   }
 
   @override
-  int cleanup(DateTime now) {
+  Future<int> cleanup(DateTime now) async {
     final keys = _records.entries
         .where(
           (entry) =>

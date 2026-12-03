@@ -20,8 +20,8 @@ void main() {
   });
 
   // LOP-10; task id is journaled before the first status observation.
-  test('records task binding before first observation', () {
-    final journal = _baseJournal(actor);
+  test('records task binding before first observation', () async {
+    final journal = await _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
     final binding = TaskBinding(
       actionId: 'act-1',
@@ -29,21 +29,21 @@ void main() {
       channel: 'poll',
     );
 
-    coordinator.bindTask(journal, binding);
-    coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
+    await coordinator.bindTask(journal, binding);
+    await coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
 
     final kinds = journal.journal().events.map((event) => event.kind).toList();
     expect(kinds, ['action_created', 'action_started', 'task_bound']);
   });
 
   // LOP-10; binding after observation is rejected.
-  test('rejects late task binding', () {
-    final journal = _baseJournal(actor);
+  test('rejects late task binding', () async {
+    final journal = await _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
-    coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
+    await coordinator.observeTaskStatus(journal, RemoteTaskStatus.working);
 
-    expect(
-      () => coordinator.bindTask(
+    await expectLater(
+      coordinator.bindTask(
         journal,
         TaskBinding(actionId: 'act-1', taskId: 'task-late'),
       ),
@@ -52,10 +52,10 @@ void main() {
   });
 
   // LOP-3, LOP-5; synchronous path observes progress via action state without task events.
-  test('synchronous path uses action state without task binding', () {
-    final journal = _baseJournal(actor);
+  test('synchronous path uses action state without task binding', () async {
+    final journal = await _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
-    coordinator.runSynchronously(journal, [
+    await coordinator.runSynchronously(journal, [
       (
         kind: 'effect_requested',
         payload: {'effect_id': 'eff-sync-1', 'tool_name': 'pay'},
@@ -70,19 +70,19 @@ void main() {
   });
 
   // LOP-15, LOP-16; unresolved effects move to reconciliation after binding loss.
-  test('binding loss with unresolved effect requires reconciliation', () {
-    final journal = _baseJournal(actor);
-    journal.append(
+  test('binding loss with unresolved effect requires reconciliation', () async {
+    final journal = await _baseJournal(actor);
+    await journal.append(
       'effect_requested',
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
     );
     final coordinator = LongOperationCoordinator();
-    coordinator.bindTask(
+    await coordinator.bindTask(
       journal,
       TaskBinding(actionId: 'act-1', taskId: 'task-1'),
     );
-    coordinator.recordBindingLost(
+    await coordinator.recordBindingLost(
       journal,
       TaskBinding(actionId: 'act-1', taskId: 'task-1', lostReason: 'expired'),
     );
@@ -94,15 +94,15 @@ void main() {
   });
 
   // LOP-20, LOP-23; cancellation request does not finish the action synchronously.
-  test('cancellation request leaves action running', () {
-    final journal = _baseJournal(actor);
-    journal.append(
+  test('cancellation request leaves action running', () async {
+    final journal = await _baseJournal(actor);
+    await journal.append(
       'effect_requested',
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
     );
     final coordinator = LongOperationCoordinator();
-    coordinator.requestCancellation(journal);
+    await coordinator.requestCancellation(journal);
 
     final state = journal.journal().state();
     expect(state.status, ActionStatus.applying);
@@ -110,29 +110,29 @@ void main() {
   });
 
   // LOP-12; a terminal task status finishes the bound action.
-  test('completed task status completes the action', () {
-    final journal = _baseJournal(actor);
+  test('completed task status completes the action', () async {
+    final journal = await _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
-    coordinator.bindTask(
+    await coordinator.bindTask(
       journal,
       TaskBinding(actionId: 'act-1', taskId: 'task-1'),
     );
-    coordinator.observeTaskStatus(journal, RemoteTaskStatus.completed);
+    await coordinator.observeTaskStatus(journal, RemoteTaskStatus.completed);
 
     expect(journal.journal().state().status, ActionStatus.completed);
   });
 
   // LOP-12; a status outside the known set appends nothing.
-  test('unknown task status leaves the journal unchanged', () {
-    final journal = _baseJournal(actor);
+  test('unknown task status leaves the journal unchanged', () async {
+    final journal = await _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
-    coordinator.bindTask(
+    await coordinator.bindTask(
       journal,
       TaskBinding(actionId: 'act-1', taskId: 'task-1'),
     );
     final before = journal.journal().events.length;
 
-    coordinator.observeTaskStatus(
+    await coordinator.observeTaskStatus(
       journal,
       RemoteTaskStatus.tryParse('paused_by_vendor'),
     );
@@ -141,20 +141,20 @@ void main() {
   });
 
   // LOP-10; only `working` may be observed before the task is bound.
-  test('unbound non-working status is rejected', () {
-    final journal = _baseJournal(actor);
+  test('unbound non-working status is rejected', () async {
+    final journal = await _baseJournal(actor);
     final coordinator = LongOperationCoordinator();
 
-    expect(
-      () => coordinator.observeTaskStatus(journal, RemoteTaskStatus.failed),
+    await expectLater(
+      coordinator.observeTaskStatus(journal, RemoteTaskStatus.failed),
       throwsStateError,
     );
   });
 
   // LOP-14; input_required while an effect is unresolved is a typed error.
-  test('input_required while applying is a typed mapping failure', () {
-    final journal = _baseJournal(actor);
-    journal.append(
+  test('input_required while applying is a typed mapping failure', () async {
+    final journal = await _baseJournal(actor);
+    await journal.append(
       'effect_requested',
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
@@ -176,9 +176,9 @@ void main() {
   });
 
   // LOP-25; a cancelled task does not cancel an action with an open effect.
-  test('cancelled task status waits for an unresolved effect', () {
-    final journal = _baseJournal(actor);
-    journal.append(
+  test('cancelled task status waits for an unresolved effect', () async {
+    final journal = await _baseJournal(actor);
+    await journal.append(
       'effect_requested',
       payload: {'effect_id': 'eff-1', 'tool_name': 'pay'},
       eventEpoch: 1,
@@ -213,7 +213,7 @@ void main() {
   });
 }
 
-JournalAppender _baseJournal(Actor actor) {
+Future<JournalAppender> _baseJournal(Actor actor) async {
   final appender = JournalAppender(
     store: InMemoryEventStore(),
     tenantId: 'tenant-test',
@@ -221,7 +221,7 @@ JournalAppender _baseJournal(Actor actor) {
     actor: actor,
     clock: FixedClock(DateTime.parse('2026-08-05T10:00:02Z')),
   );
-  appender.append('action_created');
-  appender.append('action_started');
+  await appender.append('action_created');
+  await appender.append('action_started');
   return appender;
 }

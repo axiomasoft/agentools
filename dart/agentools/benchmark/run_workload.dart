@@ -6,19 +6,15 @@ import 'package:agentools/agentools_testkit.dart';
 import 'package:benchmark_harness/benchmark_harness.dart';
 import 'package:crypto/crypto.dart';
 
-/// One-call exercise: default [BenchmarkBase.exercise] repeats [run] ten times.
-/// The workload runner times a single call; [measure] is never used.
-final class OneCallWorkload extends BenchmarkBase {
+/// Each timed sample awaits exactly one workload invocation.
+final class OneCallWorkload extends AsyncBenchmarkBase {
   OneCallWorkload(this._body)
     : super('p8.5-one-call', emitter: const _SilentEmitter());
 
-  final void Function() _body;
+  final Future<void> Function() _body;
 
   @override
-  void run() => _body();
-
-  @override
-  void exercise() => run();
+  Future<void> run() => _body();
 }
 
 final class _SilentEmitter implements ScoreEmitter {
@@ -36,11 +32,11 @@ Map<String, Object?> internalFailure(Object error) => {
 
 final class _DummyTools implements ToolPort {
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     return ToolExecutionResult.success({'ok': true});
   }
 }
@@ -222,9 +218,9 @@ Map<String, Object?> evalDescriptor() {
   }
 }
 
-Map<String, Object?> evalEventPage(int limit) {
+Future<Map<String, Object?>> evalEventPage(int limit) async {
   try {
-    InMemoryEventStore().load('t', 'a', limit: limit);
+    await InMemoryEventStore().load('t', 'a', limit: limit);
     return {'ok': true, 'class': 'accept', 'limit': limit};
   } on EventStoreFailure {
     return {'ok': false, 'class': 'reject.limit', 'code': 'page'};
@@ -244,13 +240,13 @@ Map<String, Object?> evalLease(int seconds) {
   }
 }
 
-Map<String, Object?> evalScenarioSteps(int count) {
+Future<Map<String, Object?>> evalScenarioSteps(int count) async {
   final steps = <Map<String, Object?>>[
     for (var i = 0; i < count; i++)
       {'id': 's$i', 'tool': 'demo_tool', 'input_map': <String, Object?>{}},
   ];
   try {
-    ScenarioRunner().run(
+    await ScenarioRunner().run(
       {'spec_rev': 'v1', 'scenario_id': 'bench', 'steps': steps},
       <String, dynamic>{},
       _DummyTools(),
@@ -286,7 +282,9 @@ List<UncommittedEvent> benchmarkEvents(int events) {
   ];
 }
 
-Map<String, Object?> evalPayloadLimit(Map<String, dynamic> request) {
+Future<Map<String, Object?>> evalPayloadLimit(
+  Map<String, dynamic> request,
+) async {
   final padding = request['padding_bytes'] as int;
   final text =
       (request['prefix'] as String) +
@@ -316,7 +314,10 @@ Map<String, Object?> evalPayloadLimit(Map<String, dynamic> request) {
           payload: payload,
           epoch: envelope['epoch'] as int?,
         );
-        store.append(tenant, action, 0, [benchmarkEvents(1).first, event]);
+        await store.append(tenant, action, 0, [
+          benchmarkEvents(1).first,
+          event,
+        ]);
       case 'RL-022':
         final result = ToolExecutionResult.success(payload).bounded();
         if (result.error != null) throw ToolExecutionException(result.error!);
@@ -336,14 +337,18 @@ Map<String, Object?> evalPayloadLimit(Map<String, dynamic> request) {
       'code': failure.error.code,
       'retryable': failure.error.retryable,
       'context': failure.error.context,
-      'stored_events': store.load(tenant, action, limit: 10).events.length,
+      'stored_events': (await store.load(
+        tenant,
+        action,
+        limit: 10,
+      )).events.length,
     };
   }
 }
 
-Map<String, Object?> evalEventBatch(int count) {
+Future<Map<String, Object?>> evalEventBatch(int count) async {
   try {
-    final result = InMemoryEventStore().append(
+    final result = await InMemoryEventStore().append(
       'tenant',
       'benchmark-action',
       0,
@@ -355,7 +360,10 @@ Map<String, Object?> evalEventBatch(int count) {
   }
 }
 
-Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
+Future<Map<String, Object?>> evalEventFold(
+  int events, {
+  bool injectInternal = false,
+}) async {
   try {
     if (injectInternal) {
       throw StateError('injected benchmark failure');
@@ -378,7 +386,7 @@ Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
         0,
         pending.length,
       );
-      final result = store.append(
+      final result = await store.append(
         'tenant',
         'benchmark-action',
         expected,
@@ -393,7 +401,7 @@ Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
     var after = 0;
     bool hasMore;
     do {
-      final page = store.load(
+      final page = await store.load(
         'tenant',
         'benchmark-action',
         afterSeq: after,
@@ -438,7 +446,7 @@ Map<String, Object?> evalEventFold(int events, {bool injectInternal = false}) {
   }
 }
 
-Map<String, Object?> dispatch(Map<String, dynamic> request) {
+Future<Map<String, Object?>> dispatch(Map<String, dynamic> request) async {
   final op = request['op'] as String? ?? '';
   switch (op) {
     case 'constants':
@@ -462,11 +470,11 @@ Map<String, Object?> dispatch(Map<String, dynamic> request) {
     case 'descriptor':
       return evalDescriptor();
     case 'payload_limit':
-      return evalPayloadLimit(request);
+      return await evalPayloadLimit(request);
     case 'event_batch':
-      return evalEventBatch(request['count'] as int? ?? 0);
+      return await evalEventBatch(request['count'] as int? ?? 0);
     case 'event_page':
-      return evalEventPage(
+      return await evalEventPage(
         request['limit'] as int? ?? InMemoryEventStore.defaultPage,
       );
     case 'lease':
@@ -474,14 +482,14 @@ Map<String, Object?> dispatch(Map<String, dynamic> request) {
         request['seconds'] as int? ?? LeaseDuration.defaultSeconds,
       );
     case 'scenario_steps':
-      return evalScenarioSteps(request['count'] as int? ?? 1);
+      return await evalScenarioSteps(request['count'] as int? ?? 1);
     case 'event_fold':
-      return evalEventFold(
+      return await evalEventFold(
         request['events'] as int? ?? 1,
         injectInternal: request['inject_internal'] == true,
       );
     case 'timed':
-      return timed(request);
+      return await timed(request);
     default:
       return {
         'ok': false,
@@ -491,7 +499,7 @@ Map<String, Object?> dispatch(Map<String, dynamic> request) {
   }
 }
 
-Map<String, Object?> timed(Map<String, dynamic> request) {
+Future<Map<String, Object?>> timed(Map<String, dynamic> request) async {
   final innerRaw = request['inner'];
   if (innerRaw is! Map<String, dynamic>) {
     return {'ok': false, 'class': 'reject.claim', 'code': 'timed.inner'};
@@ -499,16 +507,16 @@ Map<String, Object?> timed(Map<String, dynamic> request) {
   final warmup = (request['warmup'] as int?) ?? 0;
   final samples = (request['samples'] as int?) ?? 1;
   for (var i = 0; i < warmup; i++) {
-    dispatch(innerRaw);
+    await dispatch(innerRaw);
   }
   final raw = <int>[];
   Map<String, Object?> last = {'ok': false, 'class': 'reject'};
-  final workload = OneCallWorkload(() {
-    last = dispatch(innerRaw);
+  final workload = OneCallWorkload(() async {
+    last = await dispatch(innerRaw);
   });
   for (var i = 0; i < samples; i++) {
     final watch = Stopwatch()..start();
-    workload.exercise();
+    await workload.exercise();
     watch.stop();
     raw.add(watch.elapsedMicroseconds * 1000);
   }
@@ -523,7 +531,7 @@ Map<String, Object?> timed(Map<String, dynamic> request) {
   };
 }
 
-void main(List<String> args) {
+Future<void> main(List<String> args) async {
   final raw = args.isNotEmpty ? args.first : stdin.readLineSync();
   if (raw == null || raw.trim().isEmpty) {
     stderr.writeln('empty request');
@@ -541,7 +549,7 @@ void main(List<String> args) {
       );
       return;
     }
-    stdout.writeln(jsonEncode(dispatch(decoded)));
+    stdout.writeln(jsonEncode(await dispatch(decoded)));
   } on FormatException {
     stdout.writeln(
       jsonEncode({

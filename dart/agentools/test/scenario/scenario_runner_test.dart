@@ -5,8 +5,26 @@ import 'package:test/test.dart';
 final _runKey = IdempotencyKey('at1:run-0001-abcdef');
 
 void main() {
+  test('concurrent runs each have their own step budget', () async {
+    final runner = ScenarioRunner();
+    final port = _RecordingToolPort();
+    final scenario = {
+      'scenario_id': 'overlap',
+      'spec_rev': 'v1',
+      'steps': [
+        for (var i = 0; i < 64; i++) {'id': 'step$i', 'tool': 'read'},
+      ],
+    };
+    final runs = await Future.wait([
+      runner.run(scenario, {}, port),
+      runner.run(scenario, {}, port),
+    ]);
+    expect(runs.map((r) => r.outcome), everyElement(ScenarioOutcome.completed));
+    expect(port.calls, hasLength(128));
+  });
+
   // SCN-23–SCN-25: successful steps compensate in reverse order on a later failure.
-  test('runs compensations in reverse order', () {
+  test('runs compensations in reverse order', () async {
     final port = _RecordingToolPort();
     final scenario = {
       'scenario_id': 'pay',
@@ -33,14 +51,14 @@ void main() {
       ],
     };
 
-    final result = ScenarioRunner().run(scenario, {}, port, _runKey);
+    final result = await ScenarioRunner().run(scenario, {}, port, _runKey);
 
     expect(result.outcome, ScenarioOutcome.compensated);
     expect(port.calls, ['one', 'two', 'fail', 'undo-two', 'undo-one']);
   });
 
   // SCN-26, SCN-27: a failed compensation stops rollback and stays distinct from FAILED.
-  test('reports a separate compensation failure', () {
+  test('reports a separate compensation failure', () async {
     final port = _FailingCompensationToolPort();
     final scenario = {
       'scenario_id': 'pay',
@@ -62,7 +80,7 @@ void main() {
       ],
     };
 
-    final result = ScenarioRunner().run(scenario, {}, port, _runKey);
+    final result = await ScenarioRunner().run(scenario, {}, port, _runKey);
 
     expect(result.outcome, ScenarioOutcome.compensationFailed);
     expect(result.stoppedAtStepId, 'two');
@@ -72,7 +90,7 @@ void main() {
   });
 
   // SCN-11: continue records no result for the failed step and runs the following step.
-  test('continues without exposing a failed step result', () {
+  test('continues without exposing a failed step result', () async {
     final port = _ContinueScenarioToolPort();
     final scenario = {
       'scenario_id': 'continue',
@@ -88,7 +106,7 @@ void main() {
       ],
     };
 
-    final result = ScenarioRunner().run(scenario, {}, port, _runKey);
+    final result = await ScenarioRunner().run(scenario, {}, port, _runKey);
 
     expect(result.outcome, ScenarioOutcome.completed);
     expect(port.calls, ['fails', 'next']);
@@ -97,9 +115,9 @@ void main() {
 
   // IDE-1, IDE-4, SCN-8, SCN-25; keys are derived from the run key. The
   // expected values are shared with the PHP runner test (cross-language parity).
-  test('derives IDE-4 keys from the run key', () {
+  test('derives IDE-4 keys from the run key', () async {
     final port = _KeyRecordingToolPort({'send'});
-    ScenarioRunner().run(
+    await ScenarioRunner().run(
       {
         'scenario_id': 'pay',
         'spec_rev': 'v1',
@@ -128,7 +146,7 @@ void main() {
   });
 
   // IDE-1; the same run key re-presents the same keys, a new one is a new intent.
-  test('run keys separate intents', () {
+  test('run keys separate intents', () async {
     final scenario = {
       'scenario_id': 'pay',
       'spec_rev': 'v1',
@@ -139,9 +157,9 @@ void main() {
     final first = _KeyRecordingToolPort({});
     final again = _KeyRecordingToolPort({});
     final other = _KeyRecordingToolPort({});
-    ScenarioRunner().run(scenario, {}, first, _runKey);
-    ScenarioRunner().run(scenario, {}, again, _runKey);
-    ScenarioRunner().run(
+    await ScenarioRunner().run(scenario, {}, first, _runKey);
+    await ScenarioRunner().run(scenario, {}, again, _runKey);
+    await ScenarioRunner().run(
       scenario,
       {},
       other,
@@ -152,7 +170,7 @@ void main() {
   });
 
   // IDE-4, IDE-12; runner keys pass the fenced coordinator and deduplicate.
-  test('runs through the idempotency coordinator', () {
+  test('runs through the idempotency coordinator', () async {
     final tools = _KeyRecordingToolPort({});
     final coordinator = IdempotencyCoordinator(
       store: InMemoryDeduplicationStore(
@@ -178,8 +196,18 @@ void main() {
         {'id': 'one', 'tool': 'one', 'input_map': <String, dynamic>{}},
       ],
     };
-    final first = ScenarioRunner().run(scenario, {}, coordinator, _runKey);
-    final replay = ScenarioRunner().run(scenario, {}, coordinator, _runKey);
+    final first = await ScenarioRunner().run(
+      scenario,
+      {},
+      coordinator,
+      _runKey,
+    );
+    final replay = await ScenarioRunner().run(
+      scenario,
+      {},
+      coordinator,
+      _runKey,
+    );
     expect(first.outcome, ScenarioOutcome.completed);
     expect(replay.outcome, ScenarioOutcome.completed);
     expect(tools.calls, hasLength(1));
@@ -190,11 +218,11 @@ final class _RecordingToolPort implements ToolPort {
   final calls = <String>[];
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls.add(tool);
     if (tool == 'fail') {
       return ToolExecutionResult.failure(
@@ -212,11 +240,11 @@ final class _RecordingToolPort implements ToolPort {
 
 final class _FailingCompensationToolPort implements ToolPort {
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     if (tool == 'fail' || tool == 'undo-two') {
       return ToolExecutionResult.failure(
         ToolExecutionError(
@@ -235,11 +263,11 @@ final class _ContinueScenarioToolPort implements ToolPort {
   final calls = <String>[];
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls.add(tool);
     if (tool == 'fails') {
       return ToolExecutionResult.failure(
@@ -262,11 +290,11 @@ final class _KeyRecordingToolPort implements ToolPort {
   final calls = <(String, String)>[];
 
   @override
-  ToolExecutionResult call(
+  Future<ToolExecutionResult> call(
     String tool,
     Map<String, dynamic> arguments,
     String idempotencyKey,
-  ) {
+  ) async {
     calls.add((tool, idempotencyKey));
     if (failing.contains(tool)) {
       return ToolExecutionResult.failure(

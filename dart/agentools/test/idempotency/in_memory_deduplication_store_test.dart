@@ -32,14 +32,22 @@ void main() {
     expect(DeduplicationState.values, hasLength(3));
   });
 
-  test('creates then returns the original completed error', () {
+  test('creates then returns the original completed error', () async {
     final store = InMemoryDeduplicationStore(_policy(const Duration(days: 1)));
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-08-03T09:14:22Z');
 
-    final first = store.acquire(request, now, const Duration(seconds: 30));
+    final first = await store.acquire(
+      request,
+      now,
+      const Duration(seconds: 30),
+    );
     expect(first.state, DeduplicationState.newIntent);
-    final inFlight = store.acquire(request, now, const Duration(seconds: 30));
+    final inFlight = await store.acquire(
+      request,
+      now,
+      const Duration(seconds: 30),
+    );
     expect(inFlight.state, DeduplicationState.concurrentInFlight);
     expect(inFlight.error, isNotNull);
     expect(inFlight.error!.code, IdempotencyErrorCodes.inFlight);
@@ -52,29 +60,33 @@ void main() {
       title: 'Period is closed',
     );
     expect(first.lease, isNotNull);
-    store.fail(
+    await store.fail(
       first.lease!,
       StoredToolResult(error: error),
       StoredResultDigest.fromJcs('{"error":"period_closed"}'),
       now,
     );
 
-    final duplicate = store.acquire(request, now, const Duration(seconds: 30));
+    final duplicate = await store.acquire(
+      request,
+      now,
+      const Duration(seconds: 30),
+    );
     expect(duplicate.state, DeduplicationState.duplicateCompleted);
     expect(duplicate.storedResult?.error, same(error));
   });
 
-  test('rejects a key reused for different arguments', () {
+  test('rejects a key reused for different arguments', () async {
     final store = InMemoryDeduplicationStore(_policy(const Duration(days: 1)));
     final now = DateTime.parse('2026-08-03T09:14:22Z');
-    store.acquire(_request('{"amount":1}'), now, const Duration(seconds: 30));
+    await store.acquire(
+      _request('{"amount":1}'),
+      now,
+      const Duration(seconds: 30),
+    );
 
-    expect(
-      () => store.acquire(
-        _request('{"amount":2}'),
-        now,
-        const Duration(seconds: 30),
-      ),
+    await expectLater(
+      store.acquire(_request('{"amount":2}'), now, const Duration(seconds: 30)),
       throwsA(
         isA<IdempotencyFailure>().having(
           (failure) => failure.error.code,
@@ -108,17 +120,19 @@ void main() {
     );
   });
 
-  test('expired completed records become new intent', () {
+  test('expired completed records become new intent', () async {
     final store = InMemoryDeduplicationStore(
       _policy(const Duration(seconds: 1)),
     );
     final request = _request('{"amount":1}');
     final now = DateTime.parse('2026-08-03T09:14:22Z');
-    final lease = store
-        .acquire(request, now, const Duration(seconds: 30))
-        .lease;
+    final lease = (await store.acquire(
+      request,
+      now,
+      const Duration(seconds: 30),
+    )).lease;
     expect(lease, isNotNull);
-    store.complete(
+    await store.complete(
       lease!,
       StoredToolResult(value: {'ok': true}),
       StoredResultDigest.fromJcs('{"ok":true}'),
@@ -126,13 +140,11 @@ void main() {
     );
 
     expect(
-      store
-          .acquire(
-            request,
-            now.add(const Duration(seconds: 2)),
-            const Duration(seconds: 30),
-          )
-          .state,
+      (await store.acquire(
+        request,
+        now.add(const Duration(seconds: 2)),
+        const Duration(seconds: 30),
+      )).state,
       DeduplicationState.newIntent,
     );
   });

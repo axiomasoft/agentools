@@ -59,11 +59,11 @@ final class JournalAppender {
     ).join();
   }
 
-  JournalAppender append(
+  Future<JournalAppender> append(
     String kind, {
     Map<String, dynamic> payload = const {},
     int? eventEpoch,
-  }) {
+  }) async {
     if (kind.startsWith('audit.')) {
       _redaction.assertPayload(payload);
     }
@@ -95,21 +95,26 @@ final class JournalAppender {
       previousHash: state.previousHash,
     );
     _journal.append(candidate, _reducer);
-    _store.append(tenantId, actionId, expected, [uncommitted]);
-    final page = _store.load(tenantId, actionId, afterSeq: expected, limit: 1);
+    await _store.append(tenantId, actionId, expected, [uncommitted]);
+    final page = await _store.load(
+      tenantId,
+      actionId,
+      afterSeq: expected,
+      limit: 1,
+    );
     for (final committed in page.events) {
       _journal = _journal.append(committed, _reducer);
-      _exportAudit(committed);
+      await _exportAudit(committed);
     }
     return this;
   }
 
-  void _exportAudit(ActionEvent event) {
+  Future<void> _exportAudit(ActionEvent event) async {
     if (!event.kind.startsWith('audit.') || _auditSink == null) {
       return;
     }
     try {
-      _auditSink.export(_redaction.redactDocument(event.toMap()));
+      await _auditSink.export(_redaction.redactDocument(event.toMap()));
     } catch (_) {}
   }
 

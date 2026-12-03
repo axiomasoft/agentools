@@ -5,7 +5,7 @@ import 'package:agentools/agentools_testkit.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('journal appender assigns storage seq and CSPRNG event ids', () {
+  test('journal appender assigns storage seq and CSPRNG event ids', () async {
     final appender = JournalAppender(
       store: InMemoryEventStore(),
       tenantId: 'tenant-a',
@@ -13,14 +13,14 @@ void main() {
       actor: Actor(type: 'user', id: 'u-1'),
       clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
     );
-    appender.append('action_created');
+    await appender.append('action_created');
     final event = appender.journal().events.single;
     expect(event.seq, 1);
     expect(event.eventId, isNot(matches(RegExp(r'^ev-.+-\d+$'))));
     expect(event.eventId.length, 32);
   });
 
-  test('fifty appenders yield one winner', () {
+  test('fifty appenders yield one winner', () async {
     final store = InMemoryEventStore();
     var winner = 0;
     var conflicts = 0;
@@ -33,7 +33,7 @@ void main() {
         clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
       );
       try {
-        appender.append('action_created');
+        await appender.append('action_created');
         winner++;
       } on VersionConflict {
         conflicts++;
@@ -43,7 +43,7 @@ void main() {
     expect(conflicts, 49);
   });
 
-  test('audit sink failure does not roll back append', () {
+  test('audit sink failure does not roll back append', () async {
     final store = InMemoryEventStore();
     final appender = JournalAppender(
       store: store,
@@ -53,11 +53,11 @@ void main() {
       clock: FixedClock(DateTime.parse('2026-09-20T10:00:00Z')),
       auditSink: _ThrowingSink(),
     );
-    appender.append(
+    await appender.append(
       'audit.policy_evaluated',
       payload: {'tool_name': 'pay', 'side_effect': 'write', 'verdict': 'allow'},
     );
-    expect(store.load('tenant-a', 'action-1').events, hasLength(1));
+    expect((await store.load('tenant-a', 'action-1')).events, hasLength(1));
   });
 
   test('journal appender source does not mint seq-derived ids', () {
@@ -70,7 +70,7 @@ void main() {
 
 final class _ThrowingSink implements AuditSink {
   @override
-  void export(Map<String, dynamic> auditEvent) {
+  Future<void> export(Map<String, dynamic> auditEvent) async {
     throw StateError('sink failed');
   }
 }

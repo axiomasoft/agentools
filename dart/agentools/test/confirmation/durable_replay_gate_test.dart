@@ -8,7 +8,7 @@ import 'package:test/test.dart';
 const _tenant = 'tenant-a';
 
 void main() {
-  test('new protocol instance shares store and denies replay', () {
+  test('new protocol instance shares store and denies replay', () async {
     final store = InMemoryConfirmationTokenStore();
     final keys = StaticTokenKeyProvider(
       SigningKey(
@@ -19,7 +19,7 @@ void main() {
     );
     final first = _protocol(keys, store);
     final token = first.prepare(_proposal(), _now(), _tenant);
-    first.commit(
+    await first.commit(
       token: token.value,
       actualArguments: _fingerprint('prepared'),
       currentDescriptor: _digest(),
@@ -29,8 +29,8 @@ void main() {
     );
 
     final second = _protocol(keys, store);
-    expect(
-      () => second.commit(
+    await expectLater(
+      second.commit(
         token: token.value,
         actualArguments: _fingerprint('prepared'),
         currentDescriptor: _digest(),
@@ -48,52 +48,55 @@ void main() {
     );
   });
 
-  test('authorization denied token cannot be retried after later grant', () {
-    final store = InMemoryConfirmationTokenStore();
-    final keys = StaticTokenKeyProvider(
-      SigningKey(
-        id: KeyId('k1'),
-        algorithm: 'HS256',
-        secret: utf8.encode('s' * 32),
-      ),
-    );
-    final protocol = _protocol(keys, store);
-    final token = protocol.prepare(_proposal(), _now(), _tenant);
-    expect(
-      () => protocol.commit(
-        token: token.value,
-        actualArguments: _fingerprint('prepared'),
-        currentDescriptor: _digest(),
-        principal: 'approver-1',
-        now: _now(),
-        authorizer: _DeniedAuthorizer(),
-      ),
-      throwsA(
-        isA<ConfirmationFailure>().having(
-          (error) => error.error.code,
-          'code',
-          ConfirmationErrorCodes.authorizationDenied,
+  test(
+    'authorization denied token cannot be retried after later grant',
+    () async {
+      final store = InMemoryConfirmationTokenStore();
+      final keys = StaticTokenKeyProvider(
+        SigningKey(
+          id: KeyId('k1'),
+          algorithm: 'HS256',
+          secret: utf8.encode('s' * 32),
         ),
-      ),
-    );
-    expect(
-      () => protocol.commit(
-        token: token.value,
-        actualArguments: _fingerprint('prepared'),
-        currentDescriptor: _digest(),
-        principal: 'approver-1',
-        now: _now(),
-        authorizer: _authorized(),
-      ),
-      throwsA(
-        isA<ConfirmationFailure>().having(
-          (error) => error.error.code,
-          'code',
-          ConfirmationErrorCodes.tokenSpent,
+      );
+      final protocol = _protocol(keys, store);
+      final token = protocol.prepare(_proposal(), _now(), _tenant);
+      await expectLater(
+        protocol.commit(
+          token: token.value,
+          actualArguments: _fingerprint('prepared'),
+          currentDescriptor: _digest(),
+          principal: 'approver-1',
+          now: _now(),
+          authorizer: _DeniedAuthorizer(),
         ),
-      ),
-    );
-  });
+        throwsA(
+          isA<ConfirmationFailure>().having(
+            (error) => error.error.code,
+            'code',
+            ConfirmationErrorCodes.authorizationDenied,
+          ),
+        ),
+      );
+      await expectLater(
+        protocol.commit(
+          token: token.value,
+          actualArguments: _fingerprint('prepared'),
+          currentDescriptor: _digest(),
+          principal: 'approver-1',
+          now: _now(),
+          authorizer: _authorized(),
+        ),
+        throwsA(
+          isA<ConfirmationFailure>().having(
+            (error) => error.error.code,
+            'code',
+            ConfirmationErrorCodes.tokenSpent,
+          ),
+        ),
+      );
+    },
+  );
 
   test('protocol does not declare process local spent set', () {
     final source = File(
@@ -141,10 +144,10 @@ CommitAuthorizer _authorized() => _AllowAllAuthorizer();
 
 final class _AllowAllAuthorizer implements CommitAuthorizer {
   @override
-  bool isAllowed(String principal, String toolName) => true;
+  Future<bool> isAllowed(String principal, String toolName) async => true;
 }
 
 final class _DeniedAuthorizer implements CommitAuthorizer {
   @override
-  bool isAllowed(String principal, String toolName) => false;
+  Future<bool> isAllowed(String principal, String toolName) async => false;
 }

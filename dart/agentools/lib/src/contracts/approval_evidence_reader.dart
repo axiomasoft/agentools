@@ -3,5 +3,5 @@ import '../confirmation/confirmation_record.dart';
 
 /// Journal-backed projection seam; never a second approval truth.
 abstract interface class ApprovalEvidenceReader {
-  ApprovalEvidence? read(ConfirmationRecord record);
+  Future<ApprovalEvidence?> read(ConfirmationRecord record);
 }
