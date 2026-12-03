@@ -2110,36 +2110,10 @@ MODULES = {
 }
 
 
-# One PHP process tokenizes a whole batch: starting `php` costs ~0.4s, which made the
-# per-file approach take minutes over the several hundred production sources.
-# It applies the same filter as bin/php-tokens.php (kept for single-source calls).
-PHP_TOKENS_BATCH = r"""
-$sources = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
-$skip = [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_OPEN_TAG];
-$result = [];
-foreach ($sources as $path => $source) {
-    try {
-        $tokens = [];
-        foreach (token_get_all($source, TOKEN_PARSE) as $token) {
-            if (is_array($token)) {
-                if (!in_array($token[0], $skip, true)) {
-                    $tokens[] = [token_name($token[0]), $token[1], $token[2]];
-                }
-            } else {
-                $tokens[] = [$token, $token, 0];
-            }
-        }
-        $result[$path] = ['tokens' => $tokens];
-    } catch (Throwable $error) {
-        $result[$path] = ['error' => $error->getMessage()];
-    }
-}
-echo json_encode($result, JSON_THROW_ON_ERROR);
-"""
 _TOKEN_CACHE: dict[str, list] = {}
 
 
-def prime_php_tokens(sources: list[str]) -> None:
+def prime_php_tokens(sources: list[str], root: Path = ROOT) -> None:
     """Tokenize all not yet cached sources in a single PHP process.
 
     Failures are left uncached so php_tokens() reports them with the file path.
@@ -2147,7 +2121,7 @@ def prime_php_tokens(sources: list[str]) -> None:
     pending = {f"k{i}": source for i, source in enumerate(dict.fromkeys(sources)) if source not in _TOKEN_CACHE}
     if not pending:
         return
-    process = subprocess.run(["php", "-r", PHP_TOKENS_BATCH], input=json.dumps(pending), text=True,
+    process = subprocess.run(["php", str(root / TESTING / "bin/php-tokens.php"), "--batch"], input=json.dumps(pending), text=True,
                              capture_output=True, timeout=180)
     require(process.returncode == 0, f"PHP batch tokenizer failed: {process.stderr}")
     for key, outcome in json.loads(process.stdout).items():
@@ -2310,7 +2284,7 @@ def check_boundaries(root=ROOT):
         doc = json.loads(file.read_text())
         if doc["name"].startswith("agentools/platform-") and doc["name"] != "agentools/platform-testing":
             production_sources.extend(sorted((file.parent / "src").rglob("*.php")))
-    prime_php_tokens([path.read_text() for path in sources + production_sources])
+    prime_php_tokens([path.read_text() for path in sources + production_sources], root)
     for source in production_sources:
         if source.is_relative_to(root / 'packages/agentools-laravel/src/Host'):
             errors.extend(host_source_errors(root, source.read_text(), str(source.relative_to(root))))
