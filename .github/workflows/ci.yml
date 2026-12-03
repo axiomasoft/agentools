@@ -318,7 +318,7 @@ jobs:
       - name: Gate self-tests
         run: |
           python3 tools/ci_policy.py test
-          python3 -m unittest discover -s tests/tools -t . -p 'test_*.py'
+          python3 -m pytest -q -n auto --durations=10 tests/tools tools/tests tools/test_audit_fixes.py
 
   compat:
     name: compat ${{ matrix.resolution }} (${{ matrix.ecosystem }})

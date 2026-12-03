@@ -68,7 +68,9 @@ platform_tier() {
 tools_tier() {
   step "gate self-tests"
   python3 tools/ci_policy.py test
-  python3 -m unittest discover -s tests/tools -t . -p 'test_*.py'
+  # Needs pytest and pytest-xdist; tools/tests/test_platform_gate.py scans the
+  # whole tree and takes several minutes.
+  python3 -m pytest -q -n auto tests/tools tools/tests tools/test_audit_fixes.py
 }
 
 case "${1:-fast}" in
