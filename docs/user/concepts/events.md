@@ -74,6 +74,10 @@ Known kinds:
 
 `VersionConflict` means `expectedPrevSeq` does not match the folded sequence. `EventIdCollision` means an event id in the stream is already bound to different content. `JournalIntegrityException` means the hash chain did not check out.
 
+## Audit identifiers
+
+Supply opaque identifiers for audit payload fields ending in `_id` or `_digest`. PHP and Dart accept 1–128 ASCII letters, digits, periods, underscores, colons or hyphens. Replace email addresses and display names with stable opaque references at the producer before upgrading. Keep identifying information out of audit data even when it fits the allowed syntax.
+
 ## Observability events
 
 `AgenToolsPlatform\Core\Observability\Event` is a different record. It stores stage, outcome, entry point, and redacted metadata. It does not store the raw request, a secret, or the exception graph. Build it from an `ExecutionContext` you already trust. It is not an action-journal row.

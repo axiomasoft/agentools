@@ -104,6 +104,10 @@ caller MUST NOT поставлять `seq`/`global_position`; dual uncommitted+c
 → `agentools.validation.audit_forbidden_field`; forbidden label →
 `agentools.validation.metric_label_forbidden`.
 
+For `HRD-24`, a top-level audit payload field ending in `_id` or `_digest` MUST contain
+1 to 128 ASCII letters, digits, periods, underscores, colons or hyphens. Reject other values
+with `agentools.validation.audit_forbidden_field` before persistence or export.
+
 Для `HRD-24` каждое имя поля аудита и каждое строковое значение MUST укладываться
 в `audit.max_field_bytes` **1024** байта UTF-8 декодированной строки перед
 записью или экспортом. Для `trace` продолжают действовать точные длины идентификаторов.

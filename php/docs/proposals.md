@@ -37,13 +37,6 @@ re-checked, so a refused commit spends the token and the user has to prepare a n
 This is fail-closed and the refusal reason is recorded through `TokenConsumeOutcome`, but
 it should be confirmed against the confirmation-security contract rather than left implicit.
 
-### `AuditRedaction` admits any `*_id` and `*_digest` value
-
-Payload fields are allowed by name: a key ending in `_id` or `_digest` accepts any
-non-empty string. An e-mail address stored as `customer_id` passes. Proposal: require
-identifier-shaped values (bounded length, no whitespace or `@`) for those suffixes, which
-needs a fixture update in `fixtures/hardening` and the same rule in Dart.
-
 ### Default-allow in the reference `RegistryToolPort`
 
 An empty `permissions_hint` allows the call. The specification makes the hint advisory
