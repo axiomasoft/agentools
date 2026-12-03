@@ -65,7 +65,10 @@ $cases = [
     $store = new \AgenTools\TestKit\InMemoryDeduplicationStore(new \AgenTools\Idempotency\DeduplicationPolicy(new DateInterval('P1D'),new DateInterval('PT0S'),new DateInterval('PT0S')));
     $coordinator = new \AgenTools\Idempotency\IdempotencyCoordinator($store,
         new \AgenTools\Idempotency\ToolIdempotencyCatalog(['write'=>\AgenTools\Idempotency\ToolIdempotencyCapability::AtMostOnceOnly],['write'=>'write']),
-        $tool,new \AgenTools\Schema\Canonicalizer(),'tenant-a','action-1',clock:static fn (): DateTimeImmutable => new DateTimeImmutable($clock->now()->value));
+        $tool,new \AgenTools\Schema\Canonicalizer(),'tenant-a','action-1',clock:new class($clock) implements \AgenTools\Contracts\Clock {
+            public function __construct(private ManualClock $clock) {}
+            public function now(): DateTimeImmutable { return new DateTimeImmutable($this->clock->now()->value); }
+        });
     H::rejects(static fn () => $coordinator->call('write',['amount'=>1],'at1:abcdefgh'),InjectedFault::class);
     $clock->advanceSeconds(31);$unknown = $coordinator->call('write',['amount'=>1],'at1:abcdefgh');
     H::check($unknown->error?->code === 'agentools.precondition.idempotency_ambiguous_effect' && $tool->effects === 1);

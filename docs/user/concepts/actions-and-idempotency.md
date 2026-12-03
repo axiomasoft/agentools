@@ -43,7 +43,7 @@ Dart constructs the same type: `IdempotencyKey('at1:run-0001-abcdef')`.
 
 ## Coordinator
 
-`IdempotencyCoordinator` implements `ToolPort`. You pass the store, the catalog, the inner tools, a `Canonicalizer`, the tenant id, and the action id. The default lease is 30 seconds.
+`IdempotencyCoordinator` implements `ToolPort`. You pass the store, the catalog, the inner tools, a `Canonicalizer`, the tenant id, and the action id. The default lease is 30 seconds. When injecting time in PHP, pass a contract Clock instance directly. Migrate closures to implementations of Clock with a now() method that returns DateTimeImmutable.
 
 ```php
 public function call(string $tool, array $arguments, string $idempotencyKey): ToolExecutionResult

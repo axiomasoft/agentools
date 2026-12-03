@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenTools\Idempotency;
 
+use AgenTools\Contracts\Clock;
 use AgenTools\Contracts\ExternalEffectProbe;
 use AgenTools\Contracts\HeartbeatToolPort;
 use AgenTools\Contracts\IdempotencyStore;
@@ -25,7 +26,7 @@ final class IdempotencyCoordinator implements ToolPort
         private readonly string $actionId,
         private readonly \DateInterval $leaseDuration = new \DateInterval('PT30S'),
         private readonly ?ExternalEffectProbe $probe = null,
-        private readonly ?\Closure $clock = null,
+        private readonly ?Clock $clock = null,
     ) {
         if ($tenantId === '' || $actionId === '') {
             throw new \InvalidArgumentException('Coordinator tenant id and action id must not be empty.');
@@ -191,15 +192,6 @@ final class IdempotencyCoordinator implements ToolPort
 
     private function now(): \DateTimeImmutable
     {
-        if ($this->clock !== null) {
-            $value = ($this->clock)();
-            if (!$value instanceof \DateTimeImmutable) {
-                throw new \InvalidArgumentException('Coordinator clock must return DateTimeImmutable.');
-            }
-
-            return $value;
-        }
-
-        return new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        return $this->clock?->now() ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 }

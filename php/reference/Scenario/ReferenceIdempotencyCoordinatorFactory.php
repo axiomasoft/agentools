@@ -18,7 +18,7 @@ final class ReferenceIdempotencyCoordinatorFactory
         RegistryToolPort $port,
         string $tenantId,
         string $actionId,
-        callable $clock,
+        \AgenTools\Contracts\Clock $clock,
     ): IdempotencyCoordinator {
         return new IdempotencyCoordinator(
             new InMemoryDeduplicationStore(new DeduplicationPolicy(new \DateInterval('P1D'), new \DateInterval('PT0S'), new \DateInterval('PT0S'))),
@@ -38,7 +38,7 @@ final class ReferenceIdempotencyCoordinatorFactory
             new Canonicalizer(),
             $tenantId,
             $actionId,
-            clock: $clock(...),
+            clock: $clock,
         );
     }
 }

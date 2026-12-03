@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AgenTools\Tests\Idempotency;
 
+use AgenTools\Contracts\Clock;
+use AgenTools\Reference\Support\InjectableClock;
 use AgenTools\Contracts\ExternalEffectProbe;
 use AgenTools\Contracts\ToolPort;
 use AgenTools\Error\ErrorCategory;
@@ -93,11 +95,8 @@ final class IdempotencyCoordinatorTest extends TestCase
     public function testAtMostOnceTakeoverStoresAmbiguousWithoutInvoke(): void
     {
         $store = new InMemoryDeduplicationStore($this->policy());
-        $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
-        $clock = static function () use (&$now): \DateTimeImmutable {
-            return $now;
-        };
-        $this->plantInFlight($store, $now);
+        $clock = new InjectableClock(new \DateTimeImmutable('2026-09-20T10:00:00+00:00'));
+        $this->plantInFlight($store, $clock->now());
         $calls = 0;
         $coordinator = $this->coordinator(
             $store,
@@ -108,7 +107,7 @@ final class IdempotencyCoordinatorTest extends TestCase
             },
             $clock,
         );
-        $now = $now->add(new \DateInterval('PT31S'));
+        $clock->advance('PT31S');
         $second = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
         self::assertTrue($second->isError());
         self::assertSame('agentools.precondition.idempotency_ambiguous_effect', $second->error?->code);
@@ -122,11 +121,8 @@ final class IdempotencyCoordinatorTest extends TestCase
     public function testReadBeforeWriteMissingProbeIsAmbiguousOnTakeover(): void
     {
         $store = new InMemoryDeduplicationStore($this->policy());
-        $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
-        $clock = static function () use (&$now): \DateTimeImmutable {
-            return $now;
-        };
-        $this->plantInFlight($store, $now);
+        $clock = new InjectableClock(new \DateTimeImmutable('2026-09-20T10:00:00+00:00'));
+        $this->plantInFlight($store, $clock->now());
         $calls = 0;
         $coordinator = $this->coordinator(
             $store,
@@ -137,7 +133,7 @@ final class IdempotencyCoordinatorTest extends TestCase
             },
             $clock,
         );
-        $now = $now->add(new \DateInterval('PT31S'));
+        $clock->advance('PT31S');
         $second = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
         self::assertTrue($second->isError());
         self::assertSame('agentools.precondition.idempotency_ambiguous_effect', $second->error?->code);
@@ -147,11 +143,8 @@ final class IdempotencyCoordinatorTest extends TestCase
     public function testReadBeforeWriteProbeReplaysStoredResult(): void
     {
         $store = new InMemoryDeduplicationStore($this->policy());
-        $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
-        $clock = static function () use (&$now): \DateTimeImmutable {
-            return $now;
-        };
-        $this->plantInFlight($store, $now);
+        $clock = new InjectableClock(new \DateTimeImmutable('2026-09-20T10:00:00+00:00'));
+        $this->plantInFlight($store, $clock->now());
         $calls = 0;
         $probe = new class implements ExternalEffectProbe {
             public function find(string $tool, string $idempotencyKey): StoredToolResult
@@ -169,7 +162,7 @@ final class IdempotencyCoordinatorTest extends TestCase
             $clock,
             $probe,
         );
-        $now = $now->add(new \DateInterval('PT31S'));
+        $clock->advance('PT31S');
         $second = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
         self::assertFalse($second->isError());
         self::assertSame(['probed' => true], $second->value);
@@ -179,19 +172,16 @@ final class IdempotencyCoordinatorTest extends TestCase
     public function testTakeoverLeaseIsExtendedFromTheTimeAfterTheProbe(): void
     {
         $store = new InMemoryDeduplicationStore($this->policy());
-        $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
-        $clock = static function () use (&$now): \DateTimeImmutable {
-            return $now;
-        };
-        $this->plantInFlight($store, $now);
-        $probe = new class ($now) implements ExternalEffectProbe {
-            public function __construct(private \DateTimeImmutable &$now)
+        $clock = new InjectableClock(new \DateTimeImmutable('2026-09-20T10:00:00+00:00'));
+        $this->plantInFlight($store, $clock->now());
+        $probe = new class ($clock) implements ExternalEffectProbe {
+            public function __construct(private InjectableClock $clock)
             {
             }
 
             public function find(string $tool, string $idempotencyKey): ?StoredToolResult
             {
-                $this->now = $this->now->add(new \DateInterval('PT25S'));
+                $this->clock->advance('PT25S');
                 return null;
             }
         };
@@ -199,17 +189,17 @@ final class IdempotencyCoordinatorTest extends TestCase
         $coordinator = $this->coordinator(
             $store,
             new ToolIdempotencyCatalog(['pay' => ToolIdempotencyCapability::ReadBeforeWrite], ['pay' => 'write']),
-            function () use (&$now, &$competitor, $store): ToolExecutionResult {
+            function () use ($clock, &$competitor, $store): ToolExecutionResult {
                 // 35s after the takeover, a lease extended from the acquisition time has
                 // already expired, while one extended from the current time is still held.
-                $now = $now->add(new \DateInterval('PT10S'));
+                $clock->advance('PT10S');
                 $competitor = $store->acquire(
                     new IdempotencyRequest(
                         new IdempotencyScope('tenant-1', 'pay', new IdempotencyKey('at1:abcdefgh')),
                         ArgumentsFingerprint::fromArguments(['amount' => 1], new Canonicalizer()),
                         'action-2',
                     ),
-                    $now,
+                    $clock->now(),
                     new \DateInterval('PT30S'),
                 );
                 return ToolExecutionResult::success(['ok' => true]);
@@ -217,7 +207,7 @@ final class IdempotencyCoordinatorTest extends TestCase
             $clock,
             $probe,
         );
-        $now = $now->add(new \DateInterval('PT31S'));
+        $clock->advance('PT31S');
         $result = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
         self::assertFalse($result->isError());
         self::assertSame(DeduplicationState::ConcurrentInFlight, $competitor?->state);
@@ -226,11 +216,8 @@ final class IdempotencyCoordinatorTest extends TestCase
     public function testNativeKeyTakeoverReinvokesTheTool(): void
     {
         $store = new InMemoryDeduplicationStore($this->policy());
-        $now = new \DateTimeImmutable('2026-09-20T10:00:00+00:00');
-        $clock = static function () use (&$now): \DateTimeImmutable {
-            return $now;
-        };
-        $this->plantInFlight($store, $now);
+        $clock = new InjectableClock(new \DateTimeImmutable('2026-09-20T10:00:00+00:00'));
+        $this->plantInFlight($store, $clock->now());
         $calls = 0;
         $coordinator = $this->coordinator(
             $store,
@@ -241,7 +228,7 @@ final class IdempotencyCoordinatorTest extends TestCase
             },
             $clock,
         );
-        $now = $now->add(new \DateInterval('PT31S'));
+        $clock->advance('PT31S');
         $second = $coordinator->call('pay', ['amount' => 1], 'at1:abcdefgh');
         self::assertFalse($second->isError());
         self::assertSame(1, $calls);
@@ -302,7 +289,7 @@ final class IdempotencyCoordinatorTest extends TestCase
         InMemoryDeduplicationStore $store,
         ToolIdempotencyCatalog $catalog,
         callable $handler,
-        ?\Closure $clock = null,
+        ?Clock $clock = null,
         ?ExternalEffectProbe $probe = null,
     ): IdempotencyCoordinator {
         $port = new class ($handler) implements ToolPort {

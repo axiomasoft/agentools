@@ -50,7 +50,7 @@ final class DayEndOrchestrator
             $port,
             $this->tenantId,
             'act-' . $vectorId,
-            fn (): \DateTimeImmutable => $this->clock->now(),
+            $this->clock,
         );
         $coordinator = new SliceToolCoordinator(
             $port,

@@ -31,7 +31,7 @@ final class SliceToolCoordinatorFactory
             $port,
             $tenantId,
             $actionId,
-            static fn (): \DateTimeImmutable => $clock->now(),
+            $clock,
         );
 
         return new CoordinatorBundle(

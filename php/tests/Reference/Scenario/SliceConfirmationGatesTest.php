@@ -65,7 +65,7 @@ final class SliceConfirmationGatesTest extends TestCase
         $service = (new ReferenceConfirmationServiceFactory())->create($port, $clock, 'tenant-a', 'user-a', ['slice.write']);
         $coordinator = new SliceToolCoordinator(
             $port,
-            ReferenceIdempotencyCoordinatorFactory::create($port, 'tenant-a', 'act-drift', static fn (): \DateTimeImmutable => $clock->now()),
+            ReferenceIdempotencyCoordinatorFactory::create($port, 'tenant-a', 'act-drift', $clock),
             $service,
             new DeliveryCollector('tenant-a'),
             new ConfirmationMetrics(),
@@ -99,7 +99,7 @@ final class SliceConfirmationGatesTest extends TestCase
 
         return new SliceToolCoordinator(
             $port,
-            ReferenceIdempotencyCoordinatorFactory::create($port, 'tenant-a', 'act-test', static fn (): \DateTimeImmutable => $clock->now()),
+            ReferenceIdempotencyCoordinatorFactory::create($port, 'tenant-a', 'act-test', $clock),
             $service,
             new DeliveryCollector('tenant-a'),
             new ConfirmationMetrics(),

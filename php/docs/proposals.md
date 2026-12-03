@@ -4,15 +4,6 @@ Changes found while reviewing `php/` that are larger than a local fix: they chan
 public contract, need a decision at the specification level, or touch another package.
 Each entry names the current behaviour, the risk and the proposed direction.
 
-## Contracts
-
-### `Clock` instead of `?\Closure` in `IdempotencyCoordinator`
-
-The coordinator takes its time source as an untyped closure and checks the return type at
-run time, while every other component takes the `Contracts\Clock` interface. Proposal:
-accept `?Clock`, and migrate `packages/agentools-testing` and the PHP tests that pass
-closures today.
-
 ## Security
 
 ### Default-allow in the reference `RegistryToolPort`
