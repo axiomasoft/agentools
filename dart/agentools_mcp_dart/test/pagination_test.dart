@@ -29,7 +29,7 @@ void main() {
                   'inputSchema': {'type': 'object'},
                 },
             ],
-            if (next != null) 'nextCursor': next,
+            'nextCursor': ?next,
           };
         },
       );
@@ -38,7 +38,10 @@ void main() {
       addTearDown(transport.close);
       await transport.connect(Uri.parse('http://localhost:${server.port}/mcp'));
       if (cyclic) {
-        await expectLater(transport.discoverTools(), throwsFormatException);
+        await expectLater(
+          transport.discoverTools(),
+          throwsA(isA<McpTransportMalformedResult>()),
+        );
         expect(requests, [null, 'page2']);
       } else {
         final snapshot = await transport.discoverTools();

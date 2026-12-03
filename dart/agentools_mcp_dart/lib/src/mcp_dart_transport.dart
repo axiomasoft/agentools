@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
@@ -5,10 +7,7 @@ import 'mcp_dart_mapping.dart';
 
 /// `McpTransport` backed by `McpClient` with modern-only negotiation.
 final class McpDartTransport implements McpTransport {
-  /// [requestTimeout] bounds each tools/call and task read; when omitted the
-  /// mcp_dart default (60 seconds) applies. A timed-out call fails with an
-  /// [McpError] whose code is [ErrorCode.requestTimeout] and its HTTP request
-  /// is cancelled.
+  /// Bounds individual tool and task requests. The driver default is 60 seconds.
   McpDartTransport({McpClient? client, Duration? requestTimeout})
     : _client = client ?? _createClient(),
       _requestOptions = requestTimeout == null
@@ -34,7 +33,7 @@ final class McpDartTransport implements McpTransport {
   }
 
   @override
-  Future<void> connect(Uri endpoint) async {
+  Future<void> connect(Uri endpoint) => _guard(() async {
     try {
       await _client.connect(
         _DefaultCompleteTransport(StreamableHttpClientTransport(endpoint)),
@@ -55,19 +54,19 @@ final class McpDartTransport implements McpTransport {
         _DefaultCompleteTransport(StreamableHttpClientTransport(endpoint)),
       );
     }
-  }
+  });
 
   @override
-  Future<void> close() => _client.close();
+  Future<void> close() => _guard(_client.close);
 
   @override
-  Future<McpDiscoverSnapshot> discoverTools() async {
+  Future<McpDiscoverSnapshot> discoverTools() => _guard(() async {
     await _client.discoverServer();
     // The server lists every version it supports; the snapshot reports the
     // one this client negotiated, not whichever the server listed first.
     final protocolVersion = _client.getProtocolVersion();
     if (protocolVersion == null) {
-      throw StateError(
+      throw const FormatException(
         'server/discover finished without a negotiated version.',
       );
     }
@@ -92,43 +91,57 @@ final class McpDartTransport implements McpTransport {
       protocolVersion: protocolVersion,
       tools: List.unmodifiable(tools),
     );
-  }
+  });
 
   @override
-  Future<McpToolCallResult> invokeTool(McpToolInvocation invocation) {
-    return _sendToolCall(
+  Future<McpToolCallResult> invokeTool(
+    McpToolInvocation invocation, {
+    McpCancellationToken? cancellation,
+  }) => _guard(
+    () => _sendToolCall(
       CallToolRequest(
         name: invocation.toolName,
         arguments: invocation.arguments,
         inputResponses: mapInputResponses(invocation.inputResponses),
         requestState: invocation.requestState,
       ),
-    );
-  }
+      cancellation,
+    ),
+  );
 
   @override
-  Future<McpToolCallResult> resumeClarification(McpClarificationRetry retry) {
-    return _sendToolCall(
+  Future<McpToolCallResult> resumeClarification(
+    McpClarificationRetry retry, {
+    McpCancellationToken? cancellation,
+  }) => _guard(
+    () => _sendToolCall(
       CallToolRequest(
         name: retry.invocation.toolName,
         arguments: retry.invocation.arguments,
         inputResponses: mapInputResponses(retry.inputResponses),
         requestState: retry.requestState,
       ),
-    );
-  }
+      cancellation,
+    ),
+  );
 
   @override
-  Future<McpTaskSnapshot> fetchTaskState(String taskId) async {
+  Future<McpTaskSnapshot> fetchTaskState(
+    String taskId, {
+    McpCancellationToken? cancellation,
+  }) => _guard(() async {
     final task = await _client.request<Task>(
       JsonRpcGetTaskRequest(id: -1, getParams: GetTaskRequest(taskId: taskId)),
       Task.fromJson,
-      _requestOptions,
+      _options(cancellation),
     );
     return mapTask(task);
-  }
+  });
 
-  Future<McpToolCallResult> _sendToolCall(CallToolRequest params) async {
+  Future<McpToolCallResult> _sendToolCall(
+    CallToolRequest params,
+    McpCancellationToken? cancellation,
+  ) async {
     try {
       PayloadLimit.arguments.assertFits(
         Canonicalizer().canonicalize(params.arguments),
@@ -139,9 +152,51 @@ final class McpDartTransport implements McpTransport {
     final result = await _client.request<BaseResultData>(
       JsonRpcCallToolRequest(id: -1, params: params.toJson()),
       _parseToolCallResult,
-      _requestOptions,
+      _options(cancellation),
     );
     return mapToolCallResult(result);
+  }
+
+  RequestOptions? _options(McpCancellationToken? token) => token == null
+      ? _requestOptions
+      : RequestOptions(
+          timeout: _requestOptions?.timeout,
+          signal: _CancellationSignal(token),
+        );
+
+  Future<T> _guard<T>(Future<T> Function() operation) async {
+    try {
+      return await operation();
+    } on McpError catch (error) {
+      if (error.code == ErrorCode.requestTimeout.value) {
+        throw const McpTransportTimeout();
+      }
+      if (error.code == ErrorCode.connectionClosed.value) {
+        throw const McpTransportClosed();
+      }
+      // mcp_dart wraps local result decoder failures as JSON-RPC internal errors.
+      if (error.code == ErrorCode.internalError.value &&
+          error.message.startsWith('Failed to parse result for ')) {
+        final detail = error.data;
+        final reason = detail is String
+            ? detail.split('\n').first
+            : error.message;
+        throw McpTransportMalformedResult(reason);
+      }
+      throw McpTransportProtocolError(error.code, error.message);
+    } on FormatException catch (error) {
+      throw McpTransportMalformedResult(error.message);
+    } on StateError catch (error) {
+      if (_client.transport == null ||
+          error.message == 'Connection is closing.') {
+        throw const McpTransportClosed();
+      }
+      rethrow;
+    } on IOException {
+      throw const McpTransportUnavailable();
+    } on StreamableHttpError {
+      throw const McpTransportUnavailable();
+    }
   }
 
   BaseResultData _parseToolCallResult(Map<String, dynamic> json) {
@@ -158,6 +213,22 @@ final class McpDartTransport implements McpTransport {
         // result kind being read as a completed call.
         throw FormatException('Unsupported tools/call resultType: $resultType');
     }
+  }
+}
+
+final class _CancellationSignal implements AbortSignal {
+  _CancellationSignal(this.token);
+  final McpCancellationToken token;
+
+  @override
+  bool get aborted => token.isCancelled;
+  @override
+  McpTransportCancelled get reason => const McpTransportCancelled();
+  @override
+  Stream<void> get onAbort => token.onCancel;
+  @override
+  void throwIfAborted() {
+    if (aborted) throw reason;
   }
 }
 

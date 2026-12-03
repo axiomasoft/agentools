@@ -4,32 +4,6 @@ Changes that are too large or too cross-cutting for a cleanup branch. Each
 entry names the problem, the evidence and a direction. None of them is
 implemented yet.
 
-## 2. Transport errors owned by core
-
-**Problem.** `McpDartTransport` surfaces mcp_dart types on failure:
-`McpError` (including `ErrorCode.requestTimeout`), `StateError` when not
-connected, `FormatException` for malformed results. A core consumer that
-only depends on the `McpTransport` port must import mcp_dart to tell a
-timeout from a protocol error.
-
-**Direction.** Add a sealed `McpTransportException` to core
-(`McpTransportTimeout`, `McpTransportProtocolError` with the JSON-RPC
-code, `McpTransportClosed`, `McpTransportMalformedResult`) and map to it in
-the companion. Document on each `McpTransport` method which subtypes it
-throws.
-
-## 3. Cancellation through `McpTransport`
-
-**Problem.** The port has no way to cancel an in-flight `tools/call` or
-`tasks/get`. The companion now has a per-request timeout, but a caller that
-learns it no longer needs the answer (user abort, cooperative cancellation
-recorded in the journal) has to wait for it.
-
-**Direction.** Accept an optional cancellation token on `invokeTool`,
-`resumeClarification` and `fetchTaskState`, and map it to mcp_dart's
-`AbortSignal` in the companion. The 2026-07-28 transport already cancels
-the HTTP request stream when a request is aborted.
-
 ## 5. Typed journal event kinds
 
 **Problem.** `ActionEvent.kind`, `JournalAppender.append` and the reducer

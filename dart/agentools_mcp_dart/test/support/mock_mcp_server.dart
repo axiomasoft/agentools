@@ -11,6 +11,7 @@ Future<HttpServer> startMockMcpServer({
   List<String>? requestLog,
   bool rejectFirstDiscovery = false,
   Duration? callToolDelay,
+  Future<void> Function(String method)? beforeReply,
   Map<String, dynamic> Function(String? cursor)? toolPage,
   int port = 0,
 }) async {
@@ -35,6 +36,7 @@ Future<HttpServer> startMockMcpServer({
     final line = 'MOCK RECEIVED: method=$method id=${req['id']} body=$body';
     stderr.writeln(line);
     requestLog?.add(line);
+    if (method != null) await beforeReply?.call(method);
     final id = req['id'];
     final Map<String, dynamic> resp;
     if (method == 'server/discover') {
