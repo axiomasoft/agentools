@@ -57,6 +57,28 @@ final class ExpressionEvaluatorTest extends TestCase
         self::assertFalse($evaluator->evaluate('$ctx.zero == null', ['zero' => 0]));
     }
 
+    public function testSharedNumericExpressions(): void
+    {
+        $path = dirname(__DIR__, 3) . '/conformance/tests/fixtures/expression-numbers.json';
+        $json = file_get_contents($path);
+        self::assertIsString($json);
+        $cases = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($cases);
+        $evaluator = new ExpressionEvaluator();
+        foreach ($cases as $case) {
+            self::assertIsArray($case);
+            [$expression, $expected] = $case;
+            self::assertIsString($expression);
+            try {
+                $actual = $evaluator->evaluate($expression, []);
+            } catch (ExpressionException $error) {
+                self::assertNull($error->limitName, $expression);
+                $actual = 'range-error';
+            }
+            self::assertSame($expected, $actual, $expression);
+        }
+    }
+
     /** SCN-15 / E15: host-code-shaped input is rejected by the grammar before evaluation. */
     public function testItRejectsHostCodeSyntax(): void
     {

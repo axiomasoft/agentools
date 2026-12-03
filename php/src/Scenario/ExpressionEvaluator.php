@@ -208,19 +208,24 @@ final class ExpressionEvaluator
         };
     }
 
-
-    /**
-     * Numbers compare by value, so the language type "number" includes both int and float
-     * (spec/v1/schema/expression.md: 0.9 == 0.90). Other types still use identity, with no
-     * bool/string coercion.
-     */
     private static function valuesEqual(mixed $left, mixed $right): bool
     {
-        if ((is_int($left) || is_float($left)) && (is_int($right) || is_float($right))) {
-            return (float) $left === (float) $right;
+        if (is_int($left) && is_float($right)) {
+            return self::integerEqualsFloat($left, $right);
+        }
+        if (is_float($left) && is_int($right)) {
+            return self::integerEqualsFloat($right, $left);
         }
 
         return $left === $right;
+    }
+
+    private static function integerEqualsFloat(int $integer, float $number): bool
+    {
+        // The upper bound is exclusive because PHP_INT_MAX rounds up as a float.
+        // Check both directions to reject fractional and rounded integer values.
+        return $number >= PHP_INT_MIN && $number < -(float) PHP_INT_MIN
+            && (int) $number === $integer && (float) $integer === $number;
     }
 
     private function boolean(mixed $value): bool
