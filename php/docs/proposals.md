@@ -50,16 +50,6 @@ An empty `permissions_hint` allows the call. The specification makes the hint ad
 (TLP-16), so this is spec-conformant, but the reference adapter is what integrators copy.
 Proposal: make the reference adapter deny by default and document how to opt in.
 
-## Reliability
-
-### Lease renewal during long tool calls
-
-`IdempotencyCoordinator` renews the lease once, right before invoking the tool. A tool call
-that outlives the lease (30 seconds by default) can be taken over by another worker. PHP has
-no background timer in a synchronous call, so the options are a cooperative heartbeat
-callback passed to the tool, or documenting that `leaseDuration` must exceed the worst-case
-tool latency.
-
 ## Structure
 
 ### Several reference types per file

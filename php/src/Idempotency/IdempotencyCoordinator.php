@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AgenTools\Idempotency;
 
 use AgenTools\Contracts\ExternalEffectProbe;
+use AgenTools\Contracts\HeartbeatToolPort;
 use AgenTools\Contracts\IdempotencyStore;
 use AgenTools\Contracts\ToolPort;
 use AgenTools\Error\ToolError;
@@ -72,10 +73,9 @@ final class IdempotencyCoordinator implements ToolPort
                 return $takeover;
             }
         }
-        // The takeover probe may have taken a while: extend the lease from the current time, not
-        // from the acquisition time, so that it cannot expire under the tool call that follows.
+        // Renew from the current time because a takeover probe can block.
         $this->store->heartbeat($lease, $this->now(), $this->leaseDuration);
-        $result = $this->invokeTool($tool, $arguments, $idempotencyKey)->bounded();
+        $result = $this->invokeTool($tool, $arguments, $idempotencyKey, $lease)->bounded();
         $stored = $this->stored($result);
         $digest = $this->digestOf($stored);
         // A lost lease surfaces as IdempotencyFailure, which call() turns into a failure result.
@@ -97,9 +97,15 @@ final class IdempotencyCoordinator implements ToolPort
      *
      * @param array<string, mixed> $arguments
      */
-    private function invokeTool(string $tool, array $arguments, string $idempotencyKey): ToolExecutionResult
+    private function invokeTool(string $tool, array $arguments, string $idempotencyKey, IdempotencyLease $lease): ToolExecutionResult
     {
         try {
+            if ($this->tools instanceof HeartbeatToolPort) {
+                $heartbeat = function () use ($lease): void {
+                    $this->store->heartbeat($lease, $this->now(), $this->leaseDuration);
+                };
+                return $this->tools->callWithHeartbeat($tool, $arguments, $idempotencyKey, $heartbeat);
+            }
             return $this->tools->call($tool, $arguments, $idempotencyKey);
         } catch (ToolExecutionException $exception) {
             return ToolExecutionResult::failure($exception->error);

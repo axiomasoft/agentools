@@ -51,6 +51,10 @@ public function call(string $tool, array $arguments, string $idempotencyKey): To
 
 `call` catches `ToolExecutionException` and returns `ToolExecutionResult::failure`. Other failures still throw.
 
+In PHP, implement `HeartbeatToolPort::callWithHeartbeat` for work that spans several lease intervals. Call the supplied closure between bounded work units, before the current lease expires, and propagate any renewal failure. Size the lease to cover the longest blocking operation plus scheduling delay. A worker that stops renewing can be replaced when its lease expires.
+
+The fence protects the stored outcome. A paused worker can resume after takeover, and an external request already sent can still complete. For one durable external effect, the downstream service must atomically deduplicate the forwarded key. A read-before-write probe may report absence only when it can also rule out a late write by the previous worker. Use `at_most_once_only` when the service provides neither guarantee and reconcile ambiguous outcomes manually.
+
 The catalog decides takeover behavior:
 
 | `ToolIdempotencyCapability` | Use |
