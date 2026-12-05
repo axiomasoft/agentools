@@ -42,12 +42,23 @@ final class McpDartTransport implements McpTransport {
     );
   }
 
+  static _DefaultCompleteTransport _createHttpTransport(Uri endpoint) {
+    return _DefaultCompleteTransport(
+      StreamableHttpClientTransport(
+        endpoint,
+        opts: const StreamableHttpClientTransportOptions(
+          requestInit: {
+            'headers': {StatelessMcpProtocol.headerName: '-'},
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Future<void> connect(Uri endpoint) => _guard(() async {
     try {
-      await _client.connect(
-        _DefaultCompleteTransport(StreamableHttpClientTransport(endpoint)),
-      );
+      await _client.connect(_createHttpTransport(endpoint));
     } on McpError catch (error) {
       final supported = error.data is Map
           ? (error.data as Map)['supported']
@@ -60,9 +71,7 @@ final class McpDartTransport implements McpTransport {
       // A stateless server may deliberately reject the first request and ask the
       // client to retry a supported version, including the same preferred one.
       _client = _createClient();
-      await _client.connect(
-        _DefaultCompleteTransport(StreamableHttpClientTransport(endpoint)),
-      );
+      await _client.connect(_createHttpTransport(endpoint));
     }
   });
 

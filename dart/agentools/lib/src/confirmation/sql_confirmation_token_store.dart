@@ -26,9 +26,10 @@ final class SqlConfirmationTokenStore implements ConfirmationTokenStore {
   /// when [dialect] is [SqlDialect.postgres19Rls].
   final bool usePg19OnConflictDoSelect;
 
-  static const sqliteBeginImmediateSql = 'BEGIN IMMEDIATE';
-  static const sqliteCommitSql = 'COMMIT';
-  static const sqliteRollbackSql = 'ROLLBACK';
+  /// Underlying [TransactionalSqlExecutor] when the configured executor
+  /// supports connection-pinned transactions, or `null` otherwise.
+  TransactionalSqlExecutor? get transactionExecutor =>
+      _executor is TransactionalSqlExecutor ? _executor : null;
 
   static const consumeSql = '''
 INSERT INTO confirmation_consumed_tokens (
@@ -320,18 +321,14 @@ WHERE julianday(expires_at) + (CAST(@retention_seconds AS REAL) / 86400.0) < jul
     if (ambientTx != null) {
       return body(ambientTx);
     }
-    await _executor.execute(sqliteBeginImmediateSql, const {});
-    try {
-      final result = await body(_executor);
-      await _executor.execute(sqliteCommitSql, const {});
-      return result;
-    } catch (_) {
-      try {
-        await _executor.execute(sqliteRollbackSql, const {});
-      } catch (_) {
-        // Preserve the original failure if rollback also fails.
-      }
-      rethrow;
+    final executor = _executor;
+    if (executor is! TransactionalSqlExecutor) {
+      throw StateError(
+        'SqlDialect.sqliteStrict without ambientTx requires a '
+        'TransactionalSqlExecutor (configured for BEGIN IMMEDIATE) to '
+        'execute INSERT OR IGNORE and SELECT on one pinned transaction.',
+      );
     }
+    return executor.transaction(body);
   }
 }

@@ -15,8 +15,8 @@ import 'stored_tool_result.dart';
 
 /// SQL dialect selector for SQL-backed AgenTools L3 stores.
 enum SqlDialect {
-  /// SQLite 3 STRICT mode (`INSERT OR IGNORE` + `SELECT` inside caller-owned
-  /// `BEGIN IMMEDIATE` transaction).
+  /// SQLite 3 STRICT mode (`INSERT OR IGNORE` + `SELECT` pinned to a single
+  /// `ambientTx` or `TransactionalSqlExecutor` `BEGIN IMMEDIATE` transaction).
   sqliteStrict,
 
   /// PostgreSQL 19+ under `FORCE RLS` (`INSERT ... ON CONFLICT DO SELECT FOR
@@ -45,10 +45,6 @@ final class SqlIdempotencyStore implements IdempotencyStore {
   /// upsert-locking when [dialect] is [SqlDialect.postgres19Rls]. Set to
   /// `false` on PG < 19 test environments to use the portable fallback.
   final bool usePg19OnConflictDoSelect;
-
-  static const sqliteBeginImmediateSql = 'BEGIN IMMEDIATE';
-  static const sqliteCommitSql = 'COMMIT';
-  static const sqliteRollbackSql = 'ROLLBACK';
 
   static const insertSql = '''
 INSERT INTO agentools_idempotency_leases (
@@ -143,20 +139,21 @@ WHERE state = 'completed' AND expires_at < @now
     SqlExecutor? ambientTx,
   }) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
-    if (dialect == SqlDialect.sqliteStrict && ambientTx == null) {
-      await _executor.execute(sqliteBeginImmediateSql, const {});
-      try {
-        final acquired = await _acquireLoop(_executor, request, now, seconds);
-        await _executor.execute(sqliteCommitSql, const {});
-        return acquired;
-      } catch (_) {
-        try {
-          await _executor.execute(sqliteRollbackSql, const {});
-        } catch (_) {
-          // Preserve original error if rollback also fails.
-        }
-        rethrow;
+    if (dialect == SqlDialect.sqliteStrict) {
+      if (ambientTx != null) {
+        return _acquireLoop(ambientTx, request, now, seconds);
       }
+      final executor = _executor;
+      if (executor is! TransactionalSqlExecutor) {
+        throw StateError(
+          'SqlDialect.sqliteStrict without ambientTx requires a '
+          'TransactionalSqlExecutor (configured for BEGIN IMMEDIATE) to '
+          'execute INSERT OR IGNORE and SELECT on one pinned transaction.',
+        );
+      }
+      return executor.transaction(
+        (session) => _acquireLoop(session, request, now, seconds),
+      );
     }
     final executor = ambientTx ?? _executor;
     return _acquireLoop(executor, request, now, seconds);

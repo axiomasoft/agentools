@@ -153,14 +153,12 @@ final class PlatformBindingPorts
     ),
   );
   @override
-  Future<void> save(ConfirmationRecord record, {SqlExecutor? ambientTx}) async =>
-      saved = record;
+  Future<void> save(ConfirmationRecord record) async => saved = record;
   @override
   Future<ConfirmationRecord?> record(
     String proposalId,
-    int proposalVersion, {
-    SqlExecutor? ambientTx,
-  }) async =>
+    int proposalVersion,
+  ) async =>
       saved?.proposal.proposalId == proposalId &&
           saved?.proposal.proposalVersion == proposalVersion
       ? saved

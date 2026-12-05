@@ -91,7 +91,7 @@ abstract final class StatelessHttpHeaderGuard {
   static StatelessHttpHeaderValidation validate(
     Map<String, String> headers,
     Map<String, Object?> jsonRpcBody, {
-    bool requireDashNameHeader = false,
+    bool requireDashNameHeader = true,
   }) {
     final normalized = <String, String>{
       for (final entry in headers.entries) entry.key.toLowerCase(): entry.value,
@@ -718,7 +718,7 @@ final class StatelessMcpServerProfile {
     required List<Map<String, Object?>> toolDescriptors,
     this.ttlMs = 300000,
     this.cacheScope = 'private',
-    this.requireDashNameHeader = false,
+    this.requireDashNameHeader = true,
     this._mrtrSealer,
     this.mrtrStateTtl = const Duration(minutes: 10),
     DateTime? legacy2025ShimExpiresAt,
@@ -1020,6 +1020,20 @@ final class StatelessMcpServerProfile {
             message: 'Tool is not registered for MRTR state verification: $toolName',
           );
         }
+        final actualArgumentsFingerprint = ArgumentsFingerprint.fromArguments(
+          arguments ?? const <String, Object?>{},
+          _canonicalizer,
+        ).value;
+        if (mrtrContext.expectedArgumentsFingerprint != null &&
+            mrtrContext.expectedArgumentsFingerprint !=
+                actualArgumentsFingerprint) {
+          return _invalidParamsError(
+            id,
+            errorCode: 'mrtr_state_contextMismatch',
+            message:
+                'Stateless MRTR requestState argumentsFingerprint does not match caller context.',
+          );
+        }
         try {
           final verified = sealer.unseal(
             rawRequestState,
@@ -1032,8 +1046,7 @@ final class StatelessMcpServerProfile {
               expectedEngagementEpoch: mrtrContext.engagementEpoch,
               expectedPersona: mrtrContext.persona,
               expectedSchemaPin: schemaPin,
-              expectedArgumentsFingerprint:
-                  mrtrContext.expectedArgumentsFingerprint,
+              expectedArgumentsFingerprint: actualArgumentsFingerprint,
             ),
             now: _clock(),
           );

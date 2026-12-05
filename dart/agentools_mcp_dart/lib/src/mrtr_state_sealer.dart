@@ -425,9 +425,10 @@ final class MrtrPendingState {
 /// Caller context verified when unsealing a stateless MRTR `requestState`.
 ///
 /// Epoch bindings ([expectedPolicyEpoch], [expectedEngagementEpoch]),
-/// [expectedPersona], and [expectedSchemaPin] are mandatory so stale policy,
-/// engagement, persona, or descriptor states can never be silently accepted
-/// while a TTL is still active.
+/// [expectedPersona], [expectedSchemaPin], and [expectedArgumentsFingerprint]
+/// are mandatory so stale policy, engagement, persona, descriptor, or
+/// modified-argument states can never be silently accepted while a TTL is
+/// still active.
 final class MrtrStateContext {
   const MrtrStateContext({
     required this.tenantId,
@@ -438,7 +439,7 @@ final class MrtrStateContext {
     required this.expectedEngagementEpoch,
     required this.expectedPersona,
     required this.expectedSchemaPin,
-    this.expectedArgumentsFingerprint,
+    required this.expectedArgumentsFingerprint,
   });
 
   final String tenantId;
@@ -449,7 +450,7 @@ final class MrtrStateContext {
   final int expectedEngagementEpoch;
   final String expectedPersona;
   final String expectedSchemaPin;
-  final String? expectedArgumentsFingerprint;
+  final String expectedArgumentsFingerprint;
 }
 
 /// Seals and verifies stateless `input_required` (`McpToolOutcomeKind.inputRequired`)
@@ -576,7 +577,7 @@ final class MrtrStateSealer {
         state.schemaPin != context.expectedSchemaPin) {
       throw MrtrStateSealException.schemaDrift();
     }
-    if (context.expectedArgumentsFingerprint != null &&
+    if (context.expectedArgumentsFingerprint.isEmpty ||
         state.argumentsFingerprint != context.expectedArgumentsFingerprint) {
       throw MrtrStateSealException.contextMismatch('argumentsFingerprint');
     }

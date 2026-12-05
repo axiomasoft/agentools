@@ -295,7 +295,7 @@ final class _RecordStore implements ConfirmationRecordStore {
       _records.values.map((record) => record.proposal.proposalId);
 
   @override
-  Future<void> save(ConfirmationRecord record, {SqlExecutor? ambientTx}) async {
+  Future<void> save(ConfirmationRecord record) async {
     _records['${record.proposal.proposalId}:${record.proposal.proposalVersion}'] =
         record;
   }
@@ -303,9 +303,8 @@ final class _RecordStore implements ConfirmationRecordStore {
   @override
   Future<ConfirmationRecord?> record(
     String proposalId,
-    int proposalVersion, {
-    SqlExecutor? ambientTx,
-  }) async => _records['$proposalId:$proposalVersion'];
+    int proposalVersion,
+  ) async => _records['$proposalId:$proposalVersion'];
 }
 
 final class _NoApprovals implements ApprovalEvidenceReader {

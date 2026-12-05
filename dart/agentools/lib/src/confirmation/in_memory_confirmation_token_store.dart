@@ -90,6 +90,21 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     throw ConfirmationFailure.spent();
   }
 
+  /// Reverts an in-memory [supersede] recorded for [supersededByTokenId] when
+  /// a non-transactional caller fails to persist the updated proposal record.
+  void revertSupersede({
+    required String tenantId,
+    required String tokenId,
+    required String supersededByTokenId,
+  }) {
+    final key = '$tenantId${String.fromCharCode(0)}$tokenId';
+    final existing = _rows[key];
+    if (existing != null &&
+        existing.supersededByTokenId == supersededByTokenId) {
+      _rows.remove(key);
+    }
+  }
+
   @override
   Future<int> cleanup({
     required DateTime now,

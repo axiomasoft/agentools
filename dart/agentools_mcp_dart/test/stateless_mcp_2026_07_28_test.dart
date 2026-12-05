@@ -319,6 +319,7 @@ void main() {
           headers: const {
             'MCP-Protocol-Version': '2026-07-28',
             'Mcp-Method': 'tools/list',
+            'Mcp-Name': '-',
           },
           jsonRpcBody: const {
             'jsonrpc': '2.0',
@@ -474,6 +475,29 @@ void main() {
           (spoofedDiscover.body['error']! as Map<String, Object?>)['code'],
           -32020,
         );
+
+        // Missing Mcp-Name header on server/discover and tools/list -> HTTP 400 / -32020 by default!
+        for (final dashMethod in const ['server/discover', 'tools/list']) {
+          final missingDash = await server.handleHttpRequest(
+            httpMethod: 'POST',
+            headers: {
+              'MCP-Protocol-Version': '2026-07-28',
+              'Mcp-Method': dashMethod,
+            },
+            jsonRpcBody: {
+              'jsonrpc': '2.0',
+              'id': 'missing_$dashMethod',
+              'method': dashMethod,
+            },
+            dispatcher: dispatcher,
+          );
+          expect(missingDash.statusCode, 400);
+          expect(dispatcherCalled, isFalse);
+          expect(
+            (missingDash.body['error']! as Map<String, Object?>)['code'],
+            -32020,
+          );
+        }
 
         // Unsupported protocol version 2024-11-05 -> -32022
         final oldVersion = await server.handleHttpRequest(
@@ -770,6 +794,35 @@ void main() {
         );
         expect(unconfiguredOutbound.statusCode, 500);
         expect(unconfiguredOutbound.body['result'], isNull);
+
+        // Modified arguments on MRTR retry (even with default expectedArgumentsFingerprint == null) -> blocked BEFORE dispatcher!
+        final mutatedArgsRetry = await server.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_mutated_args',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': const {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M9'},
+              'requestState': sealedState,
+            },
+          },
+          mrtrContext: baseCtx,
+          dispatcher: failIfCalled,
+        );
+        expect(mutatedArgsRetry.statusCode, 400);
+        expect(dispatcherCalled, isFalse);
+        expect(
+          ((mutatedArgsRetry.body['error']! as Map<String, Object?>)['data']!
+              as Map<String, Object?>)['code'],
+          'mrtr_state_contextMismatch',
+        );
 
         // Valid retry succeeds and reports verified state.
         MrtrPendingState? verified;
@@ -1221,6 +1274,7 @@ void main() {
               expectedEngagementEpoch: 3,
               expectedPersona: 'chief_accountant',
               expectedSchemaPin: 'sha256:${'b' * 64}',
+              expectedArgumentsFingerprint: 'sha-256:${'c' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),
           ),
@@ -1246,6 +1300,7 @@ void main() {
               expectedEngagementEpoch: 3,
               expectedPersona: 'chief_accountant',
               expectedSchemaPin: 'sha256:${'b' * 64}',
+              expectedArgumentsFingerprint: 'sha-256:${'c' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),
           ),
@@ -1271,6 +1326,7 @@ void main() {
               expectedEngagementEpoch: 4,
               expectedPersona: 'chief_accountant',
               expectedSchemaPin: 'sha256:${'b' * 64}',
+              expectedArgumentsFingerprint: 'sha-256:${'c' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),
           ),
@@ -1296,6 +1352,7 @@ void main() {
               expectedEngagementEpoch: 3,
               expectedPersona: 'chief_accountant',
               expectedSchemaPin: 'sha256:${'f' * 64}',
+              expectedArgumentsFingerprint: 'sha-256:${'c' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),
           ),
@@ -1304,6 +1361,32 @@ void main() {
               (e) => e.kind,
               'kind',
               MrtrStateFailureKind.schemaDrift,
+            ),
+          ),
+        );
+
+        // Modified argumentsFingerprint -> contextMismatch
+        expect(
+          () => sealer.unseal(
+            requestState,
+            context: MrtrStateContext(
+              tenantId: 'tenant-1',
+              principalId: 'principal-alice',
+              toolName: 'critical_write_tool',
+              descriptorDigest: 'sha-256:${'a' * 64}',
+              expectedPolicyEpoch: 7,
+              expectedEngagementEpoch: 3,
+              expectedPersona: 'chief_accountant',
+              expectedSchemaPin: 'sha256:${'b' * 64}',
+              expectedArgumentsFingerprint: 'sha-256:${'d' * 64}',
+            ),
+            now: issuedAt.add(const Duration(minutes: 2)),
+          ),
+          throwsA(
+            isA<MrtrStateSealException>().having(
+              (e) => e.kind,
+              'kind',
+              MrtrStateFailureKind.contextMismatch,
             ),
           ),
         );
