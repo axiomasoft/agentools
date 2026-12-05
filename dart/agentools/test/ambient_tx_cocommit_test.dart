@@ -1717,6 +1717,242 @@ COMMIT;
         );
       },
     );
+
+    test(
+      'in-memory supersedeForEdit serializes concurrent callers per token so a second edit or commit waits for rollback instead of receiving a false tokenSpent',
+      () async {
+        final db = _InMemoryTransactionalDb();
+        final now = DateTime.utc(2026, 9, 20, 10, 0, 0);
+
+        // Case 1: First edit fails during saveSupersede and rolls back ->
+        // second concurrent edit waits and succeeds cleanly without false tokenSpent.
+        {
+          final tokens = InMemoryConfirmationTokenStore();
+          final records = _FailingInMemoryRecordStore();
+          final service = _buildConfirmationService(
+            db: db,
+            tokenStore: tokens,
+            now: now,
+            recordStore: records,
+          );
+          final orig = await service.prepare(
+            actionId: 'act-mem-conc-rollback',
+            toolName: 'ledger_post_entry',
+            arguments: const {'amount_minor': 100},
+            preview: const {'summary': 'Orig', 'changes': <Object?>[]},
+          );
+
+          final firstSaveStarted = Completer<void>();
+          final releaseFirstSave = Completer<void>();
+          var saveSupersedeCalls = 0;
+          records.onSaveSupersede = (supersededOriginal, successor) async {
+            saveSupersedeCalls++;
+            if (saveSupersedeCalls == 1) {
+              firstSaveStarted.complete();
+              await releaseFirstSave.future;
+              throw _ForcedRollback();
+            }
+          };
+
+          final edit1Future = service.supersedeForEdit(
+            token: orig.value,
+            editedArguments: const {'amount_minor': 200},
+            editedPreview: const {'summary': 'Edit1', 'changes': <Object?>[]},
+          );
+          final edit1Expectation = expectLater(
+            edit1Future,
+            throwsA(isA<_ForcedRollback>()),
+          );
+
+          // Wait until edit1 has marked the token superseded and suspended in saveSupersede.
+          await firstSaveStarted.future;
+
+          var edit2Completed = false;
+          final edit2Future = service
+              .supersedeForEdit(
+                token: orig.value,
+                editedArguments: const {'amount_minor': 300},
+                editedPreview: const {
+                  'summary': 'Edit2',
+                  'changes': <Object?>[],
+                },
+              )
+              .whenComplete(() {
+                edit2Completed = true;
+              });
+
+          // Pump the event loop: edit2 must still be waiting on edit1, not rejected with tokenSpent.
+          await pumpEventQueue();
+          expect(edit2Completed, isFalse);
+          expect(saveSupersedeCalls, 1);
+
+          // Roll back edit1 -> edit2 must now proceed and succeed.
+          releaseFirstSave.complete();
+          await edit1Expectation;
+          final successor2 = await edit2Future;
+
+          expect(saveSupersedeCalls, 2);
+          expect(successor2.proposalVersion, 2);
+          expect(
+            successor2.argsFingerprint.value,
+            ArgumentsFingerprint.fromArguments(
+              const {'amount_minor': 300},
+              Canonicalizer(),
+            ).value,
+          );
+          expect(records.records.length, 2);
+          final origRecord = await records.record(
+            orig.proposalId,
+            orig.proposalVersion,
+          );
+          expect(origRecord?.proposal.state, ProposalState.superseded);
+          expect(origRecord?.proposal.supersededBy, successor2.proposalId);
+
+          // Successor token from edit2 commits cleanly.
+          await service.commit(
+            token: successor2.value,
+            arguments: const {'amount_minor': 300},
+          );
+        }
+
+        // Case 2: First edit succeeds during saveSupersede ->
+        // second concurrent edit waits for completion and then fails with tokenSpent.
+        {
+          final tokens = InMemoryConfirmationTokenStore();
+          final records = _FailingInMemoryRecordStore();
+          final service = _buildConfirmationService(
+            db: db,
+            tokenStore: tokens,
+            now: now,
+            recordStore: records,
+          );
+          final orig = await service.prepare(
+            actionId: 'act-mem-conc-success',
+            toolName: 'ledger_post_entry',
+            arguments: const {'amount_minor': 100},
+            preview: const {'summary': 'Orig', 'changes': <Object?>[]},
+          );
+
+          final firstSaveStarted = Completer<void>();
+          final releaseFirstSave = Completer<void>();
+          var saveSupersedeCalls = 0;
+          records.onSaveSupersede = (supersededOriginal, successor) async {
+            saveSupersedeCalls++;
+            if (saveSupersedeCalls == 1) {
+              firstSaveStarted.complete();
+              await releaseFirstSave.future;
+            }
+          };
+
+          final edit1Future = service.supersedeForEdit(
+            token: orig.value,
+            editedArguments: const {'amount_minor': 250},
+            editedPreview: const {'summary': 'Edit1', 'changes': <Object?>[]},
+          );
+
+          await firstSaveStarted.future;
+
+          var edit2Completed = false;
+          final edit2Future = service
+              .supersedeForEdit(
+                token: orig.value,
+                editedArguments: const {'amount_minor': 350},
+                editedPreview: const {
+                  'summary': 'Edit2',
+                  'changes': <Object?>[],
+                },
+              )
+              .whenComplete(() {
+                edit2Completed = true;
+              });
+          final edit2Expectation = expectLater(
+            edit2Future,
+            throwsA(
+              isA<ConfirmationFailure>().having(
+                (f) => f.error.code,
+                'code',
+                ConfirmationErrorCodes.tokenSpent,
+              ),
+            ),
+          );
+
+          await pumpEventQueue();
+          expect(edit2Completed, isFalse);
+
+          releaseFirstSave.complete();
+          final successor1 = await edit1Future;
+          await edit2Expectation;
+
+          expect(saveSupersedeCalls, 1);
+          expect(records.records.length, 2);
+          expect(
+            (await records.record(
+              orig.proposalId,
+              orig.proposalVersion,
+            ))?.proposal.supersededBy,
+            successor1.proposalId,
+          );
+        }
+
+        // Case 3: Concurrent commit waits for an in-flight in-memory edit that rolls back
+        // and then commits the original token cleanly.
+        {
+          final tokens = InMemoryConfirmationTokenStore();
+          final records = _FailingInMemoryRecordStore();
+          final service = _buildConfirmationService(
+            db: db,
+            tokenStore: tokens,
+            now: now,
+            recordStore: records,
+          );
+          final orig = await service.prepare(
+            actionId: 'act-mem-conc-commit-rollback',
+            toolName: 'ledger_post_entry',
+            arguments: const {'amount_minor': 100},
+            preview: const {'summary': 'Orig', 'changes': <Object?>[]},
+          );
+
+          final firstSaveStarted = Completer<void>();
+          final releaseFirstSave = Completer<void>();
+          records.onSaveSupersede = (supersededOriginal, successor) async {
+            firstSaveStarted.complete();
+            await releaseFirstSave.future;
+            throw _ForcedRollback();
+          };
+
+          final editFuture = service.supersedeForEdit(
+            token: orig.value,
+            editedArguments: const {'amount_minor': 220},
+            editedPreview: const {'summary': 'EditFail', 'changes': <Object?>[]},
+          );
+          final editExpectation = expectLater(
+            editFuture,
+            throwsA(isA<_ForcedRollback>()),
+          );
+
+          await firstSaveStarted.future;
+
+          var commitCompleted = false;
+          final commitFuture = service
+              .commit(
+                token: orig.value,
+                arguments: const {'amount_minor': 100},
+              )
+              .whenComplete(() {
+                commitCompleted = true;
+              });
+
+          await pumpEventQueue();
+          expect(commitCompleted, isFalse);
+
+          releaseFirstSave.complete();
+          await editExpectation;
+          final committed = await commitFuture;
+          expect(committed.proposalId, orig.proposalId);
+          expect(records.records.length, 1);
+        }
+      },
+    );
   });
 }
 
@@ -1834,6 +2070,11 @@ final class _FailingInMemoryRecordStore
     implements AtomicConfirmationRecordStore {
   final Map<String, ConfirmationRecord> _records = {};
   bool Function(ConfirmationRecord record)? failPredicate;
+  Future<void> Function(
+    ConfirmationRecord supersededOriginal,
+    ConfirmationRecord successor,
+  )?
+  onSaveSupersede;
 
   Map<String, ConfirmationRecord> get records => _records;
 
@@ -1851,6 +2092,9 @@ final class _FailingInMemoryRecordStore
     required ConfirmationRecord supersededOriginal,
     required ConfirmationRecord successor,
   }) async {
+    if (onSaveSupersede != null) {
+      await onSaveSupersede!(supersededOriginal, successor);
+    }
     if (failPredicate?.call(supersededOriginal) == true ||
         failPredicate?.call(successor) == true) {
       throw _ForcedRollback();

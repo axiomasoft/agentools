@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -100,6 +101,8 @@ final class ConfirmationService {
   final ConfirmationAuthorizer _authorizer;
   final Canonicalizer _canonicalizer;
   final TransactionalSqlExecutor? _transactionExecutor;
+  static final Expando<Map<String, Completer<void>>> _inMemoryTokenLocks =
+      Expando<Map<String, Completer<void>>>('inMemoryTokenLocks');
   Future<ConfirmationToken> prepare({
     required String actionId,
     required String toolName,
@@ -178,62 +181,97 @@ final class ConfirmationService {
     );
     final parsed = ConfirmationToken.fromEnvelope(envelope);
 
-    final record = await _loadRecord(
-      parsed.proposalId,
-      parsed.proposalVersion,
-      ambientTx: ambientTx,
-    );
-    if (record == null) throw ConfirmationFailure.recordMissing();
-    final proposal = record.proposal;
-    if (proposal.state != ProposalState.pending) {
-      throw ConfirmationFailure.spent();
-    }
-    if (record.tenantId != actor.tenantId ||
-        record.context.tenantId != actor.tenantId ||
-        envelope.tenantId != actor.tenantId ||
-        record.tokenDigest != _digestToken(token) ||
-        parsed.proposalId != proposal.proposalId ||
-        parsed.proposalVersion != proposal.proposalVersion ||
-        parsed.actionId != proposal.actionId ||
-        parsed.toolName != proposal.toolName ||
-        parsed.principal != proposal.principal) {
-      throw ConfirmationFailure.contextMismatch();
-    }
-    if (!parsed.expiresAt.isAfter(now) || !proposal.expiresAt.isAfter(now)) {
-      throw ConfirmationFailure.expired();
-    }
+    Future<
+      ({
+        ConfirmationRecord record,
+        ArgumentsFingerprint actual,
+        DescriptorDigest currentDigest,
+        DateTime now,
+      })
+    >
+    admitCommit() async {
+      final commitNow = _clock.now();
+      final record = await _loadRecord(
+        parsed.proposalId,
+        parsed.proposalVersion,
+        ambientTx: ambientTx,
+      );
+      if (record == null) throw ConfirmationFailure.recordMissing();
+      final proposal = record.proposal;
+      if (proposal.state != ProposalState.pending) {
+        throw ConfirmationFailure.spent();
+      }
+      if (record.tenantId != actor.tenantId ||
+          record.context.tenantId != actor.tenantId ||
+          envelope.tenantId != actor.tenantId ||
+          record.tokenDigest != _digestToken(token) ||
+          parsed.proposalId != proposal.proposalId ||
+          parsed.proposalVersion != proposal.proposalVersion ||
+          parsed.actionId != proposal.actionId ||
+          parsed.toolName != proposal.toolName ||
+          parsed.principal != proposal.principal) {
+        throw ConfirmationFailure.contextMismatch();
+      }
+      if (!parsed.expiresAt.isAfter(commitNow) ||
+          !proposal.expiresAt.isAfter(commitNow)) {
+        throw ConfirmationFailure.expired();
+      }
 
-    final actual = ArgumentsFingerprint.fromArguments(
-      arguments,
-      _canonicalizer,
-    );
-    if (actual.value != proposal.argsFingerprint.value ||
-        parsed.argsFingerprint.value != actual.value) {
-      throw ConfirmationFailure.argsMismatch();
-    }
-    final descriptor = await _descriptors.descriptor(proposal.toolName);
-    if (descriptor == null) throw ConfirmationFailure.contextMismatch();
-    final currentDigest = DescriptorDigest.forDescriptor(
-      descriptor,
-      _canonicalizer,
-    );
-    if (currentDigest.value != proposal.descriptorDigest.value ||
-        parsed.descriptorDigest.value != currentDigest.value) {
-      throw DescriptorDrift(
-        expected: proposal.descriptorDigest,
-        actual: currentDigest,
+      final actual = ArgumentsFingerprint.fromArguments(
+        arguments,
+        _canonicalizer,
+      );
+      if (actual.value != proposal.argsFingerprint.value ||
+          parsed.argsFingerprint.value != actual.value) {
+        throw ConfirmationFailure.argsMismatch();
+      }
+      final descriptor = await _descriptors.descriptor(proposal.toolName);
+      if (descriptor == null) throw ConfirmationFailure.contextMismatch();
+      final currentDigest = DescriptorDigest.forDescriptor(
+        descriptor,
+        _canonicalizer,
+      );
+      if (currentDigest.value != proposal.descriptorDigest.value ||
+          parsed.descriptorDigest.value != currentDigest.value) {
+        throw DescriptorDrift(
+          expected: proposal.descriptorDigest,
+          actual: currentDigest,
+        );
+      }
+
+      await _consumeToken(
+        tenantId: envelope.tenantId,
+        tokenId: envelope.jti,
+        tokenDigestHex: _digestTokenHex(token),
+        purpose: TokenPurpose.confirmation,
+        expiresAt: parsed.expiresAt,
+        now: commitNow,
+        ambientTx: ambientTx,
+      );
+      return (
+        record: record,
+        actual: actual,
+        currentDigest: currentDigest,
+        now: commitNow,
       );
     }
 
-    await _consumeToken(
-      tenantId: envelope.tenantId,
-      tokenId: envelope.jti,
-      tokenDigestHex: _digestTokenHex(token),
-      purpose: TokenPurpose.confirmation,
-      expiresAt: parsed.expiresAt,
-      now: now,
-      ambientTx: ambientTx,
-    );
+    final store = _store;
+    final admitted = ambientTx == null && store is InMemoryConfirmationTokenStore
+        ? await _withInMemoryTokenLock(
+            store,
+            _inMemoryTokenLockKey(
+              tenantId: envelope.tenantId,
+              tokenId: envelope.jti,
+            ),
+            admitCommit,
+          )
+        : await admitCommit();
+    final record = admitted.record;
+    final proposal = record.proposal;
+    final actual = admitted.actual;
+    final currentDigest = admitted.currentDigest;
+    final commitNow = admitted.now;
 
     try {
       final policy = await _policies.resolvePolicy(
@@ -244,7 +282,7 @@ final class ConfirmationService {
       );
       if (policy == null ||
           !policy.allowsCommit ||
-          !policy.validUntil.isAfter(now)) {
+          !policy.validUntil.isAfter(commitNow)) {
         throw ConfirmationFailure.policyDenied();
       }
       if (!policy.matches(record.policy)) {
@@ -259,7 +297,7 @@ final class ConfirmationService {
         final evidence = await _approvals.read(record);
         if (evidence == null) throw ConfirmationFailure.approvalMissing();
         if (evidence.status != ApprovalStatus.approved ||
-            !evidence.expiresAt.isAfter(now)) {
+            !evidence.expiresAt.isAfter(commitNow)) {
           throw ConfirmationFailure.approvalStale();
         }
         if (!evidence.matches(record)) {
@@ -458,39 +496,85 @@ final class ConfirmationService {
     required InMemoryConfirmationTokenStore store,
     required AtomicConfirmationRecordStore records,
   }) async {
-    final prepared = await _prepareSupersede(
+    final now = _clock.now();
+    final envelope = TokenEnvelope.parse(
       token: token,
-      editedArguments: editedArguments,
-      editedPreview: editedPreview,
-      loadRecord: records.record,
+      keys: _keys,
+      now: now,
+      expectedIss: _issuer,
+      expectedAud: _audience,
+    );
+    final lockKey = _inMemoryTokenLockKey(
+      tenantId: envelope.tenantId,
+      tokenId: envelope.jti,
     );
 
-    // Claim the original token first so concurrent edit races fail with
-    // ConfirmationFailure.spent before modifying any stored records.
-    await store.supersede(
-      tenantId: prepared.envelope.tenantId,
-      tokenId: prepared.envelope.jti,
-      tokenDigestHex: _digestTokenHex(token),
-      purpose: TokenPurpose.confirmation,
-      supersededByTokenId: prepared.successorToken.jti,
-      expiresAt: prepared.parsed.expiresAt,
-      now: prepared.now,
-    );
-
-    try {
-      await records.saveSupersede(
-        supersededOriginal: prepared.supersededOriginal,
-        successor: prepared.successorRecord,
+    // Serialize in-memory supersede/commit attempts per (tenantId, tokenId) so
+    // a concurrent caller awaits the outcome of an in-flight edit: if the first
+    // saveSupersede fails and rolls back, the waiter proceeds cleanly; if it
+    // succeeds, the waiter observes the superseded state and throws spent.
+    return _withInMemoryTokenLock(store, lockKey, () async {
+      final prepared = await _prepareSupersede(
+        token: token,
+        editedArguments: editedArguments,
+        editedPreview: editedPreview,
+        loadRecord: records.record,
       );
-    } catch (_) {
-      store.revertSupersede(
+
+      await store.supersede(
         tenantId: prepared.envelope.tenantId,
         tokenId: prepared.envelope.jti,
+        tokenDigestHex: _digestTokenHex(token),
+        purpose: TokenPurpose.confirmation,
         supersededByTokenId: prepared.successorToken.jti,
+        expiresAt: prepared.parsed.expiresAt,
+        now: prepared.now,
       );
-      rethrow;
+
+      try {
+        await records.saveSupersede(
+          supersededOriginal: prepared.supersededOriginal,
+          successor: prepared.successorRecord,
+        );
+      } catch (_) {
+        store.revertSupersede(
+          tenantId: prepared.envelope.tenantId,
+          tokenId: prepared.envelope.jti,
+          supersededByTokenId: prepared.successorToken.jti,
+        );
+        rethrow;
+      }
+      return prepared.successorToken;
+    });
+  }
+
+  static String _inMemoryTokenLockKey({
+    required String tenantId,
+    required String tokenId,
+  }) => '$tenantId\x00$tokenId';
+
+  static Future<T> _withInMemoryTokenLock<T>(
+    InMemoryConfirmationTokenStore store,
+    String lockKey,
+    Future<T> Function() action,
+  ) async {
+    final locks = _inMemoryTokenLocks[store] ??= <String, Completer<void>>{};
+    final previous = locks[lockKey];
+    final current = Completer<void>();
+    locks[lockKey] = current;
+
+    if (previous != null) {
+      await previous.future;
     }
-    return prepared.successorToken;
+
+    try {
+      return await action();
+    } finally {
+      if (identical(locks[lockKey], current)) {
+        locks.remove(lockKey);
+      }
+      current.complete();
+    }
   }
 
   Future<_PreparedSupersede> _prepareSupersede({
