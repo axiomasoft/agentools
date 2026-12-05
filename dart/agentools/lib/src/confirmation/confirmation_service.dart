@@ -12,6 +12,7 @@ import '../contracts/confirmation_record_store.dart';
 import '../contracts/confirmation_token_store.dart';
 import '../contracts/tool_descriptor_registry.dart';
 import '../idempotency/arguments_fingerprint.dart';
+import '../idempotency/sql_idempotency_store.dart';
 import '../persistence/sql_executor.dart';
 import '../schema/canonicalizer.dart';
 import '../tool/descriptor_digest.dart';
@@ -44,6 +45,19 @@ abstract interface class TransactionalConfirmationRecordStore
     int proposalVersion,
     SqlExecutor ambientTx,
   );
+}
+
+/// Optional extension for non-SQL [ConfirmationRecordStore] implementations
+/// that persist the superseded original record and successor record as a single
+/// all-or-nothing transition.
+abstract interface class AtomicConfirmationRecordStore
+    implements ConfirmationRecordStore {
+  /// Atomically persists both [supersededOriginal] and [successor], or throws
+  /// without modifying stored records.
+  Future<void> saveSupersede({
+    required ConfirmationRecord supersededOriginal,
+    required ConfirmationRecord successor,
+  });
 }
 
 /// Supported confirmation boundary.
@@ -313,7 +327,15 @@ final class ConfirmationService {
     SqlExecutor? ambientTx,
   }) async {
     final records = _records;
+    final store = _store;
     if (ambientTx != null) {
+      if (store is InMemoryConfirmationTokenStore) {
+        throw StateError(
+          'ConfirmationService.supersedeForEdit with ambientTx cannot use '
+          'InMemoryConfirmationTokenStore because in-memory token state does '
+          'not roll back with SQL transactions.',
+        );
+      }
       if (records is! TransactionalConfirmationRecordStore) {
         throw StateError(
           'ConfirmationService.supersedeForEdit with ambientTx requires a '
@@ -330,11 +352,56 @@ final class ConfirmationService {
       );
     }
 
-    final store = _store;
+    if (store is InMemoryConfirmationTokenStore) {
+      if (_transactionExecutor != null ||
+          records is TransactionalConfirmationRecordStore) {
+        throw StateError(
+          'ConfirmationService.supersedeForEdit cannot combine '
+          'InMemoryConfirmationTokenStore with SQL transactionExecutor or '
+          'TransactionalConfirmationRecordStore because in-memory token state '
+          'does not roll back with SQL transactions.',
+        );
+      }
+      if (records is! AtomicConfirmationRecordStore) {
+        throw StateError(
+          'ConfirmationService.supersedeForEdit with '
+          'InMemoryConfirmationTokenStore requires an '
+          'AtomicConfirmationRecordStore so token invalidation and both '
+          'proposal record writes transition atomically.',
+        );
+      }
+      return _supersedeInMemory(
+        token: token,
+        editedArguments: editedArguments,
+        editedPreview: editedPreview,
+        store: store,
+        records: records,
+      );
+    }
+
     final txRunner =
         _transactionExecutor ??
         (store is SqlConfirmationTokenStore ? store.transactionExecutor : null);
     if (txRunner != null && records is TransactionalConfirmationRecordStore) {
+      if (store is SqlConfirmationTokenStore &&
+          store.dialect == SqlDialect.sqliteStrict) {
+        if (txRunner is! ImmediateTransactionalSqlExecutor) {
+          throw StateError(
+            'ConfirmationService.supersedeForEdit with SqlDialect.sqliteStrict '
+            'and ambientTx == null requires an '
+            'ImmediateTransactionalSqlExecutor (BEGIN IMMEDIATE).',
+          );
+        }
+        return txRunner.immediateTransaction(
+          (tx) => _supersedeInTx(
+            token: token,
+            editedArguments: editedArguments,
+            editedPreview: editedPreview,
+            ambientTx: tx,
+            records: records,
+          ),
+        );
+      }
       return txRunner.transaction(
         (tx) => _supersedeInTx(
           token: token,
@@ -343,16 +410,6 @@ final class ConfirmationService {
           ambientTx: tx,
           records: records,
         ),
-      );
-    }
-
-    if (store is InMemoryConfirmationTokenStore &&
-        records is! TransactionalConfirmationRecordStore) {
-      return _supersedeInMemory(
-        token: token,
-        editedArguments: editedArguments,
-        editedPreview: editedPreview,
-        store: store,
       );
     }
 
@@ -399,18 +456,17 @@ final class ConfirmationService {
     required Object? editedArguments,
     required Map<String, Object?> editedPreview,
     required InMemoryConfirmationTokenStore store,
+    required AtomicConfirmationRecordStore records,
   }) async {
     final prepared = await _prepareSupersede(
       token: token,
       editedArguments: editedArguments,
       editedPreview: editedPreview,
-      loadRecord: _records.record,
+      loadRecord: records.record,
     );
 
-    // Persist the unissued successor before burning the original token so any
-    // failure saving the successor leaves the original draft untouched.
-    await _records.save(prepared.successorRecord);
-
+    // Claim the original token first so concurrent edit races fail with
+    // ConfirmationFailure.spent before modifying any stored records.
     await store.supersede(
       tenantId: prepared.envelope.tenantId,
       tokenId: prepared.envelope.jti,
@@ -422,7 +478,10 @@ final class ConfirmationService {
     );
 
     try {
-      await _records.save(prepared.supersededOriginal);
+      await records.saveSupersede(
+        supersededOriginal: prepared.supersededOriginal,
+        successor: prepared.successorRecord,
+      );
     } catch (_) {
       store.revertSupersede(
         tenantId: prepared.envelope.tenantId,

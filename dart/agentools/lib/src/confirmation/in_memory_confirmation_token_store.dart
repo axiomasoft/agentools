@@ -20,6 +20,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     required DateTime now,
     SqlExecutor? ambientTx,
   }) async {
+    _rejectAmbientTx(ambientTx);
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final existing = _rows[key];
     if (existing == null) {
@@ -45,6 +46,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     required TokenConsumeOutcome outcome,
     SqlExecutor? ambientTx,
   }) async {
+    _rejectAmbientTx(ambientTx);
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final row = _rows[key];
     if (row == null || row.outcome != null) {
@@ -64,6 +66,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     required DateTime now,
     SqlExecutor? ambientTx,
   }) async {
+    _rejectAmbientTx(ambientTx);
     if (supersededByTokenId.isEmpty || supersededByTokenId == tokenId) {
       throw ArgumentError.value(
         supersededByTokenId,
@@ -123,6 +126,16 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
       }
     }
     return removed;
+  }
+
+  static void _rejectAmbientTx(SqlExecutor? ambientTx) {
+    if (ambientTx != null) {
+      throw StateError(
+        'InMemoryConfirmationTokenStore cannot participate in a SQL ambientTx '
+        'because in-memory token state does not roll back with SQL '
+        'transactions.',
+      );
+    }
   }
 }
 

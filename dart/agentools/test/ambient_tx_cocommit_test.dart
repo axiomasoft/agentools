@@ -10,7 +10,8 @@ import 'package:test/test.dart';
 /// semantics across confirmation tokens, confirmation records, idempotency
 /// leases, event streams, and a business table. Also tracks SQLite
 /// `BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK` transactions faithfully.
-final class _InMemoryTransactionalDb implements TransactionalSqlExecutor {
+final class _InMemoryTransactionalDb
+    implements ImmediateTransactionalSqlExecutor {
   final Map<String, Map<String, Object?>> _tokens = {};
   final Map<String, ConfirmationRecord> _records = {};
   final Map<String, Map<String, Object?>> _leases = {};
@@ -22,6 +23,7 @@ final class _InMemoryTransactionalDb implements TransactionalSqlExecutor {
   _TxSession? _activeExplicitTx;
   Future<void> _txLock = Future<void>.value();
   int transactionCalls = 0;
+  int immediateTransactionCalls = 0;
   final List<String> executedSql = [];
 
   Map<String, Map<String, Object?>> get tokens => _tokens;
@@ -31,14 +33,29 @@ final class _InMemoryTransactionalDb implements TransactionalSqlExecutor {
   List<Map<String, Object?>> get businessRows => _businessRows;
 
   @override
-  Future<T> transaction<T>(Future<T> Function(SqlExecutor session) body) {
+  Future<T> transaction<T>(Future<T> Function(SqlExecutor session) body) =>
+      _runSerializedTransaction(body, immediate: false);
+
+  @override
+  Future<T> immediateTransaction<T>(
+    Future<T> Function(SqlExecutor session) body,
+  ) => _runSerializedTransaction(body, immediate: true);
+
+  Future<T> _runSerializedTransaction<T>(
+    Future<T> Function(SqlExecutor session) body, {
+    required bool immediate,
+  }) {
     final completer = Completer<T>();
     final prev = _txLock;
     final next = Completer<void>();
     _txLock = next.future;
     unawaited(
       prev.then((_) async {
-        transactionCalls++;
+        if (immediate) {
+          immediateTransactionCalls++;
+        } else {
+          transactionCalls++;
+        }
         final tx = _TxSession(this);
         try {
           final result = await body(tx);
@@ -969,8 +986,8 @@ void main() {
         tx.commit();
         expect(pgDb.leases.values.single['state'], 'completed');
 
-        // SQLite STRICT without ambientTx uses TransactionalSqlExecutor.transaction
-        // to pin INSERT OR IGNORE + SELECT to one physical transaction.
+        // SQLite STRICT without ambientTx uses ImmediateTransactionalSqlExecutor.immediateTransaction
+        // (BEGIN IMMEDIATE) to pin INSERT OR IGNORE + SELECT to one write transaction.
         final sqliteDb = _InMemoryTransactionalDb();
         final sqliteStore = SqlIdempotencyStore(
           sqliteDb,
@@ -983,13 +1000,14 @@ void main() {
           const Duration(seconds: 30),
         );
         expect(sqliteAcq.state, DeduplicationState.newIntent);
-        expect(sqliteDb.transactionCalls, 1);
+        expect(sqliteDb.immediateTransactionCalls, 1);
+        expect(sqliteDb.transactionCalls, 0);
         expect(sqliteDb.executedSql, [
           SqlIdempotencyStore.sqliteInsertOrIgnoreSql,
           SqlIdempotencyStore.selectSql,
         ]);
 
-        // Concurrent SQLite STRICT acquire calls serialize cleanly through TransactionalSqlExecutor.
+        // Concurrent SQLite STRICT acquire calls serialize cleanly through immediateTransaction.
         final concurrentAcqs = await Future.wait(
           List.generate(
             6,
@@ -1004,9 +1022,10 @@ void main() {
           concurrentAcqs.every((a) => a.state == DeduplicationState.newIntent),
           isTrue,
         );
-        expect(sqliteDb.transactionCalls, 7);
+        expect(sqliteDb.immediateTransactionCalls, 7);
+        expect(sqliteDb.transactionCalls, 0);
 
-        // SQLite STRICT rolls back its transaction when key reuse throws.
+        // SQLite STRICT rolls back its immediateTransaction when key reuse throws.
         sqliteDb.executedSql.clear();
         await expectLater(
           sqliteStore.acquire(
@@ -1016,7 +1035,8 @@ void main() {
           ),
           throwsA(isA<IdempotencyFailure>()),
         );
-        expect(sqliteDb.transactionCalls, 8);
+        expect(sqliteDb.immediateTransactionCalls, 8);
+        expect(sqliteDb.transactionCalls, 0);
         expect(sqliteDb.executedSql, [
           SqlIdempotencyStore.sqliteInsertOrIgnoreSql,
           SqlIdempotencyStore.selectSql,
@@ -1024,8 +1044,8 @@ void main() {
 
         // SQLite STRICT WITH ambientTx does NOT open a nested transaction.
         sqliteDb.executedSql.clear();
-        final txBeforeAmbient = sqliteDb.transactionCalls;
-        await sqliteDb.transaction((ambient) async {
+        final immBeforeAmbient = sqliteDb.immediateTransactionCalls;
+        await sqliteDb.immediateTransaction((ambient) async {
           final acq2 = await sqliteStore.acquire(
             _idempotencyRequest(key: 'at1:sqlite02'),
             now,
@@ -1034,48 +1054,67 @@ void main() {
           );
           expect(acq2.state, DeduplicationState.newIntent);
         });
-        expect(sqliteDb.transactionCalls, txBeforeAmbient + 1);
+        expect(sqliteDb.immediateTransactionCalls, immBeforeAmbient + 1);
+        expect(sqliteDb.transactionCalls, 0);
         expect(sqliteDb.executedSql, [
           SqlIdempotencyStore.sqliteInsertOrIgnoreSql,
           SqlIdempotencyStore.selectSql,
         ]);
 
-        // Plain non-transactional SqlExecutor with sqliteStrict and ambientTx == null fails closed.
-        final nonTxExecutor = _NonTransactionalSqlExecutor(sqliteDb);
-        final nonTxIdemStore = SqlIdempotencyStore(
-          nonTxExecutor,
-          _policy(),
-          dialect: SqlDialect.sqliteStrict,
-        );
-        await expectLater(
-          nonTxIdemStore.acquire(
-            _idempotencyRequest(key: 'at1:sqlitenontx'),
-            now,
-            const Duration(seconds: 30),
-          ),
-          throwsStateError,
-        );
-        final nonTxTokenStore = SqlConfirmationTokenStore(
-          nonTxExecutor,
-          dialect: SqlDialect.sqliteStrict,
-        );
-        await expectLater(
-          nonTxTokenStore.consume(
-            tenantId: 'tenant-1',
-            tokenId: 'tok-nontx',
-            tokenDigestHex: 'd' * 64,
-            purpose: TokenPurpose.confirmation,
-            expiresAt: now.add(const Duration(minutes: 5)),
-            now: now,
-          ),
-          throwsStateError,
-        );
+        // Plain non-transactional SqlExecutor AND deferred-only TransactionalSqlExecutor
+        // with sqliteStrict and ambientTx == null fail closed (BEGIN IMMEDIATE required).
+        for (final unsupportedExecutor in <SqlExecutor>[
+          _NonTransactionalSqlExecutor(sqliteDb),
+          _DeferredOnlyTransactionalExecutor(sqliteDb),
+        ]) {
+          final badIdemStore = SqlIdempotencyStore(
+            unsupportedExecutor,
+            _policy(),
+            dialect: SqlDialect.sqliteStrict,
+          );
+          await expectLater(
+            badIdemStore.acquire(
+              _idempotencyRequest(key: 'at1:sqlitenontx'),
+              now,
+              const Duration(seconds: 30),
+            ),
+            throwsStateError,
+          );
+          final badTokenStore = SqlConfirmationTokenStore(
+            unsupportedExecutor,
+            dialect: SqlDialect.sqliteStrict,
+          );
+          await expectLater(
+            badTokenStore.consume(
+              tenantId: 'tenant-1',
+              tokenId: 'tok-nontx',
+              tokenDigestHex: 'd' * 64,
+              purpose: TokenPurpose.confirmation,
+              expiresAt: now.add(const Duration(minutes: 5)),
+              now: now,
+            ),
+            throwsStateError,
+          );
+          await expectLater(
+            badTokenStore.supersede(
+              tenantId: 'tenant-1',
+              tokenId: 'tok-nontx-sup',
+              tokenDigestHex: 'e' * 64,
+              purpose: TokenPurpose.confirmation,
+              supersededByTokenId: 'tok-nontx-next',
+              expiresAt: now.add(const Duration(minutes: 5)),
+              now: now,
+            ),
+            throwsStateError,
+          );
+        }
 
-        // SqlConfirmationTokenStore.cleanup uses SQLite-compatible SQL when dialect is sqliteStrict.
+        // SqlConfirmationTokenStore.consume & cleanup use immediateTransaction & SQLite SQL.
         final sqliteTokens = SqlConfirmationTokenStore(
           sqliteDb,
           dialect: SqlDialect.sqliteStrict,
         );
+        final immBeforeConsume = sqliteDb.immediateTransactionCalls;
         await sqliteTokens.consume(
           tenantId: 'tenant-1',
           tokenId: 'tok-expired',
@@ -1084,6 +1123,8 @@ void main() {
           expiresAt: now,
           now: now,
         );
+        expect(sqliteDb.immediateTransactionCalls, immBeforeConsume + 1);
+        expect(sqliteDb.transactionCalls, 0);
         sqliteDb.executedSql.clear();
         final deleted = await sqliteTokens.cleanup(
           now: now.add(const Duration(minutes: 10)),
@@ -1397,7 +1438,54 @@ COMMIT;
         );
         expect(db.tokens.containsKey('tenant-1\x00${orig2.jti}'), isFalse);
 
-        // 3. In-memory stores without ambientTx leave original token valid on either save failure.
+        // 2b. SQLite STRICT supersedeForEdit without ambientTx requires ImmediateTransactionalSqlExecutor.
+        final sqliteSupDb = _InMemoryTransactionalDb();
+        final sqliteSupRecords = _SqlTestRecordStore(sqliteSupDb);
+        final deferredSqliteService = _buildConfirmationService(
+          db: sqliteSupDb,
+          tokenStore: SqlConfirmationTokenStore(
+            _DeferredOnlyTransactionalExecutor(sqliteSupDb),
+            dialect: SqlDialect.sqliteStrict,
+          ),
+          now: now,
+          recordStore: sqliteSupRecords,
+        );
+        final sqliteDraft = await deferredSqliteService.prepare(
+          actionId: 'act-sqlite-sup',
+          toolName: 'ledger_post_entry',
+          arguments: const {'amount_minor': 700},
+          preview: const {'summary': 'SqliteDraft', 'changes': <Object?>[]},
+        );
+        await expectLater(
+          deferredSqliteService.supersedeForEdit(
+            token: sqliteDraft.value,
+            editedArguments: const {'amount_minor': 800},
+            editedPreview: const {'summary': 'Edit', 'changes': <Object?>[]},
+          ),
+          throwsStateError,
+        );
+        expect(sqliteSupDb.tokens, isEmpty);
+
+        final immediateSqliteService = _buildConfirmationService(
+          db: sqliteSupDb,
+          tokenStore: SqlConfirmationTokenStore(
+            sqliteSupDb,
+            dialect: SqlDialect.sqliteStrict,
+          ),
+          now: now,
+          recordStore: sqliteSupRecords,
+        );
+        final sqliteEdited = await immediateSqliteService.supersedeForEdit(
+          token: sqliteDraft.value,
+          editedArguments: const {'amount_minor': 800},
+          editedPreview: const {'summary': 'EditOK', 'changes': <Object?>[]},
+        );
+        expect(sqliteEdited.proposalVersion, 2);
+        expect(sqliteSupDb.immediateTransactionCalls, 1);
+        expect(sqliteSupDb.transactionCalls, 0);
+
+        // 3. Atomic in-memory stores without ambientTx leave zero orphaned successors
+        // on failure OR concurrent edit races, and plain non-atomic stores fail closed.
         final memTokens = InMemoryConfirmationTokenStore();
         final memRecords = _FailingInMemoryRecordStore();
         final memService = _buildConfirmationService(
@@ -1412,7 +1500,9 @@ COMMIT;
           arguments: const {'amount_minor': 100},
           preview: const {'summary': 'Mem', 'changes': <Object?>[]},
         );
-        // Fail on successor save (version 2)
+        expect(memRecords.records.length, 1);
+
+        // Fail on successor save (version 2) -> zero orphaned successor, original stays pending.
         memRecords.failPredicate = (r) => r.proposal.proposalVersion == 2;
         await expectLater(
           memService.supersedeForEdit(
@@ -1422,7 +1512,16 @@ COMMIT;
           ),
           throwsA(isA<_ForcedRollback>()),
         );
-        // Fail on superseded original save (version 1)
+        expect(memRecords.records.length, 1);
+        expect(
+          (await memRecords.record(
+            memOrig.proposalId,
+            memOrig.proposalVersion,
+          ))?.proposal.state,
+          ProposalState.pending,
+        );
+
+        // Fail on superseded original save (version 1) -> zero orphaned successor, original stays pending.
         memRecords.failPredicate = (r) =>
             r.proposal.proposalVersion == 1 &&
             r.proposal.state == ProposalState.superseded;
@@ -1434,14 +1533,188 @@ COMMIT;
           ),
           throwsA(isA<_ForcedRollback>()),
         );
-        // Retry with original token still succeeds!
-        memRecords.failPredicate = null;
-        final memNext = await memService.supersedeForEdit(
-          token: memOrig.value,
-          editedArguments: const {'amount_minor': 200},
-          editedPreview: const {'summary': 'MemOK', 'changes': <Object?>[]},
+        expect(memRecords.records.length, 1);
+        expect(
+          (await memRecords.record(
+            memOrig.proposalId,
+            memOrig.proposalVersion,
+          ))?.proposal.state,
+          ProposalState.pending,
         );
-        expect(memNext.proposalVersion, 2);
+
+        // Two concurrent in-memory supersedeForEdit calls -> 1 succeeds, 1 throws tokenSpent,
+        // and ZERO orphaned successor record is left by the loser.
+        memRecords.failPredicate = null;
+        final memRace = await Future.wait(
+          [200, 300].map((amount) async {
+            try {
+              final next = await memService.supersedeForEdit(
+                token: memOrig.value,
+                editedArguments: {'amount_minor': amount},
+                editedPreview: {
+                  'summary': 'Race $amount',
+                  'changes': <Object?>[],
+                },
+              );
+              return (token: next, code: null);
+            } on ConfirmationFailure catch (failure) {
+              return (token: null, code: failure.error.code);
+            }
+          }),
+        );
+        final memWinners = memRace.where((r) => r.token != null).toList();
+        final memLosers = memRace.where((r) => r.code != null).toList();
+        expect(memWinners, hasLength(1));
+        expect(memLosers, hasLength(1));
+        expect(memLosers.single.code, ConfirmationErrorCodes.tokenSpent);
+        expect(memRecords.records.length, 2);
+        expect(
+          (await memRecords.record(
+            memOrig.proposalId,
+            memOrig.proposalVersion,
+          ))?.proposal.supersededBy,
+          memWinners.single.token!.proposalId,
+        );
+
+        // Plain non-atomic ConfirmationRecordStore with InMemoryConfirmationTokenStore fails closed.
+        final plainTokens = InMemoryConfirmationTokenStore();
+        final plainRecords = _PlainInMemoryRecordStore();
+        final plainService = _buildConfirmationService(
+          db: db,
+          tokenStore: plainTokens,
+          now: now,
+          recordStore: plainRecords,
+        );
+        final plainOrig = await plainService.prepare(
+          actionId: 'act-plain',
+          toolName: 'ledger_post_entry',
+          arguments: const {'amount_minor': 100},
+          preview: const {'summary': 'Plain', 'changes': <Object?>[]},
+        );
+        await expectLater(
+          plainService.supersedeForEdit(
+            token: plainOrig.value,
+            editedArguments: const {'amount_minor': 150},
+            editedPreview: const {'summary': 'PlainEdit', 'changes': <Object?>[]},
+          ),
+          throwsStateError,
+        );
+        // Token was NOT burned before failing closed; committing the original token still works.
+        await plainService.commit(
+          token: plainOrig.value,
+          arguments: const {'amount_minor': 100},
+        );
+
+        // 4. Incompatible mix: InMemoryConfirmationTokenStore + SQL transactional records
+        // with ambientTx or transactionExecutor fails closed BEFORE burning token.
+        final mixedDb = _InMemoryTransactionalDb();
+        final mixedRecords = _SqlTestRecordStore(mixedDb);
+        final mixedTokens = InMemoryConfirmationTokenStore();
+        final mixedService = _buildConfirmationService(
+          db: mixedDb,
+          tokenStore: mixedTokens,
+          now: now,
+          recordStore: mixedRecords,
+          transactionExecutor: mixedDb,
+        );
+        final mixedOrig = await mixedService.prepare(
+          actionId: 'act-mixed',
+          toolName: 'ledger_post_entry',
+          arguments: const {'amount_minor': 400},
+          preview: const {'summary': 'Mixed', 'changes': <Object?>[]},
+        );
+
+        // With ambientTx: rejected before touching in-memory token store.
+        await expectLater(
+          mixedDb.transaction(
+            (tx) => mixedService.supersedeForEdit(
+              token: mixedOrig.value,
+              editedArguments: const {'amount_minor': 450},
+              editedPreview: const {'summary': 'BadTx', 'changes': <Object?>[]},
+              ambientTx: tx,
+            ),
+          ),
+          throwsStateError,
+        );
+        expect(
+          mixedDb.records['${mixedOrig.proposalId}:${mixedOrig.proposalVersion}']
+              ?.proposal
+              .state,
+          ProposalState.pending,
+        );
+
+        // Without ambientTx but with transactionExecutor: also rejected before opening tx or burning token.
+        final txCallsBeforeMixed = mixedDb.transactionCalls;
+        await expectLater(
+          mixedService.supersedeForEdit(
+            token: mixedOrig.value,
+            editedArguments: const {'amount_minor': 450},
+            editedPreview: const {'summary': 'BadRunner', 'changes': <Object?>[]},
+          ),
+          throwsStateError,
+        );
+        expect(mixedDb.transactionCalls, txCallsBeforeMixed);
+
+        // Direct InMemoryConfirmationTokenStore calls with non-null ambientTx fail closed before mutating _rows.
+        final manualTx = mixedDb.beginManualTx();
+        await expectLater(
+          mixedTokens.consume(
+            tenantId: 'tenant-1',
+            tokenId: mixedOrig.jti,
+            tokenDigestHex: 'a' * 64,
+            purpose: TokenPurpose.confirmation,
+            expiresAt: now.add(const Duration(minutes: 5)),
+            now: now,
+            ambientTx: manualTx,
+          ),
+          throwsStateError,
+        );
+        await expectLater(
+          mixedTokens.supersede(
+            tenantId: 'tenant-1',
+            tokenId: mixedOrig.jti,
+            tokenDigestHex: 'a' * 64,
+            purpose: TokenPurpose.confirmation,
+            supersededByTokenId: 'tok-other',
+            expiresAt: now.add(const Duration(minutes: 5)),
+            now: now,
+            ambientTx: manualTx,
+          ),
+          throwsStateError,
+        );
+        await expectLater(
+          mixedTokens.refineOutcome(
+            tenantId: 'tenant-1',
+            tokenId: mixedOrig.jti,
+            outcome: TokenConsumeOutcome.authorized,
+            ambientTx: manualTx,
+          ),
+          throwsStateError,
+        );
+        manualTx.rollback();
+
+        // Wrapped InMemoryConfirmationTokenStore with ambientTx / transactionExecutor also fails closed before mutating _rows.
+        final wrappedService = _buildConfirmationService(
+          db: mixedDb,
+          tokenStore: _DelegatingTokenStore(mixedTokens),
+          now: now,
+          recordStore: mixedRecords,
+          transactionExecutor: mixedDb,
+        );
+        await expectLater(
+          wrappedService.supersedeForEdit(
+            token: mixedOrig.value,
+            editedArguments: const {'amount_minor': 475},
+            editedPreview: const {'summary': 'Wrapped', 'changes': <Object?>[]},
+          ),
+          throwsStateError,
+        );
+
+        // Token was NEVER burned by any of the rejected calls above -> commit without ambientTx still succeeds!
+        await mixedService.commit(
+          token: mixedOrig.value,
+          arguments: const {'amount_minor': 400},
+        );
       },
     );
   });
@@ -1542,9 +1815,27 @@ final class _NonTransactionalSqlExecutor implements SqlExecutor {
       _delegate.execute(sql, params);
 }
 
-final class _FailingInMemoryRecordStore implements ConfirmationRecordStore {
+final class _DeferredOnlyTransactionalExecutor
+    implements TransactionalSqlExecutor {
+  _DeferredOnlyTransactionalExecutor(this._delegate);
+
+  final TransactionalSqlExecutor _delegate;
+
+  @override
+  Future<SqlQueryResult> execute(String sql, Map<String, Object?> params) =>
+      _delegate.execute(sql, params);
+
+  @override
+  Future<T> transaction<T>(Future<T> Function(SqlExecutor session) body) =>
+      _delegate.transaction(body);
+}
+
+final class _FailingInMemoryRecordStore
+    implements AtomicConfirmationRecordStore {
   final Map<String, ConfirmationRecord> _records = {};
   bool Function(ConfirmationRecord record)? failPredicate;
+
+  Map<String, ConfirmationRecord> get records => _records;
 
   @override
   Future<void> save(ConfirmationRecord record) async {
@@ -1556,10 +1847,104 @@ final class _FailingInMemoryRecordStore implements ConfirmationRecordStore {
   }
 
   @override
+  Future<void> saveSupersede({
+    required ConfirmationRecord supersededOriginal,
+    required ConfirmationRecord successor,
+  }) async {
+    if (failPredicate?.call(supersededOriginal) == true ||
+        failPredicate?.call(successor) == true) {
+      throw _ForcedRollback();
+    }
+    _records['${supersededOriginal.proposal.proposalId}:${supersededOriginal.proposal.proposalVersion}'] =
+        supersededOriginal;
+    _records['${successor.proposal.proposalId}:${successor.proposal.proposalVersion}'] =
+        successor;
+  }
+
+  @override
   Future<ConfirmationRecord?> record(
     String proposalId,
     int proposalVersion,
   ) async => _records['$proposalId:$proposalVersion'];
+}
+
+final class _PlainInMemoryRecordStore implements ConfirmationRecordStore {
+  final Map<String, ConfirmationRecord> _records = {};
+
+  @override
+  Future<void> save(ConfirmationRecord record) async {
+    _records['${record.proposal.proposalId}:${record.proposal.proposalVersion}'] =
+        record;
+  }
+
+  @override
+  Future<ConfirmationRecord?> record(
+    String proposalId,
+    int proposalVersion,
+  ) async => _records['$proposalId:$proposalVersion'];
+}
+
+final class _DelegatingTokenStore implements ConfirmationTokenStore {
+  _DelegatingTokenStore(this._delegate);
+
+  final ConfirmationTokenStore _delegate;
+
+  @override
+  Future<TokenConsumeAdmission> consume({
+    required String tenantId,
+    required String tokenId,
+    required String tokenDigestHex,
+    required TokenPurpose purpose,
+    required DateTime expiresAt,
+    required DateTime now,
+    SqlExecutor? ambientTx,
+  }) => _delegate.consume(
+    tenantId: tenantId,
+    tokenId: tokenId,
+    tokenDigestHex: tokenDigestHex,
+    purpose: purpose,
+    expiresAt: expiresAt,
+    now: now,
+    ambientTx: ambientTx,
+  );
+
+  @override
+  Future<void> refineOutcome({
+    required String tenantId,
+    required String tokenId,
+    required TokenConsumeOutcome outcome,
+    SqlExecutor? ambientTx,
+  }) => _delegate.refineOutcome(
+    tenantId: tenantId,
+    tokenId: tokenId,
+    outcome: outcome,
+    ambientTx: ambientTx,
+  );
+
+  @override
+  Future<void> supersede({
+    required String tenantId,
+    required String tokenId,
+    required String tokenDigestHex,
+    required TokenPurpose purpose,
+    required String supersededByTokenId,
+    required DateTime expiresAt,
+    required DateTime now,
+    SqlExecutor? ambientTx,
+  }) => _delegate.supersede(
+    tenantId: tenantId,
+    tokenId: tokenId,
+    tokenDigestHex: tokenDigestHex,
+    purpose: purpose,
+    supersededByTokenId: supersededByTokenId,
+    expiresAt: expiresAt,
+    now: now,
+    ambientTx: ambientTx,
+  );
+
+  @override
+  Future<int> cleanup({required DateTime now, required Duration retention}) =>
+      _delegate.cleanup(now: now, retention: retention);
 }
 
 final class _NoApprovals implements ApprovalEvidenceReader {

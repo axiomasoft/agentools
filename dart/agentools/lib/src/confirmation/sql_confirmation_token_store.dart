@@ -322,13 +322,13 @@ WHERE julianday(expires_at) + (CAST(@retention_seconds AS REAL) / 86400.0) < jul
       return body(ambientTx);
     }
     final executor = _executor;
-    if (executor is! TransactionalSqlExecutor) {
+    if (executor is! ImmediateTransactionalSqlExecutor) {
       throw StateError(
-        'SqlDialect.sqliteStrict without ambientTx requires a '
-        'TransactionalSqlExecutor (configured for BEGIN IMMEDIATE) to '
-        'execute INSERT OR IGNORE and SELECT on one pinned transaction.',
+        'SqlDialect.sqliteStrict without ambientTx requires an '
+        'ImmediateTransactionalSqlExecutor (BEGIN IMMEDIATE) to execute '
+        'INSERT OR IGNORE and SELECT on one pinned write transaction.',
       );
     }
-    return executor.transaction(body);
+    return executor.immediateTransaction(body);
   }
 }

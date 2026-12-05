@@ -16,7 +16,8 @@ import 'stored_tool_result.dart';
 /// SQL dialect selector for SQL-backed AgenTools L3 stores.
 enum SqlDialect {
   /// SQLite 3 STRICT mode (`INSERT OR IGNORE` + `SELECT` pinned to a single
-  /// `ambientTx` or `TransactionalSqlExecutor` `BEGIN IMMEDIATE` transaction).
+  /// `ambientTx` or `ImmediateTransactionalSqlExecutor` `BEGIN IMMEDIATE`
+  /// transaction).
   sqliteStrict,
 
   /// PostgreSQL 19+ under `FORCE RLS` (`INSERT ... ON CONFLICT DO SELECT FOR
@@ -144,14 +145,14 @@ WHERE state = 'completed' AND expires_at < @now
         return _acquireLoop(ambientTx, request, now, seconds);
       }
       final executor = _executor;
-      if (executor is! TransactionalSqlExecutor) {
+      if (executor is! ImmediateTransactionalSqlExecutor) {
         throw StateError(
-          'SqlDialect.sqliteStrict without ambientTx requires a '
-          'TransactionalSqlExecutor (configured for BEGIN IMMEDIATE) to '
-          'execute INSERT OR IGNORE and SELECT on one pinned transaction.',
+          'SqlDialect.sqliteStrict without ambientTx requires an '
+          'ImmediateTransactionalSqlExecutor (BEGIN IMMEDIATE) to execute '
+          'INSERT OR IGNORE and SELECT on one pinned write transaction.',
         );
       }
-      return executor.transaction(
+      return executor.immediateTransaction(
         (session) => _acquireLoop(session, request, now, seconds),
       );
     }
