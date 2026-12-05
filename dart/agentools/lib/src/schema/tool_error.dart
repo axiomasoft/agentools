@@ -12,8 +12,8 @@ final class ToolError {
     this.detail,
     this.context,
     this.exampleOfValidCall,
-    RawDocument? rawDocument,
-  }) : _rawDocument = rawDocument;
+    this._rawDocument,
+  });
 
   final String code;
   final String category;

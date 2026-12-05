@@ -2,9 +2,8 @@ import 'dart:convert';
 
 /// Retains every received member so an unknown extension round-trips unchanged.
 final class RawDocument {
-  RawDocument(Map<String, dynamic> raw, {String? originalJson})
-    : _raw = Map<String, dynamic>.from(raw),
-      _originalJson = originalJson;
+  RawDocument(Map<String, dynamic> raw, {this._originalJson})
+    : _raw = Map<String, dynamic>.from(raw);
 
   final Map<String, dynamic> _raw;
   final String? _originalJson;

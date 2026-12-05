@@ -11,13 +11,11 @@ import 'journal_appender.dart';
 final class AuditEventFactory {
   AuditEventFactory({
     required this.clock,
-    PublishedSchemaValidator? validator,
-    AuditSink? auditSink,
+    this._validator,
+    this._auditSink,
     this.specRevision = 'v1',
     AuditRedaction? redaction,
-  }) : _validator = validator,
-       _auditSink = auditSink,
-       _redaction = redaction ?? AuditRedaction();
+  }) : _redaction = redaction ?? AuditRedaction();
 
   final Clock clock;
   final PublishedSchemaValidator? _validator;

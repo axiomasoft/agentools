@@ -6,7 +6,7 @@ import '../journal/version_conflict.dart';
 /// Process-local reference store. Production stores must enforce optimistic
 /// concurrency atomically.
 final class InMemoryEventLog implements EventLog {
-  InMemoryEventLog({ActionReducer? reducer}) : _reducer = reducer;
+  InMemoryEventLog({this._reducer});
 
   final ActionReducer? _reducer;
   final Map<String, List<ActionEvent>> _eventsByAction = {};

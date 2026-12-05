@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:agentools/agentools.dart';
+
+import 'mrtr_state_sealer.dart';
 
 /// Stateless Streamable HTTP MCP `2026-07-28` wire constants.
 abstract final class StatelessMcpProtocol {
@@ -16,6 +20,7 @@ abstract final class StatelessMcpProtocol {
   static const errorInvalidParams = -32602;
   static const errorMethodNotFound = -32601;
   static const errorInvalidRequest = -32600;
+  static const errorInternalError = -32603;
 }
 
 /// Structured HTTP + JSON-RPC response produced by the stateless MCP profile.
@@ -70,22 +75,32 @@ abstract final class StatelessHttpHeaderGuard {
   static const _dashNameMethods = <String>{
     'server/discover',
     'tools/list',
+    'prompts/list',
+    'resources/list',
+    'resources/templates/list',
     'initialize',
     'notifications/initialized',
   };
 
+  static const _taskIdMethods = <String>{
+    'tasks/get',
+    'tasks/update',
+    'tasks/cancel',
+  };
+
   static StatelessHttpHeaderValidation validate(
     Map<String, String> headers,
-    Map<String, Object?> jsonRpcBody,
-  ) {
+    Map<String, Object?> jsonRpcBody, {
+    bool requireDashNameHeader = false,
+  }) {
     final normalized = <String, String>{
       for (final entry in headers.entries) entry.key.toLowerCase(): entry.value,
     };
     final requestId = jsonRpcBody['id'];
 
-    final sessionHeader =
-        normalized[StatelessMcpProtocol.headerSessionId.toLowerCase()];
-    if (sessionHeader != null && sessionHeader.isNotEmpty) {
+    if (normalized.containsKey(
+      StatelessMcpProtocol.headerSessionId.toLowerCase(),
+    )) {
       return StatelessHttpHeaderValidation.rejected(
         _errorResponse(
           statusCode: 400,
@@ -135,15 +150,51 @@ abstract final class StatelessHttpHeaderGuard {
       );
     }
 
-    final headerName =
+    final rawHeaderName =
         normalized[StatelessMcpProtocol.headerName.toLowerCase()];
+    final headerName = rawHeaderName == null
+        ? null
+        : _decodeMcpHeaderValue(rawHeaderName);
+    if (rawHeaderName != null && headerName == null) {
+      return StatelessHttpHeaderValidation.rejected(
+        _errorResponse(
+          statusCode: 400,
+          id: requestId,
+          code: StatelessMcpProtocol.errorHeaderMismatch,
+          message: 'HeaderMismatch',
+          data: const {'header': StatelessMcpProtocol.headerName},
+        ),
+      );
+    }
+
     final rawParams = jsonRpcBody['params'];
     final params = rawParams is Map
         ? Map<String, Object?>.from(rawParams)
         : const <String, Object?>{};
 
+    if (_dashNameMethods.contains(bodyMethod)) {
+      final validDashName = headerName == '-' ||
+          (!requireDashNameHeader && headerName == null);
+      if (!validDashName) {
+        return StatelessHttpHeaderValidation.rejected(
+          _errorResponse(
+            statusCode: 400,
+            id: requestId,
+            code: StatelessMcpProtocol.errorHeaderMismatch,
+            message: 'HeaderMismatch',
+            data: const {'header': StatelessMcpProtocol.headerName},
+          ),
+        );
+      }
+      return StatelessHttpHeaderValidation.ok(
+        protocolVersion: version,
+        method: bodyMethod,
+        name: headerName ?? '-',
+      );
+    }
+
     final String? expectedName;
-    if (bodyMethod == 'tools/call') {
+    if (bodyMethod == 'tools/call' || bodyMethod == 'prompts/get') {
       final toolName = params['name'];
       expectedName = toolName is String && toolName.isNotEmpty
           ? toolName
@@ -151,8 +202,9 @@ abstract final class StatelessHttpHeaderGuard {
     } else if (bodyMethod == 'resources/read') {
       final uri = params['uri'];
       expectedName = uri is String && uri.isNotEmpty ? uri : null;
-    } else if (_dashNameMethods.contains(bodyMethod)) {
-      expectedName = '-';
+    } else if (_taskIdMethods.contains(bodyMethod)) {
+      final taskId = params['taskId'];
+      expectedName = taskId is String && taskId.isNotEmpty ? taskId : null;
     } else {
       expectedName = headerName != null && headerName.isNotEmpty
           ? headerName
@@ -178,6 +230,18 @@ abstract final class StatelessHttpHeaderGuard {
       method: bodyMethod,
       name: headerName,
     );
+  }
+
+  static String? _decodeMcpHeaderValue(String value) {
+    if (value.startsWith('=?base64?') && value.endsWith('?=')) {
+      final encoded = value.substring('=?base64?'.length, value.length - 2);
+      try {
+        return utf8.decode(base64Decode(encoded));
+      } on FormatException {
+        return null;
+      }
+    }
+    return value;
   }
 
   static StatelessHttpResponse _errorResponse({
@@ -276,8 +340,13 @@ abstract final class ForbiddenContextArgumentGuard {
     }
   }
 
-  /// Recursively validates `inputSchema` (`required`, root/nested `properties`,
-  /// array `items`, combinators, and `x-provenance` tags).
+  /// Recursively validates `inputSchema` (`required`, `dependentRequired`,
+  /// root/nested `properties`, `dependentSchemas`, `dependencies`,
+  /// `patternProperties`, `additionalProperties`, `unevaluatedProperties`,
+  /// `propertyNames`, array `items`/`prefixItems`/`additionalItems`/
+  /// `unevaluatedItems`/`contains`, combinators `allOf`/`anyOf`/`oneOf`/`not`,
+  /// conditionals `if`/`then`/`else`, `$defs`/`definitions`, and
+  /// `x-provenance` tags).
   static void validateInputSchema(
     Map<String, Object?> inputSchema, {
     String path = 'inputSchema',
@@ -295,34 +364,145 @@ abstract final class ForbiddenContextArgumentGuard {
       }
     }
 
-    final provenance = inputSchema['x-provenance'];
-    if (provenance != null &&
-        (provenance is! String || !allowedProvenance.contains(provenance))) {
-      throw StatelessMcpValidationException(
-        errorCode: 'invalid_provenance',
-        message: 'Unsupported x-provenance value: $provenance',
-        path: '$path.x-provenance',
-      );
+    if (inputSchema.containsKey('x-provenance')) {
+      final provenance = inputSchema['x-provenance'];
+      if (provenance is! String || !allowedProvenance.contains(provenance)) {
+        throw StatelessMcpValidationException(
+          errorCode: 'invalid_provenance',
+          message: 'Unsupported x-provenance value: $provenance',
+          path: '$path.x-provenance',
+        );
+      }
     }
 
-    final properties = inputSchema['properties'];
-    if (properties is Map) {
-      for (final entry in properties.entries) {
+    final dependentRequired = inputSchema['dependentRequired'];
+    if (dependentRequired is Map) {
+      for (final entry in dependentRequired.entries) {
+        final key = entry.key.toString();
+        final entryPath = '$path.dependentRequired.$key';
+        if (isForbiddenName(key)) {
+          throw StatelessMcpValidationException(
+            errorCode: 'boundary_arg_forbidden',
+            message:
+                'Forbidden context boundary property in dependentRequired: $key',
+            path: entryPath,
+          );
+        }
+        final deps = entry.value;
+        if (deps is List) {
+          for (final dep in deps) {
+            if (dep is String && isForbiddenName(dep)) {
+              throw StatelessMcpValidationException(
+                errorCode: 'boundary_arg_forbidden',
+                message:
+                    'Forbidden context boundary property in dependentRequired: $dep',
+                path: '$entryPath.$dep',
+              );
+            }
+          }
+        }
+      }
+    }
+
+    for (final namedMapKey in const ['properties', 'dependentSchemas']) {
+      final map = inputSchema[namedMapKey];
+      if (map is Map) {
+        for (final entry in map.entries) {
+          final name = entry.key.toString();
+          final propPath = '$path.$namedMapKey.$name';
+          if (isForbiddenName(name)) {
+            throw StatelessMcpValidationException(
+              errorCode: 'boundary_arg_forbidden',
+              message: 'Forbidden context boundary property in schema: $name',
+              path: propPath,
+            );
+          }
+          if (entry.value is Map) {
+            validateInputSchema(
+              Map<String, Object?>.from(entry.value as Map),
+              path: propPath,
+            );
+          }
+        }
+      }
+    }
+
+    final dependencies = inputSchema['dependencies'];
+    if (dependencies is Map) {
+      for (final entry in dependencies.entries) {
         final name = entry.key.toString();
-        final propPath = '$path.properties.$name';
+        final depPath = '$path.dependencies.$name';
         if (isForbiddenName(name)) {
           throw StatelessMcpValidationException(
             errorCode: 'boundary_arg_forbidden',
-            message: 'Forbidden context boundary property in schema: $name',
-            path: propPath,
+            message:
+                'Forbidden context boundary property in dependencies: $name',
+            path: depPath,
           );
         }
-        if (entry.value is Map) {
-          validateInputSchema(
-            Map<String, Object?>.from(entry.value as Map),
-            path: propPath,
-          );
+        final value = entry.value;
+        if (value is Map) {
+          validateInputSchema(Map<String, Object?>.from(value), path: depPath);
+        } else if (value is List) {
+          for (final item in value) {
+            if (item is String && isForbiddenName(item)) {
+              throw StatelessMcpValidationException(
+                errorCode: 'boundary_arg_forbidden',
+                message:
+                    'Forbidden context boundary property in dependencies: $item',
+                path: '$depPath.$item',
+              );
+            }
+          }
         }
+      }
+    }
+
+    final propertyNames = inputSchema['propertyNames'];
+    if (propertyNames is Map) {
+      final pnMap = Map<String, Object?>.from(propertyNames);
+      final constName = pnMap['const'];
+      if (constName is String && isForbiddenName(constName)) {
+        throw StatelessMcpValidationException(
+          errorCode: 'boundary_arg_forbidden',
+          message:
+              'Forbidden context boundary property in propertyNames.const: $constName',
+          path: '$path.propertyNames.const',
+        );
+      }
+      final enumNames = pnMap['enum'];
+      if (enumNames is List) {
+        for (final item in enumNames) {
+          if (item is String && isForbiddenName(item)) {
+            throw StatelessMcpValidationException(
+              errorCode: 'boundary_arg_forbidden',
+              message:
+                  'Forbidden context boundary property in propertyNames.enum: $item',
+              path: '$path.propertyNames.enum.$item',
+            );
+          }
+        }
+      }
+      validateInputSchema(pnMap, path: '$path.propertyNames');
+    }
+
+    for (final subschemaKey in const [
+      'additionalProperties',
+      'unevaluatedProperties',
+      'additionalItems',
+      'unevaluatedItems',
+      'contains',
+      'not',
+      'if',
+      'then',
+      'else',
+    ]) {
+      final sub = inputSchema[subschemaKey];
+      if (sub is Map) {
+        validateInputSchema(
+          Map<String, Object?>.from(sub),
+          path: '$path.$subschemaKey',
+        );
       }
     }
 
@@ -332,31 +512,41 @@ abstract final class ForbiddenContextArgumentGuard {
         Map<String, Object?>.from(items),
         path: '$path.items',
       );
+    } else if (items is List) {
+      for (var i = 0; i < items.length; i++) {
+        final item = items[i];
+        if (item is Map) {
+          validateInputSchema(
+            Map<String, Object?>.from(item),
+            path: '$path.items[$i]',
+          );
+        }
+      }
     }
 
-    for (final keyword in const ['allOf', 'anyOf', 'oneOf']) {
-      final list = inputSchema[keyword];
+    for (final listKeyword in const ['prefixItems', 'allOf', 'anyOf', 'oneOf']) {
+      final list = inputSchema[listKeyword];
       if (list is List) {
         for (var i = 0; i < list.length; i++) {
           final branch = list[i];
           if (branch is Map) {
             validateInputSchema(
               Map<String, Object?>.from(branch),
-              path: '$path.$keyword[$i]',
+              path: '$path.$listKeyword[$i]',
             );
           }
         }
       }
     }
 
-    for (final defsKey in const [r'$defs', 'definitions']) {
-      final defs = inputSchema[defsKey];
+    for (final mapKey in const ['patternProperties', r'$defs', 'definitions']) {
+      final defs = inputSchema[mapKey];
       if (defs is Map) {
         for (final entry in defs.entries) {
           if (entry.value is Map) {
             validateInputSchema(
               Map<String, Object?>.from(entry.value as Map),
-              path: '$path.$defsKey.${entry.key}',
+              path: '$path.$mapKey.${entry.key}',
             );
           }
         }
@@ -487,6 +677,26 @@ abstract final class ForbiddenContextArgumentGuard {
   }
 }
 
+/// Authenticated caller context supplied by the host edge for stateless MRTR
+/// `requestState` sealing and verification inside [StatelessMcpServerProfile].
+final class MrtrCallerContext {
+  const MrtrCallerContext({
+    required this.tenantId,
+    required this.principalId,
+    required this.policyEpoch,
+    required this.engagementEpoch,
+    required this.persona,
+    this.expectedArgumentsFingerprint,
+  });
+
+  final String tenantId;
+  final String principalId;
+  final int policyEpoch;
+  final int engagementEpoch;
+  final String persona;
+  final String? expectedArgumentsFingerprint;
+}
+
 typedef StatelessMcpDispatcher =
     Future<Map<String, Object?>> Function(
       String method,
@@ -498,7 +708,9 @@ typedef StatelessMcpDispatcher =
 /// `405` rejection on `GET`/`DELETE`, header anti-spoofing (`-32020`),
 /// protocol version enforcement (`-32022`), canonical `server/discover` with
 /// deterministic `catalogMerkleRoot`, 12-month zero-session shim for
-/// `2025-11-25` clients, and [ForbiddenContextArgumentGuard] enforcement.
+/// `2025-11-25` clients, [ForbiddenContextArgumentGuard] enforcement, and
+/// mandatory [MrtrStateSealer] sealing/unsealing for MRTR `input_required`
+/// round-trips.
 final class StatelessMcpServerProfile {
   StatelessMcpServerProfile({
     this.serverName = 'agentools-mcp',
@@ -506,6 +718,9 @@ final class StatelessMcpServerProfile {
     required List<Map<String, Object?>> toolDescriptors,
     this.ttlMs = 300000,
     this.cacheScope = 'private',
+    this.requireDashNameHeader = false,
+    this._mrtrSealer,
+    this.mrtrStateTtl = const Duration(minutes: 10),
     DateTime? legacy2025ShimExpiresAt,
     DateTime Function()? clock,
     Canonicalizer? canonicalizer,
@@ -513,10 +728,32 @@ final class StatelessMcpServerProfile {
        _clock = clock ?? (() => DateTime.now().toUtc()),
        legacy2025ShimExpiresAt =
            legacy2025ShimExpiresAt ?? DateTime.utc(2027, 7, 28) {
+    if (mrtrStateTtl <= Duration.zero) {
+      throw ArgumentError.value(
+        mrtrStateTtl,
+        'mrtrStateTtl',
+        'must be positive',
+      );
+    }
     final copy = <Map<String, Object?>>[];
+    final digestsByTool = <String, String>{};
+    final schemaPinsByTool = <String, String>{};
     for (final descriptor in toolDescriptors) {
-      ForbiddenContextArgumentGuard.validateDescriptor(descriptor);
-      copy.add(Map<String, Object?>.unmodifiable(descriptor));
+      final frozen = _deepFreezeMap(descriptor);
+      ForbiddenContextArgumentGuard.validateDescriptor(frozen);
+      copy.add(frozen);
+      final toolName = frozen['name'];
+      if (toolName is String && toolName.isNotEmpty) {
+        final canonical = _canonicalizer.canonicalize(frozen);
+        final hex = _sha256Hex(canonical);
+        digestsByTool[toolName] = 'sha-256:$hex';
+        final meta = frozen['_meta'];
+        final explicitPin = meta is Map ? meta['com.axioma/schemaPin'] : null;
+        schemaPinsByTool[toolName] =
+            explicitPin is String && explicitPin.isNotEmpty
+            ? explicitPin
+            : 'sha256:$hex';
+      }
     }
     copy.sort((a, b) {
       final left = (a['name'] ?? '').toString();
@@ -524,6 +761,8 @@ final class StatelessMcpServerProfile {
       return _compareUtf16(left, right);
     });
     _toolDescriptors = List<Map<String, Object?>>.unmodifiable(copy);
+    _descriptorDigestsByTool = Map<String, String>.unmodifiable(digestsByTool);
+    _schemaPinsByTool = Map<String, String>.unmodifiable(schemaPinsByTool);
     catalogMerkleRoot = computeCatalogMerkleRoot(
       _toolDescriptors,
       canonicalizer: _canonicalizer,
@@ -534,10 +773,15 @@ final class StatelessMcpServerProfile {
   final String serverVersion;
   final int ttlMs;
   final String cacheScope;
+  final bool requireDashNameHeader;
+  final Duration mrtrStateTtl;
   final DateTime legacy2025ShimExpiresAt;
   final Canonicalizer _canonicalizer;
   final DateTime Function() _clock;
+  final MrtrStateSealer? _mrtrSealer;
   late final List<Map<String, Object?>> _toolDescriptors;
+  late final Map<String, String> _descriptorDigestsByTool;
+  late final Map<String, String> _schemaPinsByTool;
 
   /// Deterministic `sha256:<hex64>` Merkle root over UTF-16BE sorted canonical
   /// tool descriptors.
@@ -553,6 +797,15 @@ final class StatelessMcpServerProfile {
   int get activeSessionCount => 0;
 
   List<Map<String, Object?>> get toolDescriptors => _toolDescriptors;
+
+  /// Returns the canonical `sha-256:<hex64>` descriptor digest for [toolName],
+  /// or `null` when [toolName] is not registered in this profile.
+  String? descriptorDigestFor(String toolName) =>
+      _descriptorDigestsByTool[toolName];
+
+  /// Returns the pinned `schemaPin` for [toolName], or `null` when [toolName]
+  /// is not registered in this profile.
+  String? schemaPinFor(String toolName) => _schemaPinsByTool[toolName];
 
   static String computeCatalogMerkleRoot(
     List<Map<String, Object?>> descriptors, {
@@ -586,6 +839,8 @@ final class StatelessMcpServerProfile {
     required Map<String, String> headers,
     Map<String, Object?>? jsonRpcBody,
     StatelessMcpDispatcher? dispatcher,
+    MrtrCallerContext? mrtrContext,
+    void Function(MrtrPendingState state)? onMrtrStateVerified,
   }) async {
     final upperMethod = httpMethod.toUpperCase();
     if (upperMethod == 'GET' ||
@@ -623,7 +878,11 @@ final class StatelessMcpServerProfile {
       );
     }
 
-    final validation = StatelessHttpHeaderGuard.validate(headers, jsonRpcBody);
+    final validation = StatelessHttpHeaderGuard.validate(
+      headers,
+      jsonRpcBody,
+      requireDashNameHeader: requireDashNameHeader,
+    );
     if (!validation.isValid) {
       return validation.errorResponse!;
     }
@@ -638,6 +897,7 @@ final class StatelessMcpServerProfile {
 
     if (method == 'server/discover') {
       return _ok(id, {
+        'resultType': 'complete',
         'protocolVersion': StatelessMcpProtocol.version2026,
         'supportedVersions': StatelessMcpProtocol.supportedVersions,
         'serverInfo': {'name': serverName, 'version': serverVersion},
@@ -688,10 +948,17 @@ final class StatelessMcpServerProfile {
     }
 
     if (method == 'tools/list') {
-      return _ok(id, {'tools': _toolDescriptors});
+      return _ok(id, {
+        'resultType': 'complete',
+        'tools': _toolDescriptors,
+        'ttlMs': ttlMs,
+        'cacheScope': cacheScope,
+      });
     }
 
+    String? calledToolName;
     if (method == 'tools/call') {
+      calledToolName = validation.name;
       final arguments = params['arguments'];
       try {
         ForbiddenContextArgumentGuard.validateArguments(arguments);
@@ -723,6 +990,62 @@ final class StatelessMcpServerProfile {
           },
         );
       }
+
+      if (params.containsKey('requestState') &&
+          params['requestState'] != null) {
+        final rawRequestState = params['requestState'];
+        if (rawRequestState is! String || rawRequestState.isEmpty) {
+          return _invalidParamsError(
+            id,
+            errorCode: 'mrtr_state_malformed',
+            message: 'requestState must be a non-empty sealed string.',
+          );
+        }
+        final sealer = _mrtrSealer;
+        if (sealer == null || mrtrContext == null) {
+          return _invalidParamsError(
+            id,
+            errorCode: 'mrtr_sealer_required',
+            message:
+                'Stateless MRTR requestState verification requires a configured MrtrStateSealer and MrtrCallerContext.',
+          );
+        }
+        final toolName = calledToolName!;
+        final descriptorDigest = _descriptorDigestsByTool[toolName];
+        final schemaPin = _schemaPinsByTool[toolName];
+        if (descriptorDigest == null || schemaPin == null) {
+          return _invalidParamsError(
+            id,
+            errorCode: 'mrtr_unknown_tool',
+            message: 'Tool is not registered for MRTR state verification: $toolName',
+          );
+        }
+        try {
+          final verified = sealer.unseal(
+            rawRequestState,
+            context: MrtrStateContext(
+              tenantId: mrtrContext.tenantId,
+              principalId: mrtrContext.principalId,
+              toolName: toolName,
+              descriptorDigest: descriptorDigest,
+              expectedPolicyEpoch: mrtrContext.policyEpoch,
+              expectedEngagementEpoch: mrtrContext.engagementEpoch,
+              expectedPersona: mrtrContext.persona,
+              expectedSchemaPin: schemaPin,
+              expectedArgumentsFingerprint:
+                  mrtrContext.expectedArgumentsFingerprint,
+            ),
+            now: _clock(),
+          );
+          onMrtrStateVerified?.call(verified);
+        } on MrtrStateSealException catch (failure) {
+          return _invalidParamsError(
+            id,
+            errorCode: 'mrtr_state_${failure.kind.name}',
+            message: failure.message,
+          );
+        }
+      }
     }
 
     if (dispatcher == null) {
@@ -740,8 +1063,121 @@ final class StatelessMcpServerProfile {
       );
     }
 
-    final result = await dispatcher(method, params, protocolVersion);
+    final result = Map<String, Object?>.from(
+      await dispatcher(method, params, protocolVersion),
+    );
+    if (method == 'tools/call') {
+      final resultType = result['resultType'];
+      if (resultType == null) {
+        result['resultType'] = 'complete';
+      } else if (resultType == 'input_required') {
+        final sealer = _mrtrSealer;
+        final toolName = calledToolName!;
+        final descriptorDigest = _descriptorDigestsByTool[toolName];
+        final schemaPin = _schemaPinsByTool[toolName];
+        if (sealer == null ||
+            mrtrContext == null ||
+            descriptorDigest == null ||
+            schemaPin == null) {
+          return StatelessHttpResponse(
+            statusCode: 500,
+            headers: const {'content-type': 'application/json'},
+            body: {
+              'jsonrpc': '2.0',
+              'id': id,
+              'error': const {
+                'code': StatelessMcpProtocol.errorInternalError,
+                'message':
+                    'input_required responses require a configured MrtrStateSealer, MrtrCallerContext, and registered tool descriptor.',
+                'data': {'code': 'mrtr_sealer_required'},
+              },
+            },
+          );
+        }
+
+        final now = _clock();
+        final rawState = result['requestState'];
+        final Map<String, Object?> payload;
+        if (rawState == null) {
+          payload = const <String, Object?>{};
+        } else if (rawState is Map) {
+          payload = Map<String, Object?>.from(rawState);
+        } else if (rawState is String) {
+          payload = {'state': rawState};
+        } else {
+          return StatelessHttpResponse(
+            statusCode: 500,
+            headers: const {'content-type': 'application/json'},
+            body: {
+              'jsonrpc': '2.0',
+              'id': id,
+              'error': const {
+                'code': StatelessMcpProtocol.errorInternalError,
+                'message':
+                    'Dispatcher returned an unsupported requestState payload type.',
+                'data': {'code': 'mrtr_state_malformed'},
+              },
+            },
+          );
+        }
+
+        final pendingState = MrtrPendingState(
+          tenantId: mrtrContext.tenantId,
+          principalId: mrtrContext.principalId,
+          toolName: toolName,
+          descriptorDigest: descriptorDigest,
+          policyEpoch: mrtrContext.policyEpoch,
+          engagementEpoch: mrtrContext.engagementEpoch,
+          persona: mrtrContext.persona,
+          schemaPin: schemaPin,
+          argumentsFingerprint: ArgumentsFingerprint.fromArguments(
+            params['arguments'] ?? const <String, Object?>{},
+            _canonicalizer,
+          ).value,
+          issuedAt: now,
+          expiresAt: now.add(mrtrStateTtl),
+          payload: payload,
+        );
+        result['requestState'] = sealer.seal(pendingState);
+      }
+    }
     return _ok(id, result);
+  }
+
+  static StatelessHttpResponse _invalidParamsError(
+    Object? id, {
+    required String errorCode,
+    required String message,
+  }) {
+    return StatelessHttpResponse(
+      statusCode: 400,
+      headers: const {'content-type': 'application/json'},
+      body: {
+        'jsonrpc': '2.0',
+        'id': id,
+        'error': {
+          'code': StatelessMcpProtocol.errorInvalidParams,
+          'message': message,
+          'data': {'code': errorCode},
+        },
+      },
+    );
+  }
+
+  static Map<String, Object?> _deepFreezeMap(Map<Object?, Object?> map) =>
+      Map<String, Object?>.unmodifiable({
+        for (final entry in map.entries)
+          entry.key.toString(): _deepFreezeValue(entry.value),
+      });
+
+  static Object? _deepFreezeValue(Object? value) {
+    if (value is Map) {
+      return _deepFreezeMap(value);
+    }
+    if (value is List) {
+      return List<Object?>.unmodifiable(value.map(_deepFreezeValue));
+    }
+    return value;
   }
 
   static StatelessHttpResponse _ok(Object? id, Map<String, Object?> result) {

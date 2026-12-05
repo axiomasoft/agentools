@@ -15,21 +15,18 @@ import 'audit_redaction.dart';
 /// Appends journal events through EventStore. Storage assigns seq.
 final class JournalAppender {
   JournalAppender({
-    required EventStore store,
+    required this._store,
     required this.tenantId,
     required this.actionId,
     required this.actor,
     required this.clock,
     this.epoch = 1,
     this.specRevision = 'v1',
-    ActionReducer? reducer,
-    AuditSink? auditSink,
+    this._reducer,
+    this._auditSink,
     AuditRedaction? redaction,
     ActionJournal? journal,
-  }) : _store = store,
-       _reducer = reducer,
-       _auditSink = auditSink,
-       _redaction = redaction ?? AuditRedaction(),
+  }) : _redaction = redaction ?? AuditRedaction(),
        _journal = journal ?? ActionJournal() {
     if (tenantId.isEmpty || actionId.isEmpty) {
       throw EventStoreFailure.streamIdentity();

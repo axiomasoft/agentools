@@ -46,6 +46,10 @@ final class SqlIdempotencyStore implements IdempotencyStore {
   /// `false` on PG < 19 test environments to use the portable fallback.
   final bool usePg19OnConflictDoSelect;
 
+  static const sqliteBeginImmediateSql = 'BEGIN IMMEDIATE';
+  static const sqliteCommitSql = 'COMMIT';
+  static const sqliteRollbackSql = 'ROLLBACK';
+
   static const insertSql = '''
 INSERT INTO agentools_idempotency_leases (
   tenant_id, tool_name, idempotency_key, fingerprint, state,
@@ -139,7 +143,31 @@ WHERE state = 'completed' AND expires_at < @now
     SqlExecutor? ambientTx,
   }) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
+    if (dialect == SqlDialect.sqliteStrict && ambientTx == null) {
+      await _executor.execute(sqliteBeginImmediateSql, const {});
+      try {
+        final acquired = await _acquireLoop(_executor, request, now, seconds);
+        await _executor.execute(sqliteCommitSql, const {});
+        return acquired;
+      } catch (_) {
+        try {
+          await _executor.execute(sqliteRollbackSql, const {});
+        } catch (_) {
+          // Preserve original error if rollback also fails.
+        }
+        rethrow;
+      }
+    }
     final executor = ambientTx ?? _executor;
+    return _acquireLoop(executor, request, now, seconds);
+  }
+
+  Future<IdempotencyAcquisition> _acquireLoop(
+    SqlExecutor executor,
+    IdempotencyRequest request,
+    DateTime now,
+    int seconds,
+  ) async {
     for (var i = 0; i < 3; i++) {
       final result = await _attemptAcquire(executor, request, now, seconds);
       if (result != null) {

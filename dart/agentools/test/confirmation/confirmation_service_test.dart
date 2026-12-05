@@ -184,6 +184,7 @@ final class _RecordingTokenStore implements ConfirmationTokenStore {
     required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
+    SqlExecutor? ambientTx,
   }) async {
     lastDigestHex = tokenDigestHex;
     return await _delegate.consume(
@@ -193,6 +194,7 @@ final class _RecordingTokenStore implements ConfirmationTokenStore {
       purpose: purpose,
       expiresAt: expiresAt,
       now: now,
+      ambientTx: ambientTx,
     );
   }
 
@@ -201,12 +203,37 @@ final class _RecordingTokenStore implements ConfirmationTokenStore {
     required String tenantId,
     required String tokenId,
     required TokenConsumeOutcome outcome,
+    SqlExecutor? ambientTx,
   }) async {
     outcomes.add(outcome);
     await _delegate.refineOutcome(
       tenantId: tenantId,
       tokenId: tokenId,
       outcome: outcome,
+      ambientTx: ambientTx,
+    );
+  }
+
+  @override
+  Future<void> supersede({
+    required String tenantId,
+    required String tokenId,
+    required String tokenDigestHex,
+    required TokenPurpose purpose,
+    required String supersededByTokenId,
+    required DateTime expiresAt,
+    required DateTime now,
+    SqlExecutor? ambientTx,
+  }) async {
+    await _delegate.supersede(
+      tenantId: tenantId,
+      tokenId: tokenId,
+      tokenDigestHex: tokenDigestHex,
+      purpose: purpose,
+      supersededByTokenId: supersededByTokenId,
+      expiresAt: expiresAt,
+      now: now,
+      ambientTx: ambientTx,
     );
   }
 
@@ -268,7 +295,7 @@ final class _RecordStore implements ConfirmationRecordStore {
       _records.values.map((record) => record.proposal.proposalId);
 
   @override
-  Future<void> save(ConfirmationRecord record) async {
+  Future<void> save(ConfirmationRecord record, {SqlExecutor? ambientTx}) async {
     _records['${record.proposal.proposalId}:${record.proposal.proposalVersion}'] =
         record;
   }
@@ -276,8 +303,9 @@ final class _RecordStore implements ConfirmationRecordStore {
   @override
   Future<ConfirmationRecord?> record(
     String proposalId,
-    int proposalVersion,
-  ) async => _records['$proposalId:$proposalVersion'];
+    int proposalVersion, {
+    SqlExecutor? ambientTx,
+  }) async => _records['$proposalId:$proposalVersion'];
 }
 
 final class _NoApprovals implements ApprovalEvidenceReader {

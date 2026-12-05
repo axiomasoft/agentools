@@ -11,34 +11,9 @@ abstract interface class ConfirmationTokenStore {
     required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
-  });
-
-  Future<void> refineOutcome({
-    required String tenantId,
-    required String tokenId,
-    required TokenConsumeOutcome outcome,
-  });
-
-  Future<int> cleanup({required DateTime now, required Duration retention});
-}
-
-/// Extension of [ConfirmationTokenStore] supporting caller-owned ambient SQL
-/// transactions (`ambientTx`) and atomic draft superseding without breaking
-/// N-1 implementors of [ConfirmationTokenStore].
-abstract interface class AmbientTxConfirmationTokenStore
-    implements ConfirmationTokenStore {
-  @override
-  Future<TokenConsumeAdmission> consume({
-    required String tenantId,
-    required String tokenId,
-    required String tokenDigestHex,
-    required TokenPurpose purpose,
-    required DateTime expiresAt,
-    required DateTime now,
     SqlExecutor? ambientTx,
   });
 
-  @override
   Future<void> refineOutcome({
     required String tenantId,
     required String tokenId,
@@ -56,4 +31,9 @@ abstract interface class AmbientTxConfirmationTokenStore
     required DateTime now,
     SqlExecutor? ambientTx,
   });
+
+  Future<int> cleanup({required DateTime now, required Duration retention});
 }
+
+/// Compatibility alias for callers migrating to [ConfirmationTokenStore].
+typedef AmbientTxConfirmationTokenStore = ConfirmationTokenStore;

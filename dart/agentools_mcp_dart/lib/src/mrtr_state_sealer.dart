@@ -333,7 +333,7 @@ final class MrtrPendingState {
     required this.issuedAt,
     required this.expiresAt,
     Map<String, Object?> payload = const {},
-  }) : payload = Map.unmodifiable(payload) {
+  }) : payload = _deepFreezeMap(payload) {
     if (tenantId.isEmpty ||
         principalId.isEmpty ||
         toolName.isEmpty ||
@@ -423,16 +423,21 @@ final class MrtrPendingState {
 }
 
 /// Caller context verified when unsealing a stateless MRTR `requestState`.
+///
+/// Epoch bindings ([expectedPolicyEpoch], [expectedEngagementEpoch]),
+/// [expectedPersona], and [expectedSchemaPin] are mandatory so stale policy,
+/// engagement, persona, or descriptor states can never be silently accepted
+/// while a TTL is still active.
 final class MrtrStateContext {
   const MrtrStateContext({
     required this.tenantId,
     required this.principalId,
     required this.toolName,
     required this.descriptorDigest,
-    this.expectedPolicyEpoch,
-    this.expectedEngagementEpoch,
-    this.expectedPersona,
-    this.expectedSchemaPin,
+    required this.expectedPolicyEpoch,
+    required this.expectedEngagementEpoch,
+    required this.expectedPersona,
+    required this.expectedSchemaPin,
     this.expectedArgumentsFingerprint,
   });
 
@@ -440,10 +445,10 @@ final class MrtrStateContext {
   final String principalId;
   final String toolName;
   final String descriptorDigest;
-  final int? expectedPolicyEpoch;
-  final int? expectedEngagementEpoch;
-  final String? expectedPersona;
-  final String? expectedSchemaPin;
+  final int expectedPolicyEpoch;
+  final int expectedEngagementEpoch;
+  final String expectedPersona;
+  final String expectedSchemaPin;
   final String? expectedArgumentsFingerprint;
 }
 
@@ -557,19 +562,17 @@ final class MrtrStateSealer {
     if (state.descriptorDigest != context.descriptorDigest) {
       throw MrtrStateSealException.contextMismatch('descriptorDigest');
     }
-    if (context.expectedPolicyEpoch != null &&
-        state.policyEpoch != context.expectedPolicyEpoch) {
+    if (state.policyEpoch != context.expectedPolicyEpoch) {
       throw MrtrStateSealException.epochStale('policyEpoch');
     }
-    if (context.expectedEngagementEpoch != null &&
-        state.engagementEpoch != context.expectedEngagementEpoch) {
+    if (state.engagementEpoch != context.expectedEngagementEpoch) {
       throw MrtrStateSealException.epochStale('engagementEpoch');
     }
-    if (context.expectedPersona != null &&
+    if (context.expectedPersona.isEmpty ||
         state.persona != context.expectedPersona) {
       throw MrtrStateSealException.contextMismatch('persona');
     }
-    if (context.expectedSchemaPin != null &&
+    if (context.expectedSchemaPin.isEmpty ||
         state.schemaPin != context.expectedSchemaPin) {
       throw MrtrStateSealException.schemaDrift();
     }
@@ -579,4 +582,20 @@ final class MrtrStateSealer {
     }
     return state;
   }
+}
+
+Map<String, Object?> _deepFreezeMap(Map<Object?, Object?> map) =>
+    Map<String, Object?>.unmodifiable({
+      for (final entry in map.entries)
+        entry.key.toString(): _deepFreezeValue(entry.value),
+    });
+
+Object? _deepFreezeValue(Object? value) {
+  if (value is Map) {
+    return _deepFreezeMap(value);
+  }
+  if (value is List) {
+    return List<Object?>.unmodifiable(value.map(_deepFreezeValue));
+  }
+  return value;
 }

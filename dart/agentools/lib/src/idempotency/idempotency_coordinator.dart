@@ -21,20 +21,16 @@ import 'tool_idempotency_catalog.dart';
 /// Supported fenced invoke path. Store and catalog are required.
 final class IdempotencyCoordinator implements ToolPort {
   IdempotencyCoordinator({
-    required IdempotencyStore store,
-    required ToolIdempotencyCatalog catalog,
-    required ToolPort tools,
-    required Canonicalizer canonicalizer,
+    required this._store,
+    required this._catalog,
+    required this._tools,
+    required this._canonicalizer,
     required this.tenantId,
     required this.actionId,
     this.leaseDuration = LeaseDuration.defaultDuration,
     this.probe,
-    DateTime Function()? clock,
-  }) : _store = store,
-       _catalog = catalog,
-       _tools = tools,
-       _canonicalizer = canonicalizer,
-       _clock = clock {
+    this._clock,
+  }) {
     if (tenantId.isEmpty || actionId.isEmpty) {
       throw ArgumentError(
         'Coordinator tenant id and action id must not be empty.',

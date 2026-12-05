@@ -25,6 +25,7 @@ import 'confirmation_protocol.dart';
 import 'confirmation_record.dart';
 import 'confirmation_token.dart';
 import 'proposal.dart';
+import 'proposal_state.dart';
 import 'token_envelope.dart';
 import 'token_key_provider.dart';
 import 'token_consume_outcome.dart';
@@ -149,9 +150,13 @@ final class ConfirmationService {
     final record = await _records.record(
       parsed.proposalId,
       parsed.proposalVersion,
+      ambientTx: ambientTx,
     );
     if (record == null) throw ConfirmationFailure.recordMissing();
     final proposal = record.proposal;
+    if (proposal.state != ProposalState.pending) {
+      throw ConfirmationFailure.spent();
+    }
     if (record.tenantId != actor.tenantId ||
         record.context.tenantId != actor.tenantId ||
         envelope.tenantId != actor.tenantId ||
@@ -298,9 +303,13 @@ final class ConfirmationService {
     final record = await _records.record(
       parsed.proposalId,
       parsed.proposalVersion,
+      ambientTx: ambientTx,
     );
     if (record == null) throw ConfirmationFailure.recordMissing();
     final proposal = record.proposal;
+    if (proposal.state != ProposalState.pending) {
+      throw ConfirmationFailure.spent();
+    }
     if (record.tenantId != actor.tenantId ||
         record.context.tenantId != actor.tenantId ||
         envelope.tenantId != actor.tenantId ||
@@ -346,7 +355,7 @@ final class ConfirmationService {
     }
 
     final successorProposal = Proposal(
-      proposalId: proposal.proposalId,
+      proposalId: 'cnf-${TokenEnvelope.newJti()}',
       proposalVersion: proposal.proposalVersion + 1,
       actionId: proposal.actionId,
       toolName: proposal.toolName,
@@ -366,38 +375,27 @@ final class ConfirmationService {
       actor.tenantId,
     );
 
-    final store = _store;
-    if (store is AmbientTxConfirmationTokenStore) {
-      await store.supersede(
-        tenantId: envelope.tenantId,
-        tokenId: envelope.jti,
-        tokenDigestHex: _digestTokenHex(token),
-        purpose: TokenPurpose.confirmation,
-        supersededByTokenId: successorToken.jti,
-        expiresAt: parsed.expiresAt,
-        now: now,
-        ambientTx: ambientTx,
-      );
-    } else {
-      if (ambientTx != null) {
-        throw UnsupportedError(
-          'ConfirmationTokenStore does not support ambientTx.',
-        );
-      }
-      await store.consume(
-        tenantId: envelope.tenantId,
-        tokenId: envelope.jti,
-        tokenDigestHex: _digestTokenHex(token),
-        purpose: TokenPurpose.confirmation,
-        expiresAt: parsed.expiresAt,
-        now: now,
-      );
-      await store.refineOutcome(
-        tenantId: envelope.tenantId,
-        tokenId: envelope.jti,
-        outcome: TokenConsumeOutcome.policyDenied,
-      );
-    }
+    await _store.supersede(
+      tenantId: envelope.tenantId,
+      tokenId: envelope.jti,
+      tokenDigestHex: _digestTokenHex(token),
+      purpose: TokenPurpose.confirmation,
+      supersededByTokenId: successorToken.jti,
+      expiresAt: parsed.expiresAt,
+      now: now,
+      ambientTx: ambientTx,
+    );
+
+    await _records.save(
+      ConfirmationRecord(
+        tenantId: record.tenantId,
+        proposal: proposal.supersede(successorProposal.proposalId),
+        context: record.context,
+        policy: record.policy,
+        tokenDigest: record.tokenDigest,
+      ),
+      ambientTx: ambientTx,
+    );
 
     await _records.save(
       ConfirmationRecord(
@@ -407,6 +405,7 @@ final class ConfirmationService {
         policy: policy,
         tokenDigest: _digestToken(successorToken.value),
       ),
+      ambientTx: ambientTx,
     );
     return successorToken;
   }
@@ -420,31 +419,14 @@ final class ConfirmationService {
     required DateTime now,
     SqlExecutor? ambientTx,
   }) async {
-    final store = _store;
-    if (store is AmbientTxConfirmationTokenStore) {
-      await store.consume(
-        tenantId: tenantId,
-        tokenId: tokenId,
-        tokenDigestHex: tokenDigestHex,
-        purpose: purpose,
-        expiresAt: expiresAt,
-        now: now,
-        ambientTx: ambientTx,
-      );
-      return;
-    }
-    if (ambientTx != null) {
-      throw UnsupportedError(
-        'ConfirmationTokenStore does not support ambientTx.',
-      );
-    }
-    await store.consume(
+    await _store.consume(
       tenantId: tenantId,
       tokenId: tokenId,
       tokenDigestHex: tokenDigestHex,
       purpose: purpose,
       expiresAt: expiresAt,
       now: now,
+      ambientTx: ambientTx,
     );
   }
 
@@ -454,25 +436,11 @@ final class ConfirmationService {
     required TokenConsumeOutcome outcome,
     SqlExecutor? ambientTx,
   }) async {
-    final store = _store;
-    if (store is AmbientTxConfirmationTokenStore) {
-      await store.refineOutcome(
-        tenantId: tenantId,
-        tokenId: tokenId,
-        outcome: outcome,
-        ambientTx: ambientTx,
-      );
-      return;
-    }
-    if (ambientTx != null) {
-      throw UnsupportedError(
-        'ConfirmationTokenStore does not support ambientTx.',
-      );
-    }
-    await store.refineOutcome(
+    await _store.refineOutcome(
       tenantId: tenantId,
       tokenId: tokenId,
       outcome: outcome,
+      ambientTx: ambientTx,
     );
   }
 

@@ -18,10 +18,9 @@ final class ToolDescriptor {
     this.outputSchema,
     Map<String, dynamic>? otherMeta,
     Map<String, dynamic>? extraMembers,
-    RawDocument? rawDocument,
+    this._rawDocument,
   }) : otherMeta = otherMeta ?? const {},
-       extraMembers = extraMembers ?? const {},
-       _rawDocument = rawDocument {
+       extraMembers = extraMembers ?? const {} {
     if (!RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)+$').hasMatch(name) ||
         name.length > 64) {
       throw ArgumentError(

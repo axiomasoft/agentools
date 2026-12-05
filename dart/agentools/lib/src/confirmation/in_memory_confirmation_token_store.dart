@@ -7,8 +7,7 @@ import 'token_envelope.dart';
 import 'token_purpose.dart';
 
 /// Testkit/reference only. Not a production constructor.
-final class InMemoryConfirmationTokenStore
-    implements AmbientTxConfirmationTokenStore {
+final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
   final Map<String, _Row> _rows = {};
 
   @override
@@ -85,12 +84,10 @@ final class InMemoryConfirmationTokenStore
       );
       return;
     }
-    if (existing.outcome == null) {
-      _rows[key] = existing.copyWith(
-        outcome: TokenConsumeOutcome.policyDenied,
-        supersededByTokenId: supersededByTokenId,
-      );
+    if (existing.digest != tokenDigestHex) {
+      throw ConfirmationFailure.collision();
     }
+    throw ConfirmationFailure.spent();
   }
 
   @override

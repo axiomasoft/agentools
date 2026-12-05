@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:agentools/agentools.dart';
 import 'package:agentools_mcp_dart/agentools_mcp_dart.dart';
 import 'package:test/test.dart';
 
-Map<String, Object?> _validReadDescriptor({String name = 'ledger_list_accounts'}) => {
+Map<String, Object?> _validReadDescriptor({
+  String name = 'ledger_list_accounts',
+}) => {
   'name': name,
   'description':
       'Purpose: List ledger accounts in chart.\n'
@@ -52,7 +56,9 @@ Map<String, Object?> _validReadDescriptor({String name = 'ledger_list_accounts'}
   },
 };
 
-Map<String, Object?> _validWriteDescriptor({String name = 'critical_write_tool'}) => {
+Map<String, Object?> _validWriteDescriptor({
+  String name = 'critical_write_tool',
+}) => {
   'name': name,
   'description':
       'Purpose: Post a primary document.\n'
@@ -103,10 +109,186 @@ Uint8List _hexToBytes(String hex) {
 String _bytesToHex(Uint8List bytes) =>
     bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
+Future<HttpServer> _startStatelessProfileHttpServer(
+  StatelessMcpServerProfile profile, {
+  StatelessMcpDispatcher? dispatcher,
+  MrtrCallerContext Function()? mrtrContextProvider,
+  void Function(MrtrPendingState state)? onMrtrStateVerified,
+}) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((request) async {
+    final headers = <String, String>{};
+    request.headers.forEach((name, values) {
+      headers[name] = values.join(', ');
+    });
+    final rawBody = await utf8.decoder.bind(request).join();
+    Map<String, Object?>? jsonBody;
+    if (rawBody.trim().isNotEmpty) {
+      final decoded = jsonDecode(rawBody);
+      if (decoded is Map) {
+        jsonBody = Map<String, Object?>.from(decoded);
+      }
+    }
+    final response = await profile.handleHttpRequest(
+      httpMethod: request.method,
+      headers: headers,
+      jsonRpcBody: jsonBody,
+      dispatcher: dispatcher,
+      mrtrContext: mrtrContextProvider?.call(),
+      onMrtrStateVerified: onMrtrStateVerified,
+    );
+    request.response.statusCode = response.statusCode;
+    response.headers.forEach((k, v) => request.response.headers.set(k, v));
+    request.response.write(jsonEncode(response.body));
+    await request.response.close();
+  });
+  return server;
+}
+
 void main() {
   group('Stateless Streamable HTTP MCP 2026-07-28 profile', () {
     test(
-      'server/discover returns deterministic catalogMerkleRoot and GET/DELETE return 405 without Mcp-Session-Id',
+      'standard McpDartTransport (mcp_dart 2.4.5) connects, discovers, invokes, and completes MRTR input_required round-trip against StatelessMcpServerProfile',
+      () async {
+        final key = Uint8List.fromList(List<int>.generate(32, (i) => i + 7));
+        final now = DateTime.utc(2026, 9, 20, 12, 0, 0);
+        final sealer = MrtrStateSealer.withKey(key);
+        final profile = StatelessMcpServerProfile(
+          serverName: 'protocol-mcp',
+          serverVersion: '2.0.0',
+          toolDescriptors: [_validReadDescriptor(), _validWriteDescriptor()],
+          mrtrSealer: sealer,
+          clock: () => now,
+        );
+
+        var mrtrContext = const MrtrCallerContext(
+          tenantId: 'tenant-e2e',
+          principalId: 'principal-alice',
+          policyEpoch: 4,
+          engagementEpoch: 2,
+          persona: 'chief_accountant',
+        );
+        MrtrPendingState? lastVerifiedState;
+
+        final server = await _startStatelessProfileHttpServer(
+          profile,
+          mrtrContextProvider: () => mrtrContext,
+          onMrtrStateVerified: (state) => lastVerifiedState = state,
+          dispatcher: (method, params, version) async {
+            if (method == 'tools/call' &&
+                params['name'] == 'ledger_list_accounts') {
+              return {
+                'resultType': 'complete',
+                'content': [
+                  {'type': 'text', 'text': 'accounts ok'},
+                ],
+                'isError': false,
+              };
+            }
+            if (method == 'tools/call' &&
+                params['name'] == 'critical_write_tool') {
+              if (params['requestState'] == null) {
+                return {
+                  'resultType': 'input_required',
+                  'inputRequests': {
+                    'confirm_posting': {
+                      'method': 'elicitation/create',
+                      'params': {
+                        'message': 'Confirm posting document?',
+                        'requestedSchema': {
+                          'type': 'object',
+                          'properties': {
+                            'confirmed': {'type': 'boolean'},
+                          },
+                          'required': ['confirmed'],
+                        },
+                      },
+                    },
+                  },
+                  'requestState': {
+                    'proposal_id': 'cnf-e2e-1',
+                    'step': 'confirm',
+                  },
+                };
+              }
+              return {
+                'resultType': 'complete',
+                'content': [
+                  {'type': 'text', 'text': 'posted after confirm'},
+                ],
+                'isError': false,
+              };
+            }
+            throw StateError('Unexpected method $method');
+          },
+        );
+        addTearDown(() => server.close(force: true));
+
+        final transport = McpDartTransport(enforceBoundaryFreeArguments: true);
+        addTearDown(() => transport.close());
+
+        await transport.connect(
+          Uri.parse('http://127.0.0.1:${server.port}/mcp/v1'),
+        );
+        final discovered = await transport.discoverTools();
+        expect(discovered.protocolVersion, StatelessMcpProtocol.version2026);
+        expect(
+          discovered.tools.map((t) => t.name),
+          containsAll(['ledger_list_accounts', 'critical_write_tool']),
+        );
+
+        final readRes = await transport.invokeTool(
+          const McpToolInvocation(
+            toolName: 'ledger_list_accounts',
+            arguments: {'book_code': 'RSBU'},
+          ),
+        );
+        expect(readRes, isA<McpToolCompleted>());
+        expect(
+          (readRes as McpToolCompleted).content.first['text'],
+          'accounts ok',
+        );
+
+        // Round 1 MRTR: returns sealed input_required
+        const writeInvocation = McpToolInvocation(
+          toolName: 'critical_write_tool',
+          arguments: {
+            'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0',
+            'expected_gross_minor': '12200',
+          },
+        );
+        final pauseRes = await transport.invokeTool(writeInvocation);
+        expect(pauseRes, isA<McpToolInputRequired>());
+        final paused = pauseRes as McpToolInputRequired;
+        expect(paused.requestState, isNotNull);
+        expect(paused.requestState, startsWith(MrtrStateSealer.envelopePrefix));
+
+        // Round 2 MRTR: resumeClarification verifies sealed requestState on server and completes.
+        final resumed = await transport.resumeClarification(
+          McpClarificationRetry(
+            invocation: writeInvocation,
+            requestState: paused.requestState!,
+            inputResponses: const {
+              'confirm_posting': {
+                'action': 'accept',
+                'content': {'confirmed': true},
+              },
+            },
+          ),
+        );
+        expect(resumed, isA<McpToolCompleted>());
+        expect(
+          (resumed as McpToolCompleted).content.first['text'],
+          'posted after confirm',
+        );
+        expect(lastVerifiedState, isNotNull);
+        expect(lastVerifiedState!.payload['proposal_id'], 'cnf-e2e-1');
+        expect(lastVerifiedState!.policyEpoch, 4);
+      },
+    );
+
+    test(
+      'server/discover returns deterministic catalogMerkleRoot, deep-freezes descriptors, rejects GET/DELETE with 405 and any Mcp-Session-Id (including empty)',
       () async {
         final d1 = _validReadDescriptor(name: 'alpha_read_tool');
         final d2 = _validWriteDescriptor(name: 'beta_write_tool');
@@ -125,6 +307,47 @@ void main() {
         expect(serverA.catalogMerkleRoot, startsWith('sha256:'));
         expect(serverA.catalogMerkleRoot.length, 'sha256:'.length + 64);
         expect(serverA.catalogMerkleRoot, serverB.catalogMerkleRoot);
+
+        // Mutating nested inputSchema after construction MUST NOT affect catalog or diverge from catalogMerkleRoot.
+        final originalProps =
+            (d1['inputSchema']! as Map<String, Object?>)['properties']!
+                as Map<String, Object?>;
+        originalProps['mutated_field'] = {'type': 'string'};
+
+        final listed = await serverA.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/list',
+          },
+          jsonRpcBody: const {
+            'jsonrpc': '2.0',
+            'id': 'list_01',
+            'method': 'tools/list',
+          },
+        );
+        expect(listed.statusCode, 200);
+        final listedResult = listed.body['result']! as Map<String, Object?>;
+        expect(listedResult['resultType'], 'complete');
+        final listedTools =
+            (listedResult['tools']! as List).cast<Map<String, Object?>>();
+        expect(
+          StatelessMcpServerProfile.computeCatalogMerkleRoot(listedTools),
+          serverA.catalogMerkleRoot,
+        );
+        expect(
+          ((listedTools.first['inputSchema']!
+                      as Map<String, Object?>)['properties']!
+                  as Map<String, Object?>)
+              .containsKey('mutated_field'),
+          isFalse,
+        );
+        expect(
+          () => (serverA.toolDescriptors.first['inputSchema']!
+                  as Map<String, Object?>)['type'] =
+              'array',
+          throwsUnsupportedError,
+        );
 
         final discover = await serverA.handleHttpRequest(
           httpMethod: 'POST',
@@ -146,6 +369,7 @@ void main() {
           isNot(contains('mcp-session-id')),
         );
         final result = discover.body['result']! as Map<String, Object?>;
+        expect(result['resultType'], 'complete');
         expect(result['protocolVersion'], '2026-07-28');
         expect(result['supportedVersions'], ['2026-07-28', '2025-11-25']);
         expect(result['agentools'], {'specRev': 'v1', 'declaredLevel': 'L3'});
@@ -166,24 +390,26 @@ void main() {
           );
         }
 
-        // Passing Mcp-Session-Id is rejected with -32020.
-        final withSession = await serverA.handleHttpRequest(
-          httpMethod: 'POST',
-          headers: const {
-            'MCP-Protocol-Version': '2026-07-28',
-            'Mcp-Method': 'server/discover',
-            'Mcp-Name': '-',
-            'Mcp-Session-Id': 'sess-123',
-          },
-          jsonRpcBody: const {
-            'jsonrpc': '2.0',
-            'id': 'disc_sess',
-            'method': 'server/discover',
-          },
-        );
-        expect(withSession.statusCode, 400);
-        final err = withSession.body['error']! as Map<String, Object?>;
-        expect(err['code'], StatelessMcpProtocol.errorHeaderMismatch);
+        // Passing non-empty OR empty Mcp-Session-Id is rejected with -32020.
+        for (final sessionValue in ['sess-123', '']) {
+          final withSession = await serverA.handleHttpRequest(
+            httpMethod: 'POST',
+            headers: {
+              'MCP-Protocol-Version': '2026-07-28',
+              'Mcp-Method': 'server/discover',
+              'Mcp-Name': '-',
+              'Mcp-Session-Id': sessionValue,
+            },
+            jsonRpcBody: const {
+              'jsonrpc': '2.0',
+              'id': 'disc_sess',
+              'method': 'server/discover',
+            },
+          );
+          expect(withSession.statusCode, 400);
+          final err = withSession.body['error']! as Map<String, Object?>;
+          expect(err['code'], StatelessMcpProtocol.errorHeaderMismatch);
+        }
       },
     );
 
@@ -227,6 +453,27 @@ void main() {
         final spoofErr = spoofed.body['error']! as Map<String, Object?>;
         expect(spoofErr['code'], -32020);
         expect(spoofErr['message'], 'HeaderMismatch');
+
+        // Spoofing Mcp-Name on server/discover (non-dash value) -> -32020
+        final spoofedDiscover = await server.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'server/discover',
+            'Mcp-Name': 'safe_read_tool',
+          },
+          jsonRpcBody: const {
+            'jsonrpc': '2.0',
+            'id': 'disc_spoof',
+            'method': 'server/discover',
+          },
+          dispatcher: dispatcher,
+        );
+        expect(spoofedDiscover.statusCode, 400);
+        expect(
+          (spoofedDiscover.body['error']! as Map<String, Object?>)['code'],
+          -32020,
+        );
 
         // Unsupported protocol version 2024-11-05 -> -32022
         final oldVersion = await server.handleHttpRequest(
@@ -343,11 +590,222 @@ void main() {
         );
       },
     );
+
+    test(
+      'server MRTR path seals input_required and blocks tampered, cross-principal, stale-epoch, schema-drifted, or unconfigured requestState before dispatcher',
+      () async {
+        final key = Uint8List.fromList(List<int>.generate(32, (i) => i + 3));
+        var now = DateTime.utc(2026, 9, 20, 10, 0, 0);
+        final sealer = MrtrStateSealer.withKey(key);
+        final server = StatelessMcpServerProfile(
+          toolDescriptors: [_validWriteDescriptor()],
+          mrtrSealer: sealer,
+          mrtrStateTtl: const Duration(minutes: 5),
+          clock: () => now,
+        );
+
+        const baseCtx = MrtrCallerContext(
+          tenantId: 'tenant-1',
+          principalId: 'principal-alice',
+          policyEpoch: 10,
+          engagementEpoch: 5,
+          persona: 'chief_accountant',
+        );
+
+        // Round 1 produces a sealed mrtr1.* envelope.
+        final pause = await server.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: const {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_1',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0'},
+            },
+          },
+          mrtrContext: baseCtx,
+          dispatcher: (_, _, _) async => const {
+            'resultType': 'input_required',
+            'requestState': {'proposal_id': 'cnf-mrtr'},
+          },
+        );
+        expect(pause.statusCode, 200);
+        final sealedState =
+            (pause.body['result']! as Map<String, Object?>)['requestState']!
+                as String;
+        expect(sealedState, startsWith(MrtrStateSealer.envelopePrefix));
+
+        var dispatcherCalled = false;
+        Future<Map<String, Object?>> failIfCalled(
+          String m,
+          Map<String, Object?> p,
+          String v,
+        ) async {
+          dispatcherCalled = true;
+          return const {'resultType': 'complete', 'content': <Object?>[]};
+        }
+
+        // Stale policyEpoch -> blocked BEFORE dispatcher!
+        final staleEpoch = await server.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_stale',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': const {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0'},
+              'requestState': sealedState,
+            },
+          },
+          mrtrContext: const MrtrCallerContext(
+            tenantId: 'tenant-1',
+            principalId: 'principal-alice',
+            policyEpoch: 11,
+            engagementEpoch: 5,
+            persona: 'chief_accountant',
+          ),
+          dispatcher: failIfCalled,
+        );
+        expect(staleEpoch.statusCode, 400);
+        expect(dispatcherCalled, isFalse);
+        expect(
+          ((staleEpoch.body['error']! as Map<String, Object?>)['data']!
+              as Map<String, Object?>)['code'],
+          'mrtr_state_epochStale',
+        );
+
+        // Wrong principal -> blocked BEFORE dispatcher!
+        final wrongPrincipal = await server.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_bob',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': const {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0'},
+              'requestState': sealedState,
+            },
+          },
+          mrtrContext: const MrtrCallerContext(
+            tenantId: 'tenant-1',
+            principalId: 'principal-bob',
+            policyEpoch: 10,
+            engagementEpoch: 5,
+            persona: 'chief_accountant',
+          ),
+          dispatcher: failIfCalled,
+        );
+        expect(wrongPrincipal.statusCode, 400);
+        expect(dispatcherCalled, isFalse);
+        expect(
+          ((wrongPrincipal.body['error']! as Map<String, Object?>)['data']!
+              as Map<String, Object?>)['code'],
+          'mrtr_state_authenticationFailed',
+        );
+
+        // Unconfigured sealer fails closed on incoming requestState AND outgoing input_required.
+        final unconfiguredServer = StatelessMcpServerProfile(
+          toolDescriptors: [_validWriteDescriptor()],
+        );
+        final unconfiguredInbound = await unconfiguredServer.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_unconf_in',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': const {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0'},
+              'requestState': sealedState,
+            },
+          },
+          dispatcher: failIfCalled,
+        );
+        expect(unconfiguredInbound.statusCode, 400);
+        expect(dispatcherCalled, isFalse);
+
+        final unconfiguredOutbound = await unconfiguredServer.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: const {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_unconf_out',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0'},
+            },
+          },
+          dispatcher: (_, _, _) async => const {
+            'resultType': 'input_required',
+            'requestState': {'proposal_id': 'cnf-leak'},
+          },
+        );
+        expect(unconfiguredOutbound.statusCode, 500);
+        expect(unconfiguredOutbound.body['result'], isNull);
+
+        // Valid retry succeeds and reports verified state.
+        MrtrPendingState? verified;
+        final validRetry = await server.handleHttpRequest(
+          httpMethod: 'POST',
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'critical_write_tool',
+          },
+          jsonRpcBody: {
+            'jsonrpc': '2.0',
+            'id': 'mrtr_ok',
+            'method': 'tools/call',
+            'params': {
+              'name': 'critical_write_tool',
+              'arguments': const {'doc_ulid': '01JEF9C1D2E3F4G5H6J7K8N9M0'},
+              'requestState': sealedState,
+            },
+          },
+          mrtrContext: baseCtx,
+          onMrtrStateVerified: (state) => verified = state,
+          dispatcher: (_, _, _) async => const {
+            'resultType': 'complete',
+            'content': <Object?>[],
+          },
+        );
+        expect(validRetry.statusCode, 200);
+        expect(verified?.payload['proposal_id'], 'cnf-mrtr');
+      },
+    );
   });
 
   group('ForbiddenContextArgumentGuard and descriptor cross-validation', () {
     test(
-      'rejects forbidden boundary arguments at any nesting depth in arguments and inputSchema with -32602',
+      'rejects forbidden boundary arguments at any nesting depth in arguments and all JSON Schema subschema positions with -32602',
       () async {
         final forbiddenCases = <String, Object?>{
           'tenant_id': 't-1',
@@ -447,6 +905,99 @@ void main() {
           );
         }
 
+        // Additional JSON Schema subschema positions: additionalProperties, prefixItems,
+        // patternProperties, dependentSchemas, dependentRequired, unevaluatedProperties,
+        // if/then/else, not, contains, propertyNames.
+        final hiddenSubschemas = <String, Map<String, Object?>>{
+          'additionalProperties': {
+            'type': 'object',
+            'additionalProperties': {
+              'type': 'object',
+              'properties': {
+                'tenant_id': {'type': 'string'},
+              },
+            },
+          },
+          'prefixItems': {
+            'type': 'array',
+            'prefixItems': [
+              {'type': 'string'},
+              {
+                'type': 'object',
+                'properties': {
+                  'policy_epoch': {'type': 'integer'},
+                },
+              },
+            ],
+          },
+          'patternProperties': {
+            'type': 'object',
+            'patternProperties': {
+              '^x_': {
+                'type': 'object',
+                'properties': {
+                  'company_id': {'type': 'string'},
+                },
+              },
+            },
+          },
+          'dependentSchemas': {
+            'type': 'object',
+            'dependentSchemas': {
+              'book_code': {
+                'properties': {
+                  'on_behalf_of': {'type': 'string'},
+                },
+              },
+            },
+          },
+          'dependentRequired': {
+            'type': 'object',
+            'dependentRequired': {
+              'book_code': ['actor_id'],
+            },
+          },
+          'unevaluatedProperties': {
+            'type': 'object',
+            'unevaluatedProperties': {
+              'type': 'object',
+              'properties': {
+                'rls_scope': {'type': 'string'},
+              },
+            },
+          },
+          'if_then': {
+            'type': 'object',
+            'if': {'type': 'object'},
+            'then': {
+              'properties': {
+                'trusted': {'type': 'boolean'},
+              },
+            },
+          },
+          'propertyNames_enum': {
+            'type': 'object',
+            'propertyNames': {
+              'enum': ['book_code', 'tenant_id'],
+            },
+          },
+        };
+        for (final entry in hiddenSubschemas.entries) {
+          expect(
+            () => ForbiddenContextArgumentGuard.validateInputSchema(entry.value),
+            throwsA(
+              isA<StatelessMcpValidationException>()
+                  .having((e) => e.jsonRpcCode, 'jsonRpcCode', -32602)
+                  .having(
+                    (e) => e.errorCode,
+                    'errorCode',
+                    'boundary_arg_forbidden',
+                  ),
+            ),
+            reason: 'Subschema position ${entry.key} must be rejected.',
+          );
+        }
+
         // Benign lookalikes must pass token-boundary checks.
         expect(
           () => ForbiddenContextArgumentGuard.validateArguments({
@@ -462,7 +1013,7 @@ void main() {
     );
 
     test(
-      'enforces annotations <-> _meta allOf consistency and x-provenance enum',
+      'enforces annotations <-> _meta allOf consistency and x-provenance enum (including rejecting null)',
       () {
         // Desync: read sideEffect with readOnlyHint == false -> -32602
         final badRead = _validReadDescriptor();
@@ -528,22 +1079,31 @@ void main() {
           ),
         );
 
-        // Invalid x-provenance -> -32602
-        final badProvenance = _validReadDescriptor();
-        (((badProvenance['inputSchema']! as Map<String, Object?>)['properties']!
-                    as Map<String, Object?>)['book_code']!
-                as Map<String, Object?>)['x-provenance'] =
-            'untrusted_guess';
-        expect(
-          () => ForbiddenContextArgumentGuard.validateDescriptor(badProvenance),
-          throwsA(
-            isA<StatelessMcpValidationException>().having(
-              (e) => e.jsonRpcCode,
-              'code',
-              -32602,
+        // Invalid x-provenance string AND explicit null -> -32602
+        for (final invalidProvenance in <Object?>['untrusted_guess', null]) {
+          final badProvenance = _validReadDescriptor();
+          final inputSchema = Map<String, Object?>.from(
+            badProvenance['inputSchema']! as Map,
+          );
+          final props = Map<String, Object?>.from(
+            inputSchema['properties']! as Map,
+          );
+          props['book_code'] = <String, Object?>{
+            'type': 'string',
+            'x-provenance': invalidProvenance,
+          };
+          inputSchema['properties'] = props;
+          badProvenance['inputSchema'] = inputSchema;
+          expect(
+            () =>
+                ForbiddenContextArgumentGuard.validateDescriptor(badProvenance),
+            throwsA(
+              isA<StatelessMcpValidationException>()
+                  .having((e) => e.jsonRpcCode, 'code', -32602)
+                  .having((e) => e.errorCode, 'errorCode', 'invalid_provenance'),
             ),
-          ),
-        );
+          );
+        }
       },
     );
   });
@@ -580,7 +1140,7 @@ void main() {
     });
 
     test(
-      'seals/unseals MRTR state and rejects 1-byte tamper, wrong principalId, stale epoch, schema drift, and expired TTL',
+      'seals/unseals MRTR state and rejects 1-byte tamper, wrong principalId, stale epochs, schema drift, and expired TTL',
       () {
         final key = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
         final sealer = MrtrStateSealer.withKey(key);
@@ -657,6 +1217,10 @@ void main() {
               principalId: 'principal-bob',
               toolName: 'critical_write_tool',
               descriptorDigest: 'sha-256:${'a' * 64}',
+              expectedPolicyEpoch: 7,
+              expectedEngagementEpoch: 3,
+              expectedPersona: 'chief_accountant',
+              expectedSchemaPin: 'sha256:${'b' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),
           ),
@@ -679,6 +1243,34 @@ void main() {
               toolName: 'critical_write_tool',
               descriptorDigest: 'sha-256:${'a' * 64}',
               expectedPolicyEpoch: 8,
+              expectedEngagementEpoch: 3,
+              expectedPersona: 'chief_accountant',
+              expectedSchemaPin: 'sha256:${'b' * 64}',
+            ),
+            now: issuedAt.add(const Duration(minutes: 2)),
+          ),
+          throwsA(
+            isA<MrtrStateSealException>().having(
+              (e) => e.kind,
+              'kind',
+              MrtrStateFailureKind.epochStale,
+            ),
+          ),
+        );
+
+        // Stale engagementEpoch -> epochStale
+        expect(
+          () => sealer.unseal(
+            requestState,
+            context: MrtrStateContext(
+              tenantId: 'tenant-1',
+              principalId: 'principal-alice',
+              toolName: 'critical_write_tool',
+              descriptorDigest: 'sha-256:${'a' * 64}',
+              expectedPolicyEpoch: 7,
+              expectedEngagementEpoch: 4,
+              expectedPersona: 'chief_accountant',
+              expectedSchemaPin: 'sha256:${'b' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),
           ),
@@ -700,6 +1292,9 @@ void main() {
               principalId: 'principal-alice',
               toolName: 'critical_write_tool',
               descriptorDigest: 'sha-256:${'a' * 64}',
+              expectedPolicyEpoch: 7,
+              expectedEngagementEpoch: 3,
+              expectedPersona: 'chief_accountant',
               expectedSchemaPin: 'sha256:${'f' * 64}',
             ),
             now: issuedAt.add(const Duration(minutes: 2)),

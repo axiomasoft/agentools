@@ -20,14 +20,12 @@ import 'token_purpose.dart';
 /// Deprecated unsafe expert/legacy primitive. Use ConfirmationService.
 final class ConfirmationProtocol {
   ConfirmationProtocol({
-    required TokenKeyProvider keys,
-    required ConfirmationTokenStore store,
+    required this._keys,
+    required this._store,
     required String issuer,
     required String audience,
     int maxLifetimeSeconds = TokenEnvelope.defaultMaxLifetimeSeconds,
-  }) : _keys = keys,
-       _store = store,
-       _issuer = issuer,
+  }) : _issuer = issuer,
        _audience = audience,
        _maxLifetimeSeconds = maxLifetimeSeconds {
     if (issuer.isEmpty || audience.isEmpty) {

@@ -7,8 +7,7 @@ import 'token_consume_outcome.dart';
 import 'token_envelope.dart';
 import 'token_purpose.dart';
 
-final class SqlConfirmationTokenStore
-    implements AmbientTxConfirmationTokenStore {
+final class SqlConfirmationTokenStore implements ConfirmationTokenStore {
   SqlConfirmationTokenStore(
     this._executor, {
     this.dialect,
@@ -26,6 +25,10 @@ final class SqlConfirmationTokenStore
   /// Enables native PostgreSQL 19 `ON CONFLICT ... DO SELECT FOR UPDATE`
   /// when [dialect] is [SqlDialect.postgres19Rls].
   final bool usePg19OnConflictDoSelect;
+
+  static const sqliteBeginImmediateSql = 'BEGIN IMMEDIATE';
+  static const sqliteCommitSql = 'COMMIT';
+  static const sqliteRollbackSql = 'ROLLBACK';
 
   static const consumeSql = '''
 INSERT INTO confirmation_consumed_tokens (
@@ -79,26 +82,36 @@ INSERT INTO confirmation_consumed_tokens (
 ) VALUES (
   @tenant_id, @token_id, decode(@token_digest, 'hex'), @purpose, 'policy_denied', @expires_at, @now
 )
-ON CONFLICT (tenant_id, token_id) DO UPDATE
-SET outcome = 'policy_denied'
-WHERE confirmation_consumed_tokens.outcome = 'presented'
+ON CONFLICT (tenant_id, token_id) DO NOTHING
 RETURNING token_id
 ''';
 
-  static const sqliteSupersedeSql = '''
+  static const pg19SupersedeSql = '''
 INSERT INTO confirmation_consumed_tokens (
+  tenant_id, token_id, token_digest, purpose, outcome, expires_at, presented_at
+) VALUES (
+  @tenant_id, @token_id, decode(@token_digest, 'hex'), @purpose, 'policy_denied', @expires_at, @now
+)
+ON CONFLICT (tenant_id, token_id) DO SELECT FOR UPDATE
+RETURNING token_id, encode(token_digest, 'hex') AS token_digest, (xmax = 0) AS inserted
+''';
+
+  static const sqliteSupersedeSql = '''
+INSERT OR IGNORE INTO confirmation_consumed_tokens (
   tenant_id, token_id, token_digest, purpose, outcome, expires_at, presented_at
 ) VALUES (
   @tenant_id, @token_id, @token_digest, @purpose, 'policy_denied', @expires_at, @now
 )
-ON CONFLICT (tenant_id, token_id) DO UPDATE
-SET outcome = 'policy_denied'
-WHERE outcome = 'presented'
 ''';
 
   static const cleanupSql = '''
 DELETE FROM confirmation_consumed_tokens
 WHERE expires_at + make_interval(secs => @retention_seconds) < @now
+''';
+
+  static const sqliteCleanupSql = '''
+DELETE FROM confirmation_consumed_tokens
+WHERE julianday(expires_at) + (CAST(@retention_seconds AS REAL) / 86400.0) < julianday(@now)
 ''';
 
   @override
@@ -137,23 +150,25 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
     }
 
     if (dialect == SqlDialect.sqliteStrict) {
-      final inserted = await executor.execute(sqliteConsumeSql, params);
-      if (inserted.affectedRows > 0) {
-        return TokenConsumeAdmission.accepted;
-      }
-      final existing = await executor.execute(sqliteSelectDigestSql, {
-        'tenant_id': tenantId,
-        'token_id': tokenId,
-      });
-      if (existing.rows.isNotEmpty) {
-        final digest = existing.rows.first['token_digest']
-            ?.toString()
-            .toLowerCase();
-        if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-          throw ConfirmationFailure.collision();
+      return _runSqliteAtomic(ambientTx, (tx) async {
+        final inserted = await tx.execute(sqliteConsumeSql, params);
+        if (inserted.affectedRows > 0) {
+          return TokenConsumeAdmission.accepted;
         }
-      }
-      throw ConfirmationFailure.spent();
+        final existing = await tx.execute(sqliteSelectDigestSql, {
+          'tenant_id': tenantId,
+          'token_id': tokenId,
+        });
+        if (existing.rows.isNotEmpty) {
+          final digest = existing.rows.first['token_digest']
+              ?.toString()
+              .toLowerCase();
+          if (digest != null && digest != tokenDigestHex.toLowerCase()) {
+            throw ConfirmationFailure.collision();
+          }
+        }
+        throw ConfirmationFailure.spent();
+      });
     }
 
     final inserted = await executor.execute(consumeSql, params);
@@ -210,10 +225,7 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
       );
     }
     final executor = ambientTx ?? _executor;
-    final sql = dialect == SqlDialect.sqliteStrict
-        ? sqliteSupersedeSql
-        : supersedeSql;
-    await executor.execute(sql, {
+    final params = {
       'tenant_id': tenantId,
       'token_id': tokenId,
       'token_digest': tokenDigestHex,
@@ -221,7 +233,64 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
       'superseded_by_token_id': supersededByTokenId,
       'expires_at': expiresAt.toUtc().toIso8601String(),
       'now': now.toUtc().toIso8601String(),
+    };
+
+    if (dialect == SqlDialect.postgres19Rls && usePg19OnConflictDoSelect) {
+      final result = await executor.execute(pg19SupersedeSql, params);
+      if (result.rows.isNotEmpty) {
+        final row = result.rows.first;
+        if (row['inserted'] == true) {
+          return;
+        }
+        final digest = row['token_digest']?.toString().toLowerCase();
+        if (digest != null && digest != tokenDigestHex.toLowerCase()) {
+          throw ConfirmationFailure.collision();
+        }
+      }
+      throw ConfirmationFailure.spent();
+    }
+
+    if (dialect == SqlDialect.sqliteStrict) {
+      await _runSqliteAtomic(ambientTx, (tx) async {
+        final inserted = await tx.execute(sqliteSupersedeSql, params);
+        if (inserted.affectedRows > 0) {
+          return;
+        }
+        final existing = await tx.execute(sqliteSelectDigestSql, {
+          'tenant_id': tenantId,
+          'token_id': tokenId,
+        });
+        if (existing.rows.isNotEmpty) {
+          final digest = existing.rows.first['token_digest']
+              ?.toString()
+              .toLowerCase();
+          if (digest != null && digest != tokenDigestHex.toLowerCase()) {
+            throw ConfirmationFailure.collision();
+          }
+        }
+        throw ConfirmationFailure.spent();
+      });
+      return;
+    }
+
+    final inserted = await executor.execute(supersedeSql, params);
+    if (inserted.rows.isNotEmpty &&
+        inserted.rows.first['token_id'] == tokenId) {
+      return;
+    }
+    final existing = await executor.execute(selectDigestSql, {
+      'tenant_id': tenantId,
+      'token_id': tokenId,
     });
+    if (existing.rows.isNotEmpty) {
+      final digest = existing.rows.first['token_digest']
+          ?.toString()
+          .toLowerCase();
+      if (digest != null && digest != tokenDigestHex.toLowerCase()) {
+        throw ConfirmationFailure.collision();
+      }
+    }
+    throw ConfirmationFailure.spent();
   }
 
   @override
@@ -234,10 +303,35 @@ WHERE expires_at + make_interval(secs => @retention_seconds) < @now
         'Confirmation token retention must cover the maximum clock skew.',
       );
     }
-    final result = await _executor.execute(cleanupSql, {
+    final sql = dialect == SqlDialect.sqliteStrict
+        ? sqliteCleanupSql
+        : cleanupSql;
+    final result = await _executor.execute(sql, {
       'retention_seconds': retention.inSeconds,
       'now': now.toUtc().toIso8601String(),
     });
     return result.affectedRows;
+  }
+
+  Future<T> _runSqliteAtomic<T>(
+    SqlExecutor? ambientTx,
+    Future<T> Function(SqlExecutor tx) body,
+  ) async {
+    if (ambientTx != null) {
+      return body(ambientTx);
+    }
+    await _executor.execute(sqliteBeginImmediateSql, const {});
+    try {
+      final result = await body(_executor);
+      await _executor.execute(sqliteCommitSql, const {});
+      return result;
+    } catch (_) {
+      try {
+        await _executor.execute(sqliteRollbackSql, const {});
+      } catch (_) {
+        // Preserve the original failure if rollback also fails.
+      }
+      rethrow;
+    }
   }
 }

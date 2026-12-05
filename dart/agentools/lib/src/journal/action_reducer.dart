@@ -15,10 +15,9 @@ import 'version_conflict.dart';
 final class ActionReducer {
   ActionReducer({
     this.specRevision = 'v1',
-    JournalHashChain? hashChain,
+    this._hashChain,
     EventUpcasterChain? upcasters,
-  }) : _hashChain = hashChain,
-       _upcasters = upcasters ?? EventUpcasterChain();
+  }) : _upcasters = upcasters ?? EventUpcasterChain();
 
   final String specRevision;
   final JournalHashChain? _hashChain;

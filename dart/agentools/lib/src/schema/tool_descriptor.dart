@@ -12,8 +12,8 @@ final class ToolDescriptor {
     this.title,
     this.outputSchema,
     this.annotations,
-    RawDocument? rawDocument,
-  }) : _rawDocument = rawDocument;
+    this._rawDocument,
+  });
 
   final String name;
   final String? title;
