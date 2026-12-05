@@ -1,4 +1,5 @@
 import '../contracts/idempotency_store.dart';
+import '../persistence/sql_executor.dart';
 import 'arguments_fingerprint.dart';
 import 'deduplication_policy.dart';
 import 'deduplication_state.dart';
@@ -21,8 +22,9 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
   Future<IdempotencyAcquisition> acquire(
     IdempotencyRequest request,
     DateTime now,
-    Duration leaseDuration,
-  ) async {
+    Duration leaseDuration, {
+    SqlExecutor? ambientTx,
+  }) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
     final key = request.scope.storageKey();
     var record = _records[key];
@@ -63,11 +65,18 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
       );
     }
     final attempt = (existing?.attempt ?? 1) + 1;
-    final lease = IdempotencyLease.issue(
+    var lease = IdempotencyLease.issue(
       request,
       now.add(Duration(seconds: seconds)),
       attempt: attempt,
     );
+    while (lease.token == existing?.token) {
+      lease = IdempotencyLease.issue(
+        request,
+        now.add(Duration(seconds: seconds)),
+        attempt: attempt,
+      );
+    }
     record.lease = lease;
     return IdempotencyAcquisition(
       DeduplicationState.newIntent,
@@ -80,8 +89,9 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
   Future<IdempotencyLease> heartbeat(
     IdempotencyLease lease,
     DateTime now,
-    Duration leaseDuration,
-  ) async {
+    Duration leaseDuration, {
+    SqlExecutor? ambientTx,
+  }) async {
     final seconds = LeaseDuration.assertValid(leaseDuration);
     _requireLease(lease);
     final extended = IdempotencyLease(
@@ -99,8 +109,9 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
-    DateTime now,
-  ) async {
+    DateTime now, {
+    SqlExecutor? ambientTx,
+  }) async {
     _finish(lease, result, digest);
   }
 
@@ -109,8 +120,9 @@ final class InMemoryDeduplicationStore implements IdempotencyStore {
     IdempotencyLease lease,
     StoredToolResult result,
     StoredResultDigest digest,
-    DateTime now,
-  ) async {
+    DateTime now, {
+    SqlExecutor? ambientTx,
+  }) async {
     _finish(lease, result, digest);
   }
 

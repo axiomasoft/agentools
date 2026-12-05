@@ -4,12 +4,12 @@ version: 0.0.1
 publish_to: none
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.13.0
 
 dependencies:
   agentools:
     path: ../agentools
-  mcp_dart: ^2.4.0
+  mcp_dart: ^2.4.4
 
 dev_dependencies:
   # v3 targets the removed JIT frontend snapshot; lowest graphs need the AOT client.

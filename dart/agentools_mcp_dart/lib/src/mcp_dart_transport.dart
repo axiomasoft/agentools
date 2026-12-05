@@ -4,15 +4,24 @@ import 'package:agentools/agentools.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 import 'mcp_dart_mapping.dart';
+import 'stateless_http_guard.dart';
 
-/// `McpTransport` backed by `McpClient` with modern-only negotiation.
+/// `McpTransport` backed by `McpClient` with modern-only stateless `2026-07-28`
+/// negotiation (`mcp_dart: ^2.4.4`).
 final class McpDartTransport implements McpTransport {
   /// Bounds individual tool and task requests. The driver default is 60 seconds.
-  McpDartTransport({McpClient? client, Duration? requestTimeout})
-    : _client = client ?? _createClient(),
-      _requestOptions = requestTimeout == null
-          ? null
-          : RequestOptions(timeout: requestTimeout) {
+  ///
+  /// When [enforceBoundaryFreeArguments] is `true`, [invokeTool] and
+  /// [resumeClarification] also run [ForbiddenContextArgumentGuard.validateArguments]
+  /// before sending `tools/call`.
+  McpDartTransport({
+    McpClient? client,
+    Duration? requestTimeout,
+    this.enforceBoundaryFreeArguments = false,
+  }) : _client = client ?? _createClient(),
+       _requestOptions = requestTimeout == null
+           ? null
+           : RequestOptions(timeout: requestTimeout) {
     if (requestTimeout != null && requestTimeout <= Duration.zero) {
       throw ArgumentError.value(
         requestTimeout,
@@ -24,6 +33,7 @@ final class McpDartTransport implements McpTransport {
 
   McpClient _client;
   final RequestOptions? _requestOptions;
+  final bool enforceBoundaryFreeArguments;
 
   static McpClient _createClient() {
     return McpClient(
@@ -44,7 +54,7 @@ final class McpDartTransport implements McpTransport {
           : null;
       if (error.code != ErrorCode.unsupportedProtocolVersion.value ||
           supported is! Iterable ||
-          !supported.contains('2026-07-28')) {
+          !supported.contains(StatelessMcpProtocol.version2026)) {
         rethrow;
       }
       // A stateless server may deliberately reject the first request and ask the
@@ -142,6 +152,13 @@ final class McpDartTransport implements McpTransport {
     CallToolRequest params,
     McpCancellationToken? cancellation,
   ) async {
+    if (enforceBoundaryFreeArguments) {
+      try {
+        ForbiddenContextArgumentGuard.validateArguments(params.arguments);
+      } on StatelessMcpValidationException catch (failure) {
+        throw McpTransportProtocolError(failure.jsonRpcCode, failure.message);
+      }
+    }
     try {
       PayloadLimit.arguments.assertFits(
         Canonicalizer().canonicalize(params.arguments),

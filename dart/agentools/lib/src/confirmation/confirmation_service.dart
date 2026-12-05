@@ -12,6 +12,7 @@ import '../contracts/confirmation_record_store.dart';
 import '../contracts/confirmation_token_store.dart';
 import '../contracts/tool_descriptor_registry.dart';
 import '../idempotency/arguments_fingerprint.dart';
+import '../persistence/sql_executor.dart';
 import '../schema/canonicalizer.dart';
 import '../tool/descriptor_digest.dart';
 import '../tool/descriptor_drift.dart';
@@ -32,34 +33,22 @@ import 'token_purpose.dart';
 /// Supported confirmation boundary.
 final class ConfirmationService {
   ConfirmationService({
-    required ConfirmationProtocol protocol,
-    required TokenKeyProvider keys,
-    required ConfirmationTokenStore store,
+    required this._protocol,
+    required this._keys,
+    required this._store,
     required String issuer,
     required String audience,
-    required AuthenticatedActorProvider actors,
-    required Clock clock,
-    required ToolDescriptorRegistry descriptors,
-    required AuthorizationContextResolver contexts,
-    required ConfirmationPolicyResolver policies,
-    required ConfirmationRecordStore records,
-    required ApprovalEvidenceReader approvals,
-    required ConfirmationAuthorizer authorizer,
-    required Canonicalizer canonicalizer,
-  }) : _protocol = protocol,
-       _keys = keys,
-       _store = store,
-       _issuer = issuer,
-       _audience = audience,
-       _actors = actors,
-       _clock = clock,
-       _descriptors = descriptors,
-       _contexts = contexts,
-       _policies = policies,
-       _records = records,
-       _approvals = approvals,
-       _authorizer = authorizer,
-       _canonicalizer = canonicalizer {
+    required this._actors,
+    required this._clock,
+    required this._descriptors,
+    required this._contexts,
+    required this._policies,
+    required this._records,
+    required this._approvals,
+    required this._authorizer,
+    required this._canonicalizer,
+  }) : _issuer = issuer,
+       _audience = audience {
     if (issuer.isEmpty || audience.isEmpty) {
       throw ArgumentError('Issuer and audience are required.');
     }
@@ -144,6 +133,7 @@ final class ConfirmationService {
   Future<ConfirmationToken> commit({
     required String token,
     required Object? arguments,
+    SqlExecutor? ambientTx,
   }) async {
     final actor = await _actors.currentActor();
     final now = _clock.now();
@@ -199,13 +189,14 @@ final class ConfirmationService {
       );
     }
 
-    await _store.consume(
+    await _consumeToken(
       tenantId: envelope.tenantId,
       tokenId: envelope.jti,
       tokenDigestHex: _digestTokenHex(token),
       purpose: TokenPurpose.confirmation,
       expiresAt: parsed.expiresAt,
       now: now,
+      ambientTx: ambientTx,
     );
 
     try {
@@ -267,23 +258,230 @@ final class ConfirmationService {
         throw ConfirmationFailure.authorizationDenied();
       }
 
-      await _store.refineOutcome(
+      await _refineOutcome(
         tenantId: envelope.tenantId,
         tokenId: envelope.jti,
         outcome: TokenConsumeOutcome.authorized,
+        ambientTx: ambientTx,
       );
       return parsed;
     } on ConfirmationFailure catch (failure) {
-      await _refineOutcomeForFailure(envelope.tenantId, envelope.jti, failure);
+      await _refineOutcomeForFailure(
+        envelope.tenantId,
+        envelope.jti,
+        failure,
+        ambientTx: ambientTx,
+      );
       rethrow;
     }
+  }
+
+  /// Atomically invalidates [token] and issues a successor proposal/token
+  /// bound to [editedArguments] and [editedPreview] without re-running an LLM.
+  Future<ConfirmationToken> supersedeForEdit({
+    required String token,
+    required Object? editedArguments,
+    required Map<String, Object?> editedPreview,
+    SqlExecutor? ambientTx,
+  }) async {
+    final actor = await _actors.currentActor();
+    final now = _clock.now();
+    final envelope = TokenEnvelope.parse(
+      token: token,
+      keys: _keys,
+      now: now,
+      expectedIss: _issuer,
+      expectedAud: _audience,
+    );
+    final parsed = ConfirmationToken.fromEnvelope(envelope);
+
+    final record = await _records.record(
+      parsed.proposalId,
+      parsed.proposalVersion,
+    );
+    if (record == null) throw ConfirmationFailure.recordMissing();
+    final proposal = record.proposal;
+    if (record.tenantId != actor.tenantId ||
+        record.context.tenantId != actor.tenantId ||
+        envelope.tenantId != actor.tenantId ||
+        record.tokenDigest != _digestToken(token) ||
+        parsed.proposalId != proposal.proposalId ||
+        parsed.proposalVersion != proposal.proposalVersion ||
+        parsed.actionId != proposal.actionId ||
+        parsed.toolName != proposal.toolName ||
+        parsed.principal != proposal.principal) {
+      throw ConfirmationFailure.contextMismatch();
+    }
+    if (!parsed.expiresAt.isAfter(now) || !proposal.expiresAt.isAfter(now)) {
+      throw ConfirmationFailure.expired();
+    }
+
+    final descriptor = await _descriptors.descriptor(proposal.toolName);
+    if (descriptor == null) throw ConfirmationFailure.contextMismatch();
+    final currentDigest = DescriptorDigest.forDescriptor(
+      descriptor,
+      _canonicalizer,
+    );
+    if (currentDigest.value != proposal.descriptorDigest.value ||
+        parsed.descriptorDigest.value != currentDigest.value) {
+      throw DescriptorDrift(
+        expected: proposal.descriptorDigest,
+        actual: currentDigest,
+      );
+    }
+
+    final policy = await _policies.resolvePolicy(
+      actor,
+      record.context,
+      proposal.actionId,
+      proposal.toolName,
+    );
+    if (policy == null ||
+        !policy.allowsCommit ||
+        !policy.validUntil.isAfter(now)) {
+      throw ConfirmationFailure.policyDenied();
+    }
+    if (!policy.matches(record.policy)) {
+      throw ConfirmationFailure.policyChanged();
+    }
+
+    final successorProposal = Proposal(
+      proposalId: proposal.proposalId,
+      proposalVersion: proposal.proposalVersion + 1,
+      actionId: proposal.actionId,
+      toolName: proposal.toolName,
+      proposerId: actor.id,
+      principal: policy.commitPrincipal,
+      argsFingerprint: ArgumentsFingerprint.fromArguments(
+        editedArguments,
+        _canonicalizer,
+      ),
+      descriptorDigest: currentDigest,
+      expiresAt: now.add(Duration(seconds: policy.confirmationTtlSeconds)),
+      preview: editedPreview,
+    );
+    final successorToken = _protocol.prepare(
+      successorProposal,
+      now,
+      actor.tenantId,
+    );
+
+    final store = _store;
+    if (store is AmbientTxConfirmationTokenStore) {
+      await store.supersede(
+        tenantId: envelope.tenantId,
+        tokenId: envelope.jti,
+        tokenDigestHex: _digestTokenHex(token),
+        purpose: TokenPurpose.confirmation,
+        supersededByTokenId: successorToken.jti,
+        expiresAt: parsed.expiresAt,
+        now: now,
+        ambientTx: ambientTx,
+      );
+    } else {
+      if (ambientTx != null) {
+        throw UnsupportedError(
+          'ConfirmationTokenStore does not support ambientTx.',
+        );
+      }
+      await store.consume(
+        tenantId: envelope.tenantId,
+        tokenId: envelope.jti,
+        tokenDigestHex: _digestTokenHex(token),
+        purpose: TokenPurpose.confirmation,
+        expiresAt: parsed.expiresAt,
+        now: now,
+      );
+      await store.refineOutcome(
+        tenantId: envelope.tenantId,
+        tokenId: envelope.jti,
+        outcome: TokenConsumeOutcome.policyDenied,
+      );
+    }
+
+    await _records.save(
+      ConfirmationRecord(
+        tenantId: actor.tenantId,
+        proposal: successorProposal,
+        context: record.context,
+        policy: policy,
+        tokenDigest: _digestToken(successorToken.value),
+      ),
+    );
+    return successorToken;
+  }
+
+  Future<void> _consumeToken({
+    required String tenantId,
+    required String tokenId,
+    required String tokenDigestHex,
+    required TokenPurpose purpose,
+    required DateTime expiresAt,
+    required DateTime now,
+    SqlExecutor? ambientTx,
+  }) async {
+    final store = _store;
+    if (store is AmbientTxConfirmationTokenStore) {
+      await store.consume(
+        tenantId: tenantId,
+        tokenId: tokenId,
+        tokenDigestHex: tokenDigestHex,
+        purpose: purpose,
+        expiresAt: expiresAt,
+        now: now,
+        ambientTx: ambientTx,
+      );
+      return;
+    }
+    if (ambientTx != null) {
+      throw UnsupportedError(
+        'ConfirmationTokenStore does not support ambientTx.',
+      );
+    }
+    await store.consume(
+      tenantId: tenantId,
+      tokenId: tokenId,
+      tokenDigestHex: tokenDigestHex,
+      purpose: purpose,
+      expiresAt: expiresAt,
+      now: now,
+    );
+  }
+
+  Future<void> _refineOutcome({
+    required String tenantId,
+    required String tokenId,
+    required TokenConsumeOutcome outcome,
+    SqlExecutor? ambientTx,
+  }) async {
+    final store = _store;
+    if (store is AmbientTxConfirmationTokenStore) {
+      await store.refineOutcome(
+        tenantId: tenantId,
+        tokenId: tokenId,
+        outcome: outcome,
+        ambientTx: ambientTx,
+      );
+      return;
+    }
+    if (ambientTx != null) {
+      throw UnsupportedError(
+        'ConfirmationTokenStore does not support ambientTx.',
+      );
+    }
+    await store.refineOutcome(
+      tenantId: tenantId,
+      tokenId: tokenId,
+      outcome: outcome,
+    );
   }
 
   Future<void> _refineOutcomeForFailure(
     String tenantId,
     String jti,
-    ConfirmationFailure failure,
-  ) async {
+    ConfirmationFailure failure, {
+    SqlExecutor? ambientTx,
+  }) async {
     // Other failures leave the token presented: it is spent either way.
     final outcome = switch (failure.error.code) {
       ConfirmationErrorCodes.policyDenied ||
@@ -293,10 +491,11 @@ final class ConfirmationService {
       _ => null,
     };
     if (outcome != null) {
-      await _store.refineOutcome(
+      await _refineOutcome(
         tenantId: tenantId,
         tokenId: jti,
         outcome: outcome,
+        ambientTx: ambientTx,
       );
     }
   }

@@ -1,4 +1,5 @@
 import '../contracts/confirmation_token_store.dart';
+import '../persistence/sql_executor.dart';
 import 'confirmation_failure.dart';
 import 'token_consume_admission.dart';
 import 'token_consume_outcome.dart';
@@ -6,7 +7,8 @@ import 'token_envelope.dart';
 import 'token_purpose.dart';
 
 /// Testkit/reference only. Not a production constructor.
-final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
+final class InMemoryConfirmationTokenStore
+    implements AmbientTxConfirmationTokenStore {
   final Map<String, _Row> _rows = {};
 
   @override
@@ -17,6 +19,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     required TokenPurpose purpose,
     required DateTime expiresAt,
     required DateTime now,
+    SqlExecutor? ambientTx,
   }) async {
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final existing = _rows[key];
@@ -41,6 +44,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     required String tenantId,
     required String tokenId,
     required TokenConsumeOutcome outcome,
+    SqlExecutor? ambientTx,
   }) async {
     final key = '$tenantId${String.fromCharCode(0)}$tokenId';
     final row = _rows[key];
@@ -48,6 +52,45 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
       return;
     }
     _rows[key] = row.copyWith(outcome: outcome);
+  }
+
+  @override
+  Future<void> supersede({
+    required String tenantId,
+    required String tokenId,
+    required String tokenDigestHex,
+    required TokenPurpose purpose,
+    required String supersededByTokenId,
+    required DateTime expiresAt,
+    required DateTime now,
+    SqlExecutor? ambientTx,
+  }) async {
+    if (supersededByTokenId.isEmpty || supersededByTokenId == tokenId) {
+      throw ArgumentError.value(
+        supersededByTokenId,
+        'supersededByTokenId',
+        'must be a distinct non-empty successor token id',
+      );
+    }
+    final key = '$tenantId${String.fromCharCode(0)}$tokenId';
+    final existing = _rows[key];
+    if (existing == null) {
+      _rows[key] = _Row(
+        digest: tokenDigestHex,
+        purpose: purpose,
+        outcome: TokenConsumeOutcome.policyDenied,
+        expiresAt: expiresAt,
+        presentedAt: now,
+        supersededByTokenId: supersededByTokenId,
+      );
+      return;
+    }
+    if (existing.outcome == null) {
+      _rows[key] = existing.copyWith(
+        outcome: TokenConsumeOutcome.policyDenied,
+        supersededByTokenId: supersededByTokenId,
+      );
+    }
   }
 
   @override
@@ -78,6 +121,7 @@ final class _Row {
     required this.outcome,
     required this.expiresAt,
     required this.presentedAt,
+    this.supersededByTokenId,
   });
 
   final String digest;
@@ -87,12 +131,17 @@ final class _Row {
   final TokenConsumeOutcome? outcome;
   final DateTime expiresAt;
   final DateTime presentedAt;
+  final String? supersededByTokenId;
 
-  _Row copyWith({required TokenConsumeOutcome outcome}) => _Row(
+  _Row copyWith({
+    required TokenConsumeOutcome outcome,
+    String? supersededByTokenId,
+  }) => _Row(
     digest: digest,
     purpose: purpose,
     outcome: outcome,
     expiresAt: expiresAt,
     presentedAt: presentedAt,
+    supersededByTokenId: supersededByTokenId ?? this.supersededByTokenId,
   );
 }

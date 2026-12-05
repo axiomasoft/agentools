@@ -4,7 +4,7 @@ version: 0.0.1
 publish_to: none
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.13.0
 
 dependencies:
   crypto: ^3.0.6
@@ -19,7 +19,7 @@ dev_dependencies:
   benchmark_harness: 2.4.0
   test: ^1.31.0
   lints: ^6.1.0
-  postgres: ^3.5.8
+  postgres: ^3.5.19
 
 agentools:
   spec_rev: v1

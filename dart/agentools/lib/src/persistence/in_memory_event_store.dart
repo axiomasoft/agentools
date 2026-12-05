@@ -9,6 +9,7 @@ import 'append_result.dart';
 import 'event_store_failure.dart';
 import 'event_store_support.dart';
 import 'event_stream_page.dart';
+import 'sql_executor.dart';
 import 'uncommitted_event.dart';
 
 /// Process-local EventStore. Production stores must classify under a stream lock.
@@ -41,8 +42,9 @@ final class InMemoryEventStore implements EventStore {
     String tenantId,
     String actionId,
     int expectedPrevSeq,
-    List<UncommittedEvent> events,
-  ) async {
+    List<UncommittedEvent> events, {
+    SqlExecutor? ambientTx,
+  }) async {
     assertAppendable(tenantId, actionId, events);
 
     final actual = _currentSeq(tenantId, actionId);
@@ -105,6 +107,7 @@ final class InMemoryEventStore implements EventStore {
     String actionId, {
     int afterSeq = 0,
     int limit = defaultPage,
+    SqlExecutor? ambientTx,
   }) async {
     if (tenantId.isEmpty || actionId.isEmpty) {
       throw EventStoreFailure.streamIdentity();

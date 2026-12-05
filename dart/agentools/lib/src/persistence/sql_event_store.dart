@@ -88,56 +88,85 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
     String tenantId,
     String actionId,
     int expectedPrevSeq,
-    List<UncommittedEvent> events,
-  ) async {
+    List<UncommittedEvent> events, {
+    SqlExecutor? ambientTx,
+  }) async {
     final rules = EventStoreSupport(canonicalizer: _canonicalizer);
     rules.assertAppendable(tenantId, actionId, events);
     final hashes = [
       for (final event in events) rules.contentHash(tenantId, actionId, event),
     ];
-    return _executor.transaction((session) async {
-      await session.execute(lockHeaderSql, {
-        'tenant_id': tenantId,
-        'action_id': actionId,
-      });
-      final header = await session.execute(selectHeaderSql, {
-        'tenant_id': tenantId,
-        'action_id': actionId,
-      });
-      final actual = header.rows.isEmpty
-          ? 0
-          : (header.rows.first['current_seq'] as num?)?.toInt() ?? 0;
-      final existing = <int, Map<String, Object?>>{};
-      for (var index = 0; index < events.length; index++) {
-        final found = await session.execute(lookupSql, {
-          'tenant_id': tenantId,
-          'event_id': events[index].eventId,
-        });
-        if (found.rows.isNotEmpty) {
-          existing[index] = found.rows.first;
-        }
-      }
-      return existing.isEmpty
-          ? _insertAll(
-              session,
-              tenantId,
-              actionId,
-              actual,
-              expectedPrevSeq,
-              events,
-              hashes,
-            )
-          : _classifyReplay(
-              session,
-              tenantId,
-              actionId,
-              expectedPrevSeq,
-              actual,
-              events,
-              hashes,
-              existing,
-            );
+    if (ambientTx != null) {
+      return _appendInSession(
+        ambientTx,
+        tenantId,
+        actionId,
+        expectedPrevSeq,
+        events,
+        hashes,
+      );
+    }
+    return _executor.transaction(
+      (session) => _appendInSession(
+        session,
+        tenantId,
+        actionId,
+        expectedPrevSeq,
+        events,
+        hashes,
+      ),
+    );
+  }
+
+  Future<AppendResult> _appendInSession(
+    SqlExecutor session,
+    String tenantId,
+    String actionId,
+    int expectedPrevSeq,
+    List<UncommittedEvent> events,
+    List<String> hashes,
+  ) async {
+    await session.execute(lockHeaderSql, {
+      'tenant_id': tenantId,
+      'action_id': actionId,
     });
+    final header = await session.execute(selectHeaderSql, {
+      'tenant_id': tenantId,
+      'action_id': actionId,
+    });
+    final actual = header.rows.isEmpty
+        ? 0
+        : (header.rows.first['current_seq'] as num?)?.toInt() ?? 0;
+    final existing = <int, Map<String, Object?>>{};
+    for (var index = 0; index < events.length; index++) {
+      final found = await session.execute(lookupSql, {
+        'tenant_id': tenantId,
+        'event_id': events[index].eventId,
+      });
+      if (found.rows.isNotEmpty) {
+        existing[index] = found.rows.first;
+      }
+    }
+    return existing.isEmpty
+        ? _insertAll(
+            session,
+            tenantId,
+            actionId,
+            actual,
+            expectedPrevSeq,
+            events,
+            hashes,
+          )
+        : _classifyReplay(
+            session,
+            tenantId,
+            actionId,
+            expectedPrevSeq,
+            actual,
+            events,
+            hashes,
+            existing,
+          );
   }
 
   @override
@@ -146,6 +175,7 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
     String actionId, {
     int afterSeq = 0,
     int limit = EventStoreSupport.defaultPage,
+    SqlExecutor? ambientTx,
   }) async {
     if (tenantId.isEmpty || actionId.isEmpty) {
       throw EventStoreFailure.streamIdentity();
@@ -153,7 +183,8 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
     if (limit < 1 || limit > EventStoreSupport.maxPage) {
       throw EventStoreFailure.pageLimit(limit);
     }
-    final result = await _executor.execute(loadSql, {
+    final executor = ambientTx ?? _executor;
+    final result = await executor.execute(loadSql, {
       'tenant_id': tenantId,
       'action_id': actionId,
       'after_seq': afterSeq,
