@@ -5,7 +5,10 @@
 //! playout interval math, SQLite history idempotency, and graceful degradation to
 //! text turns when `voice.loqum` (`on_missing = voice_unavailable`) is removed.
 
-use agentools_core::plugin::{PluginManifest, PluginRegistry};
+use agentools_core::{
+    bot_spec::BotSpec,
+    plugin::{PluginManifest, PluginRegistry},
+};
 use agentools_voice_loqum::{
     client::{Client, Error},
     playout::{Portion, Word, project},
@@ -121,12 +124,13 @@ fn run_rust_bot(
     ))
 }
 
-fn count_sqlite_turns(db_path: &Path) -> TestResult<i64> {
+fn count_sqlite_turns_for_conversation(db_path: &Path, conversation_key: &str) -> TestResult<i64> {
     let out = Command::new("python3")
         .args([
             "-c",
-            "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); print(c.execute('SELECT count(*) FROM agt_turns').fetchone()[0])",
+            "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); print(c.execute('SELECT count(*) FROM agt_turns WHERE conversation_key = ?', (sys.argv[2],)).fetchone()[0])",
             db_path.to_str().ok_or("non-utf8 sqlite path")?,
+            conversation_key,
         ])
         .output()?;
     if !out.status.success() {
@@ -138,6 +142,256 @@ fn count_sqlite_turns(db_path: &Path) -> TestResult<i64> {
     }
     let count: i64 = String::from_utf8_lossy(&out.stdout).trim().parse()?;
     Ok(count)
+}
+
+struct EventReplayState {
+    cursor_seq: u64,
+    snapshot_seq: Option<u64>,
+    active_commands: BTreeMap<String, Value>,
+    tombstones: BTreeMap<String, Value>,
+    dropped_buffered_seqs: Vec<u64>,
+    applied_seqs: Vec<u64>,
+    deduplicated_seqs: Vec<u64>,
+}
+
+impl EventReplayState {
+    fn new(initial_cursor_seq: u64) -> Self {
+        Self {
+            cursor_seq: initial_cursor_seq,
+            snapshot_seq: None,
+            active_commands: BTreeMap::new(),
+            tombstones: BTreeMap::new(),
+            dropped_buffered_seqs: Vec::new(),
+            applied_seqs: Vec::new(),
+            deduplicated_seqs: Vec::new(),
+        }
+    }
+
+    fn install_snapshot(&mut self, snap: &Value) -> TestResult<Vec<u64>> {
+        if snap["kind"].as_str() != Some("snapshot") {
+            return Err(format!("expected snapshot response, got {}", snap["kind"]).into());
+        }
+        let snapshot_seq = snap["snapshot_seq"]
+            .as_u64()
+            .ok_or("missing snapshot_seq")?;
+        if snapshot_seq <= self.cursor_seq {
+            return Err(format!(
+                "snapshot_seq ({snapshot_seq}) must advance cursor ({})",
+                self.cursor_seq
+            )
+            .into());
+        }
+        self.snapshot_seq = Some(snapshot_seq);
+        self.cursor_seq = snapshot_seq;
+
+        self.active_commands.clear();
+        if let Some(active) = snap["active_commands"].as_array() {
+            for cmd in active {
+                if let Some(id) = cmd["command_id"].as_str() {
+                    self.active_commands.insert(id.to_owned(), cmd.clone());
+                }
+            }
+        }
+
+        self.tombstones.clear();
+        let tombstones = snap["tombstones"]
+            .as_array()
+            .ok_or("missing tombstones array in snapshot")?;
+        for t in tombstones {
+            if let Some(id) = t["command_id"].as_str() {
+                self.tombstones.insert(id.to_owned(), t.clone());
+            }
+        }
+
+        let mut tail_seqs = Vec::new();
+        let events = snap["events"]
+            .as_array()
+            .ok_or("missing events array in snapshot")?;
+        for ev in events {
+            let seq = ev["seq"].as_u64().ok_or("missing seq in snapshot event")?;
+            tail_seqs.push(seq);
+        }
+        Ok(tail_seqs)
+    }
+
+    fn consume_buffered(&mut self, buffered_events: &[Value]) -> TestResult {
+        for ev in buffered_events {
+            let seq = ev["seq"].as_u64().ok_or("missing seq in buffered event")?;
+            if seq <= self.cursor_seq {
+                self.dropped_buffered_seqs.push(seq);
+            } else {
+                self.cursor_seq = seq;
+                self.applied_seqs.push(seq);
+            }
+        }
+        Ok(())
+    }
+
+    fn consume_replayed(&mut self, events: &[Value]) -> TestResult {
+        for ev in events {
+            let seq = ev["seq"].as_u64().ok_or("missing seq in replayed event")?;
+            if seq <= self.cursor_seq {
+                self.deduplicated_seqs.push(seq);
+            } else {
+                self.cursor_seq = seq;
+                self.applied_seqs.push(seq);
+            }
+        }
+        Ok(())
+    }
+
+    fn has_tombstone(&self, command_id: &str, revoked_at_seq: u64) -> bool {
+        self.tombstones
+            .get(command_id)
+            .is_some_and(|t| t["revoked_at_seq"].as_u64() == Some(revoked_at_seq))
+    }
+
+    fn tombstone_closure_reason(&self, command_id: &str) -> Option<&str> {
+        self.tombstones
+            .get(command_id)
+            .and_then(|t| t["closure_reason"].as_str())
+    }
+
+    fn active_command_ids(&self) -> Vec<String> {
+        self.active_commands.keys().cloned().collect()
+    }
+}
+
+struct HostTurnOutcome {
+    mode: String,
+    missing_policy: Option<String>,
+    degraded_to_text: bool,
+    succeeded: bool,
+    reply: Value,
+}
+
+struct VoiceHostRuntime {
+    root: PathBuf,
+    db_path: PathBuf,
+    spec_dir: PathBuf,
+    configured_spec: BotSpec,
+    voice_policy: String,
+    registry: PluginRegistry,
+    voice_bound: bool,
+}
+
+impl VoiceHostRuntime {
+    fn new_with_voice(
+        root: PathBuf,
+        db_path: PathBuf,
+        spec_dir: PathBuf,
+        base_spec_path: &Path,
+        voice_manifest: PluginManifest,
+    ) -> TestResult<Self> {
+        voice_manifest
+            .validate()
+            .map_err(|e| format!("voice.loqum manifest invalid: {e}"))?;
+        let voice_policy = voice_manifest.on_missing.clone();
+        let voice_id = voice_manifest.id.clone();
+
+        let mut configured_spec: BotSpec =
+            serde_json::from_str(&fs::read_to_string(base_spec_path)?)?;
+        configured_spec.voice_plugin = Some(voice_id.clone());
+        configured_spec
+            .validate()
+            .map_err(|e| format!("voice-enabled BotSpec invalid: {e}"))?;
+
+        let registry = PluginRegistry::validate_and_seal(vec![voice_manifest], &BTreeMap::new())
+            .map_err(|e| format!("initial voice registry seal failed: {e}"))?;
+        let resolved = registry
+            .resolve("voice/1")
+            .map_err(|e| format!("initial voice resolve failed: {e}"))?;
+        if resolved.map(|m| m.id.as_str()) != Some(voice_id.as_str()) {
+            return Err("initial voice plugin did not resolve in host registry".into());
+        }
+
+        Ok(Self {
+            root,
+            db_path,
+            spec_dir,
+            configured_spec,
+            voice_policy,
+            registry,
+            voice_bound: true,
+        })
+    }
+
+    fn write_spec_file(&self, name: &str, spec: &BotSpec) -> TestResult<PathBuf> {
+        let path = self.spec_dir.join(name);
+        fs::write(&path, serde_json::to_string_pretty(spec)?)?;
+        Ok(path)
+    }
+
+    fn remove_voice_plugin(&mut self) -> TestResult {
+        self.registry = PluginRegistry::validate_and_seal(vec![], &BTreeMap::new())
+            .map_err(|e| format!("reseal without voice failed: {e}"))?;
+        self.voice_bound = false;
+        Ok(())
+    }
+
+    fn dispatch_turn(&self, trigger_key: &str, body: &str) -> TestResult<HostTurnOutcome> {
+        let mut effective_spec = self.configured_spec.clone();
+        let (mode, missing_policy, degraded_to_text, spec_filename) =
+            if let Some(expected_plugin) = self.configured_spec.voice_plugin.as_deref() {
+                match self.registry.resolve("voice/1") {
+                    Ok(Some(manifest)) if manifest.id == expected_plugin && self.voice_bound => {
+                        // Voice port is bound in the host; local text runtime executes with voice handled by host.
+                        effective_spec.voice_plugin = None;
+                        (
+                            "voice_enabled".to_owned(),
+                            None,
+                            false,
+                            format!("{trigger_key}_voice_host_text.bot.json"),
+                        )
+                    }
+                    Ok(None) => {
+                        if self.voice_policy != "voice_unavailable" {
+                            return Err(format!(
+                                "voice missing with non-degrading policy: {}",
+                                self.voice_policy
+                            )
+                            .into());
+                        }
+                        effective_spec.voice_plugin = None;
+                        effective_spec
+                            .validate()
+                            .map_err(|e| format!("fallback text spec invalid: {e}"))?;
+                        (
+                            "text_fallback".to_owned(),
+                            Some(self.voice_policy.clone()),
+                            true,
+                            format!("{trigger_key}_text_fallback.bot.json"),
+                        )
+                    }
+                    other => {
+                        return Err(format!("unexpected voice plugin resolution: {other:?}").into());
+                    }
+                }
+            } else {
+                (
+                    "text_only".to_owned(),
+                    None,
+                    false,
+                    format!("{trigger_key}_text.bot.json"),
+                )
+            };
+
+        let spec_path = self.write_spec_file(&spec_filename, &effective_spec)?;
+        let (ok, stdout, stderr) =
+            run_rust_bot(&self.root, &self.db_path, trigger_key, body, Some(&spec_path))?;
+        if !ok {
+            return Err(format!("bot turn {trigger_key} failed: {stderr}").into());
+        }
+        let reply: Value = serde_json::from_str(stdout.trim())?;
+        let succeeded = reply["outcome"]["status"].as_str() == Some("completed");
+        Ok(HostTurnOutcome {
+            mode,
+            missing_policy,
+            degraded_to_text,
+            succeeded,
+            reply,
+        })
+    }
 }
 
 #[test]
@@ -243,13 +497,37 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
         assert_eq!(repeat_put["segments_digest"], finalized_utt["segments_digest"]);
 
         // Admit finalized utterance into local SQLite bot history twice (idempotent) -> 1 turn!
+        // Host starts with voice.loqum registered and bound in the active BotSpec.
+        let voice_manifest: PluginManifest = serde_json::from_value(json!({
+            "schema_version": "agentools.plugin_manifest.v1",
+            "id": "voice.loqum",
+            "version": "1.0.0",
+            "contract": "voice/1",
+            "execution_boundary": "oci_http_sidecar",
+            "provides": ["voice_session"],
+            "requires": [],
+            "optional": [],
+            "scope": "session",
+            "on_missing": "voice_unavailable"
+        }))?;
+        let base_spec_path = root.join("rust/crates/agentools-bot/examples/fractions.bot.json");
+        let mut host = VoiceHostRuntime::new_with_voice(
+            root.clone(),
+            db_path.clone(),
+            tmp.clone(),
+            &base_spec_path,
+            voice_manifest,
+        )?;
+
         let utt_text = finalized_utt["text"].as_str().ok_or("missing text")?;
-        let (ok1, out1, err1) = run_rust_bot(&root, &db_path, "in_7", utt_text, None)?;
-        assert!(ok1, "first bot turn failed: {err1}");
-        let (ok2, out2, err2) = run_rust_bot(&root, &db_path, "in_7", utt_text, None)?;
-        assert!(ok2, "idempotent replay turn failed: {err2}");
-        assert_eq!(out1, out2);
-        let turns_after_s_v2 = count_sqlite_turns(&db_path)?;
+        let voice_turn_1 = host.dispatch_turn("in_7", utt_text)?;
+        assert_eq!(voice_turn_1.mode, "voice_enabled");
+        assert!(voice_turn_1.succeeded);
+        let voice_turn_2 = host.dispatch_turn("in_7", utt_text)?;
+        assert_eq!(voice_turn_2.mode, "voice_enabled");
+        assert!(voice_turn_2.succeeded);
+        assert_eq!(voice_turn_1.reply, voice_turn_2.reply);
+        let turns_after_s_v2 = count_sqlite_turns_for_conversation(&db_path, "local")?;
         assert_eq!(turns_after_s_v2, 1);
 
         // =====================================================================
@@ -340,42 +618,64 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
         // S-V4: missed event 42 between 41 and 43 -> /events?after_seq=41
         //       returns snapshot 48 + tombstone 42 -> drop <= 48, apply 49
         // =====================================================================
-        // Client subscribed to live stream before snapshot request and buffered [43, 47, 48, 49].
-        let live_buffer: Vec<u64> = vec![43, 47, 48, 49];
-        let snap = client.pull_events(&session_id, 41).await?;
-        let snapshot_seq = snap["snapshot_seq"]
-            .as_u64()
-            .ok_or("missing snapshot_seq")?;
+        // Observable replay consumer initialized at cursor seq 41 while live stream buffers [43, 47, 48, 49].
+        let mut replay = EventReplayState::new(41);
+        let live_buffer: Vec<Value> = vec![
+            json!({ "seq": 43, "type": "playout.progress" }),
+            json!({ "seq": 47, "type": "playout.progress" }),
+            json!({ "seq": 48, "type": "playout.progress" }),
+            json!({
+                "seq": 49,
+                "type": "playout.progress",
+                "generation_epoch": 2,
+                "host_generation_ref": "gen_ref_2",
+                "media_epoch": 1
+            }),
+        ];
+
+        let snap = client.pull_events(&session_id, replay.cursor_seq).await?;
+        let snapshot_tail_seqs = replay.install_snapshot(&snap)?;
+        let snapshot_seq = replay.snapshot_seq.ok_or("snapshot_seq not installed")?;
         assert_eq!(snapshot_seq, 48);
-        let tombstones = snap["tombstones"]
-            .as_array()
-            .ok_or("missing tombstones")?;
-        let tombstone_42_present = tombstones
-            .iter()
-            .any(|t| t["revoked_at_seq"] == 42 && t["command_id"] == "cmd_42");
+        assert_eq!(
+            snapshot_tail_seqs,
+            vec![49],
+            "snapshot tail events must contain strictly monotonic event [49]"
+        );
+
+        let tombstone_42_present = replay.has_tombstone("cmd_42", 42);
         assert!(tombstone_42_present, "tombstone for seq 42 must be present");
-        let unknown_closure_normalized = tombstones
-            .iter()
-            .find(|t| t["command_id"] == "cmd_future_46")
-            .and_then(|t| t["closure_reason"].as_str())
+        let unknown_closure_normalized = replay
+            .tombstone_closure_reason("cmd_future_46")
             .ok_or("missing normalized closure_reason")?
             .to_owned();
         assert_eq!(unknown_closure_normalized, "terminal_unknown");
+        let active_command_ids = replay.active_command_ids();
+        assert_eq!(active_command_ids, vec!["cmd_active_47".to_owned()]);
 
-        let dropped_buffered: Vec<u64> = live_buffer
-            .iter()
-            .copied()
-            .filter(|seq| *seq <= snapshot_seq)
-            .collect();
-        let applied_after_snapshot: Vec<u64> = live_buffer
-            .iter()
-            .copied()
-            .filter(|seq| *seq > snapshot_seq)
-            .collect();
-        assert_eq!(dropped_buffered, vec![43, 47, 48]);
-        assert_eq!(applied_after_snapshot, vec![49]);
+        // Drain live buffer against installed snapshot cursor (48): <= 48 dropped, 49 applied once.
+        replay.consume_buffered(&live_buffer)?;
+        assert_eq!(replay.dropped_buffered_seqs, vec![43, 47, 48]);
+        assert_eq!(replay.applied_seqs, vec![49]);
+        assert_eq!(replay.cursor_seq, 49);
+
+        // Replaying snapshot tail events and follow-up /events?after_seq=48 must not re-apply 49.
+        let snap_events = snap["events"].as_array().ok_or("missing snapshot events")?;
+        replay.consume_replayed(snap_events)?;
         let next_batch = client.pull_events(&session_id, snapshot_seq).await?;
-        assert_eq!(next_batch["events"][0]["seq"], 49);
+        let next_events = next_batch["events"]
+            .as_array()
+            .ok_or("missing next_batch events")?;
+        let next_batch_seqs: Vec<u64> = next_events
+            .iter()
+            .filter_map(|ev| ev["seq"].as_u64())
+            .collect();
+        assert_eq!(next_batch_seqs, vec![49]);
+        replay.consume_replayed(next_events)?;
+
+        assert_eq!(replay.applied_seqs, vec![49]);
+        assert_eq!(replay.deduplicated_seqs, vec![49, 49]);
+        assert_eq!(replay.cursor_seq, 49);
 
         // Close session and verify S-V1 closed-session recovery + final UsageReceipt
         let closed = client
@@ -445,42 +745,35 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
         // S-V6: removing/disabling voice.loqum (on_missing = voice_unavailable)
         //       leaves the next text turn in the same conversation working!
         // =====================================================================
-        let voice_manifest: PluginManifest = serde_json::from_value(json!({
-            "schema_version": "agentools.plugin_manifest.v1",
-            "id": "voice.loqum",
-            "version": "1.0.0",
-            "contract": "voice/1",
-            "execution_boundary": "oci_http_sidecar",
-            "provides": ["voice_session"],
-            "requires": [],
-            "optional": [],
-            "scope": "session",
-            "on_missing": "voice_unavailable"
-        }))?;
-        voice_manifest
-            .validate()
-            .map_err(|e| format!("voice.loqum manifest invalid: {e}"))?;
-        assert_eq!(voice_manifest.on_missing, "voice_unavailable");
-
-        // Seal registry without voice.loqum -> resolve("voice/1") degrades cleanly to Ok(None).
-        let registry_without_voice =
-            PluginRegistry::validate_and_seal(vec![], &BTreeMap::new())
-                .map_err(|e| format!("registry seal failed: {e}"))?;
-        let voice_removed_degrades = matches!(registry_without_voice.resolve("voice/1"), Ok(None));
-        assert!(voice_removed_degrades);
-
-        // Next text turn in the EXACT same SQLite DB & conversation succeeds without voice!
-        let (text_ok, text_out, text_err) = run_rust_bot(
+        // Passing the voice-enabled BotSpec directly to the text-only bot CLI without host
+        // binding fails closed ("missing host port"), proving voice_plugin is enforced.
+        let unbound_voice_spec_path =
+            host.write_spec_file("unbound_voice.bot.json", &host.configured_spec)?;
+        let (unbound_ok, _unbound_out, unbound_err) = run_rust_bot(
             &root,
             &db_path,
-            "text_8",
-            "следующий текстовый ход",
-            None,
+            "text_8_unbound",
+            "should fail without host voice port",
+            Some(&unbound_voice_spec_path),
         )?;
-        assert!(text_ok, "text turn after voice removal failed: {text_err}");
-        let text_reply: Value = serde_json::from_str(text_out.trim())?;
-        assert_eq!(text_reply["outcome"]["status"], "completed");
-        let turns_after_s_v6 = count_sqlite_turns(&db_path)?;
+        assert!(
+            !unbound_ok && unbound_err.contains("missing host port"),
+            "expected unbound voice_plugin spec to fail with missing host port, got ok={unbound_ok} err={unbound_err}"
+        );
+
+        // Remove voice.loqum from the active host registry and dispatch the next text turn
+        // through the SAME host, SAME configured BotSpec, SAME SQLite DB, and SAME conversation!
+        host.remove_voice_plugin()?;
+        let fallback_turn = host.dispatch_turn("text_8", "следующий текстовый ход")?;
+        assert_eq!(fallback_turn.mode, "text_fallback");
+        assert_eq!(
+            fallback_turn.missing_policy.as_deref(),
+            Some("voice_unavailable")
+        );
+        assert!(fallback_turn.degraded_to_text);
+        assert!(fallback_turn.succeeded);
+        assert_eq!(fallback_turn.reply["outcome"]["status"], "completed");
+        let turns_after_s_v6 = count_sqlite_turns_for_conversation(&db_path, "local")?;
         assert_eq!(turns_after_s_v6, 2);
 
         Ok::<Value, Box<dyn std::error::Error>>(json!({
@@ -515,8 +808,11 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
                 "snapshot_seq": snapshot_seq,
                 "tombstone_42_present": tombstone_42_present,
                 "unknown_closure_normalized": unknown_closure_normalized,
-                "dropped_buffered_seqs": dropped_buffered,
-                "applied_next_seq": applied_after_snapshot[0],
+                "active_command_ids": active_command_ids,
+                "dropped_buffered_seqs": replay.dropped_buffered_seqs,
+                "applied_seqs": replay.applied_seqs,
+                "applied_next_seq": replay.applied_seqs[0],
+                "final_cursor_seq": replay.cursor_seq,
             },
             "s_v5": {
                 "known_duration": {
@@ -538,9 +834,11 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
                 },
             },
             "s_v6": {
-                "missing_voice_policy": voice_manifest.on_missing,
-                "voice_removed_degrades_to_text": voice_removed_degrades,
-                "next_text_turn_succeeded": text_ok,
+                "initial_voice_mode": voice_turn_1.mode,
+                "missing_voice_policy": fallback_turn.missing_policy,
+                "voice_removed_degrades_to_text": fallback_turn.degraded_to_text,
+                "fallback_mode": fallback_turn.mode,
+                "next_text_turn_succeeded": fallback_turn.succeeded,
                 "sqlite_turns_after_text_turn": turns_after_s_v6,
             },
             "usage_receipt": {

@@ -138,8 +138,12 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
             self::assertSame($finalizedUtt['segments_digest'], $repeatPut['segments_digest']);
 
             // Admit finalized utterance into local SQLite bot history twice (idempotent) -> 1 turn!
+            // Host starts with voice.loqum configured and bound in the active BotSpec.
             $store = SqliteBotStore::open($dbPath);
             $baseSpec = BotSpec::fromFile(dirname(__DIR__, 2) . '/examples/fractions.bot.json');
+            $specWithVoiceArr = $baseSpec->toArray();
+            $specWithVoiceArr['voice_plugin'] = 'voice.loqum';
+            $specWithVoice = BotSpec::fromArray($specWithVoiceArr);
             $tools = [
                 'example.lookup' => static fn (string $_b): array => [
                     'ref' => 'A7:2',
@@ -147,14 +151,17 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
                 ],
             ];
             $models = ['demo.fixed' => new ScriptedModel()];
-            $compiledVoice = BotCompiler::compile($baseSpec, $tools, $models, null, $client);
-            $runner = new BotRunner($compiledVoice, $store);
+            $activeVoiceClient = $client;
 
             $uttText = $finalizedUtt['text'];
-            $reply1 = $runner->run('local', 'in_7', $uttText);
-            $reply2 = $runner->run('local', 'in_7', $uttText);
-            self::assertSame($reply1, $reply2);
-            $turnsAfterSV2 = $this->countTurns($store);
+            $voiceTurn1 = $this->dispatchHostTurn($specWithVoice, $tools, $models, $store, $activeVoiceClient, 'local', 'in_7', $uttText);
+            self::assertSame('voice_enabled', $voiceTurn1['mode']);
+            self::assertTrue($voiceTurn1['succeeded']);
+            $voiceTurn2 = $this->dispatchHostTurn($specWithVoice, $tools, $models, $store, $activeVoiceClient, 'local', 'in_7', $uttText);
+            self::assertSame('voice_enabled', $voiceTurn2['mode']);
+            self::assertTrue($voiceTurn2['succeeded']);
+            self::assertSame($voiceTurn1['reply'], $voiceTurn2['reply']);
+            $turnsAfterSV2 = $this->countTurnsForConversation($store, 'local');
             self::assertSame(1, $turnsAfterSV2);
 
             // =====================================================================
@@ -228,37 +235,66 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
             // S-V4: missed event 42 between 41 and 43 -> /events?after_seq=41
             //       returns snapshot 48 + tombstone 42 -> drop <= 48, apply 49
             // =====================================================================
-            $liveBuffer = [43, 47, 48, 49];
-            $snap = $client->pullEvents($sessionId, 41);
-            $snapshotSeq = $snap['snapshot_seq'];
+            // Observable replay consumer initialized at cursor seq 41 while live stream buffers [43, 47, 48, 49].
+            $replay = [
+                'cursor_seq' => 41,
+                'snapshot_seq' => null,
+                'active_commands' => [],
+                'tombstones' => [],
+                'dropped_buffered_seqs' => [],
+                'applied_seqs' => [],
+                'deduplicated_seqs' => [],
+            ];
+            $liveBuffer = [
+                ['seq' => 43, 'type' => 'playout.progress'],
+                ['seq' => 47, 'type' => 'playout.progress'],
+                ['seq' => 48, 'type' => 'playout.progress'],
+                [
+                    'seq' => 49,
+                    'type' => 'playout.progress',
+                    'generation_epoch' => 2,
+                    'host_generation_ref' => 'gen_ref_2',
+                    'media_epoch' => 1,
+                ],
+            ];
+
+            $snap = $client->pullEvents($sessionId, $replay['cursor_seq']);
+            $snapshotTailSeqs = $this->installSnapshot($replay, $snap);
+            $snapshotSeq = $replay['snapshot_seq'];
             self::assertSame(48, $snapshotSeq);
-            self::assertIsArray($snap['tombstones'] ?? null);
+            self::assertSame([49], $snapshotTailSeqs, 'Snapshot tail events must contain strictly monotonic event [49]');
 
-            $tombstone42Present = false;
-            $unknownClosureNormalized = '';
-            foreach ($snap['tombstones'] as $tombstone) {
-                if (!is_array($tombstone)) {
-                    continue;
-                }
-                if (($tombstone['revoked_at_seq'] ?? null) === 42 && ($tombstone['command_id'] ?? null) === 'cmd_42') {
-                    $tombstone42Present = true;
-                }
-                if (($tombstone['command_id'] ?? null) === 'cmd_future_46' && is_string($tombstone['closure_reason'] ?? null)) {
-                    $unknownClosureNormalized = $tombstone['closure_reason'];
-                }
-            }
+            $tombstone42Present = isset($replay['tombstones']['cmd_42'])
+                && ($replay['tombstones']['cmd_42']['revoked_at_seq'] ?? null) === 42;
             self::assertTrue($tombstone42Present, 'Tombstone for seq 42 must be present');
+            $unknownClosureNormalized = (string) ($replay['tombstones']['cmd_future_46']['closure_reason'] ?? '');
             self::assertSame('terminal_unknown', $unknownClosureNormalized);
+            $activeCommandIds = array_keys($replay['active_commands']);
+            sort($activeCommandIds);
+            self::assertSame(['cmd_active_47'], $activeCommandIds);
 
-            $droppedBuffered = array_filter($liveBuffer, static fn (int $seq): bool => $seq <= $snapshotSeq);
-            $appliedAfterSnapshot = array_values(array_filter($liveBuffer, static fn (int $seq): bool => $seq > $snapshotSeq));
-            self::assertSame([43, 47, 48], $droppedBuffered);
-            self::assertSame([49], $appliedAfterSnapshot);
+            // Drain live buffer against installed snapshot cursor (48): <= 48 dropped, 49 applied once.
+            $this->consumeBufferedEvents($replay, $liveBuffer);
+            self::assertSame([43, 47, 48], $replay['dropped_buffered_seqs']);
+            self::assertSame([49], $replay['applied_seqs']);
+            self::assertSame(49, $replay['cursor_seq']);
+
+            // Replaying snapshot tail events and follow-up /events?after_seq=48 must not re-apply 49.
+            self::assertIsArray($snap['events'] ?? null);
+            $this->consumeReplayedEvents($replay, $snap['events']);
 
             $nextBatch = $client->pullEvents($sessionId, $snapshotSeq);
             self::assertIsArray($nextBatch['events'] ?? null);
-            self::assertIsArray($nextBatch['events'][0] ?? null);
-            self::assertSame(49, $nextBatch['events'][0]['seq']);
+            $nextBatchSeqs = array_map(
+                static fn (array $ev): int => (int) ($ev['seq'] ?? 0),
+                $nextBatch['events'],
+            );
+            self::assertSame([49], $nextBatchSeqs);
+            $this->consumeReplayedEvents($replay, $nextBatch['events']);
+
+            self::assertSame([49], $replay['applied_seqs']);
+            self::assertSame([49, 49], $replay['deduplicated_seqs']);
+            self::assertSame(49, $replay['cursor_seq']);
 
             // Close session and verify S-V1 closed-session recovery + final UsageReceipt
             $closed = $client->closeSession($sessionId, 'session_closed');
@@ -318,25 +354,25 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
             // S-V6: removing/disabling voice.loqum (on_missing = voice_unavailable)
             //       leaves the next text turn in the same conversation working!
             // =====================================================================
-            $specWithVoiceArr = $baseSpec->toArray();
-            $specWithVoiceArr['voice_plugin'] = 'voice.loqum';
-            $specWithVoice = BotSpec::fromArray($specWithVoiceArr);
-            $missingVoicePolicy = '';
-            try {
-                BotCompiler::compile($specWithVoice, $tools, $models, null, null);
-                self::fail('Expected DomainException(voice_unavailable) when voice.loqum is missing');
-            } catch (DomainException $e) {
-                $missingVoicePolicy = $e->getMessage();
-            }
-            self::assertSame('voice_unavailable', $missingVoicePolicy);
-
-            // Compile without voice plugin and execute the next text turn in the SAME conversation!
-            $compiledTextOnly = BotCompiler::compile($baseSpec, $tools, $models, null, null);
-            $textRunner = new BotRunner($compiledTextOnly, $store);
-            $textReply = $textRunner->run('local', 'text_8', 'следующий текстовый ход');
-            self::assertIsArray($textReply['outcome'] ?? null);
-            self::assertSame('completed', $textReply['outcome']['status'] ?? null);
-            $turnsAfterSV6 = $this->countTurns($store);
+            // Remove voice.loqum binding from the active host and dispatch the next text turn
+            // through the SAME host, SAME configured BotSpec, SAME SQLite store, and SAME conversation!
+            $activeVoiceClient = null;
+            $fallbackTurn = $this->dispatchHostTurn(
+                $specWithVoice,
+                $tools,
+                $models,
+                $store,
+                $activeVoiceClient,
+                'local',
+                'text_8',
+                'следующий текстовый ход',
+            );
+            self::assertSame('text_fallback', $fallbackTurn['mode']);
+            self::assertSame('voice_unavailable', $fallbackTurn['missing_policy']);
+            self::assertTrue($fallbackTurn['degraded_to_text']);
+            self::assertTrue($fallbackTurn['succeeded']);
+            self::assertSame('completed', $fallbackTurn['reply']['outcome']['status'] ?? null);
+            $turnsAfterSV6 = $this->countTurnsForConversation($store, 'local');
             self::assertSame(2, $turnsAfterSV6);
 
             $report = [
@@ -371,8 +407,11 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
                     'snapshot_seq' => $snapshotSeq,
                     'tombstone_42_present' => $tombstone42Present,
                     'unknown_closure_normalized' => $unknownClosureNormalized,
-                    'dropped_buffered_seqs' => $droppedBuffered,
-                    'applied_next_seq' => $appliedAfterSnapshot[0],
+                    'active_command_ids' => $activeCommandIds,
+                    'dropped_buffered_seqs' => $replay['dropped_buffered_seqs'],
+                    'applied_seqs' => $replay['applied_seqs'],
+                    'applied_next_seq' => $replay['applied_seqs'][0],
+                    'final_cursor_seq' => $replay['cursor_seq'],
                 ],
                 's_v5' => [
                     'known_duration' => [
@@ -394,9 +433,11 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
                     ],
                 ],
                 's_v6' => [
-                    'missing_voice_policy' => $missingVoicePolicy,
-                    'voice_removed_degrades_to_text' => true,
-                    'next_text_turn_succeeded' => true,
+                    'initial_voice_mode' => $voiceTurn1['mode'],
+                    'missing_voice_policy' => $fallbackTurn['missing_policy'],
+                    'voice_removed_degrades_to_text' => $fallbackTurn['degraded_to_text'],
+                    'fallback_mode' => $fallbackTurn['mode'],
+                    'next_text_turn_succeeded' => $fallbackTurn['succeeded'],
                     'sqlite_turns_after_text_turn' => $turnsAfterSV6,
                 ],
                 'usage_receipt' => [
@@ -455,10 +496,140 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
         return [$origin, $proc, $pipes];
     }
 
-    private function countTurns(SqliteBotStore $store): int
+    /**
+     * @param array<string, mixed> $replay
+     * @param array<string, mixed> $snap
+     * @return list<int>
+     */
+    private function installSnapshot(array &$replay, array $snap): array
     {
-        $stmt = $store->pdo()->query('SELECT count(*) FROM agt_turns');
+        self::assertSame('snapshot', $snap['kind'] ?? null);
+        $snapshotSeq = $snap['snapshot_seq'] ?? null;
+        self::assertIsInt($snapshotSeq);
+        self::assertGreaterThan($replay['cursor_seq'], $snapshotSeq);
+
+        $replay['snapshot_seq'] = $snapshotSeq;
+        $replay['cursor_seq'] = $snapshotSeq;
+
+        $replay['active_commands'] = [];
+        if (is_array($snap['active_commands'] ?? null)) {
+            foreach ($snap['active_commands'] as $cmd) {
+                if (is_array($cmd) && is_string($cmd['command_id'] ?? null)) {
+                    $replay['active_commands'][$cmd['command_id']] = $cmd;
+                }
+            }
+        }
+
+        $replay['tombstones'] = [];
+        self::assertIsArray($snap['tombstones'] ?? null);
+        foreach ($snap['tombstones'] as $tombstone) {
+            if (is_array($tombstone) && is_string($tombstone['command_id'] ?? null)) {
+                $replay['tombstones'][$tombstone['command_id']] = $tombstone;
+            }
+        }
+
+        self::assertIsArray($snap['events'] ?? null);
+        $tailSeqs = [];
+        foreach ($snap['events'] as $ev) {
+            self::assertIsArray($ev);
+            self::assertIsInt($ev['seq'] ?? null);
+            $tailSeqs[] = $ev['seq'];
+        }
+
+        return $tailSeqs;
+    }
+
+    /**
+     * @param array<string, mixed> $replay
+     * @param list<array<string, mixed>> $bufferedEvents
+     */
+    private function consumeBufferedEvents(array &$replay, array $bufferedEvents): void
+    {
+        foreach ($bufferedEvents as $ev) {
+            $seq = $ev['seq'] ?? null;
+            self::assertIsInt($seq);
+            if ($seq <= $replay['cursor_seq']) {
+                $replay['dropped_buffered_seqs'][] = $seq;
+            } else {
+                $replay['cursor_seq'] = $seq;
+                $replay['applied_seqs'][] = $seq;
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $replay
+     * @param array<mixed> $events
+     */
+    private function consumeReplayedEvents(array &$replay, array $events): void
+    {
+        foreach ($events as $ev) {
+            self::assertIsArray($ev);
+            $seq = $ev['seq'] ?? null;
+            self::assertIsInt($seq);
+            if ($seq <= $replay['cursor_seq']) {
+                $replay['deduplicated_seqs'][] = $seq;
+            } else {
+                $replay['cursor_seq'] = $seq;
+                $replay['applied_seqs'][] = $seq;
+            }
+        }
+    }
+
+    /**
+     * @param array<string, callable(string): mixed> $tools
+     * @param array<string, \AgenTools\Ports\ModelPort> $models
+     * @return array{mode: string, missing_policy: ?string, degraded_to_text: bool, succeeded: bool, reply: array<string, mixed>}
+     */
+    private function dispatchHostTurn(
+        BotSpec $configuredSpec,
+        array $tools,
+        array $models,
+        SqliteBotStore $store,
+        ?LoqumVoiceClient $voiceClient,
+        string $conversationKey,
+        string $triggerKey,
+        string $body,
+    ): array {
+        $mode = 'voice_enabled';
+        $missingPolicy = null;
+        $degradedToText = false;
+
+        try {
+            $compiled = BotCompiler::compile($configuredSpec, $tools, $models, null, $voiceClient);
+        } catch (DomainException $e) {
+            if ($e->getMessage() !== 'voice_unavailable') {
+                throw $e;
+            }
+            $missingPolicy = $e->getMessage();
+            $degradedToText = true;
+            $mode = 'text_fallback';
+
+            $fallbackSpecArr = $configuredSpec->toArray();
+            $fallbackSpecArr['voice_plugin'] = null;
+            $fallbackSpec = BotSpec::fromArray($fallbackSpecArr);
+            $compiled = BotCompiler::compile($fallbackSpec, $tools, $models, null, null);
+        }
+
+        $runner = new BotRunner($compiled, $store);
+        $reply = $runner->run($conversationKey, $triggerKey, $body);
+        $succeeded = is_array($reply['outcome'] ?? null)
+            && ($reply['outcome']['status'] ?? null) === 'completed';
+
+        return [
+            'mode' => $mode,
+            'missing_policy' => $missingPolicy,
+            'degraded_to_text' => $degradedToText,
+            'succeeded' => $succeeded,
+            'reply' => $reply,
+        ];
+    }
+
+    private function countTurnsForConversation(SqliteBotStore $store, string $conversationKey): int
+    {
+        $stmt = $store->pdo()->prepare('SELECT count(*) FROM agt_turns WHERE conversation_key = ?');
         self::assertNotFalse($stmt);
+        $stmt->execute([$conversationKey]);
         $val = $stmt->fetchColumn();
         self::assertTrue(is_int($val) || is_numeric($val));
 
