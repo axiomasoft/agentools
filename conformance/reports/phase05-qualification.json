@@ -1,20 +1,19 @@
 {
-  "commit_sha": "7cb4b997d12dc76d03974559489cf8ae120a5552",
-  "qualified": false,
+  "commit_sha": "97b7511d046f4d5b1bb066545757f66315bc528d",
+  "qualified": true,
   "vectors_total": 213,
-  "vectors_passed": 0,
+  "vectors_passed": 213,
   "vectors_passed_definition": "Distinct v1 behavior vectors passed by all three SDKs",
   "adapters": {
     "rust": {
       "total": 213,
-      "pass": 0,
-      "fail": 213,
+      "pass": 213,
+      "fail": 0,
       "warn": 0,
       "not-testable": 0,
       "baseline-expected": 0,
       "golden_passed": 9,
-      "exit": 1,
-      "unsupported_vector": 213
+      "exit": 0
     },
     "php": {
       "total": 213,
@@ -63,10 +62,14 @@
     "domain": "canon",
     "v1_matches": 0,
     "legacy_matches": 0,
-    "values_per_profile": 12
+    "values_per_profile": 12,
+    "note": "The fixture omits the original tenant and domain. These comparisons use the SDK test context and are separate from the F1 canonical byte checks."
   },
-  "blockers": [
-    "Rust adapter rejects given/script behavior vectors as unsupported_vector.",
-    "Frozen receipt hashes lack tenant and domain metadata and differ from the SDK test context."
-  ]
+  "blockers": [],
+  "sqlite_workers_per_sdk": {
+    "rust": 10,
+    "php": 10
+  },
+  "sqlite_rows_per_table_per_sdk": 101,
+  "corpus_sha256": "1739d559b15457d55f13bae20f4eabf2315393b96dfc0911d1ed4125cf37c755"
 }
