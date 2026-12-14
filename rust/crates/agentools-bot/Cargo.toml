@@ -1,0 +1,25 @@
+[package]
+name = "agentools-bot"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+agentools-core = { path = "../agentools-core" }
+serde_json.workspace = true
+agentools-store-sqlite = { path = "../agentools-store-sqlite" }
+tokio = { version = "1", features = ["rt", "time"] }
+agentools-runtime = { path = "../agentools-runtime" }
+agentools-voice-loqum = { path = "../agentools-voice-loqum", optional = true }
+
+[features]
+voice = ["dep:agentools-voice-loqum"]
+
+[dev-dependencies]
+rusqlite = "0.43"
+tempfile = "3"

@@ -4,6 +4,9 @@ members = [
     "crates/agentools-core",
     "crates/agentools-conformance",
     "crates/agentools-store-sqlite",
+    "crates/agentools-runtime",
+    "crates/agentools-bot",
+    "crates/agentools-voice-loqum",
 ]
 
 [workspace.package]
