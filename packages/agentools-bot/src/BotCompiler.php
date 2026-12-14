@@ -38,8 +38,12 @@ final class BotCompiler
             throw new DomainException('missing_host_port: guards');
         }
 
-        if ($spec->history !== 'local' && $historyPort === null) {
-            throw new DomainException('history_unavailable');
+        if ($spec->history !== 'local') {
+            throw new DomainException('missing_host_port: history');
+        }
+
+        if ($historyPort !== null) {
+            throw new DomainException('unexpected_host_port: history');
         }
 
         if ($spec->voicePlugin !== null && $voicePort === null) {

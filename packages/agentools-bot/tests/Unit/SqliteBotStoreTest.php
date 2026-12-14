@@ -277,6 +277,86 @@ final class SqliteBotStoreTest extends TestCase
         self::assertSame(0, (int) $this->scalar($uncertainStore, "SELECT count(*) FROM agt_messages WHERE role = 'assistant'"));
     }
 
+    public function testFailedSchemaMigrationRollsBackAtomically(): void
+    {
+        $dir = sys_get_temp_dir() . '/agt_mig_' . bin2hex(random_bytes(8));
+        mkdir($dir, 0777, true);
+        $this->tempDirs[] = $dir;
+        $path = $dir . '/broken.sqlite';
+
+        $raw = new \PDO('sqlite:' . $path, null, null, [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+        ]);
+        $raw->exec('CREATE TABLE agt_attempts (id TEXT PRIMARY KEY) STRICT');
+        unset($raw);
+
+        try {
+            SqliteBotStore::open($path);
+            self::fail('Expected PDOException on incompatible pre-existing agt_attempts');
+        } catch (PDOException $e) {
+            self::assertStringContainsString('turn_id', $e->getMessage());
+        }
+
+        $verify = new \PDO('sqlite:' . $path, null, null, [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+        ]);
+        $stmt = $verify->query("SELECT name FROM sqlite_master WHERE type IN ('table', 'index') ORDER BY name");
+        self::assertNotFalse($stmt);
+        $objects = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertSame(['agt_attempts', 'sqlite_autoindex_agt_attempts_1'], $objects);
+    }
+
+    public function testUnknownAttemptSettlementSuspendsTurnWithCasAndUnblocksConversation(): void
+    {
+        [$dbPath, $store] = $this->fixture();
+        $turn1 = $store->acquireLease('t', '2026-01-01', '2026-01-02');
+        $fenced1 = $store->fenceAttempt($turn1, $this->modelAttempt());
+
+        // Stale version and stale epoch must both be rejected without altering attempt or turn.
+        try {
+            $store->settleAttempt($turn1, 'm', 'unknown', null, 'stream_interrupted');
+            self::fail('Expected StaleVersion');
+        } catch (DomainException $e) {
+            self::assertSame('StaleVersion', $e->getMessage());
+        }
+
+        $stolen = ['epoch' => $fenced1['epoch'] - 1] + $fenced1;
+        try {
+            $store->settleAttempt($stolen, 'm', 'unknown', null, 'stream_interrupted');
+            self::fail('Expected StaleEpoch');
+        } catch (DomainException $e) {
+            self::assertSame('StaleEpoch', $e->getMessage());
+        }
+        self::assertSame('running', $this->scalar($store, "SELECT state FROM agt_turns WHERE id = 't'"));
+        self::assertSame('fenced', $this->scalar($store, "SELECT state FROM agt_attempts WHERE id = 'm'"));
+
+        $suspended = $store->settleAttempt($fenced1, 'm', 'unknown', null, 'stream_interrupted');
+        self::assertSame($fenced1['version'] + 1, $suspended['version']);
+        self::assertSame('suspended_reconciliation', $this->scalar($store, "SELECT state FROM agt_turns WHERE id = 't'"));
+        self::assertSame('unknown', $this->scalar($store, "SELECT state FROM agt_attempts WHERE id = 'm'"));
+
+        // Even after lease expiry, re-acquiring a suspended turn is blocked and retains the unknown fence.
+        $reopened = SqliteBotStore::open($dbPath);
+        try {
+            $reopened->acquireLease('t', '2026-01-03', '2026-01-04');
+            self::fail('Expected suspended_reconciliation rejection on acquireLease');
+        } catch (DomainException $e) {
+            self::assertSame('suspended_reconciliation', $e->getMessage());
+        }
+        self::assertSame($fenced1['epoch'], (int) $this->scalar($reopened, "SELECT epoch FROM agt_turns WHERE id = 't'"));
+
+        // Subsequent trigger in the same conversation executes to completion without serial-index conflict.
+        $reopened->admitTurnLocal('c', 'second', 'later', 'policy', 't2', 'd2');
+        $turn2 = $reopened->acquireLease('t2', '2026-01-03', '2026-01-04');
+        $fencedModel2 = $reopened->fenceAttempt($turn2, ['id' => 'm2'] + $this->modelAttempt());
+        $settledModel2 = $reopened->settleAttempt($fencedModel2, 'm2', 'succeeded', 'ok');
+        $publishing2 = $reopened->fenceAttempt($settledModel2, ['id' => 'p2', 'idem_key' => 'd2'] + $this->publishAttempt());
+        $reopened->publishLocalAtomic($publishing2, 'p2', 'answer2', 'reply2');
+
+        self::assertSame('completed', $this->scalar($reopened, "SELECT state FROM agt_turns WHERE id = 't2'"));
+        self::assertSame('suspended_reconciliation', $this->scalar($reopened, "SELECT state FROM agt_turns WHERE id = 't'"));
+    }
+
     /**
      * @return array{0: string, 1: SqliteBotStore}
      */

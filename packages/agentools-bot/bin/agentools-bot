@@ -3,10 +3,14 @@
 
 declare(strict_types=1);
 
-$autoloaders = [
-    dirname(__DIR__) . '/vendor/autoload.php',
-    dirname(__DIR__, 3) . '/php/vendor/autoload.php',
-];
+$autoloaders = [];
+$composerAutoloadPath = $GLOBALS['_composer_autoload_path'] ?? null;
+if (is_string($composerAutoloadPath) && $composerAutoloadPath !== '') {
+    $autoloaders[] = $composerAutoloadPath;
+}
+$autoloaders[] = dirname(__DIR__) . '/vendor/autoload.php';
+$autoloaders[] = dirname(__DIR__, 3) . '/autoload.php';
+$autoloaders[] = dirname(__DIR__, 3) . '/php/vendor/autoload.php';
 $loaded = false;
 foreach ($autoloaders as $autoloader) {
     if (is_file($autoloader)) {

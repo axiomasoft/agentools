@@ -63,11 +63,11 @@ final class BotRunner
         $window = $this->store->turnLeaseWindow($id, $ttlSeconds);
         $turn = $this->store->acquireLease($id, $window['now'], $window['until']);
 
-        $messages = $this->loadHistoryMessages($conversation, $id, $window['history_cursor']);
+        $messages = $this->loadHistoryMessages($id);
 
         foreach ($spec->tools as $index => $toolName) {
             $toolAttemptId = Decider::deriveAttemptId($turnId, $index, 0);
-            $savedTool = $this->store->cachedAttempt($toolAttemptId);
+            $savedTool = $this->readCachedAttempt($turn, $toolAttemptId);
             if ($savedTool !== null) {
                 $content = json_decode($savedTool, true, 512, JSON_THROW_ON_ERROR);
             } else {
@@ -138,7 +138,7 @@ final class BotRunner
             throw new DomainException('dispatch denied');
         }
 
-        $savedModel = $this->store->cachedAttempt($modelAttemptId);
+        $savedModel = $this->readCachedAttempt($turn, $modelAttemptId);
         if ($savedModel === null) {
             $turn = $this->store->fenceAttempt($turn, [
                 'id' => $modelAttemptId,
@@ -156,10 +156,8 @@ final class BotRunner
                 $errorCode = $outcome['status'] === 'uncertain_after_send'
                     ? (string) ($outcome['cause'] ?? 'uncertain_after_send')
                     : (string) ($outcome['error_code'] ?? 'refused_before_send');
-                $failedTurn = $this->store->settleAttempt($turn, $modelAttemptId, $attemptState, null, $errorCode);
-                if ($attemptState === 'failed') {
-                    $this->store->markTurnFailed($failedTurn);
-                }
+                $turnState = $attemptState === 'unknown' ? 'suspended_reconciliation' : 'failed';
+                $this->store->settleAttempt($turn, $modelAttemptId, $attemptState, null, $errorCode, null, $turnState);
                 throw new RuntimeException("{$attemptState}: {$errorCode}");
             }
 
@@ -224,17 +222,27 @@ final class BotRunner
     }
 
     /**
+     * @param array{id: string, version: int, epoch: int} $turn
+     */
+    private function readCachedAttempt(array $turn, string $attemptId): ?string
+    {
+        try {
+            return $this->store->cachedAttempt($attemptId);
+        } catch (DomainException $e) {
+            $this->store->suspendTurnIfAttemptUnknown($turn, $attemptId);
+            throw $e;
+        }
+    }
+
+    /**
      * @return list<array{role: string, content: mixed}>
      */
-    private function loadHistoryMessages(string $conversation, string $turnId, int $historyCursor): array
+    private function loadHistoryMessages(string $turnId): array
     {
-        if ($this->bot->historySource !== null) {
-            $snapshot = $this->bot->historySource->snapshot($conversation);
-            $read = $this->bot->historySource->read($conversation, $historyCursor, $snapshot['source_revision']);
-            $rows = $read['messages'];
-        } else {
-            $rows = $this->store->history($turnId);
+        if ($this->bot->spec->history !== 'local' || $this->bot->historySource !== null) {
+            throw new DomainException('missing_host_port: history');
         }
+        $rows = $this->store->history($turnId);
 
         $messages = [];
         foreach ($rows as $row) {

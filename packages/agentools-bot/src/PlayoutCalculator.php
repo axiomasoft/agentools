@@ -7,6 +7,7 @@ namespace AgenTools\Bot;
 use AgenTools\Schema\Canonicalizer;
 use InvalidArgumentException;
 use Normalizer;
+use RuntimeException;
 
 /**
  * Response-relative millisecond interval playout calculator and utterance segment digest helper (S04 §1.2, D17).
@@ -118,6 +119,28 @@ final class PlayoutCalculator
     }
 
     /**
+     * Normalize utterance text to Unicode NFC, failing closed for non-ASCII input if Normalizer is unavailable.
+     */
+    public static function normalizeNfc(string $text): string
+    {
+        if (!mb_check_encoding($text, 'UTF-8')) {
+            throw new InvalidArgumentException('Invalid UTF-8 in utterance segment');
+        }
+        if (class_exists(Normalizer::class)) {
+            $nfc = Normalizer::normalize($text, Normalizer::FORM_C);
+            if (!is_string($nfc)) {
+                throw new InvalidArgumentException('Invalid UTF-8 in utterance segment');
+            }
+            return $nfc;
+        }
+        if (preg_match('/[^\x00-\x7F]/', $text) === 1) {
+            throw new RuntimeException('Unicode NFC normalization requires ext-intl or symfony/polyfill-intl-normalizer');
+        }
+
+        return $text;
+    }
+
+    /**
      * Compute joined NFC text, UTF-8/codepoint lengths, and RFC 8785 segments_digest for finalized utterance segments.
      *
      * @param list<array{segment_id: string, position: int, text: string, start_ms?: int, end_ms?: int}> $segments
@@ -138,14 +161,7 @@ final class PlayoutCalculator
             if ($segment['position'] !== $index) {
                 throw new InvalidArgumentException('Utterance segment positions must be dense 0..n-1');
             }
-            $text = $segment['text'];
-            if (class_exists(Normalizer::class)) {
-                $nfc = Normalizer::normalize($text, Normalizer::FORM_C);
-                if (!is_string($nfc)) {
-                    throw new InvalidArgumentException('Invalid UTF-8 in utterance segment');
-                }
-                $text = $nfc;
-            }
+            $text = self::normalizeNfc($segment['text']);
             $texts[] = $text;
             $triples[] = [$segment['segment_id'], $segment['position'], $text];
         }

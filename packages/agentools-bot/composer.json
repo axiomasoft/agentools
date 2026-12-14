@@ -4,13 +4,14 @@
     "type": "library",
     "license": "proprietary",
     "require": {
-        "php": ">=8.4",
+        "agentools/sdk": "*",
         "ext-pdo_sqlite": "*",
-        "agentools/sdk": "^0.1 || ^1.0 || dev-main"
+        "php": ">=8.4"
     },
     "suggest": {
         "ext-curl": "Required for ThinHttpSseModelPort and LoqumVoiceClient HTTP transports",
-        "ext-intl": "Used for Unicode NFC normalization in LoqumVoiceClient::finalizeUtterance"
+        "ext-intl": "Required for Unicode NFC normalization of non-ASCII utterance segments",
+        "symfony/polyfill-intl-normalizer": "Fallback Unicode NFC normalizer when ext-intl is unavailable"
     },
     "autoload": {
         "psr-4": {

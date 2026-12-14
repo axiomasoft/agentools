@@ -362,6 +362,219 @@ JSON;
         self::assertSame('session_closed', $log[10]['body']['reason']);
     }
 
+    public function testFinalizeFailsExplicitlyForNonAsciiWithoutNormalizerOrPolyfill(): void
+    {
+        $phpProbe = $this->findPhpWithoutBuiltInIntl();
+        self::assertNotNull($phpProbe, 'Expected a PHP binary supporting -n without built-in Normalizer');
+        [$phpBin, $extDir] = $phpProbe;
+
+        $responses = [['200', ['state' => 'finalized']]];
+        [$log, $probeResult] = $this->withGatewayServer($responses, function (string $origin) use ($phpBin, $extDir): array {
+            $repoRoot = dirname(__DIR__, 4);
+            $pkgRoot = dirname(__DIR__, 2);
+            $script = <<<'PHP'
+$repoRoot = $argv[1];
+$pkgRoot = $argv[2];
+$origin = $argv[3];
+
+spl_autoload_register(static function (string $class) use ($repoRoot, $pkgRoot): void {
+    $prefixes = [
+        'AgenTools\\Bot\\' => $pkgRoot . '/src/',
+        'AgenTools\\' => $repoRoot . '/php/src/',
+        'Mmccook\\JsonCanonicalizator\\' => $repoRoot . '/php/vendor/mmccook/php-json-canonicalization-scheme/src/',
+        'Opis\\JsonSchema\\' => $repoRoot . '/php/vendor/opis/json-schema/src/',
+        'Opis\\String\\' => $repoRoot . '/php/vendor/opis/string/src/',
+        'Opis\\Uri\\' => $repoRoot . '/php/vendor/opis/uri/src/',
+        'Symfony\\Component\\Uid\\' => $repoRoot . '/php/vendor/symfony/uid/',
+    ];
+    foreach ($prefixes as $prefix => $dir) {
+        if (str_starts_with($class, $prefix)) {
+            $file = $dir . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($file)) {
+                require_once $file;
+                return;
+            }
+        }
+    }
+});
+
+if (class_exists('Normalizer')) {
+    fwrite(STDERR, "Normalizer unexpectedly present\n");
+    exit(2);
+}
+
+$out = [];
+$ascii = \AgenTools\Bot\PlayoutCalculator::finalizeSegments([
+    ['segment_id' => 's1', 'position' => 0, 'text' => 'hello', 'start_ms' => 0, 'end_ms' => 100],
+]);
+$out['ascii_digest'] = $ascii['segments_digest'];
+
+foreach (['nfc' => "é", 'nfd' => "e\u{0301}"] as $label => $text) {
+    try {
+        \AgenTools\Bot\PlayoutCalculator::finalizeSegments([
+            ['segment_id' => 's1', 'position' => 0, 'text' => $text, 'start_ms' => 0, 'end_ms' => 100],
+        ]);
+        fwrite(STDERR, "Expected RuntimeException for {$label}\n");
+        exit(3);
+    } catch (RuntimeException $e) {
+        $out["calc_{$label}"] = $e::class;
+    }
+}
+
+try {
+    \AgenTools\Bot\PlayoutCalculator::finalizeSegments([
+        ['segment_id' => 's1', 'position' => 0, 'text' => "\xFF", 'start_ms' => 0, 'end_ms' => 100],
+    ]);
+    fwrite(STDERR, "Expected InvalidArgumentException for invalid UTF-8\n");
+    exit(4);
+} catch (InvalidArgumentException $e) {
+    $out['calc_bad_utf8'] = $e::class;
+}
+
+$client = new \AgenTools\Bot\LoqumVoiceClient($origin, 'test');
+foreach (['nfc' => "é", 'nfd' => "e\u{0301}"] as $label => $text) {
+    try {
+        $client->finalizeUtterance('s', 'k', [
+            'media_epoch' => 1,
+            'auth_revision' => 0,
+            'context_revision' => 0,
+            'audio_evidence' => ['kind' => 'not_retained', 'reason' => 'policy'],
+            'segments' => [[
+                'segment_id' => 's1',
+                'position' => 0,
+                'text' => $text,
+                'start_ms' => 0,
+                'end_ms' => 10,
+            ]],
+        ]);
+        fwrite(STDERR, "Expected RuntimeException in LoqumVoiceClient for {$label}\n");
+        exit(5);
+    } catch (RuntimeException $e) {
+        $out["client_{$label}"] = $e::class;
+    }
+}
+
+$asciiVoice = $client->finalizeUtterance('s', 'k', [
+    'media_epoch' => 1,
+    'auth_revision' => 0,
+    'context_revision' => 0,
+    'audio_evidence' => ['kind' => 'not_retained', 'reason' => 'policy'],
+    'segments' => [[
+        'segment_id' => 's1',
+        'position' => 0,
+        'text' => 'hello',
+        'start_ms' => 0,
+        'end_ms' => 10,
+    ]],
+]);
+$out['client_ascii_state'] = $asciiVoice['state'] ?? null;
+
+echo json_encode($out, JSON_THROW_ON_ERROR);
+PHP;
+
+            $cmd = [
+                $phpBin,
+                '-n',
+                '-d',
+                'extension_dir=' . $extDir,
+                '-d',
+                'extension=mbstring',
+                '-d',
+                'extension=curl',
+                '-r',
+                $script,
+                $repoRoot,
+                $pkgRoot,
+                $origin,
+            ];
+            $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+            self::assertIsResource($proc);
+            fclose($pipes[0]);
+            $stdout = (string) stream_get_contents($pipes[1]);
+            $stderr = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $exit = proc_close($proc);
+
+            self::assertSame(0, $exit, $stderr);
+            $decoded = json_decode($stdout, true, 512, JSON_THROW_ON_ERROR);
+            self::assertIsArray($decoded);
+            return $decoded;
+        });
+
+        $expectedAscii = PlayoutCalculator::finalizeSegments([
+            ['segment_id' => 's1', 'position' => 0, 'text' => 'hello', 'start_ms' => 0, 'end_ms' => 100],
+        ]);
+        self::assertSame($expectedAscii['segments_digest'], $probeResult['ascii_digest']);
+        self::assertSame(RuntimeException::class, $probeResult['calc_nfc']);
+        self::assertSame(RuntimeException::class, $probeResult['calc_nfd']);
+        self::assertSame(InvalidArgumentException::class, $probeResult['calc_bad_utf8']);
+        self::assertSame(RuntimeException::class, $probeResult['client_nfc']);
+        self::assertSame(RuntimeException::class, $probeResult['client_nfd']);
+        self::assertSame('finalized', $probeResult['client_ascii_state']);
+        // Only the valid ASCII finalize request reached the gateway; NFC and NFD both failed before send.
+        self::assertCount(1, $log);
+        self::assertIsArray($log[0]['body']['segments'] ?? null);
+        self::assertIsArray($log[0]['body']['segments'][0] ?? null);
+        self::assertSame('hello', $log[0]['body']['segments'][0]['text'] ?? null);
+    }
+
+    /**
+     * @return array{0: string, 1: string}|null
+     */
+    private function findPhpWithoutBuiltInIntl(): ?array
+    {
+        $candidates = array_values(array_unique([PHP_BINARY, '/usr/bin/php8.5', '/usr/bin/php8.4', '/usr/bin/php']));
+        foreach ($candidates as $bin) {
+            if (!is_executable($bin)) {
+                continue;
+            }
+            $probe = proc_open(
+                [$bin, '-r', 'echo ini_get("extension_dir");'],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                $pipes,
+            );
+            if (!is_resource($probe)) {
+                continue;
+            }
+            fclose($pipes[0]);
+            $extDir = trim((string) stream_get_contents($pipes[1]));
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            if (proc_close($probe) !== 0 || $extDir === '') {
+                continue;
+            }
+
+            $check = proc_open(
+                [
+                    $bin,
+                    '-n',
+                    '-d',
+                    'extension_dir=' . $extDir,
+                    '-d',
+                    'extension=mbstring',
+                    '-d',
+                    'extension=curl',
+                    '-r',
+                    'exit(!class_exists("Normalizer") && function_exists("mb_check_encoding") && function_exists("curl_init") ? 0 : 1);',
+                ],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                $pipes2,
+            );
+            if (!is_resource($check)) {
+                continue;
+            }
+            fclose($pipes2[0]);
+            fclose($pipes2[1]);
+            fclose($pipes2[2]);
+            if (proc_close($check) === 0) {
+                return [$bin, $extDir];
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @template T
      * @param list<array{0: string, 1: array<string, mixed>}> $responses

@@ -7,7 +7,6 @@ namespace AgenTools\Bot;
 use AgenTools\Ports\VoicePluginPort;
 use InvalidArgumentException;
 use JsonException;
-use Normalizer;
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\Parsers\SchemaParser;
 use Opis\JsonSchema\Resolvers\SchemaResolver;
@@ -145,15 +144,7 @@ final class LoqumVoiceClient implements VoicePluginPort
             if (!is_array($segment) || ($segment['position'] ?? null) !== $index || !is_string($segment['text'] ?? null)) {
                 throw new InvalidArgumentException('invalid voice/1 position');
             }
-            $text = $segment['text'];
-            if (class_exists(Normalizer::class)) {
-                $nfc = Normalizer::normalize($text, Normalizer::FORM_C);
-                if (!is_string($nfc)) {
-                    throw new InvalidArgumentException('invalid voice/1 text');
-                }
-                $text = $nfc;
-            }
-            $segment['text'] = $text;
+            $segment['text'] = PlayoutCalculator::normalizeNfc($segment['text']);
             $normalized[] = $segment;
         }
         $request['segments'] = $normalized;
@@ -324,7 +315,7 @@ final class LoqumVoiceClient implements VoicePluginPort
         $errno = curl_errno($ch);
         $error = curl_error($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
+        unset($ch);
 
         if ($errno !== 0 || !is_string($raw)) {
             throw new RuntimeException("Loqum transport error ({$errno}): {$error}");

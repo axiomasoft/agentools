@@ -149,9 +149,9 @@ SQL;
         ]);
 
         $pdo->exec('PRAGMA foreign_keys = ON');
+        $pdo->exec('PRAGMA busy_timeout = 5000');
         $pdo->exec('PRAGMA journal_mode = WAL');
         $pdo->exec('PRAGMA synchronous = FULL');
-        $pdo->exec('PRAGMA busy_timeout = 5000');
 
         $sync = $pdo->query('PRAGMA synchronous');
         $fk = $pdo->query('PRAGMA foreign_keys');
@@ -163,13 +163,20 @@ SQL;
         $syncVal = (int) $sync->fetchColumn();
         $fkVal = (int) $fk->fetchColumn();
         $journalVal = strtolower((string) $journal->fetchColumn());
+        $sync->closeCursor();
+        $fk->closeCursor();
+        $journal->closeCursor();
+        unset($sync, $fk, $journal);
         if ($syncVal !== 2 || $fkVal !== 1 || ($journalVal !== 'wal' && $path !== ':memory:')) {
             throw new RuntimeException('SQLite durability settings unavailable');
         }
 
-        $pdo->exec(self::SCHEMA_SQL);
+        $store = new self($pdo);
+        $store->write(static function (PDO $db): void {
+            $db->exec(self::SCHEMA_SQL);
+        });
 
-        return new self($pdo);
+        return $store;
     }
 
     public function pdo(): PDO
@@ -366,7 +373,7 @@ SQL;
                 "UPDATE agt_turns
                  SET epoch = epoch + 1, lease_until = ?, updated_at = CURRENT_TIMESTAMP
                  WHERE id = ? AND (lease_until IS NULL OR lease_until < ?)
-                   AND state NOT IN ('completed', 'failed', 'cancelled')
+                   AND state NOT IN ('completed', 'failed', 'cancelled', 'suspended_reconciliation')
                  RETURNING version, epoch"
             );
             $this->execute($stmt, [$until, $turnId, $now]);
@@ -374,6 +381,13 @@ SQL;
             $row = $stmt->fetch();
             $stmt->closeCursor();
             if (!is_array($row)) {
+                $stateQuery = $pdo->prepare('SELECT state FROM agt_turns WHERE id = ?');
+                $this->execute($stateQuery, [$turnId]);
+                $turnState = $stateQuery->fetchColumn();
+                $stateQuery->closeCursor();
+                if ($turnState === 'suspended_reconciliation') {
+                    throw new DomainException('suspended_reconciliation');
+                }
                 throw new DomainException('LeaseBusy');
             }
 
@@ -444,6 +458,7 @@ SQL;
 
     /**
      * R3: Record a fenced call's outcome atomically with a version bump, gated on epoch.
+     * Unknown outcomes atomically transition the parent turn to `suspended_reconciliation`.
      *
      * @param array{id: string, version: int, epoch: int} $turn
      * @return array{id: string, version: int, epoch: int}
@@ -455,13 +470,26 @@ SQL;
         ?string $responseRef = null,
         ?string $errorCode = null,
         ?string $usageJson = null,
+        ?string $turnState = null,
     ): array {
         if (!in_array($outcome, ['succeeded', 'failed', 'unknown'], true)) {
             throw new DomainException('Conflict');
         }
+        $resolvedTurnState = $turnState ?? ($outcome === 'unknown' ? 'suspended_reconciliation' : null);
+        if ($resolvedTurnState !== null) {
+            if ($resolvedTurnState === 'suspended_reconciliation' && $outcome !== 'unknown') {
+                throw new DomainException('Conflict');
+            }
+            if ($resolvedTurnState === 'failed' && $outcome !== 'failed') {
+                throw new DomainException('Conflict');
+            }
+            if (!in_array($resolvedTurnState, ['failed', 'suspended_reconciliation'], true)) {
+                throw new DomainException('Conflict');
+            }
+        }
 
-        return $this->write(function (PDO $pdo) use ($turn, $attemptId, $outcome, $responseRef, $errorCode, $usageJson): array {
-            $next = $this->advance($pdo, $turn, null);
+        return $this->write(function (PDO $pdo) use ($turn, $attemptId, $outcome, $responseRef, $errorCode, $usageJson, $resolvedTurnState): array {
+            $next = $this->advance($pdo, $turn, $resolvedTurnState);
 
             $stmt = $pdo->prepare(
                 "UPDATE agt_attempts
@@ -639,6 +667,28 @@ SQL;
     }
 
     /**
+     * Suspend a running turn when lease recovery quarantined an active attempt to `unknown`.
+     *
+     * @param array{id: string, version: int, epoch: int} $turn
+     */
+    public function suspendTurnIfAttemptUnknown(array $turn, string $attemptId): bool
+    {
+        return $this->write(function (PDO $pdo) use ($turn, $attemptId): bool {
+            $check = $pdo->prepare('SELECT state FROM agt_attempts WHERE id = ? AND turn_id = ?');
+            $this->execute($check, [$attemptId, $turn['id']]);
+            $state = $check->fetchColumn();
+            $check->closeCursor();
+            if ($state !== 'unknown') {
+                return false;
+            }
+
+            $this->advance($pdo, $turn, 'suspended_reconciliation');
+
+            return true;
+        });
+    }
+
+    /**
      * @param array{id: string, version: int, epoch: int} $turn
      */
     public function markTurnFailed(array $turn): void
@@ -716,6 +766,7 @@ SQL;
              WHERE id = ? AND version = ? AND epoch = ?
                AND ((state IN ('queued', 'running') AND ? IN ('running', 'publishing'))
                  OR (state IN ('running', 'publishing') AND ? IS NULL)
+                 OR (state IN ('running', 'publishing') AND ? IN ('suspended_reconciliation', 'failed'))
                  OR (state = 'publishing' AND ? IN ('publishing', 'completed')))"
         );
         $this->execute($stmt, [
@@ -723,6 +774,7 @@ SQL;
             $turn['id'],
             $turn['version'],
             $turn['epoch'],
+            $state,
             $state,
             $state,
             $state,
