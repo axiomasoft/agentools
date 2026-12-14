@@ -15,9 +15,11 @@ use DomainException;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 
 final class PluginRegistryTest extends TestCase
 {
+    /** @param list<string> $requires */
     private static function manifest(string $id = 'history.local', string $contract = 'history/1', array $requires = []): PluginManifest
     {
         $voice = str_starts_with($contract, 'voice/');
@@ -100,6 +102,7 @@ final class PluginRegistryTest extends TestCase
         PluginRegistry::validateAndSeal([self::manifest(requires: ['missing.plugin'])]);
     }
 
+    /** @return iterable<array{string, mixed}> */
     public static function invalidFields(): iterable
     {
         yield ['extra', 'undeclared'];
@@ -127,6 +130,8 @@ final class PluginRegistryTest extends TestCase
         self::assertSame(['invokeOnce'], get_class_methods(ModelPort::class));
         self::assertTrue(interface_exists(HistorySource::class));
         self::assertTrue(interface_exists(BudgetPort::class));
-        self::assertTrue(is_subclass_of(HistorySourceContractTest::class, TestCase::class));
+        $contract = new ReflectionClass(HistorySourceContractTest::class);
+        self::assertTrue($contract->isAbstract());
+        self::assertTrue($contract->isSubclassOf(TestCase::class));
     }
 }

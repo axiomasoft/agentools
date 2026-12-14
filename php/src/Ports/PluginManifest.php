@@ -40,8 +40,9 @@ final readonly class PluginManifest
         if (array_diff_key($data, $fields + ['oci_image_digest' => null]) || array_diff_key($fields, $data)) {
             throw new InvalidArgumentException('invalid_manifest_fields');
         }
+        $strings = [];
         foreach (self::PATTERNS as $key => $pattern) {
-            self::checkString($data[$key], $pattern, $key);
+            $strings[$key] = self::checkString($data[$key], $pattern, $key);
         }
         foreach (self::VALUES as $key => $allowed) {
             if (!in_array($data[$key], $allowed, true)) {
@@ -51,28 +52,33 @@ final readonly class PluginManifest
         if (isset($data['oci_image_digest'])) {
             self::checkString($data['oci_image_digest'], '~^sha256:[0-9a-f]{64}$~D', 'oci_image_digest');
         }
+        $lists = [];
         foreach (self::LISTS as $key => $pattern) {
             $items = $data[$key];
             if (!is_array($items) || !array_is_list($items) || ($key === 'provides' && $items === [])) {
                 throw new InvalidArgumentException("invalid_manifest_$key");
             }
+            $list = [];
             foreach ($items as $item) {
-                self::checkString($item, $pattern, $key);
+                $list[] = self::checkString($item, $pattern, $key);
             }
-            if (count(array_unique($items)) !== count($items)) {
+            if (count(array_unique($list)) !== count($list)) {
                 throw new InvalidArgumentException("invalid_manifest_$key");
             }
+            $lists[$key] = $list;
         }
-        $this->id = $data['id'];
-        $this->contract = $data['contract'];
-        $this->requires = $data['requires'];
-        $this->provides = $data['provides'];
+        $this->id = $strings['id'];
+        $this->contract = $strings['contract'];
+        $this->requires = $lists['requires'];
+        $this->provides = $lists['provides'];
     }
 
-    private static function checkString(mixed $value, string $pattern, string $key): void
+    private static function checkString(mixed $value, string $pattern, string $key): string
     {
         if (!is_string($value) || preg_match($pattern, $value) !== 1) {
             throw new InvalidArgumentException("invalid_manifest_$key");
         }
+
+        return $value;
     }
 }

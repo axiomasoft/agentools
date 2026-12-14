@@ -45,7 +45,6 @@ abstract class HistorySourceContractTest extends TestCase
         self::assertSame($cursor, $snapshot['history_cursor']);
         self::assertSame($snapshot, $source->snapshot($key));
         $revision = $snapshot['source_revision'];
-        self::assertIsString($revision);
         self::assertNotSame('', $revision);
 
         $before = $source->read($key, $cursor, $revision);

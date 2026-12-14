@@ -114,13 +114,33 @@ CREATE TABLE IF NOT EXISTS agt_hash_verifications (
 );
 
 -- Upgrade pre-profile turns without tagging historical bytes as RFC 8785.
-BEGIN;
-ALTER TABLE agt_turns ADD COLUMN IF NOT EXISTS canon_profile TEXT;
-UPDATE agt_turns SET canon_profile = 'legacy-2026-09-untagged' WHERE canon_profile IS NULL;
-ALTER TABLE agt_turns
-    ALTER COLUMN canon_profile SET DEFAULT 'rfc8785-v1',
-    ALTER COLUMN canon_profile SET NOT NULL,
-    DROP CONSTRAINT IF EXISTS agt_turns_canon_profile_check;
-ALTER TABLE agt_turns ADD CONSTRAINT agt_turns_canon_profile_check
-    CHECK (canon_profile IN ('rfc8785-v1', 'legacy-2026-09-untagged'));
-COMMIT;
+DO $$
+DECLARE
+    cutover_seq BIGINT;
+BEGIN
+    ALTER TABLE agt_turns ADD COLUMN IF NOT EXISTS canon_profile TEXT;
+    UPDATE agt_turns SET canon_profile = 'legacy-2026-09-untagged' WHERE canon_profile IS NULL;
+    ALTER TABLE agt_turns
+        ALTER COLUMN canon_profile SET DEFAULT 'rfc8785-v1',
+        ALTER COLUMN canon_profile SET NOT NULL,
+        DROP CONSTRAINT IF EXISTS agt_turns_canon_profile_check;
+    ALTER TABLE agt_turns ADD CONSTRAINT agt_turns_canon_profile_check
+        CHECK (canon_profile IN ('rfc8785-v1', 'legacy-2026-09-untagged'));
+
+    -- Freeze the boundary once, including zero on a fresh install.
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'agt_turns'::regclass
+          AND conname = 'agt_turns_canon_profile_cutover_check'
+    ) THEN
+        SELECT COALESCE(MAX(seq), 0) INTO cutover_seq
+        FROM agt_turns WHERE canon_profile = 'legacy-2026-09-untagged';
+
+        EXECUTE format(
+            'ALTER TABLE agt_turns ADD CONSTRAINT agt_turns_canon_profile_cutover_check '
+            'CHECK (canon_profile <> ''legacy-2026-09-untagged'' OR seq <= %s)',
+            cutover_seq
+        );
+    END IF;
+END;
+$$;
