@@ -1,0 +1,17 @@
+[package]
+name = "agentools-conformance"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true
+agentools-core = { path = "../agentools-core" }
+
+[package.metadata.agentools]
+declared_level = "L1"

@@ -4,10 +4,42 @@ declare(strict_types=1);
 
 namespace AgenToolsPlatform\Core\Common;
 
+use AgenTools\Schema\CanonProfile;
+use AgenTools\Schema\HashProfileVerifier;
+
 final readonly class CanonicalHasher
 {
-    public function __construct(private CanonicalJson $json)
+    private HashProfileVerifier $profiles;
+
+    public function __construct(private CanonicalJson $json, ?HashProfileVerifier $profiles = null)
     {
+        if ($profiles !== null) {
+            $this->profiles = $profiles;
+        }
+    }
+
+    private function profiles(): HashProfileVerifier
+    {
+        return $this->profiles ??= new HashProfileVerifier();
+    }
+
+    public function hashV1(TenantId $tenant, string $domain, mixed $payload): PayloadHash
+    {
+        return new PayloadHash($this->profiles()->hashV1($tenant->value, $domain, $payload));
+    }
+
+    public function verifyStored(
+        string $recordRef,
+        CanonProfile $storedProfile,
+        string $expectedHash,
+        TenantId $tenant,
+        string $domain,
+        mixed $payload,
+        ?string $rawCanonicalBytes = null,
+    ): CanonProfile {
+        return $this->profiles()->verifyStored(
+            $recordRef, $storedProfile, $expectedHash, $tenant->value, $domain, $payload, $rawCanonicalBytes,
+        );
     }
 
     public function hash(TenantId $tenant, string $domain, mixed $payload): PayloadHash

@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/agentools-core",
+    "crates/agentools-conformance",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+license = "Proprietary"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+sha2 = "0.10"
+hex = "0.4"
+thiserror = "2.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+float_cmp = "deny"

@@ -8,6 +8,13 @@
       "test_command": "php php/vendor/bin/phpunit -c php/phpunit.xml"
     },
     {
+      "id": "rust",
+      "language": "rust",
+      "manifest_path": "../rust/crates/agentools-conformance/Cargo.toml",
+      "adapter_command": "cargo run --quiet --manifest-path rust/Cargo.toml -p agentools-conformance",
+      "test_command": "cargo test --manifest-path rust/Cargo.toml -p agentools-core"
+    },
+    {
       "id": "dart",
       "language": "dart",
       "manifest_path": "../dart/agentools/pubspec.yaml",

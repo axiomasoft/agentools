@@ -10,6 +10,7 @@ require __DIR__ . '/SdkConformanceEngine.php';
 use AgenTools\Conformance\SdkConformanceEngine;
 use AgenTools\Idempotency\ArgumentsFingerprint;
 use AgenTools\Schema\Canonicalizer;
+use AgenTools\Schema\HashProfileVerifier;
 
 $engine = new SdkConformanceEngine();
 $protocol = null;
@@ -47,6 +48,11 @@ while (($line = fgets(STDIN)) !== false) {
                 $engine->configure($fixedClock, $fixedSeed);
                 break;
             case 'golden_pair':
+                // Keep object identity even for {} and numeric member names.
+                (new HashProfileVerifier())->canonicalizeJson($line);
+                if (!str_starts_with((string) $message['golden'], 'sha-256:')) {
+                    $message['input'] = json_decode($line, false, 513, JSON_THROW_ON_ERROR)->input;
+                }
                 $goldenPairs[$message['vector_id'] ?? ''] = $message;
                 break;
             case 'run':
@@ -57,25 +63,24 @@ while (($line = fgets(STDIN)) !== false) {
                     $pair = $goldenPairs[$message['vector_id']];
                     $golden = (string) $pair['golden'];
                     $canonicalizer = new Canonicalizer();
-                    if (str_starts_with($golden, 'sha-256:')) {
-                        $canonical = ArgumentsFingerprint::fromArguments($pair['input'], $canonicalizer)->value;
-                    } else {
-                        $computed = $canonicalizer->canonicalize($pair['input']);
-                        $goldenBody = rtrim($golden, "\n\r");
-                        $canonical = json_decode($computed, true) == json_decode($goldenBody, true)
-                            ? $goldenBody
-                            : $computed;
+                    $goldenBody = $golden;
+                    if (substr($goldenBody, -1) === "\n") {
+                        $goldenBody = substr($goldenBody, 0, -1);
+                        if (substr($goldenBody, -1) === "\r") {
+                            $goldenBody = substr($goldenBody, 0, -1);
+                        }
                     }
-                    if (str_ends_with($golden, "\n") && !str_ends_with($canonical, "\n")) {
-                        $canonical .= "\n";
-                    }
+                    $computed = str_starts_with($goldenBody, 'sha-256:')
+                        ? ArgumentsFingerprint::fromArguments($pair['input'], $canonicalizer)->value
+                        : $canonicalizer->canonicalize($pair['input']);
+                    $matches = $computed === $goldenBody;
                     emit([
                         'type' => 'result',
                         'vector_id' => $message['vector_id'],
-                        'outcome' => 'completed',
-                        'final_state' => 'completed',
-                        'canonical' => $canonical,
-                        'canonical_golden' => $golden,
+                        'outcome' => $matches ? 'completed' : 'failed',
+                        'final_state' => $matches ? 'completed' : 'failed',
+                        'canonical' => $computed,
+                        'canonical_golden' => $goldenBody,
                     ]);
                     break;
                 }
