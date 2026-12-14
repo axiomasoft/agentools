@@ -33,7 +33,7 @@
             "options": {
                 "symlink": false,
                 "versions": {
-                    "agentools/sdk": "dev-main"
+                    "agentools/sdk": "1.0.0"
                 }
             }
         }

@@ -689,18 +689,14 @@ SQL;
     }
 
     /**
+     * Transition a running or publishing turn to `failed` via guarded CAS.
+     *
      * @param array{id: string, version: int, epoch: int} $turn
+     * @return array{id: string, version: int, epoch: int}
      */
-    public function markTurnFailed(array $turn): void
+    public function markTurnFailed(array $turn): array
     {
-        $this->write(function (PDO $pdo) use ($turn): void {
-            $stmt = $pdo->prepare(
-                "UPDATE agt_turns
-                 SET state = 'failed', version = version + 1, updated_at = CURRENT_TIMESTAMP
-                 WHERE id = ? AND epoch = ? AND version = ?"
-            );
-            $this->execute($stmt, [$turn['id'], $turn['epoch'], $turn['version']]);
-        });
+        return $this->write(fn (PDO $pdo): array => $this->advance($pdo, $turn, 'failed'));
     }
 
     /**

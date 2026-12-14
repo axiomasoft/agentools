@@ -452,6 +452,79 @@ final class BotRunnerRestartTest extends TestCase
         }
     }
 
+    public function testComposerManifestResolvesLocalSdkWithStableMinimumStability(): void
+    {
+        $pkgRoot = dirname(__DIR__, 2);
+        $sdkPath = realpath(dirname(__DIR__, 4) . '/php');
+        self::assertIsString($sdkPath);
+
+        $raw = file_get_contents($pkgRoot . '/composer.json');
+        self::assertIsString($raw);
+        $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($manifest);
+        self::assertIsArray($manifest['require'] ?? null);
+        self::assertSame('*', $manifest['require']['agentools/sdk'] ?? null);
+        self::assertSame('stable', $manifest['minimum-stability'] ?? null);
+
+        $composerBin = trim((string) shell_exec('command -v composer 2>/dev/null'));
+        if ($composerBin === '') {
+            self::fail('composer binary is required for dependency-resolution smoke check');
+        }
+
+        $installedRaw = file_get_contents($sdkPath . '/vendor/composer/installed.json');
+        self::assertIsString($installedRaw);
+        $installed = json_decode($installedRaw, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($installed);
+
+        $workDir = $this->tempDir();
+        self::assertIsArray($manifest['repositories'] ?? null);
+        $repositories = $manifest['repositories'];
+        self::assertIsArray($repositories[0] ?? null);
+        $repositories[0]['url'] = $sdkPath;
+
+        $installedPackages = $installed['packages'] ?? [];
+        self::assertIsArray($installedPackages);
+        foreach ($installedPackages as $package) {
+            if (!is_array($package) || !is_string($package['name'] ?? null) || !is_string($package['version'] ?? null)) {
+                continue;
+            }
+            $entry = [
+                'name' => $package['name'],
+                'version' => $package['version'],
+                'dist' => ['type' => 'path', 'url' => $sdkPath . '/vendor/' . $package['name']],
+            ];
+            foreach (['require', 'replace', 'provide'] as $field) {
+                if (is_array($package[$field] ?? null) && $package[$field] !== []) {
+                    $entry[$field] = $package[$field];
+                }
+            }
+            $repositories[] = ['type' => 'package', 'package' => $entry];
+        }
+        $repositories[] = ['packagist.org' => false];
+        $manifest['repositories'] = $repositories;
+
+        file_put_contents(
+            $workDir . '/composer.json',
+            json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+        );
+
+        $proc = proc_open(
+            [$composerBin, 'update', '--dry-run', '--no-interaction', '--no-plugins', '--no-scripts', '--working-dir=' . $workDir],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($proc);
+        fclose($pipes[0]);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $exit = proc_close($proc);
+
+        self::assertSame(0, $exit, "Composer dry-run failed:\nSTDOUT:\n{$stdout}\nSTDERR:\n{$stderr}");
+        self::assertStringContainsString('Locking agentools/sdk (1.0.0)', $stdout . "\n" . $stderr);
+    }
+
     /**
      * @param list<string> $args
      * @return array{exit: int, stdout: string, stderr: string}

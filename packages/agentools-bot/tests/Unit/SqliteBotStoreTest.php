@@ -357,6 +357,61 @@ final class SqliteBotStoreTest extends TestCase
         self::assertSame('suspended_reconciliation', $this->scalar($reopened, "SELECT state FROM agt_turns WHERE id = 't'"));
     }
 
+    public function testMarkTurnFailedRespectsCasAndPreservesCompletedPublication(): void
+    {
+        [, $store] = $this->fixture();
+        $turn = $store->acquireLease('t', '2026-01-01', '2026-01-02');
+        $fencedModel = $store->fenceAttempt($turn, $this->modelAttempt());
+        $settledModel = $store->settleAttempt($fencedModel, 'm', 'succeeded', 'ok');
+        $publishing = $store->fenceAttempt($settledModel, $this->publishAttempt());
+        $publishedBody = json_encode(['parts' => [['text' => 'published answer']]], JSON_THROW_ON_ERROR);
+        $completed = $store->publishLocalAtomic($publishing, 'p', 'answer1', $publishedBody);
+
+        self::assertSame(['parts' => [['text' => 'published answer']]], $store->inspect('c', 'trigger'));
+
+        // Completed publication must remain immutable and readable after an attempted failure transition.
+        try {
+            $store->markTurnFailed($completed);
+            self::fail('Expected Conflict when marking a completed turn failed');
+        } catch (DomainException $e) {
+            self::assertSame('Conflict', $e->getMessage());
+        }
+        self::assertSame('completed', $this->scalar($store, "SELECT state FROM agt_turns WHERE id = 't'"));
+        self::assertSame(['parts' => [['text' => 'published answer']]], $store->inspect('c', 'trigger'));
+
+        // Guarded CAS rejects stale version and stale epoch on a running turn, then transitions cleanly.
+        $store->admitTurnLocal('c', 'trigger2', 'second', 'policy', 't2', 'd2');
+        $running = $store->acquireLease('t2', '2026-01-03', '2026-01-04');
+        $fenced2 = $store->fenceAttempt($running, ['id' => 'm2'] + $this->modelAttempt());
+
+        try {
+            $store->markTurnFailed($running);
+            self::fail('Expected StaleVersion');
+        } catch (DomainException $e) {
+            self::assertSame('StaleVersion', $e->getMessage());
+        }
+
+        $staleEpoch = ['epoch' => $fenced2['epoch'] - 1] + $fenced2;
+        try {
+            $store->markTurnFailed($staleEpoch);
+            self::fail('Expected StaleEpoch');
+        } catch (DomainException $e) {
+            self::assertSame('StaleEpoch', $e->getMessage());
+        }
+        self::assertSame('running', $this->scalar($store, "SELECT state FROM agt_turns WHERE id = 't2'"));
+
+        $failed = $store->markTurnFailed($fenced2);
+        self::assertSame($fenced2['version'] + 1, $failed['version']);
+        self::assertSame('failed', $this->scalar($store, "SELECT state FROM agt_turns WHERE id = 't2'"));
+
+        try {
+            $store->markTurnFailed($failed);
+            self::fail('Expected Conflict when marking an already failed turn failed');
+        } catch (DomainException $e) {
+            self::assertSame('Conflict', $e->getMessage());
+        }
+    }
+
     /**
      * @return array{0: string, 1: SqliteBotStore}
      */

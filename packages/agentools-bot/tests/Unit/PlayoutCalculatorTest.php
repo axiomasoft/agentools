@@ -519,6 +519,39 @@ PHP;
         self::assertSame('hello', $log[0]['body']['segments'][0]['text'] ?? null);
     }
 
+    public function testFinalizeUtteranceRejectsNfcExpansionBeyondMaxLengthBeforeHttp(): void
+    {
+        // U+0344 (COMBINING GREEK DIALYTIKA TONOS) expands to U+0308 U+0301 under NFC (1 -> 2 code points).
+        $expandingText = str_repeat("\u{0344}", 4096);
+        self::assertSame(4096, mb_strlen($expandingText, 'UTF-8'));
+        self::assertSame(8192, mb_strlen(PlayoutCalculator::normalizeNfc($expandingText), 'UTF-8'));
+
+        [$log] = $this->withGatewayServer([['200', ['ok' => true]]], static function (string $baseUrl) use ($expandingText): void {
+            $client = new LoqumVoiceClient($baseUrl, 'token');
+            try {
+                $client->finalizeUtterance('sess_1', 'utt_1', [
+                    'media_epoch' => 1,
+                    'auth_revision' => 0,
+                    'context_revision' => 0,
+                    'audio_evidence' => ['kind' => 'not_retained', 'reason' => 'policy'],
+                    'segments' => [[
+                        'segment_id' => 's1',
+                        'position' => 0,
+                        'text' => $expandingText,
+                        'start_ms' => 0,
+                        'end_ms' => 1000,
+                    ]],
+                ]);
+                self::fail('Expected InvalidArgumentException when NFC expansion exceeds 4096 code points');
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString('UtteranceFinalizeRequest', $e->getMessage());
+                self::assertStringContainsString('maxLength', $e->getMessage());
+            }
+        });
+
+        self::assertSame([], $log, 'LoqumVoiceClient must reject post-NFC oversized segments before making any HTTP request');
+    }
+
     /**
      * @return array{0: string, 1: string}|null
      */

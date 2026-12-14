@@ -148,6 +148,7 @@ final class LoqumVoiceClient implements VoicePluginPort
             $normalized[] = $segment;
         }
         $request['segments'] = $normalized;
+        $this->validateDefinition('UtteranceFinalizeRequest', $request);
 
         return $this->request(
             'POST',
