@@ -1,5 +1,7 @@
 //! AgenTools NDJSON stdio adapter, harness protocol 1.1.
 #![forbid(unsafe_code)]
+mod behavior;
+
 use agentools_core::{
     hash::arguments_fingerprint,
     jcs,
@@ -24,7 +26,11 @@ fn result(id: &str, outcome: &str) -> Value {
     json!({"type":"result","vector_id":id,"outcome":outcome,"final_state":outcome})
 }
 impl Harness {
-    fn handle(&mut self, msg: Value) -> Result<Option<Value>, String> {
+    fn handle(
+        &mut self,
+        msg: Value,
+        exchange: &mut behavior::Exchange<'_>,
+    ) -> Result<Option<Value>, String> {
         match text(&msg, "type")? {
             "start" if msg["spec_rev"] == "v1" && msg["harness_protocol_version"] == "1.1" => {
                 *self = Self {
@@ -53,7 +59,12 @@ impl Harness {
                 if !msg["vector"].is_object() {
                     return Err("malformed run".into());
                 }
-                let response = self.run(id, &msg["vector"]).unwrap_or_else(|code| {
+                let vector = &msg["vector"];
+                if vector.get("given").is_some() || vector.get("script").is_some() {
+                    let clock = self.fixed_clock.as_deref().ok_or("missing fixed_clock")?;
+                    return behavior::run(id, vector, clock, exchange).map(Some);
+                }
+                let response = self.run(id, vector).unwrap_or_else(|code| {
                     let mut out = result(id, "failed");
                     out["error_code"] = json!(code);
                     out
@@ -108,13 +119,27 @@ impl Harness {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut harness = Harness::default();
     let mut stdout = io::stdout().lock();
-    for line in io::stdin().lock().lines() {
+    let mut lines = io::stdin().lock().lines();
+    while let Some(line) = lines.next() {
         // Expose the stable intake code instead of the Rust enum's debug name.
         let msg = jcs::parse_envelope(&line?).map_err(|error| error.to_string())?;
         if msg["type"] == "stop" {
             break;
         }
-        if let Some(out) = harness.handle(msg)? {
+        let mut exchange = |frame: Value| {
+            writeln!(stdout, "{frame}")
+                .and_then(|_| stdout.flush())
+                .map_err(|e| e.to_string())?;
+            if frame["type"] == "event" {
+                return Ok(Value::Null);
+            }
+            let reply = lines
+                .next()
+                .ok_or("missing probe_result")?
+                .map_err(|e| e.to_string())?;
+            jcs::parse_envelope(&reply).map_err(|e| e.to_string())
+        };
+        if let Some(out) = harness.handle(msg, &mut exchange)? {
             writeln!(stdout, "{out}")?;
             stdout.flush()?;
         }
