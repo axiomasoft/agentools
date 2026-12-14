@@ -17,11 +17,22 @@ final class CanonF1GoldenTest extends TestCase
         $path = getenv('AGENTOOLS_F1_VECTORS') ?: (glob(getenv('HOME')
             . '/projects/*/plans/MASTER-PLAN/examples/golden-vectors/canon-2026-09-vs-v1.vectors.json')[0] ?? '');
         self::assertFileExists($path);
-        $fixture = json_decode(file_get_contents($path), false, 513, JSON_THROW_ON_ERROR);
+        $raw = file_get_contents($path);
+        self::assertIsString($raw);
+        $fixture = json_decode($raw, false, 513, JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(\stdClass::class, $fixture);
+        self::assertIsString($fixture->hash_domain_v1);
+        self::assertIsArray($fixture->value_vectors);
+        self::assertIsArray($fixture->number_and_rejection_vectors);
         $verifier = new HashProfileVerifier();
         self::assertSame($fixture->hash_domain_v1, HashProfileVerifier::HASH_DOMAIN_V1);
         $ids = [];
         foreach ($fixture->value_vectors as $row) {
+            self::assertInstanceOf(\stdClass::class, $row);
+            self::assertIsString($row->id);
+            self::assertIsString($row->expected_jcs_v1);
+            self::assertIsString($row->expected_jcs_2026_09);
+            self::assertIsBool($row->differs_between_profiles);
             $ids[] = $row->id;
             $value = $row->input;
             $current = (new Canonicalizer())->canonicalize($value);
@@ -38,13 +49,17 @@ final class CanonF1GoldenTest extends TestCase
             self::assertSame(CanonProfile::Legacy202609Escaped, $verifier->verifyStored($row->id, CanonProfile::Legacy202609Escaped, $old, 't', 'canon', $value));
         }
         foreach ($fixture->number_and_rejection_vectors as $row) {
+            self::assertInstanceOf(\stdClass::class, $row);
+            self::assertIsString($row->id);
             $ids[] = $row->id;
             try {
                 if (isset($row->stored_profile)) {
+                    self::assertIsString($row->stored_profile);
                     $verifier->verifyStored($row->id, CanonProfile::from($row->stored_profile),
                         $verifier->hashV1('t', 'canon', $row->input), 't', 'canon', $row->input);
                     self::fail($row->id);
                 }
+                self::assertIsString($row->raw_json);
                 $result = $verifier->canonicalizeJson($row->raw_json);
                 self::assertNull($row->expect_error, $row->id);
                 self::assertSame($row->expected_jcs_v1, $result, $row->id);
@@ -131,6 +146,8 @@ final class CanonF1GoldenTest extends TestCase
             $s = new RunState('turn', new RunPhase('running', ['step' => 1]), 3, 1, 'p', 0, false, $fence, []);
             $event = new RunEvent('lease_acquired', ['epoch' => 2]);
             $d = Decider::decide($s, $event, $p, 0);
+            self::assertNotNull($s->active_attempt);
+            self::assertNotNull($d->next_state->active_attempt);
             self::assertSame('fenced', $s->active_attempt->state);
             self::assertSame('unknown', $d->next_state->active_attempt->state);
             self::assertSame('LeaseLost', $d->next_state->active_attempt->data['cause']);
@@ -159,6 +176,7 @@ final class CanonF1GoldenTest extends TestCase
         $old = Decider::decide($s, new RunEvent('context_compiled', ['context_hash' => 'body']), $p, 0)->next_state;
         $lost = Decider::decide($old, new RunEvent('lease_acquired', ['epoch' => 2]), $p, 0);
         self::assertSame('reserve_budget', $lost->intents[0]->intent);
+        self::assertNotNull($old->active_attempt);
         try {
             Decider::fenceRetry($lost->next_state, $old->active_attempt, $p, 0);
             self::fail('unbudgeted retry');
@@ -167,12 +185,15 @@ final class CanonF1GoldenTest extends TestCase
         }
         $paid = Decider::decide($lost->next_state, new RunEvent('budget_reserved', ['reservation_ref' => 'r']), $p, 0);
         $retry = Decider::fenceRetry($paid->next_state, $old->active_attempt, $p, 0);
+        self::assertNotNull($retry->next_state->active_attempt);
         self::assertSame('body', $retry->next_state->active_attempt->data['request_hash']);
         self::assertSame(2, $retry->next_state->active_attempt->data['epoch']);
         self::assertSame('att_7c501a2d5b7c41dee2efd25a29', $retry->intents[0]->data['attempt_id']);
         $settled = new RunEvent('effect_settled', ['attempt_id' => $retry->intents[0]->data['attempt_id'],
             'epoch' => 2, 'outcome' => ['status' => 'succeeded', 'receipt_hash' => 'result']]);
-        self::assertSame('settled', Decider::decide($retry->next_state, $settled, $p, 0)->next_state->active_attempt->state);
+        $attempt = Decider::decide($retry->next_state, $settled, $p, 0)->next_state->active_attempt;
+        self::assertNotNull($attempt);
+        self::assertSame('settled', $attempt->state);
     }
 
     public function testGuardsAndReplay(): void
@@ -247,6 +268,8 @@ final class CanonF1GoldenTest extends TestCase
 
         $root = dirname(__DIR__, 3);
         require_once $root . '/conformance/src/Conformance/GoldenComparator.php';
+        $compare = 'AgenTools\Conformance\GoldenComparator::compare';
+        self::assertIsCallable($compare);
         $fixtures = glob($root . '/fixtures/v1/golden/*/*.golden.txt');
         self::assertIsArray($fixtures);
         self::assertNotEmpty($fixtures);
@@ -276,11 +299,14 @@ final class CanonF1GoldenTest extends TestCase
         self::assertCount(count($cases) + 1, $lines);
         foreach ($cases as $i => [, $golden, $expected]) {
             $out = json_decode($lines[$i + 1], false, 512, JSON_THROW_ON_ERROR);
+            self::assertInstanceOf(\stdClass::class, $out);
+            self::assertIsString($out->canonical);
+            self::assertIsString($out->canonical_golden);
             self::assertSame($expected, $out->canonical, "v$i");
             self::assertSame($golden, $out->canonical_golden, "v$i");
             self::assertSame($golden === $expected ? 'completed' : 'failed', $out->outcome, "v$i");
             if ($i >= count($cases) - count($fixtures)) {
-                self::assertSame([], \AgenTools\Conformance\GoldenComparator::compare($out->canonical, $golden, $out->canonical_golden));
+                self::assertSame([], $compare($out->canonical, $golden, $out->canonical_golden));
             }
         }
     }

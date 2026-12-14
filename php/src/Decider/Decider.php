@@ -109,7 +109,7 @@ final class Decider
         $s = clone $state;
         $phase = $s->phase->phase;
         $e = $event->data;
-        $a = $s->active_attempt?->data ?? [];
+        $a = $s->active_attempt->data ?? [];
         $reject = static fn (string $code = 'unexpected_event_for_phase') => new DecisionError($code, $phase);
         if (($event->type === 'lease_acquired' && $e['epoch'] <= $s->epoch)
             || (in_array($event->type, ['effect_settled', 'effect_outcome_unknown'], true) && $e['epoch'] !== $s->epoch)) {
@@ -123,7 +123,7 @@ final class Decider
         }
         $s->policy_hash = $policy->policy_hash;
         $s->version++;
-        $out = [];
+        $intent = null;
         $completed = static fn (string $hash) => new RunPhase('terminal', [
             'outcome' => 'completed', 'delivery_id' => self::deriveDeliveryId($s->turn_id), 'result_hash' => $hash,
         ]);
@@ -142,7 +142,7 @@ final class Decider
                 }
                 $s->epoch = $e['epoch'];
                 if ($s->active_attempt?->state === 'fenced' && $a['epoch'] < $s->epoch) {
-                    $out[] = self::recover($s, 'LeaseLost', $policy, $attemptNo, $queryable);
+                    $intent = self::recover($s, 'LeaseLost', $policy, $attemptNo, $queryable);
                 }
                 break;
             case 'context_compiled':
@@ -153,7 +153,7 @@ final class Decider
                 }
                 $s->guards_passed = [];
                 if ($policy->requires_budget && !$s->budget_reserved) {
-                    $out[] = new Intent('reserve_budget');
+                    $intent = new Intent('reserve_budget');
                     break;
                 }
                 $id = self::deriveAttemptId($s->turn_id, $step, 0);
@@ -161,7 +161,7 @@ final class Decider
                     'attempt_id' => $id, 'epoch' => $s->epoch, 'kind' => AttemptKind::Model->value,
                     'idem_class' => IdempotencyClass::ReadOnly->value, 'idem_key' => $id, 'request_hash' => $e['context_hash'],
                 ]);
-                $out[] = new Intent('dispatch', ['attempt_id' => $id]);
+                $intent = new Intent('dispatch', ['attempt_id' => $id]);
                 break;
             case 'budget_reserved':
                 if (($s->phase->data['reason'] ?? null) === 'budget') {
@@ -175,7 +175,7 @@ final class Decider
                 self::idle($s);
                 $s->budget_reserved = false;
                 $s->phase = new RunPhase('suspended', ['reason' => 'budget']);
-                $out[] = new Intent('emit_status', ['code' => $e['code']]);
+                $intent = new Intent('emit_status', ['code' => $e['code']]);
                 break;
             case 'effect_settled':
             case 'effect_outcome_unknown':
@@ -186,7 +186,7 @@ final class Decider
                     if (!is_string($e['cause'] ?? null)) {
                         throw $reject();
                     }
-                    $out[] = self::recover($s, $e['cause'], $policy, $attemptNo, $queryable);
+                    $intent = self::recover($s, $e['cause'], $policy, $attemptNo, $queryable);
                     break;
                 }
                 $outcome = $e['outcome'];
@@ -204,7 +204,7 @@ final class Decider
                     $s->phase = new RunPhase('running', ['step' => self::running($s) + 1]);
                     $s->guards_passed = [];
                     if ($policy->required_guards === []) {
-                        $out[] = self::publish($s, $policy);
+                        $intent = self::publish($s, $policy);
                     }
                 }
                 break;
@@ -238,7 +238,7 @@ final class Decider
                     if (!in_array($e['guard'], $s->guards_passed, true)) {
                         $s->guards_passed[] = $e['guard'];
                     }
-                    $out[] = self::publish($s, $policy);
+                    $intent = self::publish($s, $policy);
                 } else {
                     $s->guards_passed = array_values(array_diff($s->guards_passed, [$e['guard']]));
                 }
@@ -263,11 +263,11 @@ final class Decider
                 break;
             case 'tick':
                 if ($e['now_ms'] > $nowMs) {
-                    $out[] = new Intent('schedule_wake', ['at_ms' => $e['now_ms']]);
+                    $intent = new Intent('schedule_wake', ['at_ms' => $e['now_ms']]);
                 }
                 break;
         }
-        return new Decision($state->version, $s, array_values(array_filter($out)), $s->policy_hash);
+        return new Decision($state->version, $s, $intent === null ? [] : [$intent], $s->policy_hash);
     }
 
     private static function recover(RunState $s, string $cause, PolicySnapshot $policy, int $attemptNo, bool $queryable): ?Intent

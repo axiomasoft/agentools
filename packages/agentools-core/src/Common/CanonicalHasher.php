@@ -7,16 +7,12 @@ namespace AgenToolsPlatform\Core\Common;
 use AgenTools\Schema\CanonProfile;
 use AgenTools\Schema\HashProfileVerifier;
 
-final readonly class CanonicalHasher
+final class CanonicalHasher
 {
-    private HashProfileVerifier $profiles;
-
-    public function __construct(private CanonicalJson $json, ?HashProfileVerifier $profiles = null)
-    {
-        if ($profiles !== null) {
-            $this->profiles = $profiles;
-        }
-    }
+    public function __construct(
+        private readonly CanonicalJson $json,
+        private ?HashProfileVerifier $profiles = null,
+    ) {}
 
     private function profiles(): HashProfileVerifier
     {
