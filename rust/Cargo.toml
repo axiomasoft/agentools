@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/agentools-core",
     "crates/agentools-conformance",
+    "crates/agentools-store-sqlite",
 ]
 
 [workspace.package]
