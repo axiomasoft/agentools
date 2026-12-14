@@ -1,0 +1,12 @@
+{
+  "schema_version": "agentools.bot_spec.v1",
+  "bot": "fractions",
+  "revision": 3,
+  "locale": "en",
+  "instructions_ref": "fractions:3",
+  "tools": ["example.lookup"],
+  "model": "demo.fixed",
+  "history": "local",
+  "limits": { "model_calls": 1, "tool_calls": 1 },
+  "output": ["text", "source_ref"]
+}

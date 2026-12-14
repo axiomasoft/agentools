@@ -1,0 +1,48 @@
+{
+    "name": "agentools/bot",
+    "description": "Neutral starter bot runtime, durable SQLite store, model port and Loqum voice/1 client for AgenTools.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.4",
+        "ext-pdo_sqlite": "*",
+        "agentools/sdk": "^0.1 || ^1.0 || dev-main"
+    },
+    "suggest": {
+        "ext-curl": "Required for ThinHttpSseModelPort and LoqumVoiceClient HTTP transports",
+        "ext-intl": "Used for Unicode NFC normalization in LoqumVoiceClient::finalizeUtterance"
+    },
+    "autoload": {
+        "psr-4": {
+            "AgenTools\\Bot\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AgenTools\\Bot\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/agentools-bot"
+    ],
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../php",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "agentools/sdk": "dev-main"
+                }
+            }
+        }
+    ],
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": false,
+        "platform": {
+            "php": "8.4.0"
+        }
+    },
+    "minimum-stability": "stable"
+}

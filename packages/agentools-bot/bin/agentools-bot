@@ -1,0 +1,119 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$autoloaders = [
+    dirname(__DIR__) . '/vendor/autoload.php',
+    dirname(__DIR__, 3) . '/php/vendor/autoload.php',
+];
+$loaded = false;
+foreach ($autoloaders as $autoloader) {
+    if (is_file($autoloader)) {
+        require_once $autoloader;
+        $loaded = true;
+        break;
+    }
+}
+if (!$loaded) {
+    fwrite(STDERR, "Unable to locate Composer autoloader\n");
+    exit(1);
+}
+
+if (!class_exists(\AgenTools\Bot\BotRunner::class, false)) {
+    spl_autoload_register(static function (string $class): void {
+        if (str_starts_with($class, 'AgenTools\\Bot\\')) {
+            $path = dirname(__DIR__) . '/src/' . str_replace('\\', '/', substr($class, 14)) . '.php';
+            if (is_file($path)) {
+                require_once $path;
+            }
+        }
+    });
+}
+
+use AgenTools\Bot\BotCompiler;
+use AgenTools\Bot\BotRunner;
+use AgenTools\Bot\BotSpec;
+use AgenTools\Bot\ScriptedModel;
+use AgenTools\Bot\SqliteBotStore;
+use AgenTools\Bot\ThinHttpSseModelPort;
+
+const USAGE = "agentools-bot run|replay DB TRIGGER BODY [--spec FILE] [--http URL] | inspect DB TRIGGER\n";
+const CONVERSATION = 'local';
+
+$args = array_slice($argv, 1);
+
+try {
+    $op = $args[0] ?? null;
+    if ($op === 'inspect' && count($args) === 3) {
+        $store = SqliteBotStore::open($args[1]);
+        $reply = $store->inspect(CONVERSATION, $args[2]);
+        if ($reply === null) {
+            fwrite(STDERR, "no published reply\n");
+            exit(1);
+        }
+        echo json_encode($reply, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        exit(0);
+    }
+
+    if (!in_array($op, ['run', 'replay'], true) || count($args) < 4) {
+        fwrite(STDERR, USAGE);
+        exit(1);
+    }
+
+    $dbPath = $args[1];
+    $trigger = $args[2];
+    $body = $args[3];
+    $options = array_slice($args, 4);
+    if (count($options) % 2 !== 0) {
+        fwrite(STDERR, "expected --spec FILE or --http URL\n");
+        exit(1);
+    }
+
+    $specPath = dirname(__DIR__) . '/examples/fractions.bot.json';
+    $httpUrl = null;
+    for ($i = 0; $i < count($options); $i += 2) {
+        $flag = $options[$i];
+        $val = $options[$i + 1];
+        if ($flag === '--spec') {
+            $specPath = $val;
+        } elseif ($flag === '--http') {
+            $httpUrl = $val;
+        } else {
+            fwrite(STDERR, "expected --spec FILE or --http URL\n");
+            exit(1);
+        }
+    }
+
+    $spec = BotSpec::fromFile($specPath);
+    $tools = [
+        'example.lookup' => static fn (string $_input): array => [
+            'ref' => 'A7:2',
+            'text' => 'Compare 1/2 and 1/3 using sixths.',
+        ],
+    ];
+
+    if ($httpUrl !== null) {
+        if ($spec->model === 'demo.fixed') {
+            $spec = $spec->withModel('local.http');
+        }
+        $models = [$spec->model => new ThinHttpSseModelPort($httpUrl)];
+    } else {
+        $models = ['demo.fixed' => new ScriptedModel()];
+    }
+
+    $compiled = BotCompiler::compile($spec, $tools, $models);
+    $store = SqliteBotStore::open($dbPath);
+
+    if ($op === 'replay' && $store->inspect(CONVERSATION, $trigger) === null) {
+        fwrite(STDERR, "no published reply\n");
+        exit(1);
+    }
+
+    $reply = (new BotRunner($compiled, $store))->run(CONVERSATION, $trigger, $body);
+    echo json_encode($reply, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    exit(0);
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
+}
