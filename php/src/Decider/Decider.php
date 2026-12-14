@@ -18,10 +18,11 @@ final class Decider
 
     private static function running(RunState $s): int
     {
-        if ($s->phase->phase !== 'running') {
+        $step = $s->phase->data['step'] ?? null;
+        if ($s->phase->phase !== 'running' || !is_int($step)) {
             throw new DecisionError('unexpected_event_for_phase', $s->phase->phase);
         }
-        return $s->phase->data['step'];
+        return $step;
     }
 
     private static function idle(RunState $s): void
@@ -31,10 +32,10 @@ final class Decider
         }
     }
 
-    private static function publish(RunState $s, PolicySnapshot $policy, array &$out): void
+    private static function publish(RunState $s, PolicySnapshot $policy): ?Intent
     {
         if (array_diff($policy->required_guards, $s->guards_passed) !== []) {
-            return;
+            return null;
         }
         $step = self::running($s);
         self::idle($s);
@@ -42,15 +43,21 @@ final class Decider
             throw new DecisionError('budget_not_reserved', 'running');
         }
         $delivery = self::deriveDeliveryId($s->turn_id);
-        $content = $s->active_attempt === null ? $s->turn_id
-            : ($s->active_attempt->data['outcome']['receipt_hash'] ?? throw new DecisionError('unexpected_event_for_phase', 'running'));
+        $content = $s->turn_id;
+        if ($s->active_attempt !== null) {
+            $outcome = $s->active_attempt->data['outcome'] ?? null;
+            if (!is_array($outcome) || !is_string($outcome['receipt_hash'] ?? null)) {
+                throw new DecisionError('unexpected_event_for_phase', 'running');
+            }
+            $content = $outcome['receipt_hash'];
+        }
         $s->phase = new RunPhase('publishing');
         $s->active_attempt = new AttemptState('fenced', [
             'attempt_id' => self::deriveAttemptId($s->turn_id, $step, 0), 'epoch' => $s->epoch,
             'kind' => AttemptKind::Publish->value, 'idem_class' => IdempotencyClass::Keyed->value,
             'idem_key' => $delivery, 'request_hash' => 'sha-256:' . hash('sha256', $content),
         ]);
-        $out[] = new Intent('publish', ['delivery_id' => $delivery, 'content_ref' => $content]);
+        return new Intent('publish', ['delivery_id' => $delivery, 'content_ref' => $content]);
     }
 
     /**
@@ -102,7 +109,7 @@ final class Decider
         $s = clone $state;
         $phase = $s->phase->phase;
         $e = $event->data;
-        $a = $s->active_attempt?->data;
+        $a = $s->active_attempt?->data ?? [];
         $reject = static fn (string $code = 'unexpected_event_for_phase') => new DecisionError($code, $phase);
         if (($event->type === 'lease_acquired' && $e['epoch'] <= $s->epoch)
             || (in_array($event->type, ['effect_settled', 'effect_outcome_unknown'], true) && $e['epoch'] !== $s->epoch)) {
@@ -122,13 +129,17 @@ final class Decider
         ]);
         switch ($event->type) {
             case 'turn_admitted':
-                if ($phase !== 'queued' || $e['policy_hash'] !== $policy->policy_hash) {
+                if ($phase !== 'queued' || ($e['policy_hash'] ?? null) !== $policy->policy_hash
+                    || !is_int($e['history_cursor'] ?? null)) {
                     throw $reject();
                 }
                 $s->history_cursor = $e['history_cursor'];
                 $s->phase = new RunPhase('running', ['step' => 0]);
                 break;
             case 'lease_acquired':
+                if (!is_int($e['epoch'])) {
+                    throw $reject();
+                }
                 $s->epoch = $e['epoch'];
                 if ($s->active_attempt?->state === 'fenced' && $a['epoch'] < $s->epoch) {
                     $out[] = self::recover($s, 'LeaseLost', $policy, $attemptNo, $queryable);
@@ -172,19 +183,28 @@ final class Decider
                     throw $reject('active_attempt_conflict');
                 }
                 if ($event->type === 'effect_outcome_unknown') {
+                    if (!is_string($e['cause'] ?? null)) {
+                        throw $reject();
+                    }
                     $out[] = self::recover($s, $e['cause'], $policy, $attemptNo, $queryable);
                     break;
                 }
-                $s->active_attempt = new AttemptState('settled', ['attempt_id' => $e['attempt_id'], 'outcome' => $e['outcome']]);
-                if ($e['outcome']['status'] === 'failed') {
-                    $s->phase = new RunPhase('terminal', ['outcome' => 'failed', 'code' => $e['outcome']['code']]);
+                $outcome = $e['outcome'];
+                if (!is_array($outcome)) {
+                    throw $reject();
+                }
+                $s->active_attempt = new AttemptState('settled', ['attempt_id' => $e['attempt_id'], 'outcome' => $outcome]);
+                if ($outcome['status'] === 'failed') {
+                    $s->phase = new RunPhase('terminal', ['outcome' => 'failed', 'code' => $outcome['code']]);
+                } elseif (!is_string($outcome['receipt_hash'] ?? null)) {
+                    throw $reject();
                 } elseif ($phase === 'publishing') {
-                    $s->phase = $completed($e['outcome']['receipt_hash']);
+                    $s->phase = $completed($outcome['receipt_hash']);
                 } else {
                     $s->phase = new RunPhase('running', ['step' => self::running($s) + 1]);
                     $s->guards_passed = [];
                     if ($policy->required_guards === []) {
-                        self::publish($s, $policy, $out);
+                        $out[] = self::publish($s, $policy);
                     }
                 }
                 break;
@@ -192,10 +212,18 @@ final class Decider
                 if ($s->active_attempt?->state !== 'unknown' || $a['attempt_id'] !== $e['attempt_id']) {
                     throw $reject('active_attempt_conflict');
                 }
-                $s->active_attempt = new AttemptState('reconciled', ['attempt_id' => $e['attempt_id'], 'outcome' => $e['outcome']]);
-                if ($phase === 'publishing') {
-                    $s->phase = $e['outcome']['status'] === 'found' ? $completed($e['outcome']['receipt_hash'])
-                        : new RunPhase('suspended', ['reason' => 'reconciliation', 'attempt_id' => $e['attempt_id']]);
+                $outcome = $e['outcome'];
+                if (!is_array($outcome)) {
+                    throw $reject();
+                }
+                $s->active_attempt = new AttemptState('reconciled', ['attempt_id' => $e['attempt_id'], 'outcome' => $outcome]);
+                if ($phase === 'publishing' && $outcome['status'] === 'found') {
+                    if (!is_string($outcome['receipt_hash'] ?? null)) {
+                        throw $reject();
+                    }
+                    $s->phase = $completed($outcome['receipt_hash']);
+                } elseif ($phase === 'publishing') {
+                    $s->phase = new RunPhase('suspended', ['reason' => 'reconciliation', 'attempt_id' => $e['attempt_id']]);
                 } elseif (($s->phase->data['reason'] ?? null) === 'reconciliation') {
                     $s->phase = new RunPhase('running', ['step' => 0]);
                 }
@@ -203,14 +231,14 @@ final class Decider
             case 'guard_evaluated':
                 self::running($s);
                 self::idle($s);
-                if (!in_array($e['guard'], $policy->required_guards, true)) {
+                if (!is_string($e['guard']) || !in_array($e['guard'], $policy->required_guards, true)) {
                     throw $reject('required_guard_missing');
                 }
                 if ($e['passed']) {
                     if (!in_array($e['guard'], $s->guards_passed, true)) {
                         $s->guards_passed[] = $e['guard'];
                     }
-                    self::publish($s, $policy, $out);
+                    $out[] = self::publish($s, $policy);
                 } else {
                     $s->guards_passed = array_values(array_diff($s->guards_passed, [$e['guard']]));
                 }
@@ -244,10 +272,14 @@ final class Decider
 
     private static function recover(RunState $s, string $cause, PolicySnapshot $policy, int $attemptNo, bool $queryable): ?Intent
     {
-        $a = $s->active_attempt->data;
+        $a = $s->active_attempt?->data;
+        if (!is_string($a['attempt_id'] ?? null) || !is_string($a['idem_class'] ?? null)) {
+            throw new DecisionError('active_attempt_conflict', $s->phase->phase);
+        }
         $id = $a['attempt_id'];
+        $class = IdempotencyClass::tryFrom($a['idem_class'])
+            ?? throw new DecisionError('active_attempt_conflict', $s->phase->phase);
         $s->active_attempt = new AttemptState('unknown', ['attempt_id' => $id, 'cause' => $cause]);
-        $class = IdempotencyClass::from($a['idem_class']);
         if ($class === IdempotencyClass::ReadOnly) {
             if ($a['kind'] === AttemptKind::Model->value && $policy->requires_budget) {
                 $s->budget_reserved = false;

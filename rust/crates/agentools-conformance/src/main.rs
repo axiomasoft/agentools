@@ -1,7 +1,7 @@
 //! AgenTools NDJSON stdio adapter, harness protocol 1.1.
 #![forbid(unsafe_code)]
 use agentools_core::{
-    hash::digest,
+    hash::arguments_fingerprint,
     jcs,
     lifecycle::{EventEnvelope, fold},
     tool::{ToolDescriptor, descriptor_digest},
@@ -72,17 +72,17 @@ impl Harness {
                 .strip_suffix("\r\n")
                 .or_else(|| raw.strip_suffix('\n'))
                 .unwrap_or(raw);
-            let bytes = jcs::canonicalize(&pair["input"]).map_err(|e| e.to_string())?;
             let computed = if golden.starts_with("sha-256:") {
-                digest(bytes)
+                arguments_fingerprint(&pair["input"])
             } else {
-                bytes
-            };
+                jcs::canonicalize(&pair["input"])
+            }
+            .map_err(|e| e.to_string())?;
             if computed != golden {
                 out = result(id, "failed")
             }
-            out["canonical"] = json!(computed);
-            out["canonical_golden"] = json!(golden);
+            out["canonical"] = json!(computed + &raw[golden.len()..]);
+            out["canonical_golden"] = json!(raw);
         } else if let Some(events) = vector
             .get("events")
             .or_else(|| vector["input"].get("events"))
@@ -109,7 +109,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut harness = Harness::default();
     let mut stdout = io::stdout().lock();
     for line in io::stdin().lock().lines() {
-        let msg = jcs::parse(&line?)?;
+        let msg = jcs::parse_envelope(&line?)?;
         if msg["type"] == "stop" {
             break;
         }

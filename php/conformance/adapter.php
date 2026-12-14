@@ -22,7 +22,7 @@ $fixedSeed = 'agentools-conformance';
 
 while (($line = fgets(STDIN)) !== false) {
     try {
-        $message = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+        $message = json_decode($line, true, Canonicalizer::MAX_DEPTH + 2, JSON_THROW_ON_ERROR);
         if (!is_array($message)) {
             throw new RuntimeException('harness message must be an object');
         }
@@ -48,11 +48,9 @@ while (($line = fgets(STDIN)) !== false) {
                 $engine->configure($fixedClock, $fixedSeed);
                 break;
             case 'golden_pair':
-                // Keep object identity even for {} and numeric member names.
-                (new HashProfileVerifier())->canonicalizeJson($line);
-                if (!str_starts_with((string) $message['golden'], 'sha-256:')) {
-                    $message['input'] = json_decode($line, false, 513, JSON_THROW_ON_ERROR)->input;
-                }
+                // Validate before losing duplicate names or rounding integer literals.
+                validateGoldenPair($line);
+                $message['input'] = json_decode($line, false, Canonicalizer::MAX_DEPTH + 2, JSON_THROW_ON_ERROR)->input;
                 $goldenPairs[$message['vector_id'] ?? ''] = $message;
                 break;
             case 'run':
@@ -63,13 +61,8 @@ while (($line = fgets(STDIN)) !== false) {
                     $pair = $goldenPairs[$message['vector_id']];
                     $golden = (string) $pair['golden'];
                     $canonicalizer = new Canonicalizer();
-                    $goldenBody = $golden;
-                    if (substr($goldenBody, -1) === "\n") {
-                        $goldenBody = substr($goldenBody, 0, -1);
-                        if (substr($goldenBody, -1) === "\r") {
-                            $goldenBody = substr($goldenBody, 0, -1);
-                        }
-                    }
+                    $eol = str_ends_with($golden, "\r\n") ? "\r\n" : (str_ends_with($golden, "\n") ? "\n" : '');
+                    $goldenBody = $eol === '' ? $golden : substr($golden, 0, -strlen($eol));
                     $computed = str_starts_with($goldenBody, 'sha-256:')
                         ? ArgumentsFingerprint::fromArguments($pair['input'], $canonicalizer)->value
                         : $canonicalizer->canonicalize($pair['input']);
@@ -79,8 +72,8 @@ while (($line = fgets(STDIN)) !== false) {
                         'vector_id' => $message['vector_id'],
                         'outcome' => $matches ? 'completed' : 'failed',
                         'final_state' => $matches ? 'completed' : 'failed',
-                        'canonical' => $computed,
-                        'canonical_golden' => $goldenBody,
+                        'canonical' => $computed . $eol,
+                        'canonical_golden' => $golden,
                     ]);
                     break;
                 }
@@ -108,6 +101,44 @@ while (($line = fgets(STDIN)) !== false) {
     } catch (Throwable $error) {
         fwrite(STDERR, 'php sdk adapter: ' . $error->getMessage() . "\n");
         exit(2);
+    }
+}
+
+/** Validate each raw member separately so the NDJSON wrapper costs no input depth. */
+function validateGoldenPair(string $line): void
+{
+    // json_decode already checked syntax. Ignore punctuation inside JSON strings.
+    $tokens = '~"(?:[^"\\\\]++|\\\\.)*+"(*SKIP)(*F)|[][{}:,]~';
+    if (preg_match_all($tokens, $line, $matches, PREG_OFFSET_CAPTURE) === false) {
+        throw new RuntimeException('invalid_json');
+    }
+    $verifier = new HashProfileVerifier();
+    $depth = 0;
+    $names = [];
+    $start = 0;
+    foreach ($matches[0] as [$token, $offset]) {
+        if ($depth === 1 && $token === ':') {
+            $name = json_decode(substr($line, $start, $offset - $start), false, 2, JSON_THROW_ON_ERROR);
+            if (isset($names[$name])) {
+                throw new RuntimeException('duplicate_object_key');
+            }
+            $names[$name] = true;
+            $start = $offset + 1;
+        } elseif ($depth === 1 && ($token === ',' || $token === '}')) {
+            $verifier->canonicalizeJson(substr($line, $start, $offset - $start));
+            $start = $offset + 1;
+        }
+        if ($token === '{' || $token === '[') {
+            if ($depth === 0) {
+                $start = $offset + 1;
+            }
+            ++$depth;
+        } elseif ($token === '}' || $token === ']') {
+            --$depth;
+        }
+    }
+    if (!isset($names['input'])) {
+        throw new RuntimeException('missing input');
     }
 }
 

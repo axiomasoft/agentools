@@ -24,6 +24,7 @@ final readonly class Intent implements \JsonSerializable
         }
     }
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return ['intent' => $this->intent] + $this->data;

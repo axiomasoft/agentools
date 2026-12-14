@@ -34,14 +34,17 @@ final readonly class RunEvent implements \JsonSerializable
             && (!is_int($data['epoch'] ?? null) || $data['epoch'] < 0)) {
             throw new \InvalidArgumentException('Invalid epoch');
         }
-        if ($type === 'effect_settled' && !in_array($data['outcome']['status'] ?? null, ['succeeded', 'failed'], true)) {
+        $outcome = $data['outcome'] ?? null;
+        $status = is_array($outcome) ? ($outcome['status'] ?? null) : null;
+        if ($type === 'effect_settled' && !in_array($status, ['succeeded', 'failed'], true)) {
             throw new \InvalidArgumentException('Invalid attempt outcome');
         }
-        if ($type === 'query_resolved' && !in_array($data['outcome']['status'] ?? null, ['found', 'not_found'], true)) {
+        if ($type === 'query_resolved' && !in_array($status, ['found', 'not_found'], true)) {
             throw new \InvalidArgumentException('Invalid reconciliation outcome');
         }
     }
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return ['type' => $this->type] + $this->data;

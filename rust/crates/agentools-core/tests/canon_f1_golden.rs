@@ -171,3 +171,134 @@ fn strict_boundaries() -> Result<(), jcs::Error> {
     );
     Ok(())
 }
+
+fn read_descriptor() -> Result<Value, Box<dyn std::error::Error>> {
+    let example = include_str!("../../../../spec/v1/02_tool-contract-profile.md")
+        .split_once("// example: tool-descriptor.json\n")
+        .and_then(|(_, tail)| tail.split_once("\n```"))
+        .ok_or("missing TLP example 1")?
+        .0;
+    Ok(jcs::parse(example)?)
+}
+
+#[test]
+fn tlp_digest_matches_php() -> Result<(), Box<dyn std::error::Error>> {
+    use agentools_core::tool::{ToolDescriptor, descriptor_digest};
+    let mut tool: ToolDescriptor = serde_json::from_value(read_descriptor()?)?;
+    let expected = "sha-256:b7776c3ef4e1cf6a0c011649c44fdb4456e992979f7f0dfb66c605f18f3d6976";
+    assert_eq!(descriptor_digest(&tool)?, expected);
+    tool.title = None;
+    tool.annotations.open_world_hint = true;
+    tool.meta.other.insert("other".into(), json!(true));
+    assert_eq!(descriptor_digest(&tool)?, expected);
+    tool.output_schema = None;
+    assert_eq!(
+        descriptor_digest(&tool)?,
+        "sha-256:ffe40d8586d96bf4e52c82aba6dc03bf5c5c12a378f42fde4c47c9ead371e0d0"
+    );
+    tool.meta.action.extra.insert("vendor".into(), json!(42));
+    let before = descriptor_digest(&tool)?;
+    tool.meta.action.extra.insert("vendor".into(), json!(43));
+    assert_ne!(before, descriptor_digest(&tool)?);
+    Ok(())
+}
+
+#[test]
+fn tlp_wire_shape_and_effect_matrix() -> Result<(), Box<dyn std::error::Error>> {
+    use agentools_core::tool::ToolDescriptor;
+    let original = read_descriptor()?;
+    let mut bad = original.clone();
+    bad["annotations"]
+        .as_object_mut()
+        .ok_or("annotations")?
+        .remove("openWorldHint");
+    assert!(serde_json::from_value::<ToolDescriptor>(bad).is_err());
+    for (field, value) in [
+        ("side_effect", json!("read")),
+        ("_meta", json!({})),
+        ("outputSchema", Value::Null),
+    ] {
+        let mut bad = original.clone();
+        bad[field] = value;
+        assert!(serde_json::from_value::<ToolDescriptor>(bad).is_err());
+    }
+    let mut tool: ToolDescriptor = serde_json::from_value(original.clone())?;
+    for name in [
+        "foo",
+        "a.b_c",
+        "a__b",
+        "_a",
+        "a_",
+        "1_b",
+        &format!("a_{}", "b".repeat(63)),
+    ] {
+        tool.name = name.into();
+        assert!(tool.validate().is_err());
+    }
+    tool.name = "a_1".into();
+    tool.description = "Purpose: just one line".into();
+    assert!(tool.validate().is_err());
+    for (effect, read, destructive, gate) in [
+        ("read", true, false, false),
+        ("draft", false, false, false),
+        ("write", false, false, true),
+        ("irreversible", false, true, true),
+    ] {
+        let mut wire = original.clone();
+        wire["_meta"]["dev.agentools/action"]["side_effect"] = json!(effect);
+        wire["annotations"]["readOnlyHint"] = json!(read);
+        wire["annotations"]["destructiveHint"] = json!(destructive);
+        let mut tool: ToolDescriptor = serde_json::from_value(wire)?;
+        tool.validate()?;
+        assert_eq!(tool.meta.action.requires_confirmation(), gate);
+        tool.meta.action.confirmation = Some("none".into());
+        assert_eq!(tool.validate().is_err(), gate);
+        tool.meta.action.confirmation = None;
+        tool.annotations.destructive_hint = !destructive;
+        assert_eq!(tool.validate(), Err("inconsistent_annotations"));
+    }
+    Ok(())
+}
+
+#[test]
+fn golden_transport_depth_and_domain_arguments() -> Result<(), Box<dyn std::error::Error>> {
+    let deep = format!("{}0{}", "[".repeat(512), "]".repeat(512));
+    let msg = jcs::parse_envelope(&format!(r#"{{"input":{deep}}}"#))?;
+    assert_eq!(jcs::canonicalize(&msg["input"])?, deep);
+    assert_eq!(
+        jcs::parse_envelope(&format!(r#"{{"input":[{deep}]}}"#)),
+        Err(jcs::Error::Depth)
+    );
+    let args = json!({"_meta": {}, "confirmation_token": "outside", "args":{"_meta": {}, "confirmation_token": "inside"}});
+    assert_eq!(
+        hash::arguments_fingerprint(&args)?,
+        hash::digest(r#"{"args":{"_meta":{},"confirmation_token":"inside"}}"#)
+    );
+    Ok(())
+}
+
+#[test]
+fn published_golden_bytes() -> Result<(), Box<dyn std::error::Error>> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/v1/golden");
+    for group in ["jcs", "idempotency"] {
+        let mut checked = 0;
+        for entry in fs::read_dir(root.join(group))? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let Some(stem) = name.to_str().and_then(|s| s.strip_suffix(".golden.txt")) else {
+                continue;
+            };
+            let input = entry.path().with_file_name(format!("{stem}.input.json"));
+            let value = jcs::parse(&fs::read_to_string(input)?)?;
+            let computed = if group == "idempotency" {
+                hash::arguments_fingerprint(&value)?
+            } else {
+                jcs::canonicalize(&value)?
+            };
+            assert_eq!(computed + "\n", fs::read_to_string(entry.path())?, "{stem}");
+            checked += 1;
+        }
+        assert!(checked > 0, "missing {group} goldens");
+    }
+    Ok(())
+}

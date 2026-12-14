@@ -6,6 +6,7 @@ namespace AgenTools\Decider;
 
 final readonly class PolicySnapshot
 {
+    /** @param list<string> $required_guards */
     public function __construct(
         public string $policy_hash,
         public array $required_guards,

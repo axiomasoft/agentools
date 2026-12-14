@@ -58,7 +58,7 @@ final class HashProfileVerifier
             if ($depth >= Canonicalizer::MAX_DEPTH) {
                 throw new InvalidArgumentException('maximum_depth_exceeded');
             }
-            foreach ($value as $item) {
+            foreach ($value instanceof stdClass ? get_object_vars($value) : $value as $item) {
                 $this->validate($item, $depth + 1);
             }
         }

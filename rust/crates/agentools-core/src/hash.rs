@@ -43,6 +43,17 @@ pub enum HashError {
 pub fn digest(bytes: impl AsRef<[u8]>) -> String {
     format!("sha-256:{}", hex::encode(Sha256::digest(bytes)))
 }
+
+/// IDE-6/7 exclude only top-level protocol fields from the domain fingerprint.
+pub fn arguments_fingerprint(arguments: &Value) -> Result<String, jcs::Error> {
+    let mut domain = arguments.clone();
+    if let Some(fields) = domain.as_object_mut() {
+        fields.remove("_meta");
+        fields.remove("confirmation_token");
+    }
+    Ok(digest(jcs::canonicalize(&domain)?))
+}
+
 fn envelope(
     tenant: &str,
     domain: &str,

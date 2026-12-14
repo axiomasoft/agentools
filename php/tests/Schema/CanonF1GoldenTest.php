@@ -193,19 +193,79 @@ final class CanonF1GoldenTest extends TestCase
         Decider::decide($last->next_state, $guard('billing'), $p, 0);
     }
 
+    public function testPublishedToolDigest(): void
+    {
+        $spec = file_get_contents(dirname(__DIR__, 3) . '/spec/v1/02_tool-contract-profile.md');
+        self::assertIsString($spec);
+        $example = explode("\n```", explode("// example: tool-descriptor.json\n", $spec, 2)[1], 2)[0];
+        $tool = \AgenTools\Tool\ToolDescriptor::fromJson($example);
+        self::assertSame('sha-256:b7776c3ef4e1cf6a0c011649c44fdb4456e992979f7f0dfb66c605f18f3d6976',
+            $tool->digest(new Canonicalizer())->value);
+        $wire = $tool->toArray();
+        unset($wire['outputSchema']);
+        self::assertSame('sha-256:ffe40d8586d96bf4e52c82aba6dc03bf5c5c12a378f42fde4c47c9ead371e0d0',
+            \AgenTools\Tool\ToolDescriptor::fromArray($wire)->digest(new Canonicalizer())->value);
+    }
+
+    public function testReconciledPublicationAndInvalidOutcomes(): void
+    {
+        $p = new PolicySnapshot('p', [], 4, false);
+        $attempt = new AttemptState('unknown', ['attempt_id' => 'a', 'cause' => 'LeaseLost']);
+        $state = new RunState('turn', new RunPhase('publishing'), 3, 1, 'p', 0, false, $attempt, []);
+        $query = static fn (mixed $outcome) => new RunEvent('query_resolved', ['attempt_id' => 'a', 'outcome' => $outcome]);
+        $found = Decider::decide($state, $query(['status' => 'found', 'receipt_hash' => 'receipt']), $p, 0);
+        self::assertSame('terminal', $found->next_state->phase->phase);
+        self::assertSame('receipt', $found->next_state->phase->data['result_hash']);
+        $missing = Decider::decide($state, $query(['status' => 'not_found']), $p, 0);
+        self::assertSame('reconciliation', $missing->next_state->phase->data['reason']);
+        try {
+            Decider::decide($state, $query(['status' => 'found', 'receipt_hash' => 42]), $p, 0);
+            self::fail('Invalid receipt accepted');
+        } catch (DecisionError $error) {
+            self::assertSame('unexpected_event_for_phase', $error->errorCode);
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        $query('found');
+    }
+
     public function testAdapterRejectsGoldenMutants(): void
     {
-        $process = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/conformance/adapter.php'],
-            [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
-        self::assertIsResource($process);
-        $send = static fn (array $msg) => fwrite($pipes[0], json_encode($msg, JSON_THROW_ON_ERROR) . "\n");
-        $send(['type' => 'start', 'harness_protocol_version' => '1.1', 'spec_rev' => 'v1']);
-        $send(['type' => 'config']);
         $input = (object) ['b' => "a\u{2028}b", 'a' => (object) []];
         $bytes = (new Canonicalizer())->canonicalize($input);
-        $cases = ["{\"b\":\"a\u{2028}b\",\"a\":{}}", '{"a":{},"b":"a\u2028b"}', $bytes . "\n\n", $bytes . "\r\n"];
-        foreach ($cases as $i => $golden) {
-            $send(['type' => 'golden_pair', 'vector_id' => "v$i", 'input' => $input, 'golden' => $golden]);
+        $cases = [
+            [$input, "{\"b\":\"a\u{2028}b\",\"a\":{}}", $bytes],
+            [$input, '{"a":{},"b":"a\u2028b"}', $bytes],
+            [$input, $bytes . "\n\n", $bytes . "\n"],
+            [$input, $bytes . "\r\n", $bytes . "\r\n"],
+            [$input, $bytes, $bytes],
+        ];
+        $deep = str_repeat('[', 512) . '0' . str_repeat(']', 512);
+        $cases[] = [json_decode($deep, false, 513, JSON_THROW_ON_ERROR), $deep, $deep];
+        $args = json_decode('{"_meta":{},"confirmation_token":"outside","args":{"_meta":{},"confirmation_token":"inside","obj":{"0":1}}}');
+        $digest = 'sha-256:' . hash('sha256', '{"args":{"_meta":{},"confirmation_token":"inside","obj":{"0":1}}}') . "\n";
+        $cases[] = [$args, $digest, $digest];
+
+        $root = dirname(__DIR__, 3);
+        require_once $root . '/conformance/src/Conformance/GoldenComparator.php';
+        $fixtures = glob($root . '/fixtures/v1/golden/*/*.golden.txt');
+        self::assertIsArray($fixtures);
+        self::assertNotEmpty($fixtures);
+        foreach ($fixtures as $path) {
+            $raw = file_get_contents(str_replace('.golden.txt', '.input.json', $path));
+            $golden = file_get_contents($path);
+            self::assertIsString($raw);
+            self::assertIsString($golden);
+            $cases[] = [json_decode($raw, false, 512, JSON_THROW_ON_ERROR), $golden, $golden];
+        }
+
+        $process = proc_open([PHP_BINARY, $root . '/php/conformance/adapter.php'],
+            [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $send = static fn (array $msg) => fwrite($pipes[0], json_encode($msg, JSON_THROW_ON_ERROR, 514) . "\n");
+        $send(['type' => 'start', 'harness_protocol_version' => '1.1', 'spec_rev' => 'v1']);
+        $send(['type' => 'config']);
+        foreach ($cases as $i => [$value, $golden]) {
+            $send(['type' => 'golden_pair', 'vector_id' => "v$i", 'input' => $value, 'golden' => $golden]);
             $send(['type' => 'run', 'vector_id' => "v$i", 'vector' => (object) []]);
         }
         $send(['type' => 'stop']);
@@ -213,11 +273,15 @@ final class CanonF1GoldenTest extends TestCase
         $lines = explode("\n", rtrim(stream_get_contents($pipes[1]), "\n"));
         $err = stream_get_contents($pipes[2]);
         self::assertSame(0, proc_close($process), $err);
-        self::assertCount(5, $lines);
-        foreach ($cases as $i => $golden) {
+        self::assertCount(count($cases) + 1, $lines);
+        foreach ($cases as $i => [, $golden, $expected]) {
             $out = json_decode($lines[$i + 1], false, 512, JSON_THROW_ON_ERROR);
-            self::assertSame($bytes, $out->canonical);
-            self::assertSame($i === 3 ? 'completed' : 'failed', $out->outcome);
+            self::assertSame($expected, $out->canonical, "v$i");
+            self::assertSame($golden, $out->canonical_golden, "v$i");
+            self::assertSame($golden === $expected ? 'completed' : 'failed', $out->outcome, "v$i");
+            if ($i >= count($cases) - count($fixtures)) {
+                self::assertSame([], \AgenTools\Conformance\GoldenComparator::compare($out->canonical, $golden, $out->canonical_golden));
+            }
         }
     }
 }

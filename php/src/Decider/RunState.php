@@ -6,6 +6,7 @@ namespace AgenTools\Decider;
 
 final class RunState
 {
+    /** @param list<string> $guards_passed */
     public function __construct(
         public string $turn_id,
         public RunPhase $phase,

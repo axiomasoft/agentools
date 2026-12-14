@@ -21,6 +21,7 @@ final readonly class AttemptState implements \JsonSerializable
         }
     }
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return ['state' => $this->state] + $this->data;

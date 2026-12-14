@@ -22,6 +22,7 @@ final readonly class RunPhase implements \JsonSerializable
         }
     }
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return ['phase' => $this->phase] + $this->data;

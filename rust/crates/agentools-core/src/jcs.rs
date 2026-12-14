@@ -167,11 +167,24 @@ fn key(s: &mut &str) -> Result<String, Error> {
 }
 
 /// Parse JSON without discarding duplicate members or rounding integer literals.
-pub fn parse(mut s: &str) -> Result<Value, Error> {
+pub fn parse(s: &str) -> Result<Value, Error> {
+    parse_with_limit(s, 512)
+}
+
+/// Parse a transport object whose individual members each have the full JSON depth budget.
+pub fn parse_envelope(s: &str) -> Result<Value, Error> {
+    let value = parse_with_limit(s, 513)?;
+    if !value.is_object() {
+        return Err(Error::Invalid);
+    }
+    Ok(value)
+}
+
+fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
     let mut stack = Vec::new();
     'next: loop {
         let mut v = if take(&mut s, '[') {
-            if stack.len() >= 512 {
+            if stack.len() >= max_depth {
                 return Err(Error::Depth);
             }
             if !take(&mut s, ']') {
@@ -180,7 +193,7 @@ pub fn parse(mut s: &str) -> Result<Value, Error> {
             }
             Value::Array(vec![])
         } else if take(&mut s, '{') {
-            if stack.len() >= 512 {
+            if stack.len() >= max_depth {
                 return Err(Error::Depth);
             }
             if !take(&mut s, '}') {
