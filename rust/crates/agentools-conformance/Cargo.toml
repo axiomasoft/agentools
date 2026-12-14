@@ -14,4 +14,5 @@ serde_json.workspace = true
 agentools-core = { path = "../agentools-core" }
 
 [package.metadata.agentools]
+spec_rev = "v1"
 declared_level = "L1"

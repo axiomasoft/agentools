@@ -99,7 +99,13 @@ while (($line = fgets(STDIN)) !== false) {
                 throw new RuntimeException('unknown harness message');
         }
     } catch (Throwable $error) {
-        fwrite(STDERR, 'php sdk adapter: ' . $error->getMessage() . "\n");
+        // The outer decoder can reject raw golden input before HashProfileVerifier.
+        $reason = $error instanceof JsonException ? match ($error->getCode()) {
+            JSON_ERROR_UTF16 => 'invalid_unicode_surrogate',
+            JSON_ERROR_DEPTH => 'maximum_depth_exceeded',
+            default => 'invalid_json',
+        } : $error->getMessage();
+        fwrite(STDERR, 'php sdk adapter: ' . $reason . "\n");
         exit(2);
     }
 }

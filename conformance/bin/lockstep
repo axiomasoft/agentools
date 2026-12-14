@@ -35,6 +35,19 @@ function manifestRevision(string $path, string $language): ?string
         return is_string($revision) && $revision !== '' ? $revision : null;
     }
 
+    if ($language === 'rust') {
+        $read = 'import json, sys, tomllib; '
+            . 'package = tomllib.load(open(sys.argv[1], "rb"))["package"]; '
+            . 'rev = package.get("metadata", {}).get("agentools", {}).get("spec_rev"); '
+            . 'print(json.dumps(rev))';
+        exec('python3 -c ' . escapeshellarg($read) . ' ' . escapeshellarg($path), $lines, $status);
+        if ($status !== 0) {
+            throw new RuntimeException("нечитаемый манифест SDK {$path}");
+        }
+        $revision = json_decode(implode("\n", $lines), true, 512, JSON_THROW_ON_ERROR);
+        return is_string($revision) && $revision !== '' ? $revision : null;
+    }
+
     if ($language === 'dart') {
         $text = @file_get_contents($path);
         if ($text === false) {

@@ -121,7 +121,8 @@ final class Runner
                 continue;
             }
             $id = basename(dirname($base)) . '/' . basename($base);
-            $input = json_decode((string) file_get_contents($inputPath), true, 512, JSON_THROW_ON_ERROR);
+            // Associative decoding turns {} and objects with list-shaped keys into arrays.
+            $input = json_decode((string) file_get_contents($inputPath), false, 512, JSON_THROW_ON_ERROR);
             $golden = (string) file_get_contents($goldenPath);
             $adapter->send(['type' => 'golden_pair', 'vector_id' => $id, 'fixture_version' => '1.0.0', 'input' => $input, 'golden' => $golden]);
             $adapter->send(['type' => 'run', 'vector_id' => $id, 'vector' => ['spec_rev' => 'v1', 'spec_rule_ids' => ['CFH-38']]]);
@@ -183,7 +184,7 @@ final class Runner
             $mismatches = Matcher::vector(
                 $vector['expect'],
                 $events,
-                ['final_state' => $message['final_state'] ?? null],
+                ['final_state' => $message['final_state']],
                 $this->toolCallsFromObservations($observations),
                 $message['error'] ?? null,
                 $observations,
@@ -192,7 +193,10 @@ final class Runner
         }
     }
 
-    /** @param list<array<string,mixed>> $observations @param array<string,true> $seenProbeIds */
+    /**
+     * @param list<array<array-key,mixed>> $observations
+     * @param array<string,true> $seenProbeIds
+     */
     private function handleProbeCall(
         AdapterProcess $adapter,
         array $vector,
@@ -257,7 +261,10 @@ final class Runner
         };
     }
 
-    /** @param list<array<string,mixed>> $observations @return list<array<string,mixed>> */
+    /**
+     * @param list<array<array-key,mixed>> $observations
+     * @return list<array<string,mixed>>
+     */
     private function toolCallsFromObservations(array $observations): array
     {
         $calls = [];
@@ -315,7 +322,7 @@ final class Runner
             return null;
         }
         $selectors = array_map('trim', explode(',', $raw));
-        if ($selectors === [] || in_array('', $selectors, true)) {
+        if (in_array('', $selectors, true)) {
             throw new \InvalidArgumentException('--rules содержит пустой selector');
         }
         foreach ($selectors as $selector) {

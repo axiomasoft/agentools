@@ -109,7 +109,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut harness = Harness::default();
     let mut stdout = io::stdout().lock();
     for line in io::stdin().lock().lines() {
-        let msg = jcs::parse_envelope(&line?)?;
+        // Expose the stable intake code instead of the Rust enum's debug name.
+        let msg = jcs::parse_envelope(&line?).map_err(|error| error.to_string())?;
         if msg["type"] == "stop" {
             break;
         }

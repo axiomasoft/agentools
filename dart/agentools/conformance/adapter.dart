@@ -75,23 +75,20 @@ Future<void> main(List<String> args) async {
                 canonicalizer,
               ).value;
             } else {
-              final computed = canonicalizer.canonicalize(pair['input']);
-              final goldenBody = golden.replaceAll(RegExp(r'[\r\n]+$'), '');
-              final computedValue = jsonDecode(computed);
-              final goldenValue = jsonDecode(goldenBody);
-              canonical = _phpLooseJsonEquals(computedValue, goldenValue)
-                  ? goldenBody
-                  : computed;
+              canonical = canonicalizer.canonicalize(pair['input']);
             }
-            var output = canonical;
-            if (golden.endsWith('\n') && !output.endsWith('\n')) {
-              output = '$output\n';
-            }
+            final eol = golden.endsWith('\r\n')
+                ? '\r\n'
+                : golden.endsWith('\n')
+                ? '\n'
+                : '';
+            final output = canonical + eol;
+            final outcome = output == golden ? 'completed' : 'failed';
             _emit({
               'type': 'result',
               'vector_id': vectorId,
-              'outcome': 'completed',
-              'final_state': 'completed',
+              'outcome': outcome,
+              'final_state': outcome,
               'canonical': output,
               'canonical_golden': golden,
             });
@@ -149,39 +146,4 @@ String _readDeclaredLevel() {
 
 void _emit(Map<String, dynamic> message) {
   stdout.writeln(jsonEncode(message));
-}
-
-/// Mirrors PHP `json_decode` + `==` for harness golden pairs.
-bool _phpLooseJsonEquals(Object? left, Object? right) {
-  if (_emptyJsonContainer(left) && _emptyJsonContainer(right)) {
-    return true;
-  }
-  if (left is Map && right is Map) {
-    if (left.length != right.length) {
-      return false;
-    }
-    for (final key in left.keys) {
-      if (!right.containsKey(key) ||
-          !_phpLooseJsonEquals(left[key], right[key])) {
-        return false;
-      }
-    }
-    return true;
-  }
-  if (left is List && right is List) {
-    if (left.length != right.length) {
-      return false;
-    }
-    for (var index = 0; index < left.length; index++) {
-      if (!_phpLooseJsonEquals(left[index], right[index])) {
-        return false;
-      }
-    }
-    return true;
-  }
-  return left == right;
-}
-
-bool _emptyJsonContainer(Object? value) {
-  return (value is Map && value.isEmpty) || (value is List && value.isEmpty);
 }
