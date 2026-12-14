@@ -1,0 +1,72 @@
+{
+  "commit_sha": "7cb4b997d12dc76d03974559489cf8ae120a5552",
+  "qualified": false,
+  "vectors_total": 213,
+  "vectors_passed": 0,
+  "vectors_passed_definition": "Distinct v1 behavior vectors passed by all three SDKs",
+  "adapters": {
+    "rust": {
+      "total": 213,
+      "pass": 0,
+      "fail": 213,
+      "warn": 0,
+      "not-testable": 0,
+      "baseline-expected": 0,
+      "golden_passed": 9,
+      "exit": 1,
+      "unsupported_vector": 213
+    },
+    "php": {
+      "total": 213,
+      "pass": 213,
+      "fail": 0,
+      "warn": 0,
+      "not-testable": 0,
+      "baseline-expected": 0,
+      "golden_passed": 9,
+      "exit": 0
+    },
+    "dart": {
+      "total": 213,
+      "pass": 213,
+      "fail": 0,
+      "warn": 0,
+      "not-testable": 0,
+      "baseline-expected": 0,
+      "golden_passed": 9,
+      "exit": 0
+    }
+  },
+  "mutants_killed": 51,
+  "mutants_total": 51,
+  "fuzz_seed": 20261214,
+  "fuzz_cases": 10000,
+  "fuzz_mismatches": 0,
+  "fuzz_invalid": 121,
+  "fuzz_hashes": 9878,
+  "fuzz_hash_depth_rejections": 1,
+  "spec_lint_ok": true,
+  "ci_gate_ok": true,
+  "ci_gate_matrix": [
+    "reference",
+    "php",
+    "dart"
+  ],
+  "alc_transitions_passed": {
+    "rust": 38,
+    "php": 38
+  },
+  "sqlite_workers": 10,
+  "sqlite_duplicate_active_turns": 0,
+  "frozen_hash_context": {
+    "tenant_id": "t",
+    "domain": "canon",
+    "v1_matches": 0,
+    "legacy_matches": 0,
+    "values_per_profile": 12
+  },
+  "blockers": [
+    "Rust adapter rejects given/script behavior vectors as unsupported_vector.",
+    "Frozen receipt hashes lack tenant and domain metadata and differ from the SDK test context."
+  ]
+}
