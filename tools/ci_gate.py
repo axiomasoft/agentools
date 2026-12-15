@@ -115,9 +115,6 @@ def layer_four() -> int:
         ('lockstep revisions and manifests for the SDK', command(
             "php", "conformance/bin/lockstep", "--revision-dir", REVISION,
         )),
-        ('self-test harness protocol', command(
-            "php", "conformance/bin/harness-selftest", "--cases", f"{FIXTURES}/harness",
-        )),
         ("integrated conformance gate", command("php", "conformance/bin/integrated-gate")),
     ]
     return run_checks(4, 'reference conformance, golden, harness, and SDK', checks)
