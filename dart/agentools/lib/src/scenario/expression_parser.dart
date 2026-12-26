@@ -171,9 +171,8 @@ final class ExpressionParser {
         offset += number.end;
         continue;
       }
-      final word = RegExp(
-        r'^(?:true|false|null|missing)\b',
-      ).matchAsPrefix(slice);
+      final word = RegExp(r'^(?:true|false|null|missing)\b')
+          .matchAsPrefix(slice);
       if (word != null) {
         tokens.add(_Token(_TokenType.word, word.group(0)!));
         offset += word.end;

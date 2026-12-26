@@ -32,8 +32,7 @@ final class SqlIdempotencyStore implements IdempotencyStore {
     this.dialect,
     bool? usePg19OnConflictDoSelect,
   }) : usePg19OnConflictDoSelect =
-           usePg19OnConflictDoSelect ??
-           (dialect == SqlDialect.postgres19Rls);
+           usePg19OnConflictDoSelect ?? (dialect == SqlDialect.postgres19Rls);
 
   final SqlExecutor _executor;
   final DeduplicationPolicy _policy;

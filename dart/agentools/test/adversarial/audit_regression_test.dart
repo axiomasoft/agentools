@@ -5,13 +5,9 @@ import 'package:agentools/agentools.dart';
 import 'package:agentools/agentools_testkit.dart';
 import 'package:test/test.dart';
 
-final fixtures =
-    jsonDecode(
-          File(
-            '../../fixtures/hardening/audit-regressions-v1.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+final fixtures = jsonDecode(
+  File('../../fixtures/hardening/audit-regressions-v1.json').readAsStringSync(),
+) as Map<String, dynamic>;
 
 UncommittedEvent event(String id, Map<String, dynamic> payload) =>
     UncommittedEvent(
@@ -98,64 +94,61 @@ void main() {
     }
   });
 
-  test(
-    'invalid lifecycle never commits; current revision works through effect committer',
-    () async {
-      final store = InMemoryEventStore();
-      final writer = JournalAppender(
-        store: store,
-        tenantId: 'tenant',
-        actionId: 'action',
-        actor: Actor(type: 'user', id: 'u'),
-        clock: FixedClock(DateTime.utc(2026, 10, 8)),
-      );
-      await expectLater(
-        writer.append(ActionEventKind.actionCompleted),
-        throwsA(isA<LifecycleException>()),
-      );
-      expect((await store.load('tenant', 'action')).events, isEmpty);
-      await (await (await writer.append(ActionEventKind.actionCreated)).append(
-        ActionEventKind.actionStarted,
-      )).append(ActionEventKind.epochStarted);
-      final journal = writer.journal();
-      expect(journal.events.first.specRevision, 'v1');
-      final applier = RecordingApplier();
-      final request = ActionEvent(
-        eventId: 'effect-request',
-        actionId: 'action',
-        seq: 4,
-        expectedPrevSeq: 3,
-        timestamp: '2026-10-08T10:00:00Z',
-        actor: Actor(type: 'user', id: 'u'),
-        kind: ActionEventKind.effectRequested,
-        eventVersion: 1,
-        specRevision: 'v1',
-        payload: {'effect_id': 'effect'},
-        epoch: 1,
+  test('invalid lifecycle never commits; current revision works through effect committer', () async {
+    final store = InMemoryEventStore();
+    final writer = JournalAppender(
+      store: store,
+      tenantId: 'tenant',
+      actionId: 'action',
+      actor: Actor(type: 'user', id: 'u'),
+      clock: FixedClock(DateTime.utc(2026, 10, 8)),
+    );
+    await expectLater(
+      writer.append(ActionEventKind.actionCompleted),
+      throwsA(isA<LifecycleException>()),
+    );
+    expect((await store.load('tenant', 'action')).events, isEmpty);
+    await (await (await writer.append(ActionEventKind.actionCreated))
+            .append(ActionEventKind.actionStarted))
+        .append(ActionEventKind.epochStarted);
+    final journal = writer.journal();
+    expect(journal.events.first.specRevision, 'v1');
+    final applier = RecordingApplier();
+    final request = ActionEvent(
+      eventId: 'effect-request',
+      actionId: 'action',
+      seq: 4,
+      expectedPrevSeq: 3,
+      timestamp: '2026-10-08T10:00:00Z',
+      actor: Actor(type: 'user', id: 'u'),
+      kind: ActionEventKind.effectRequested,
+      eventVersion: 1,
+      specRevision: 'v1',
+      payload: {'effect_id': 'effect'},
+      epoch: 1,
+    );
+    expect(
+      (await EffectCommitter().commit(journal, request, applier)).state().seq,
+      4,
+    );
+    expect(applier.calls, 1);
+    final prefix = ActionJournal([journal.events.first]);
+    for (final revision in ['2099-01', 'v1']) {
+      final snapshot = ActionSnapshot(
+        state: prefix.state(),
+        specRevision: revision,
+        contentHash: 'trusted-hash',
       );
       expect(
-        (await EffectCommitter().commit(journal, request, applier)).state().seq,
-        4,
+        ActionSnapshot.restoreOrDiscard(
+          snapshot: snapshot,
+          expectedHash: 'trusted-hash',
+          journal: journal,
+        ).seq,
+        3,
       );
-      expect(applier.calls, 1);
-      final prefix = ActionJournal([journal.events.first]);
-      for (final revision in ['2099-01', 'v1']) {
-        final snapshot = ActionSnapshot(
-          state: prefix.state(),
-          specRevision: revision,
-          contentHash: 'trusted-hash',
-        );
-        expect(
-          ActionSnapshot.restoreOrDiscard(
-            snapshot: snapshot,
-            expectedHash: 'trusted-hash',
-            journal: journal,
-          ).seq,
-          3,
-        );
-      }
-    },
-  );
+    }
+  });
 
   test(
     'scenario keys compose; retry identity and compensation context survive',

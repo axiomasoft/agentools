@@ -200,9 +200,8 @@ final class UsageMapping {
     }
   }
   factory UsageMapping.fromJson(Map<String, Object?> data) {
-    final fields = _object(
-      data['fields'],
-    ).map((key, value) => MapEntry(key, _text(value)));
+    final fields = _object(data['fields'])
+        .map((key, value) => MapEntry(key, _text(value)));
     final includes = data['input_includes_cache_read'];
     if (includes is! bool) throw ArgumentError('Boolean overlap required');
     return UsageMapping(
@@ -522,7 +521,6 @@ final class UsageAdmissionResult {
 
   bool permits(String now) =>
       status == UsageAdmissionStatus.admitted &&
-      DateTime.parse(
-        _instant(now),
-      ).isBefore(DateTime.parse(_text(_data['expires_at'])));
+      DateTime.parse(_instant(now))
+          .isBefore(DateTime.parse(_text(_data['expires_at'])));
 }

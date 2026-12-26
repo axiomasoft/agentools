@@ -1,3 +1,6 @@
 # Private package boundary: development-only files are not artifact inputs.
 /test/
 /evidence/
+/benchmark/
+/tool/
+/.codex/

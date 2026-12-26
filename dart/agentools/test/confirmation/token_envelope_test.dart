@@ -14,13 +14,10 @@ void main() {
   final now = DateTime.parse('2026-09-20T11:00:00+00:00');
 
   test('invalid calendar claims reject at issue and authenticated parse', () {
-    final fixture =
-        jsonDecode(
-              File(
-                '../../fixtures/hardening/audit-regressions-v1.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final fixture = jsonDecode(
+      File('../../fixtures/hardening/audit-regressions-v1.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
     for (final value in fixture['invalid_times'] as List) {
       for (final field in ['iat', 'nbf', 'expires_at']) {
         final data = claims({field: value as String});
@@ -132,9 +129,8 @@ void main() {
     final root = Directory.current.path.endsWith('agentools')
         ? Directory.current.uri.resolve('../../').toFilePath()
         : Directory.current.path;
-    final raw = File(
-      '$root/fixtures/hardening/token-replay-v1.json',
-    ).readAsStringSync();
+    final raw = File('$root/fixtures/hardening/token-replay-v1.json')
+        .readAsStringSync();
     final manifest = jsonDecode(raw) as Map<String, dynamic>;
     final cases = (manifest['cases'] as List).cast<Map<String, dynamic>>();
     for (final caseRow in cases) {

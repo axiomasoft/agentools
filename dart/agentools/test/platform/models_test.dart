@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:agentools/agentools.dart' as legacy;
 import 'package:agentools/platform_models.dart';
 import 'package:test/test.dart';
@@ -44,13 +45,9 @@ ModelRequest request({
   options: options,
   cancellation: cancellation,
 );
-final fixture =
-    jsonDecode(
-          File(
-            '../../fixtures/platform/v1/models/transport.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, dynamic>;
+final fixture = jsonDecode(
+  File('../../fixtures/platform/v1/models/transport.json').readAsStringSync(),
+) as Map<String, dynamic>;
 Map<String, dynamic> shared(String id) => (fixture['cases'] as List)
     .cast<Map<String, dynamic>>()
     .singleWhere((c) => c['id'] == id);

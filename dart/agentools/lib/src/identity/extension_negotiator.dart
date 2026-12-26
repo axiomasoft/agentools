@@ -28,8 +28,7 @@ final class ExtensionNegotiator {
         code: ToolErrorCodes.extensionUnsupported,
         category: 'precondition',
         retryable: false,
-        title:
-            'The counterparty has not declared the required AgenTools extension.',
+        title: 'The counterparty has not declared the required AgenTools extension.',
       ),
     );
   }

@@ -118,7 +118,11 @@ final class ChaCha20Poly1305StateSealer implements StateSealerPort {
     final out = Uint8List(nonceLength + ciphertext.length + tagLength)
       ..setRange(0, nonceLength, effectiveNonce)
       ..setRange(nonceLength, nonceLength + ciphertext.length, ciphertext)
-      ..setRange(nonceLength + ciphertext.length, nonceLength + ciphertext.length + tagLength, tag);
+      ..setRange(
+        nonceLength + ciphertext.length,
+        nonceLength + ciphertext.length + tagLength,
+        tag,
+      );
     return out;
   }
 
@@ -188,7 +192,8 @@ final class ChaCha20Poly1305StateSealer implements StateSealerPort {
     for (var offset = 0; offset < message.length; offset += 16) {
       final end = offset + 16 < message.length ? offset + 16 : message.length;
       final chunkLen = end - offset;
-      final block = _leBytesToBigInt(message.sublist(offset, end)) +
+      final block =
+          _leBytesToBigInt(message.sublist(offset, end)) +
           (BigInt.one << (8 * chunkLen));
       acc = ((acc + block) * r) % _poly1305Prime;
     }
@@ -216,11 +221,7 @@ final class ChaCha20Poly1305StateSealer implements StateSealerPort {
     return output;
   }
 
-  static Uint8List _chacha20Block(
-    Uint8List key,
-    int counter,
-    Uint8List nonce,
-  ) {
+  static Uint8List _chacha20Block(Uint8List key, int counter, Uint8List nonce) {
     final initial = Uint32List(16);
     initial[0] = 0x61707865;
     initial[1] = 0x3320646e;
@@ -457,10 +458,8 @@ final class MrtrStateContext {
 /// MRTR pause state using RFC 8785 JCS canonicalization and AEAD bound to
 /// `AAD = "$tenantId:$principalId:$toolName:$descriptorDigest"`.
 final class MrtrStateSealer {
-  MrtrStateSealer({
-    required this._sealer,
-    Canonicalizer? canonicalizer,
-  }) : _canonicalizer = canonicalizer ?? Canonicalizer();
+  MrtrStateSealer({required this._sealer, Canonicalizer? canonicalizer})
+    : _canonicalizer = canonicalizer ?? Canonicalizer();
 
   factory MrtrStateSealer.withKey(
     Uint8List key, {

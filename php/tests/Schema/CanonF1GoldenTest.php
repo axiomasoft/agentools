@@ -14,8 +14,7 @@ final class CanonF1GoldenTest extends TestCase
 
     public function testTwentyFrozenVectors(): void
     {
-        $path = getenv('AGENTOOLS_F1_VECTORS') ?: (glob(getenv('HOME')
-            . '/projects/*/plans/MASTER-PLAN/examples/golden-vectors/canon-2026-09-vs-v1.vectors.json')[0] ?? '');
+        $path = getenv('AGENTOOLS_F1_VECTORS') ?: dirname(__DIR__, 3) . '/fixtures/golden/jcs/canon-2026-09-vs-v1.vectors.json';
         self::assertFileExists($path);
         $raw = file_get_contents($path);
         self::assertIsString($raw);

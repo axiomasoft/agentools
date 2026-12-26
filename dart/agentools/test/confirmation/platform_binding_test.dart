@@ -6,13 +6,10 @@ import 'package:agentools/agentools_testkit.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final data =
-      jsonDecode(
-            File(
-              '../../fixtures/platform/v1/confirmation/bindings.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final data = jsonDecode(
+    File('../../fixtures/platform/v1/confirmation/bindings.json')
+        .readAsStringSync(),
+  ) as Map<String, dynamic>;
   final cases = data['cases'] as List<dynamic>;
   if (cases.map((c) => (c as Map<String, dynamic>)['id']).join(',') !=
       'recipient,document,amount,caller-flags,scope,definition,policy,actor,tenant,expired,replay,missing-proof,forged-voice') {
@@ -136,8 +133,7 @@ final class PlatformBindingPorts
   @override
   Future<ToolDescriptor?> descriptor(String toolName) async => ToolDescriptor(
     name: 'platform_confirmed_action',
-    description:
-        'Purpose: Bound write.\nCall when: Host consent exists.\nRequired arguments: recipient document amount\nExample: platform_confirmed_action({})',
+    description: 'Purpose: Bound write.\nCall when: Host consent exists.\nRequired arguments: recipient document amount\nExample: platform_confirmed_action({})',
     inputSchema: const {'type': 'object'},
     actionProfile: ActionProfile(
       sideEffect: 'write',

@@ -9,8 +9,7 @@ void main() {
   Map<String, dynamic> document() => {
     'name': 'fina_payment_send',
     'title': 'Отправить платёж',
-    'description':
-        'Purpose: Отправляет платёж во внешнюю систему.\nCall when: Подтверждённый платёж готов к отправке.\nRequired arguments: amount_minor\nExample: fina_payment_send({"amount_minor":12500})',
+    'description': 'Purpose: Отправляет платёж во внешнюю систему.\nCall when: Подтверждённый платёж готов к отправке.\nRequired arguments: amount_minor\nExample: fina_payment_send({"amount_minor":12500})',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -50,9 +49,8 @@ void main() {
 
   String phpGoldenDigest() {
     final phpTest = File('../../php/tests/Tool/ToolDescriptorTest.php');
-    final match = RegExp(
-      r'sha-256:[0-9a-f]{64}',
-    ).firstMatch(phpTest.readAsStringSync());
+    final match = RegExp(r'sha-256:[0-9a-f]{64}')
+        .firstMatch(phpTest.readAsStringSync());
     if (match == null) {
       throw StateError('Golden digest not found in ${phpTest.path}');
     }

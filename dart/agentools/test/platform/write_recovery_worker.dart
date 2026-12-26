@@ -1,17 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:agentools/agentools_testkit.dart';
+
 import '../confirmation/platform_binding_test.dart' show PlatformBindingPorts;
 
 List<Map<String, dynamic>> recoveryCases() {
-  final data =
-      jsonDecode(
-            File(
-              '../../fixtures/platform/v1/recovery/portable.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final data = jsonDecode(
+    File('../../fixtures/platform/v1/recovery/portable.json')
+        .readAsStringSync(),
+  ) as Map<String, dynamic>;
   final cases = (data['cases'] as List<dynamic>).cast<Map<String, dynamic>>();
   if (cases.length != 39) {
     throw StateError('Exact required portable cases changed');

@@ -257,7 +257,8 @@ final class ConfirmationService {
     }
 
     final store = _store;
-    final admitted = ambientTx == null && store is InMemoryConfirmationTokenStore
+    final admitted =
+        ambientTx == null && store is InMemoryConfirmationTokenStore
         ? await _withInMemoryTokenLock(
             store,
             _inMemoryTokenLockKey(

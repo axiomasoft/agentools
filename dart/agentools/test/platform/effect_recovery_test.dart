@@ -1,16 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final fixture =
-      jsonDecode(
-            File(
-              '../../fixtures/platform/v1/effects/outcomes.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final fixture = jsonDecode(
+    File('../../fixtures/platform/v1/effects/outcomes.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final cases = (fixture['cases'] as List<dynamic>)
       .cast<Map<String, dynamic>>();
   if (cases.map((e) => e['id']).join(',') !=

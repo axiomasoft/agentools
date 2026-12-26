@@ -109,9 +109,8 @@ final class AuditRedaction {
       if (payload.containsKey(entry.key) &&
           !entry.value.contains(payload[entry.key]) &&
           !(entry.key == 'side_effect' &&
-              RegExp(
-                r'^[a-z][a-z0-9]*\.[a-z0-9_]+$',
-              ).hasMatch(payload[entry.key] as String))) {
+              RegExp(r'^[a-z][a-z0-9]*\.[a-z0-9_]+$')
+                  .hasMatch(payload[entry.key] as String))) {
         throw EventStoreFailure.auditForbiddenField(entry.key);
       }
     }

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import '../ops/journal_appender.dart';
 import '../schema/payload_limit.dart';
 import '../errors/tool_execution_exception.dart';
@@ -41,9 +43,8 @@ final class ScenarioRunner {
     if (identity.isEmpty) {
       throw ArgumentError('A scenario run identity must not be empty.');
     }
-    return _ScenarioRun(
-      _expressions,
-    ).execute(scenario, context, tools, identity);
+    return _ScenarioRun(_expressions)
+        .execute(scenario, context, tools, identity);
   }
 }
 

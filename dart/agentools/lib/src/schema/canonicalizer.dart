@@ -289,9 +289,8 @@ final class _JsonObjectNameValidator {
   }
 
   void _parseNumber() {
-    final match = RegExp(
-      r'-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?',
-    ).matchAsPrefix(_json, _offset);
+    final match = RegExp(r'-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?')
+        .matchAsPrefix(_json, _offset);
     if (match == null) {
       throw CanonicalizationException('The JSON text is invalid.');
     }

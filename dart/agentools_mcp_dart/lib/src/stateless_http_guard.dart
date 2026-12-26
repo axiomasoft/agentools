@@ -173,8 +173,8 @@ abstract final class StatelessHttpHeaderGuard {
         : const <String, Object?>{};
 
     if (_dashNameMethods.contains(bodyMethod)) {
-      final validDashName = headerName == '-' ||
-          (!requireDashNameHeader && headerName == null);
+      final validDashName =
+          headerName == '-' || (!requireDashNameHeader && headerName == null);
       if (!validDashName) {
         return StatelessHttpHeaderValidation.rejected(
           _errorResponse(
@@ -257,11 +257,7 @@ abstract final class StatelessHttpHeaderGuard {
       body: {
         'jsonrpc': '2.0',
         'id': id,
-        'error': {
-          'code': code,
-          'message': message,
-          'data': ?data,
-        },
+        'error': {'code': code, 'message': message, 'data': ?data},
       },
     );
   }
@@ -317,7 +313,10 @@ abstract final class ForbiddenContextArgumentGuard {
 
   /// Recursively checks `params.arguments` for forbidden context keys at any
   /// nesting depth.
-  static void validateArguments(Object? arguments, {String path = 'arguments'}) {
+  static void validateArguments(
+    Object? arguments, {
+    String path = 'arguments',
+  }) {
     if (arguments is Map) {
       for (final entry in arguments.entries) {
         final key = entry.key.toString();
@@ -524,7 +523,12 @@ abstract final class ForbiddenContextArgumentGuard {
       }
     }
 
-    for (final listKeyword in const ['prefixItems', 'allOf', 'anyOf', 'oneOf']) {
+    for (final listKeyword in const [
+      'prefixItems',
+      'allOf',
+      'anyOf',
+      'oneOf',
+    ]) {
       final list = inputSchema[listKeyword];
       if (list is List) {
         for (var i = 0; i < list.length; i++) {
@@ -589,8 +593,12 @@ abstract final class ForbiddenContextArgumentGuard {
 
     final sideEffect = action['sideEffect'] ?? action['side_effect'];
     if (sideEffect is! String ||
-        !const {'read', 'draft', 'write', 'irreversible'}
-            .contains(sideEffect)) {
+        !const {
+          'read',
+          'draft',
+          'write',
+          'irreversible',
+        }.contains(sideEffect)) {
       throw StatelessMcpValidationException(
         errorCode: 'invalid_descriptor',
         message: 'Unsupported action sideEffect: $sideEffect',
@@ -606,8 +614,7 @@ abstract final class ForbiddenContextArgumentGuard {
         idempotentHint is! bool) {
       throw const StatelessMcpValidationException(
         errorCode: 'annotations_meta_mismatch',
-        message:
-            'annotations must define boolean readOnlyHint, destructiveHint, and idempotentHint.',
+        message: 'annotations must define boolean readOnlyHint, destructiveHint, and idempotentHint.',
         path: 'annotations',
       );
     }
@@ -617,8 +624,7 @@ abstract final class ForbiddenContextArgumentGuard {
       if (!readOnlyHint || destructiveHint) {
         throw const StatelessMcpValidationException(
           errorCode: 'annotations_meta_mismatch',
-          message:
-              'read sideEffect requires readOnlyHint == true and destructiveHint == false.',
+          message: 'read sideEffect requires readOnlyHint == true and destructiveHint == false.',
           path: 'annotations',
         );
       }
@@ -697,12 +703,11 @@ final class MrtrCallerContext {
   final String? expectedArgumentsFingerprint;
 }
 
-typedef StatelessMcpDispatcher =
-    Future<Map<String, Object?>> Function(
-      String method,
-      Map<String, Object?> params,
-      String protocolVersion,
-    );
+typedef StatelessMcpDispatcher = Future<Map<String, Object?>> Function(
+  String method,
+  Map<String, Object?> params,
+  String protocolVersion,
+);
 
 /// Server-side Stateless Streamable HTTP MCP `2026-07-28` profile with
 /// `405` rejection on `GET`/`DELETE`, header anti-spoofing (`-32020`),
@@ -848,10 +853,7 @@ final class StatelessMcpServerProfile {
         upperMethod != 'POST') {
       return StatelessHttpResponse(
         statusCode: 405,
-        headers: const {
-          'allow': 'POST',
-          'content-type': 'application/json',
-        },
+        headers: const {'allow': 'POST', 'content-type': 'application/json'},
         body: const {
           'jsonrpc': '2.0',
           'id': null,
@@ -925,8 +927,7 @@ final class StatelessMcpServerProfile {
               'code': StatelessMcpProtocol.errorUnsupportedProtocolVersion,
               'message': 'UnsupportedProtocolVersion',
               'data': const {
-                'reason':
-                    'Stateful initialize is unsupported; use server/discover on 2026-07-28.',
+                'reason': 'Stateful initialize is unsupported; use server/discover on 2026-07-28.',
               },
             },
           },
@@ -969,11 +970,7 @@ final class StatelessMcpServerProfile {
         return StatelessHttpResponse(
           statusCode: 400,
           headers: const {'content-type': 'application/json'},
-          body: {
-            'jsonrpc': '2.0',
-            'id': id,
-            'error': error.toJsonRpcError(),
-          },
+          body: {'jsonrpc': '2.0', 'id': id, 'error': error.toJsonRpcError()},
         );
       } on ToolExecutionException catch (failure) {
         return StatelessHttpResponse(
@@ -1006,8 +1003,7 @@ final class StatelessMcpServerProfile {
           return _invalidParamsError(
             id,
             errorCode: 'mrtr_sealer_required',
-            message:
-                'Stateless MRTR requestState verification requires a configured MrtrStateSealer and MrtrCallerContext.',
+            message: 'Stateless MRTR requestState verification requires a configured MrtrStateSealer and MrtrCallerContext.',
           );
         }
         final toolName = calledToolName!;
@@ -1017,7 +1013,8 @@ final class StatelessMcpServerProfile {
           return _invalidParamsError(
             id,
             errorCode: 'mrtr_unknown_tool',
-            message: 'Tool is not registered for MRTR state verification: $toolName',
+            message:
+                'Tool is not registered for MRTR state verification: $toolName',
           );
         }
         final actualArgumentsFingerprint = ArgumentsFingerprint.fromArguments(
@@ -1030,8 +1027,7 @@ final class StatelessMcpServerProfile {
           return _invalidParamsError(
             id,
             errorCode: 'mrtr_state_contextMismatch',
-            message:
-                'Stateless MRTR requestState argumentsFingerprint does not match caller context.',
+            message: 'Stateless MRTR requestState argumentsFingerprint does not match caller context.',
           );
         }
         try {
@@ -1100,8 +1096,7 @@ final class StatelessMcpServerProfile {
               'id': id,
               'error': const {
                 'code': StatelessMcpProtocol.errorInternalError,
-                'message':
-                    'input_required responses require a configured MrtrStateSealer, MrtrCallerContext, and registered tool descriptor.',
+                'message': 'input_required responses require a configured MrtrStateSealer, MrtrCallerContext, and registered tool descriptor.',
                 'data': {'code': 'mrtr_sealer_required'},
               },
             },
@@ -1126,8 +1121,7 @@ final class StatelessMcpServerProfile {
               'id': id,
               'error': const {
                 'code': StatelessMcpProtocol.errorInternalError,
-                'message':
-                    'Dispatcher returned an unsupported requestState payload type.',
+                'message': 'Dispatcher returned an unsupported requestState payload type.',
                 'data': {'code': 'mrtr_state_malformed'},
               },
             },

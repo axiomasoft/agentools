@@ -36,6 +36,9 @@ GEMINI.md
 /php/infection.json
 /php/infection.html
 
+# Rust build artifacts; keep rust/Cargo.lock committed for reproducible builds and OSV scanning.
+/rust/target/
+
 # Installed package dependencies; keep private candidate source and lockfiles only.
 /packages/*/vendor/
 /extensions/*/vendor/

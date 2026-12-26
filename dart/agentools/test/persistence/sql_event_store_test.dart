@@ -59,13 +59,10 @@ void main() {
   test(
     'SQL hydration and inserts preserve exact shared timestamp strings',
     () async {
-      final fixture =
-          jsonDecode(
-                File(
-                  '../../fixtures/hardening/audit-regressions-v1.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, dynamic>;
+      final fixture = jsonDecode(
+        File('../../fixtures/hardening/audit-regressions-v1.json')
+            .readAsStringSync(),
+      ) as Map<String, dynamic>;
       for (final ts in fixture['timestamps'] as List) {
         final executor = _ScriptedExecutor([
           SqlQueryResult(
@@ -101,43 +98,36 @@ void main() {
     },
   );
 
-  test(
-    'SQL constants lock the header, omit caller position, and keyset without OFFSET',
-    () {
-      expect(SqlEventStore.selectHeaderSql, contains('FOR UPDATE'));
-      expect(
-        SqlEventStore.lockHeaderSql,
-        contains('ON CONFLICT (tenant_id, action_id) DO NOTHING'),
-      );
-      expect(
-        SqlEventStore.insertEventSql,
-        contains('RETURNING seq, global_position'),
-      );
-      expect(SqlEventStore.insertEventSql, isNot(contains('global_position)')));
-      expect(
-        SqlEventStore.insertEventSql.toLowerCase(),
-        isNot(contains('delete')),
-      );
-      expect(SqlEventStore.loadSql, contains('seq > @after_seq'));
-      expect(SqlEventStore.loadSql, contains('ORDER BY seq ASC'));
-      expect(SqlEventStore.loadSql, contains('LIMIT @limit'));
-      expect(SqlEventStore.loadSql, isNot(contains('OFFSET')));
-      expect(SqlEventStore.lookupSql, contains('content_hash'));
-    },
-  );
+  test('SQL constants lock the header, omit caller position, and keyset without OFFSET', () {
+    expect(SqlEventStore.selectHeaderSql, contains('FOR UPDATE'));
+    expect(
+      SqlEventStore.lockHeaderSql,
+      contains('ON CONFLICT (tenant_id, action_id) DO NOTHING'),
+    );
+    expect(
+      SqlEventStore.insertEventSql,
+      contains('RETURNING seq, global_position'),
+    );
+    expect(SqlEventStore.insertEventSql, isNot(contains('global_position)')));
+    expect(
+      SqlEventStore.insertEventSql.toLowerCase(),
+      isNot(contains('delete')),
+    );
+    expect(SqlEventStore.loadSql, contains('seq > @after_seq'));
+    expect(SqlEventStore.loadSql, contains('ORDER BY seq ASC'));
+    expect(SqlEventStore.loadSql, contains('LIMIT @limit'));
+    expect(SqlEventStore.loadSql, isNot(contains('OFFSET')));
+    expect(SqlEventStore.lookupSql, contains('content_hash'));
+  });
 
-  test(
-    'shared schema assigns IDENTITY global_position and forbids application DELETE',
-    () {
-      final schema = File(
-        '../../fixtures/hardening/sql/event-store.v1.sql',
-      ).readAsStringSync();
-      expect(schema, contains('GENERATED ALWAYS AS IDENTITY'));
-      expect(schema, contains('PRIMARY KEY (tenant_id, action_id, seq)'));
-      expect(schema, contains('UNIQUE (tenant_id, event_id)'));
-      expect(schema.toUpperCase(), isNot(contains('DELETE FROM')));
-    },
-  );
+  test('shared schema assigns IDENTITY global_position and forbids application DELETE', () {
+    final schema = File('../../fixtures/hardening/sql/event-store.v1.sql')
+        .readAsStringSync();
+    expect(schema, contains('GENERATED ALWAYS AS IDENTITY'));
+    expect(schema, contains('PRIMARY KEY (tenant_id, action_id, seq)'));
+    expect(schema, contains('UNIQUE (tenant_id, event_id)'));
+    expect(schema.toUpperCase(), isNot(contains('DELETE FROM')));
+  });
 
   test(
     'scripted append classifies under lock then INSERTs RETURNING position',

@@ -1,4 +1,5 @@
 import '../journal/action_event_kind.dart';
+
 import 'dart:convert';
 
 import '../contracts/event_store.dart';

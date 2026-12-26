@@ -1,4 +1,5 @@
 import '../journal/action_event_kind.dart';
+
 import 'dart:math';
 
 import '../contracts/audit_sink.dart';

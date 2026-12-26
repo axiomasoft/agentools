@@ -30,9 +30,8 @@ class _HandlerPort implements ToolPort {
 
 void main() {
   test('production store and coordinator remain fenced', () {
-    final storeSrc = File(
-      'lib/src/contracts/idempotency_store.dart',
-    ).readAsStringSync();
+    final storeSrc = File('lib/src/contracts/idempotency_store.dart')
+        .readAsStringSync();
     expect(storeSrc.contains('resolve('), isFalse);
     expect(storeSrc.contains('IdempotencyLease lease'), isTrue);
     final coordinatorSrc = File(

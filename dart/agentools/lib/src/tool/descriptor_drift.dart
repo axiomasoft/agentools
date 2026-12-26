@@ -14,8 +14,7 @@ final class DescriptorDrift extends ToolExecutionException {
            category: 'precondition',
            retryable: false,
            title: 'Дескриптор инструмента изменился после подготовки действия',
-           detail:
-               'Подготовленное предложение больше не описывает применяемый инструмент.',
+           detail: 'Подготовленное предложение больше не описывает применяемый инструмент.',
            context: {
              'expected_digest': expected.value,
              'actual_digest': actual.value,

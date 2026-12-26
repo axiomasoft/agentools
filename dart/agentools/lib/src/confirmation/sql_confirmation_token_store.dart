@@ -13,8 +13,7 @@ final class SqlConfirmationTokenStore implements ConfirmationTokenStore {
     this.dialect,
     bool? usePg19OnConflictDoSelect,
   }) : usePg19OnConflictDoSelect =
-           usePg19OnConflictDoSelect ??
-           (dialect == SqlDialect.postgres19Rls);
+           usePg19OnConflictDoSelect ?? (dialect == SqlDialect.postgres19Rls);
 
   final SqlExecutor _executor;
 

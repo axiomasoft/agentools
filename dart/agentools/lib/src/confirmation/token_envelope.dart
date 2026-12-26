@@ -241,9 +241,8 @@ final class TokenEnvelope {
 
   static DateTime _timeClaim(Map<String, Object> claims, String name) {
     final value = _stringClaim(claims, name);
-    if (!RegExp(
-      r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$',
-    ).hasMatch(value)) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$')
+        .hasMatch(value)) {
       throw ConfirmationFailure.tokenInvalid();
     }
     try {

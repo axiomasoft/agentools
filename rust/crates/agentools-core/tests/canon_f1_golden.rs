@@ -1,5 +1,5 @@
-//! Shared F1 vectors are external to this repository. Set AGENTOOLS_F1_VECTORS
-//! to override discovery under the host's projects directory.
+//! Shared F1 vectors vendored under `fixtures/golden/jcs/`. Set
+//! `AGENTOOLS_F1_VECTORS` to override the fixture path.
 use agentools_core::{
     hash::{self, CanonProfile::*, HashError},
     jcs::{self, Legacy202609Canonicalizer},
@@ -11,16 +11,8 @@ fn vectors() -> Result<Value, Box<dyn std::error::Error>> {
     let path = if let Some(path) = env::var_os("AGENTOOLS_F1_VECTORS") {
         PathBuf::from(path)
     } else {
-        let dir = PathBuf::from(env::var("HOME")?).join("projects");
-        fs::read_dir(dir)?
-            .flatten()
-            .map(|p| {
-                p.path().join(
-                    "plans/MASTER-PLAN/examples/golden-vectors/canon-2026-09-vs-v1.vectors.json",
-                )
-            })
-            .find(|p| p.is_file())
-            .ok_or("set AGENTOOLS_F1_VECTORS")?
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../fixtures/golden/jcs/canon-2026-09-vs-v1.vectors.json")
     };
     Ok(jcs::parse(&fs::read_to_string(path)?)?)
 }

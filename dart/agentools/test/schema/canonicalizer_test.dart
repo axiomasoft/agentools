@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
@@ -9,13 +10,10 @@ void main() {
 
   group('Canonicalizer', () {
     test('shared container depth boundary', () {
-      final cases =
-          jsonDecode(
-                File(
-                  '../../conformance/tests/fixtures/canonicalization-depth.json',
-                ).readAsStringSync(),
-              )
-              as List;
+      final cases = jsonDecode(
+        File('../../conformance/tests/fixtures/canonicalization-depth.json')
+            .readAsStringSync(),
+      ) as List;
       for (final item in cases.cast<Map<String, dynamic>>()) {
         Object? value;
         var json = 'null';
@@ -71,12 +69,11 @@ void main() {
     });
 
     test('matches PHP golden output for BMP keys', () {
-      final input = File(
-        'test/schema/data/bmp-weird.input.json',
-      ).readAsStringSync();
-      final expected = File(
-        'test/schema/data/bmp-weird.golden.txt',
-      ).readAsStringSync().replaceAll('\n', '');
+      final input = File('test/schema/data/bmp-weird.input.json')
+          .readAsStringSync();
+      final expected = File('test/schema/data/bmp-weird.golden.txt')
+          .readAsStringSync()
+          .replaceAll('\n', '');
       expect(canonicalizer.canonicalizeJson(input), expected);
     });
 
