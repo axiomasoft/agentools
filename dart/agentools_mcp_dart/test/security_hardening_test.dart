@@ -369,7 +369,10 @@ void main() {
           'jsonrpc': '2.0',
           'id': 1,
           'method': 'tools/call',
-          'params': {'name': 'does_not_exist', 'arguments': {}},
+          'params': {
+            'name': 'does_not_exist',
+            'arguments': <String, Object?>{},
+          },
         },
       );
       expect(unknownTool.statusCode, 404);

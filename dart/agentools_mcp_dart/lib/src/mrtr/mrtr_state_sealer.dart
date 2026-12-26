@@ -154,7 +154,8 @@ final class MrtrStateSealer {
     this.maxSealedBytes = ChaCha20Poly1305StateSealer.maxSealedBytes,
     this.activeKeyId,
     Map<String, StateSealerPort>? keyring,
-  }) : _sealer = sealer,
+  }) : // ignore: prefer_initializing_formals
+       _sealer = sealer,
        _canonicalizer = canonicalizer ?? Canonicalizer(),
        _keyring = keyring == null ? const {} : Map.unmodifiable(keyring) {
     if (maxSealedBytes <

@@ -57,7 +57,8 @@ final class StatelessMcpServerProfile {
     DateTime? legacy2025ShimExpiresAt,
     DateTime Function()? clock,
     Canonicalizer? canonicalizer,
-  }) : _mrtrSealer = mrtrSealer,
+  }) : // ignore: prefer_initializing_formals
+       _mrtrSealer = mrtrSealer,
        _canonicalizer = canonicalizer ?? Canonicalizer(),
        _clock = clock ?? (() => DateTime.now().toUtc()),
        legacy2025ShimExpiresAt =
