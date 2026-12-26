@@ -100,11 +100,10 @@ def request(key, raw, golden):
 
 
 def rust_adapter():
-    # Resolve Cargo's actual output path once, including custom target directories.
+    # Resolve Cargo's actual output path once inside rust/ so rust-toolchain.toml applies.
     build = subprocess.run(
-        ["cargo", "build", "--quiet", "--message-format=json", "--manifest-path", "rust/Cargo.toml",
-         "-p", "agentools-conformance"],
-        cwd=ROOT, stdout=subprocess.PIPE, check=True,
+        ["cargo", "build", "--quiet", "--message-format=json", "-p", "agentools-conformance"],
+        cwd=ROOT / "rust", stdout=subprocess.PIPE, check=True,
     )
     for line in build.stdout.splitlines():
         artifact = json.loads(line)

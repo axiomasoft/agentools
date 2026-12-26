@@ -17,7 +17,6 @@ import json
 import math
 import re
 import socketserver
-import sys
 import threading
 import unicodedata
 import urllib.parse
