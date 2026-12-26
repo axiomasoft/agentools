@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+
+import 'dart:convert';
 
 import '../contracts/approval_evidence_reader.dart';
 import '../contracts/authenticated_actor_provider.dart';
@@ -13,7 +14,8 @@ import '../contracts/confirmation_record_store.dart';
 import '../contracts/confirmation_token_store.dart';
 import '../contracts/tool_descriptor_registry.dart';
 import '../idempotency/arguments_fingerprint.dart';
-import '../idempotency/sql_idempotency_store.dart';
+import '../internal/constant_time.dart';
+import '../persistence/sql_dialect.dart';
 import '../persistence/sql_executor.dart';
 import '../schema/canonicalizer.dart';
 import '../tool/descriptor_digest.dart';
@@ -26,7 +28,6 @@ import 'confirmation_failure.dart';
 import 'confirmation_protocol.dart';
 import 'confirmation_record.dart';
 import 'confirmation_token.dart';
-import 'in_memory_confirmation_token_store.dart';
 import 'proposal.dart';
 import 'proposal_state.dart';
 import 'sql_confirmation_token_store.dart';
@@ -35,31 +36,8 @@ import 'token_key_provider.dart';
 import 'token_consume_outcome.dart';
 import 'token_purpose.dart';
 
-/// Optional extension for [ConfirmationRecordStore] implementations that
-/// participate in an external [SqlExecutor] ambient transaction.
-abstract interface class TransactionalConfirmationRecordStore
-    implements ConfirmationRecordStore {
-  Future<void> saveInTx(ConfirmationRecord record, SqlExecutor ambientTx);
-
-  Future<ConfirmationRecord?> recordInTx(
-    String proposalId,
-    int proposalVersion,
-    SqlExecutor ambientTx,
-  );
-}
-
-/// Optional extension for non-SQL [ConfirmationRecordStore] implementations
-/// that persist the superseded original record and successor record as a single
-/// all-or-nothing transition.
-abstract interface class AtomicConfirmationRecordStore
-    implements ConfirmationRecordStore {
-  /// Atomically persists both [supersededOriginal] and [successor], or throws
-  /// without modifying stored records.
-  Future<void> saveSupersede({
-    required ConfirmationRecord supersededOriginal,
-    required ConfirmationRecord successor,
-  });
-}
+export '../contracts/confirmation_record_store.dart'
+    show AtomicConfirmationRecordStore, TransactionalConfirmationRecordStore;
 
 /// Supported confirmation boundary.
 final class ConfirmationService {
@@ -101,8 +79,6 @@ final class ConfirmationService {
   final ConfirmationAuthorizer _authorizer;
   final Canonicalizer _canonicalizer;
   final TransactionalSqlExecutor? _transactionExecutor;
-  static final Expando<Map<String, Completer<void>>> _inMemoryTokenLocks =
-      Expando<Map<String, Completer<void>>>('inMemoryTokenLocks');
   Future<ConfirmationToken> prepare({
     required String actionId,
     required String toolName,
@@ -204,7 +180,7 @@ final class ConfirmationService {
       if (record.tenantId != actor.tenantId ||
           record.context.tenantId != actor.tenantId ||
           envelope.tenantId != actor.tenantId ||
-          record.tokenDigest != _digestToken(token) ||
+          !constantTimeStringEquals(record.tokenDigest, _digestToken(token)) ||
           parsed.proposalId != proposal.proposalId ||
           parsed.proposalVersion != proposal.proposalVersion ||
           parsed.actionId != proposal.actionId ||
@@ -257,15 +233,11 @@ final class ConfirmationService {
     }
 
     final store = _store;
-    final admitted =
-        ambientTx == null && store is InMemoryConfirmationTokenStore
-        ? await _withInMemoryTokenLock(
-            store,
-            _inMemoryTokenLockKey(
-              tenantId: envelope.tenantId,
-              tokenId: envelope.jti,
-            ),
-            admitCommit,
+    final admitted = ambientTx == null && store is ReversibleSupersedeTokenStore
+        ? await store.withTokenLock(
+            tenantId: envelope.tenantId,
+            tokenId: envelope.jti,
+            action: admitCommit,
           )
         : await admitCommit();
     final record = admitted.record;
@@ -368,11 +340,11 @@ final class ConfirmationService {
     final records = _records;
     final store = _store;
     if (ambientTx != null) {
-      if (store is InMemoryConfirmationTokenStore) {
+      if (store is ReversibleSupersedeTokenStore) {
         throw StateError(
-          'ConfirmationService.supersedeForEdit with ambientTx cannot use '
-          'InMemoryConfirmationTokenStore because in-memory token state does '
-          'not roll back with SQL transactions.',
+          'ConfirmationService.supersedeForEdit with ambientTx cannot use a '
+          'non-SQL ReversibleSupersedeTokenStore because in-memory token state '
+          'does not roll back with SQL transactions.',
         );
       }
       if (records is! TransactionalConfirmationRecordStore) {
@@ -391,25 +363,25 @@ final class ConfirmationService {
       );
     }
 
-    if (store is InMemoryConfirmationTokenStore) {
+    if (store is ReversibleSupersedeTokenStore) {
       if (_transactionExecutor != null ||
           records is TransactionalConfirmationRecordStore) {
         throw StateError(
-          'ConfirmationService.supersedeForEdit cannot combine '
-          'InMemoryConfirmationTokenStore with SQL transactionExecutor or '
+          'ConfirmationService.supersedeForEdit cannot combine a '
+          'non-SQL ReversibleSupersedeTokenStore with SQL transactionExecutor or '
           'TransactionalConfirmationRecordStore because in-memory token state '
           'does not roll back with SQL transactions.',
         );
       }
       if (records is! AtomicConfirmationRecordStore) {
         throw StateError(
-          'ConfirmationService.supersedeForEdit with '
-          'InMemoryConfirmationTokenStore requires an '
+          'ConfirmationService.supersedeForEdit with a '
+          'ReversibleSupersedeTokenStore requires an '
           'AtomicConfirmationRecordStore so token invalidation and both '
           'proposal record writes transition atomically.',
         );
       }
-      return _supersedeInMemory(
+      return _supersedeReversible(
         token: token,
         editedArguments: editedArguments,
         editedPreview: editedPreview,
@@ -490,11 +462,11 @@ final class ConfirmationService {
     return prepared.successorToken;
   }
 
-  Future<ConfirmationToken> _supersedeInMemory({
+  Future<ConfirmationToken> _supersedeReversible({
     required String token,
     required Object? editedArguments,
     required Map<String, Object?> editedPreview,
-    required InMemoryConfirmationTokenStore store,
+    required ReversibleSupersedeTokenStore store,
     required AtomicConfirmationRecordStore records,
   }) async {
     final now = _clock.now();
@@ -505,77 +477,48 @@ final class ConfirmationService {
       expectedIss: _issuer,
       expectedAud: _audience,
     );
-    final lockKey = _inMemoryTokenLockKey(
-      tenantId: envelope.tenantId,
-      tokenId: envelope.jti,
-    );
 
-    // Serialize in-memory supersede/commit attempts per (tenantId, tokenId) so
+    // Serialize reversible supersede/commit attempts per (tenantId, tokenId) so
     // a concurrent caller awaits the outcome of an in-flight edit: if the first
     // saveSupersede fails and rolls back, the waiter proceeds cleanly; if it
     // succeeds, the waiter observes the superseded state and throws spent.
-    return _withInMemoryTokenLock(store, lockKey, () async {
-      final prepared = await _prepareSupersede(
-        token: token,
-        editedArguments: editedArguments,
-        editedPreview: editedPreview,
-        loadRecord: records.record,
-      );
-
-      await store.supersede(
-        tenantId: prepared.envelope.tenantId,
-        tokenId: prepared.envelope.jti,
-        tokenDigestHex: _digestTokenHex(token),
-        purpose: TokenPurpose.confirmation,
-        supersededByTokenId: prepared.successorToken.jti,
-        expiresAt: prepared.parsed.expiresAt,
-        now: prepared.now,
-      );
-
-      try {
-        await records.saveSupersede(
-          supersededOriginal: prepared.supersededOriginal,
-          successor: prepared.successorRecord,
+    return store.withTokenLock(
+      tenantId: envelope.tenantId,
+      tokenId: envelope.jti,
+      action: () async {
+        final prepared = await _prepareSupersede(
+          token: token,
+          editedArguments: editedArguments,
+          editedPreview: editedPreview,
+          loadRecord: records.record,
         );
-      } catch (_) {
-        store.revertSupersede(
+
+        await store.supersede(
           tenantId: prepared.envelope.tenantId,
           tokenId: prepared.envelope.jti,
+          tokenDigestHex: _digestTokenHex(token),
+          purpose: TokenPurpose.confirmation,
           supersededByTokenId: prepared.successorToken.jti,
+          expiresAt: prepared.parsed.expiresAt,
+          now: prepared.now,
         );
-        rethrow;
-      }
-      return prepared.successorToken;
-    });
-  }
 
-  static String _inMemoryTokenLockKey({
-    required String tenantId,
-    required String tokenId,
-  }) => '$tenantId\x00$tokenId';
-
-  static Future<T> _withInMemoryTokenLock<T>(
-    InMemoryConfirmationTokenStore store,
-    String lockKey,
-    Future<T> Function() action,
-  ) async {
-    final locks = _inMemoryTokenLocks[store] ??= <String, Completer<void>>{};
-    final previous = locks[lockKey];
-    final current = Completer<void>();
-    locks[lockKey] = current;
-
-    if (previous != null) {
-      await previous.future;
-    }
-
-    try {
-      return await action();
-    } finally {
-      if (identical(locks[lockKey], current)) {
-        locks.remove(lockKey);
-      }
-      current.complete();
-    }
+        try {
+          await records.saveSupersede(
+            supersededOriginal: prepared.supersededOriginal,
+            successor: prepared.successorRecord,
+          );
+        } catch (_) {
+          store.revertSupersede(
+            tenantId: prepared.envelope.tenantId,
+            tokenId: prepared.envelope.jti,
+            supersededByTokenId: prepared.successorToken.jti,
+          );
+          rethrow;
+        }
+        return prepared.successorToken;
+      },
+    );
   }
 
   Future<_PreparedSupersede> _prepareSupersede({
@@ -608,7 +551,7 @@ final class ConfirmationService {
     if (record.tenantId != actor.tenantId ||
         record.context.tenantId != actor.tenantId ||
         envelope.tenantId != actor.tenantId ||
-        record.tokenDigest != _digestToken(token) ||
+        !constantTimeStringEquals(record.tokenDigest, _digestToken(token)) ||
         parsed.proposalId != proposal.proposalId ||
         parsed.proposalVersion != proposal.proposalVersion ||
         parsed.actionId != proposal.actionId ||
@@ -634,9 +577,18 @@ final class ConfirmationService {
       );
     }
 
+    final freshContext = await _contexts.resolveContext(
+      actor,
+      proposal.actionId,
+      proposal.toolName,
+    );
+    if (freshContext.tenantId != actor.tenantId) {
+      throw ConfirmationFailure.contextMismatch();
+    }
+
     final policy = await _policies.resolvePolicy(
       actor,
-      record.context,
+      freshContext,
       proposal.actionId,
       proposal.toolName,
     );
@@ -648,7 +600,14 @@ final class ConfirmationService {
     if (!policy.matches(record.policy)) {
       throw ConfirmationFailure.policyChanged();
     }
+    if (actor.id != proposal.proposerId && actor.id != policy.commitPrincipal) {
+      throw ConfirmationFailure.principalMismatch();
+    }
 
+    final editedFingerprint = ArgumentsFingerprint.fromArguments(
+      editedArguments,
+      _canonicalizer,
+    );
     final successorProposal = Proposal(
       proposalId: 'cnf-${TokenEnvelope.newJti()}',
       proposalVersion: proposal.proposalVersion + 1,
@@ -656,14 +615,30 @@ final class ConfirmationService {
       toolName: proposal.toolName,
       proposerId: actor.id,
       principal: policy.commitPrincipal,
-      argsFingerprint: ArgumentsFingerprint.fromArguments(
-        editedArguments,
-        _canonicalizer,
-      ),
+      argsFingerprint: editedFingerprint,
       descriptorDigest: currentDigest,
       expiresAt: now.add(Duration(seconds: policy.confirmationTtlSeconds)),
       preview: editedPreview,
     );
+    final request = AuthorizationRequest(
+      actor: actor,
+      tenantId: record.tenantId,
+      resourceId: freshContext.resourceId,
+      actionId: successorProposal.actionId,
+      toolName: successorProposal.toolName,
+      proposalId: successorProposal.proposalId,
+      proposalVersion: successorProposal.proposalVersion,
+      argsFingerprint: editedFingerprint,
+      descriptorDigest: currentDigest,
+      policyId: policy.policyId,
+      policyRevision: policy.revision,
+      environmentAttributes: freshContext.environmentAttributes,
+      riskAttributes: freshContext.riskAttributes,
+      delegationId: freshContext.delegationId,
+    );
+    if (!(await _authorizer.authorize(request)).isAllowed) {
+      throw ConfirmationFailure.authorizationDenied();
+    }
     final successorToken = _protocol.prepare(
       successorProposal,
       now,
@@ -685,7 +660,7 @@ final class ConfirmationService {
       successorRecord: ConfirmationRecord(
         tenantId: actor.tenantId,
         proposal: successorProposal,
-        context: record.context,
+        context: freshContext,
         policy: policy,
         tokenDigest: _digestToken(successorToken.value),
       ),

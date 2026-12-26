@@ -49,10 +49,12 @@ final class ScenarioRunner {
 }
 
 final class _ScenarioRun {
-  _ScenarioRun(this._expressions);
+  _ScenarioRun(this._expressions, {Canonicalizer? canonicalizer})
+    : _canonicalizer = canonicalizer ?? Canonicalizer();
 
   static const _keyDomain = 'agentools.scenario-step-key.v1';
   final ExpressionEvaluator _expressions;
+  final Canonicalizer _canonicalizer;
   int _executedSteps = 0;
 
   Future<ScenarioResult> execute(
@@ -147,6 +149,10 @@ final class _ScenarioRun {
             ),
           );
         }
+      } on ExpressionException {
+        rethrow;
+      } on ArgumentError {
+        rethrow;
       } catch (error) {
         if (_failureAction(stepMap, technical: true) == 'continue') {
           continue;
@@ -258,7 +264,7 @@ final class _ScenarioRun {
         operation == 'execute' ? 'step' : 'compensation',
       );
     }
-    return 'at1:${sha256.convert(utf8.encode(Canonicalizer().canonicalize([runId, scenarioId, stepId, operation])))}';
+    return 'at1:${sha256.convert(utf8.encode(_canonicalizer.canonicalize([runId, scenarioId, stepId, operation])))}';
   }
 
   Future<ToolExecutionResult> _invoke(
@@ -346,9 +352,7 @@ final class _ScenarioRun {
       );
     }
     try {
-      PayloadLimit.arguments.assertFits(
-        Canonicalizer().canonicalize(arguments),
-      );
+      PayloadLimit.arguments.assertFits(_canonicalizer.canonicalize(arguments));
       return (await tools.call(tool, arguments, idempotencyKey)).bounded();
     } on ToolExecutionException catch (exception) {
       return ToolExecutionResult.failure(exception.error).bounded();

@@ -4,6 +4,27 @@ import '../persistence/event_store_failure.dart';
 /// Redacts audit documents before AuditSink export. Tokens and PII never leave.
 final class AuditRedaction {
   static final _identifierValue = RegExp(r'^[A-Za-z0-9._:-]{1,128}$');
+  static final _sideEffectPattern = RegExp(r'^[a-z][a-z0-9]*\.[a-z0-9_]+$');
+  static final _currencyPattern = RegExp(r'^[A-Z]{3}$');
+  static final _traceIdPattern = RegExp(r'^[0-9a-f]{32}$');
+  static final _spanIdPattern = RegExp(r'^[0-9a-f]{16}$');
+
+  static const _documentEnvelopeAllow = {
+    'event_id',
+    'action_id',
+    'seq',
+    'expected_prev_seq',
+    'ts',
+    'actor',
+    'kind',
+    'event_version',
+    'spec_rev',
+    'payload',
+    'epoch',
+    'prev_hash',
+    'tenant_id',
+    'global_position',
+  };
 
   static const _allow = {
     'tool_name',
@@ -32,15 +53,55 @@ final class AuditRedaction {
     'email',
     'pii',
     'password',
+    'secret',
+    'api_key',
+    'authorization',
+    'cookie',
+    'jwt',
+    'bearer',
+    'credential',
+    'private_key',
+    'refresh_token',
+    'access_token',
+    'session_token',
+    'ssn',
+    'phone',
+    'card_number',
+    'cvv',
   };
+
+  static const _sensitiveIdentifierPrefixes = [
+    'secret_',
+    'password_',
+    'api_key_',
+    'credential_',
+    'private_key_',
+    'access_token_',
+    'refresh_token_',
+    'session_token_',
+    'auth_token_',
+    'bearer_',
+    'cookie_',
+    'jwt_',
+    'email_',
+    'phone_',
+    'ssn_',
+    'card_',
+    'cvv_',
+    'pan_',
+    'prompt_',
+  ];
 
   void assertPayload(Map<String, dynamic> payload, [String? kind]) {
     for (final entry in payload.entries) {
       final name = entry.key;
+      final lower = name.toLowerCase();
       PayloadLimit.auditText.assertFits(name);
-      final identifier = name.endsWith('_id') || name.endsWith('_digest');
+      final identifier =
+          (name.endsWith('_id') || name.endsWith('_digest')) &&
+          !_sensitiveIdentifierPrefixes.any(lower.startsWith);
       final allowed = _allow.contains(name) || identifier;
-      if (!allowed || _deny.contains(name)) {
+      if (!allowed || _deny.contains(lower)) {
         throw EventStoreFailure.auditForbiddenField(name);
       }
       final value = entry.value;
@@ -56,10 +117,12 @@ final class AuditRedaction {
           throw EventStoreFailure.auditForbiddenField(name);
         }
         for (final field in value.entries) {
-          final length = field.key == 'trace_id' ? 32 : 16;
+          final isTraceId = field.key == 'trace_id';
+          final pattern = isTraceId ? _traceIdPattern : _spanIdPattern;
+          final allZero = isTraceId ? '0' * 32 : '0' * 16;
           if (field.value is! String ||
-              (field.value as String).length != length ||
-              !RegExp('^[0-9a-f]{$length}\$').hasMatch(field.value as String)) {
+              !pattern.hasMatch(field.value as String) ||
+              field.value == allZero) {
             throw EventStoreFailure.auditForbiddenField('trace.${field.key}');
           }
         }
@@ -109,14 +172,13 @@ final class AuditRedaction {
       if (payload.containsKey(entry.key) &&
           !entry.value.contains(payload[entry.key]) &&
           !(entry.key == 'side_effect' &&
-              RegExp(r'^[a-z][a-z0-9]*\.[a-z0-9_]+$')
-                  .hasMatch(payload[entry.key] as String))) {
+              _sideEffectPattern.hasMatch(payload[entry.key] as String))) {
         throw EventStoreFailure.auditForbiddenField(entry.key);
       }
     }
     if (payload.containsKey('currency') &&
         ((payload['currency'] as String).length != 3 ||
-            !RegExp(r'^[A-Z]{3}$').hasMatch(payload['currency'] as String))) {
+            !_currencyPattern.hasMatch(payload['currency'] as String))) {
       throw EventStoreFailure.auditForbiddenField('currency');
     }
     if (kind == 'audit.limit_exceeded' &&
@@ -130,17 +192,26 @@ final class AuditRedaction {
   }
 
   Map<String, dynamic> redactDocument(Map<String, dynamic> document) {
+    for (final key in document.keys) {
+      if (!_documentEnvelopeAllow.contains(key)) {
+        throw EventStoreFailure.auditForbiddenField(key);
+      }
+    }
+    final rawKind = document['kind'];
+    if (rawKind != null && rawKind is! String) {
+      throw EventStoreFailure.auditForbiddenField('kind');
+    }
     final payload = document['payload'];
     final source = payload is Map
         ? Map<String, dynamic>.from(payload)
         : <String, dynamic>{};
     final clean = <String, dynamic>{};
     for (final entry in source.entries) {
-      if (!_deny.contains(entry.key)) {
+      if (!_deny.contains(entry.key.toLowerCase())) {
         clean[entry.key] = entry.value;
       }
     }
-    assertPayload(clean, document['kind'] as String?);
+    assertPayload(clean, rawKind as String?);
     return {...document, 'payload': clean};
   }
 }

@@ -17,17 +17,18 @@ final class ExpressionEvaluator {
     Map<String, dynamic> context, [
     Map<String, Map<String, dynamic>> steps = const {},
   ]) {
-    _visited = 0;
     final tree = _parser.parse(expression);
-    return _walk(tree, context, steps);
+    final state = _EvalState();
+    return _walk(tree, context, steps, state);
   }
 
   Object? _walk(
     ExpressionNode node,
     Map<String, dynamic> context,
     Map<String, Map<String, dynamic>> steps,
+    _EvalState state,
   ) {
-    if (++_visited > _limits.maxVisitedNodes) {
+    if (++state.visited > _limits.maxVisitedNodes) {
       throw ExpressionException.limit(
         'expression.max_visited_nodes',
         _limits.maxVisitedNodes,
@@ -48,14 +49,14 @@ final class ExpressionEvaluator {
         steps,
       ),
       NotNode(operand: final operand) => !_boolean(
-        _walk(operand, context, steps),
+        _walk(operand, context, steps, state),
       ),
       BinaryNode(
         operator: final operator,
         left: final left,
         right: final right,
       ) =>
-        _binary(operator, left, right, context, steps),
+        _binary(operator, left, right, context, steps, state),
     };
   }
 
@@ -65,9 +66,10 @@ final class ExpressionEvaluator {
     ExpressionNode right,
     Map<String, dynamic> context,
     Map<String, Map<String, dynamic>> steps,
+    _EvalState state,
   ) {
-    final leftValue = _walk(left, context, steps);
-    Object? rightValue() => _walk(right, context, steps);
+    final leftValue = _walk(left, context, steps, state);
+    Object? rightValue() => _walk(right, context, steps, state);
     return switch (operator) {
       '&&' => _boolean(leftValue) ? _boolean(rightValue()) : false,
       '||' => _boolean(leftValue) ? true : _boolean(rightValue()),
@@ -164,6 +166,8 @@ final class ExpressionEvaluator {
     }
     return true;
   }
+}
 
-  int _visited = 0;
+final class _EvalState {
+  int visited = 0;
 }
