@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace AgenTools\Bot;
 
+use AgenTools\Bot\Http\EndpointSecurityPolicy;
+use AgenTools\Bot\Support\JsonObjectNormalizer;
 use AgenTools\Ports\ModelPort;
-use InvalidArgumentException;
 use JsonException;
 use stdClass;
 
@@ -15,17 +16,19 @@ use stdClass;
 final class ThinHttpSseModelPort implements ModelPort
 {
     private const int MAX_BYTES = 8 * 1024 * 1024;
-    private readonly string $endpoint;
+    private const int MAX_LINE_BYTES = 512 * 1024;
 
-    public function __construct(string $endpoint)
-    {
-        $parts = parse_url($endpoint);
-        $scheme = is_array($parts) ? strtolower((string) ($parts['scheme'] ?? '')) : '';
-        $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
-        if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
-            throw new InvalidArgumentException('invalid model endpoint');
-        }
-        $this->endpoint = $endpoint;
+    private readonly string $endpoint;
+    private readonly bool $allowHttp;
+
+    public function __construct(
+        string $endpoint,
+        bool $allowInsecureLoopback = false,
+        ?EndpointSecurityPolicy $policy = null,
+    ) {
+        $security = $policy ?? new EndpointSecurityPolicy(allowInsecureLoopback: $allowInsecureLoopback);
+        $this->endpoint = $security->validateEndpoint($endpoint, 'model endpoint');
+        $this->allowHttp = str_starts_with(strtolower($this->endpoint), 'http://');
     }
 
     /**
@@ -104,7 +107,7 @@ final class ThinHttpSseModelPort implements ModelPort
                 $finishReason = 'stop';
             } else {
                 try {
-                    $event = json_decode($data, false, 512, JSON_THROW_ON_ERROR);
+                    $event = json_decode($data, false, 64, JSON_THROW_ON_ERROR);
                 } catch (JsonException) {
                     $abortCause = 'invalid_json';
                     return false;
@@ -186,16 +189,33 @@ final class ThinHttpSseModelPort implements ModelPort
                 return 0;
             }
 
-            for ($i = 0; $i < $len; ++$i) {
-                $byte = $chunk[$i];
-                $skip = $prevCr && $byte === "\n";
-                $prevCr = $byte === "\r";
-                if ($skip) {
-                    continue;
+            $offset = 0;
+            if ($prevCr && $len > 0 && $chunk[0] === "\n") {
+                $offset = 1;
+            }
+            $prevCr = false;
+
+            while ($offset < $len) {
+                $span = strcspn($chunk, "\r\n", $offset);
+                $lineBuf .= substr($chunk, $offset, $span);
+                if (strlen($lineBuf) > self::MAX_LINE_BYTES) {
+                    $abortCause = 'response_too_large';
+                    return 0;
                 }
-                if (!$prevCr && $byte !== "\n") {
-                    $lineBuf .= $byte;
-                    continue;
+                $offset += $span;
+                if ($offset >= $len) {
+                    break;
+                }
+                $delim = $chunk[$offset];
+                ++$offset;
+                if ($delim === "\r") {
+                    if ($offset < $len) {
+                        if ($chunk[$offset] === "\n") {
+                            ++$offset;
+                        }
+                    } else {
+                        $prevCr = true;
+                    }
                 }
                 $line = $lineBuf;
                 $lineBuf = '';
@@ -207,6 +227,7 @@ final class ThinHttpSseModelPort implements ModelPort
             return $len;
         };
 
+        $protocols = $this->allowHttp ? (CURLPROTO_HTTP | CURLPROTO_HTTPS) : CURLPROTO_HTTPS;
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $payload,
@@ -218,6 +239,12 @@ final class ThinHttpSseModelPort implements ModelPort
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_MAXREDIRS => 0,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_PROTOCOLS => $protocols,
+            CURLOPT_REDIR_PROTOCOLS => $protocols,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROXY => '',
+            CURLOPT_NOSIGNAL => true,
             CURLOPT_FRESH_CONNECT => true,
             CURLOPT_FORBID_REUSE => true,
             CURLOPT_FAILONERROR => false,
@@ -311,14 +338,9 @@ final class ThinHttpSseModelPort implements ModelPort
      */
     private static function normalizePart(mixed $part): array
     {
-        if ($part instanceof stdClass) {
+        if ($part instanceof stdClass || is_array($part)) {
             /** @var array<string, mixed> $converted */
-            $converted = self::toArray($part);
-            return $converted;
-        }
-        if (is_array($part)) {
-            /** @var array<string, mixed> $converted */
-            $converted = self::toArray($part);
+            $converted = JsonObjectNormalizer::toArray($part);
             return $converted;
         }
 
@@ -340,21 +362,5 @@ final class ThinHttpSseModelPort implements ModelPort
         }
 
         return $out;
-    }
-
-    private static function toArray(mixed $value): mixed
-    {
-        if ($value instanceof stdClass) {
-            $out = [];
-            foreach (get_object_vars($value) as $k => $v) {
-                $out[(string) $k] = self::toArray($v);
-            }
-            return $out;
-        }
-        if (is_array($value)) {
-            return array_map(self::toArray(...), $value);
-        }
-
-        return $value;
     }
 }

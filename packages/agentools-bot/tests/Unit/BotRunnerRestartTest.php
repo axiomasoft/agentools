@@ -198,7 +198,7 @@ final class BotRunnerRestartTest extends TestCase
             ];
 
             [$outcome, $requests] = $this->withMockHttpServer($status, $body, $delayMs, static function (string $url) use ($request): array {
-                return (new ThinHttpSseModelPort($url))->invokeOnce($request);
+                return (new ThinHttpSseModelPort($url, allowInsecureLoopback: true))->invokeOnce($request);
             });
 
             self::assertCount(1, $requests, "Expected exactly 1 physical request for {$expectedDetail}");
@@ -213,7 +213,7 @@ final class BotRunnerRestartTest extends TestCase
         // Verify multiline CRLF SSE + comment + UTF-8 + [DONE]
         $crlfBody = ": ping\r\n\r\ndata: {\"delta\":\r\ndata: \"да\"}\r\n\r\ndata: [DONE]\n\n";
         [$completed, $requests] = $this->withMockHttpServer(200, $crlfBody, 0, static function (string $url): array {
-            return (new ThinHttpSseModelPort($url))->invokeOnce([
+            return (new ThinHttpSseModelPort($url, allowInsecureLoopback: true))->invokeOnce([
                 'attempt_id' => 'crlf',
                 'content_version' => 'v1',
                 'route' => 'local.http',
@@ -463,7 +463,7 @@ final class BotRunnerRestartTest extends TestCase
         $manifest = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($manifest);
         self::assertIsArray($manifest['require'] ?? null);
-        self::assertSame('*', $manifest['require']['agentools/sdk'] ?? null);
+        self::assertSame('^1.0', $manifest['require']['agentools/sdk'] ?? null);
         self::assertSame('stable', $manifest['minimum-stability'] ?? null);
 
         $composerBin = trim((string) shell_exec('command -v composer 2>/dev/null'));
@@ -509,7 +509,7 @@ final class BotRunnerRestartTest extends TestCase
         );
 
         $proc = proc_open(
-            [$composerBin, 'update', '--dry-run', '--no-interaction', '--no-plugins', '--no-scripts', '--working-dir=' . $workDir],
+            [PHP_BINARY, $composerBin, 'update', '--dry-run', '--no-interaction', '--no-plugins', '--no-scripts', '--working-dir=' . $workDir],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
         );

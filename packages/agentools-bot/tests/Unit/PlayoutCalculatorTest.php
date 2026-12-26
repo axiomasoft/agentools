@@ -251,7 +251,7 @@ JSON;
         ];
 
         [$log, $events] = $this->withGatewayServer($scriptedResponses, function (string $origin) use ($digest, $capabilities, $receipt): array {
-            $client = new LoqumVoiceClient($origin, 'test');
+            $client = new LoqumVoiceClient($origin, 'test', allowInsecureLoopback: true);
 
             self::assertSame($capabilities, $client->capabilities());
             $client->openSession(['host' => ['session_ref' => 'a/b'], 'host_capabilities_digest' => $digest]);
@@ -431,7 +431,7 @@ try {
     $out['calc_bad_utf8'] = $e::class;
 }
 
-$client = new \AgenTools\Bot\LoqumVoiceClient($origin, 'test');
+$client = new \AgenTools\Bot\LoqumVoiceClient($origin, 'test', allowInsecureLoopback: true);
 foreach (['nfc' => "é", 'nfd' => "e\u{0301}"] as $label => $text) {
     try {
         $client->finalizeUtterance('s', 'k', [
@@ -527,7 +527,7 @@ PHP;
         self::assertSame(8192, mb_strlen(PlayoutCalculator::normalizeNfc($expandingText), 'UTF-8'));
 
         [$log] = $this->withGatewayServer([['200', ['ok' => true]]], static function (string $baseUrl) use ($expandingText): void {
-            $client = new LoqumVoiceClient($baseUrl, 'token');
+            $client = new LoqumVoiceClient($baseUrl, 'token', allowInsecureLoopback: true);
             try {
                 $client->finalizeUtterance('sess_1', 'utt_1', [
                     'media_epoch' => 1,
