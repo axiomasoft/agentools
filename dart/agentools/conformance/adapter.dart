@@ -51,6 +51,8 @@ Future<void> main(List<String> args) async {
           }
           engine.configure(fixedClock, fixedSeed);
         case 'golden_pair':
+          // Validate raw JSON before jsonDecode collapses duplicate object keys.
+          Canonicalizer().canonicalizeJson(line);
           final vectorId = message['vector_id']?.toString();
           if (vectorId != null) {
             goldenPairs[vectorId] = Map<String, dynamic>.from(message);

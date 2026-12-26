@@ -231,12 +231,12 @@ impl State {
             {
                 Cancelled
             } // T36..38
-            (None, _) => return Err(Transition), // Stream must open with action_created.
             (
                 _,
                 "action_created"
                 | "action_started"
                 | "input_recorded"
+                | "epoch_started"
                 | "confirmation_requested"
                 | "confirmation_resolved"
                 | "effect_requested"
@@ -246,9 +246,10 @@ impl State {
                 | "action_failed"
                 | "task_bound"
                 | "task_binding_lost"
+                | "cancellation_requested"
                 | "action_cancelled",
             ) => return Err(Transition),
-            _ => return Ok(()), // ALC-15: ignore unknown future kinds after action_created.
+            _ => return Ok(()), // ALC-15: ignore unknown future kinds even before action_created.
         };
         self.status = Some(target);
         Ok(())
@@ -437,9 +438,15 @@ mod tests {
         ])?;
         assert_eq!(fold(&missing_pid, true), Err(Transition));
 
-        // Unknown event before action_created must fail.
-        let unknown_first = journal(&[("future_kind", json!({}))])?;
-        assert_eq!(fold(&unknown_first, true), Err(Transition));
+        // Known core lifecycle event before action_created must fail.
+        let started_first = journal(&[("action_started", json!({}))])?;
+        assert_eq!(fold(&started_first, true), Err(Transition));
+
+        // ALC-15: unknown extension event before action_created is retained without transition.
+        let unknown_first = journal(&[("vendor.unknown", json!({"opaque": "preserve"}))])?;
+        let unknown_state = fold(&unknown_first, false)?;
+        assert_eq!(unknown_state.status, None);
+        assert_eq!(unknown_state.seq, 1);
 
         // Empty ts must fail.
         let mut empty_ts = journal(&[("action_created", json!({}))])?;

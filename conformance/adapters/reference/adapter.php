@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+require dirname(__DIR__, 3) . '/php/vendor/autoload.php';
 require __DIR__ . '/ReferenceEngine.php';
 require __DIR__ . '/CompiledReference.php';
 
+use AgenTools\Idempotency\ArgumentsFingerprint;
 use AgenTools\Reference\ReferenceEngine;
+use AgenTools\Schema\Canonicalizer;
 
 /**
  * Внешняя оболочка эталона намеренно владеет только JSONL-протоколом. Семантика
@@ -19,7 +22,7 @@ $goldenPairs = [];
 
 while (($line = fgets(STDIN)) !== false) {
     try {
-        $message = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+        $message = json_decode($line, true, Canonicalizer::MAX_DEPTH + 2, JSON_THROW_ON_ERROR);
         if (!is_array($message)) {
             throw new RuntimeException('harness message must be an object');
         }
@@ -38,6 +41,14 @@ while (($line = fgets(STDIN)) !== false) {
                 $engine->configure($message['fixed_clock'] ?? null, $message['fixed_seed'] ?? null);
                 break;
             case 'golden_pair':
+                $canonicalizer = new Canonicalizer();
+                // Reject duplicate keys in the raw JSON envelope before decoding.
+                $canonicalizer->canonicalizeJson($line);
+                $decodedPair = json_decode($line, false, Canonicalizer::MAX_DEPTH + 2, JSON_THROW_ON_ERROR);
+                if (!$decodedPair instanceof stdClass || !property_exists($decodedPair, 'input')) {
+                    throw new RuntimeException('golden_pair missing input');
+                }
+                $message['input'] = $decodedPair->input;
                 $goldenPairs[$message['vector_id'] ?? ''] = $message;
                 break;
             case 'run':
@@ -46,9 +57,22 @@ while (($line = fgets(STDIN)) !== false) {
                 }
                 if (isset($goldenPairs[$message['vector_id']])) {
                     $pair = $goldenPairs[$message['vector_id']];
-                    // Reference adapter owns the canonicalization result; the runner only compares bytes.
-                    $canonical = $pair['golden'];
-                    emit(['type' => 'result', 'vector_id' => $message['vector_id'], 'outcome' => 'completed', 'final_state' => 'completed', 'canonical' => $canonical, 'canonical_golden' => $pair['golden']]);
+                    $golden = (string) $pair['golden'];
+                    $canonicalizer = new Canonicalizer();
+                    $eol = str_ends_with($golden, "\r\n") ? "\r\n" : (str_ends_with($golden, "\n") ? "\n" : '');
+                    $goldenBody = $eol === '' ? $golden : substr($golden, 0, -strlen($eol));
+                    $computed = str_starts_with($goldenBody, 'sha-256:')
+                        ? ArgumentsFingerprint::fromArguments($pair['input'], $canonicalizer)->value
+                        : $canonicalizer->canonicalize($pair['input']);
+                    $matches = $computed === $goldenBody;
+                    emit([
+                        'type' => 'result',
+                        'vector_id' => $message['vector_id'],
+                        'outcome' => $matches ? 'completed' : 'failed',
+                        'final_state' => $matches ? 'completed' : 'failed',
+                        'canonical' => $computed . $eol,
+                        'canonical_golden' => $golden,
+                    ]);
                     break;
                 }
                 $engine->run($message['vector_id'], $message['vector'], static function (array $out): array {
@@ -80,15 +104,4 @@ function emit(array $message): void
 {
     echo json_encode($message, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
     flush();
-}
-
-function canonical(mixed $value): string
-{
-    if (is_array($value) && !array_is_list($value)) {
-        ksort($value, SORT_STRING);
-        foreach ($value as $key => $item) {
-            $value[$key] = json_decode(canonical($item), true, 512, JSON_THROW_ON_ERROR);
-        }
-    }
-    return json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
 }

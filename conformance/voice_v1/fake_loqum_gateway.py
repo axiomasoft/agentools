@@ -14,317 +14,28 @@ import argparse
 import hashlib
 import http.server
 import json
+import math
 import re
 import socketserver
 import sys
 import threading
 import unicodedata
 import urllib.parse
+from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator, ValidationError
 
-# Frozen verbatim from examples/schemas/voice-v1-contract.schema.json
-VOICE_V1_CONTRACT_SCHEMA: dict[str, Any] = {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://axiomasoft.dev/schemas/loqum/voice-v1-contract.schema.json",
-    "title": "Loqum Universal OCI Plugin Contract voice/1",
-    "description": (
-        "Canonical request/response/event definitions for voice/1 (D15-D17). "
-        "Zero school-specific fields. Portable regex subset only."
-    ),
-    "$defs": {
-        "Identifier": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256,
-        },
-        "Sha256Digest": {
-            "type": "string",
-            "pattern": "^sha-256:[0-9a-f]{64}$",
-        },
-        "CapabilitiesResponse": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "contract",
-                "capabilities_digest",
-                "gateway_version",
-                "features",
-                "closure_reasons",
-            ],
-            "properties": {
-                "contract": {"const": "voice-capabilities/1"},
-                "capabilities_digest": {"$ref": "#/$defs/Sha256Digest"},
-                "gateway_version": {"type": "string", "minLength": 1, "maxLength": 64},
-                "features": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "required": [
-                        "dictation",
-                        "live_audio",
-                        "playout_receipts",
-                        "interactive_ack",
-                        "recording",
-                        "usage_receipt",
-                    ],
-                    "properties": {
-                        "dictation": {
-                            "type": "string",
-                            "enum": ["ready", "degraded", "disabled"],
-                        },
-                        "live_audio": {
-                            "type": "string",
-                            "enum": ["ready", "degraded", "disabled"],
-                        },
-                        "playout_receipts": {
-                            "type": "string",
-                            "enum": ["ready", "degraded", "disabled"],
-                        },
-                        "interactive_ack": {
-                            "type": "string",
-                            "enum": ["ready", "degraded", "disabled"],
-                        },
-                        "recording": {
-                            "type": "string",
-                            "enum": ["ready", "degraded", "disabled"],
-                        },
-                        "usage_receipt": {
-                            "type": "string",
-                            "enum": ["ready", "degraded", "disabled"],
-                        },
-                    },
-                },
-                "closure_reasons": {
-                    "type": "array",
-                    "minItems": 1,
-                    "uniqueItems": True,
-                    "items": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{1,63}$",
-                    },
-                },
-            },
-        },
-        "AudioEvidence": {
-            "oneOf": [
-                {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "required": ["kind", "ref", "sha256"],
-                    "properties": {
-                        "kind": {"const": "artifact_sha256"},
-                        "ref": {"$ref": "#/$defs/Identifier"},
-                        "sha256": {"$ref": "#/$defs/Sha256Digest"},
-                    },
-                },
-                {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "required": ["kind", "reason"],
-                    "properties": {
-                        "kind": {"const": "not_retained"},
-                        "reason": {
-                            "type": "string",
-                            "enum": ["no_recording_consent", "policy"],
-                        },
-                    },
-                },
-            ]
-        },
-        "UtteranceOpenRequest": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "mode",
-                "binding_key",
-                "media_epoch",
-                "auth_revision",
-                "context_revision",
-                "open_deadline_at",
-            ],
-            "properties": {
-                "mode": {"type": "string", "enum": ["voice_memo", "live_stream"]},
-                "binding_key": {"$ref": "#/$defs/Identifier"},
-                "participant_track": {"type": ["string", "null"], "maxLength": 128},
-                "media_epoch": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "auth_revision": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                },
-                "context_revision": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                },
-                "open_deadline_at": {
-                    "type": "string",
-                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",
-                },
-                "audio_evidence": {
-                    "oneOf": [{"type": "null"}, {"$ref": "#/$defs/AudioEvidence"}]
-                },
-            },
-        },
-        "UtteranceSegment": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": ["segment_id", "position", "text", "start_ms", "end_ms"],
-            "properties": {
-                "segment_id": {"$ref": "#/$defs/Identifier"},
-                "position": {"type": "integer", "minimum": 0, "maximum": 255},
-                "text": {"type": "string", "minLength": 1, "maxLength": 4096},
-                "start_ms": {"type": "integer", "minimum": 0, "maximum": 3600000},
-                "end_ms": {"type": "integer", "minimum": 1, "maximum": 3600000},
-            },
-        },
-        "UtteranceFinalizeRequest": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "media_epoch",
-                "auth_revision",
-                "context_revision",
-                "audio_evidence",
-                "segments",
-            ],
-            "properties": {
-                "media_epoch": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "auth_revision": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                },
-                "context_revision": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                },
-                "audio_evidence": {"$ref": "#/$defs/AudioEvidence"},
-                "segments": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 256,
-                    "items": {"$ref": "#/$defs/UtteranceSegment"},
-                },
-            },
-        },
-        "SpeakRequest": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "binding_key",
-                "speak_key",
-                "host_generation_ref",
-                "media_epoch",
-                "response_ref",
-                "response_version",
-                "response_hash",
-                "display_text",
-                "spoken_text",
-            ],
-            "properties": {
-                "binding_key": {"$ref": "#/$defs/Identifier"},
-                "speak_key": {"$ref": "#/$defs/Identifier"},
-                "host_generation_ref": {"$ref": "#/$defs/Identifier"},
-                "media_epoch": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "response_ref": {"$ref": "#/$defs/Identifier"},
-                "response_version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "response_hash": {"$ref": "#/$defs/Sha256Digest"},
-                "display_text": {"type": "string", "minLength": 1, "maxLength": 65536},
-                "spoken_text": {"type": "string", "minLength": 1, "maxLength": 65536},
-                "word_timing_map_ref": {"type": ["string", "null"], "maxLength": 256},
-            },
-        },
-        "InteractiveAckRequest": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "command_id",
-                "command_revision",
-                "generation_epoch",
-                "observed_through_seq",
-                "ack_key",
-                "participant_identity",
-                "status",
-            ],
-            "properties": {
-                "command_id": {"$ref": "#/$defs/Identifier"},
-                "command_revision": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "generation_epoch": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "observed_through_seq": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                },
-                "ack_key": {"$ref": "#/$defs/Identifier"},
-                "participant_identity": {"$ref": "#/$defs/Identifier"},
-                "status": {
-                    "type": "string",
-                    "enum": ["applied", "skipped", "expired", "revoked_locally"],
-                },
-            },
-        },
-        "UsageReceipt": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": [
-                "receipt_id",
-                "attempt_ref",
-                "status",
-                "revision",
-                "audio_input_ms",
-                "audio_output_ms",
-                "stt_chars",
-                "tts_chars",
-            ],
-            "properties": {
-                "receipt_id": {"$ref": "#/$defs/Identifier"},
-                "attempt_ref": {"$ref": "#/$defs/Identifier"},
-                "status": {"type": "string", "enum": ["provisional", "final"]},
-                "revision": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                },
-                "adjusts_receipt_id": {"type": ["string", "null"], "maxLength": 256},
-                "audio_input_ms": {"type": "integer", "minimum": 0, "maximum": 86400000},
-                "audio_output_ms": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 86400000,
-                },
-                "stt_chars": {"type": "integer", "minimum": 0, "maximum": 10000000},
-                "tts_chars": {"type": "integer", "minimum": 0, "maximum": 10000000},
-            },
-        },
-    },
-}
+_SCHEMA_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "packages"
+    / "agentools-bot"
+    / "resources"
+    / "voice-v1-contract.schema.json"
+)
+VOICE_V1_CONTRACT_SCHEMA: dict[str, Any] = json.loads(
+    _SCHEMA_PATH.read_text(encoding="utf-8")
+)
 
 FORBIDDEN_PRODUCT_KEYS = frozenset(
     {
@@ -339,11 +50,96 @@ FORBIDDEN_PRODUCT_KEYS = frozenset(
 )
 
 SHA256_RE = re.compile(r"^sha-256:[0-9a-f]{64}$")
+_MAX_SAFE_INT = 9007199254740991
+
+
+def _jcs_escape_string(value: str) -> str:
+    """RFC 8785 §3.2.2.2 string serialization."""
+    out: list[str] = ['"']
+    for ch in value:
+        code = ord(ch)
+        if 0xD800 <= code <= 0xDFFF:
+            raise ValueError("lone UTF-16 surrogate in JSON string")
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif ch == "\b":
+            out.append("\\b")
+        elif ch == "\f":
+            out.append("\\f")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif code < 0x20:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _jcs_number(value: int | float) -> str:
+    """RFC 8785 §3.2.2.3 ES6 Number.prototype.toString serialization."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        if abs(value) > _MAX_SAFE_INT:
+            raise ValueError(f"integer outside IEEE-754 safe range: {value}")
+        return str(value)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite float forbidden in JCS: {value!r}")
+    if value == 0.0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    av = abs(value)
+    if 1e-6 <= av < 1e21:
+        text = repr(av)
+        if "e" not in text and "E" not in text:
+            if text.endswith(".0"):
+                text = text[:-2]
+            return sign + text
+        mantissa, exp_s = text.lower().split("e")
+        exp = int(exp_s)
+        digits = mantissa.replace(".", "")
+        pos = len(mantissa.split(".")[0]) + exp
+        if pos <= 0:
+            return f"{sign}0.{'0' * (-pos)}{digits}"
+        if pos >= len(digits):
+            return f"{sign}{digits}{'0' * (pos - len(digits))}"
+        return f"{sign}{digits[:pos]}.{digits[pos:]}"
+    mantissa, exp_s = repr(av).lower().split("e")
+    if mantissa.endswith(".0"):
+        mantissa = mantissa[:-2]
+    exp = int(exp_s)
+    exp_sign = "+" if exp >= 0 else "-"
+    return f"{sign}{mantissa}e{exp_sign}{abs(exp)}"
 
 
 def jcs_canonicalize(value: Any) -> str:
-    """RFC 8785 JCS serialization for JSON objects/arrays/strings/ints/bools/null."""
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    """Strict RFC 8785 JCS serializer with UTF-16 code-unit key ordering."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return _jcs_number(value)
+    if isinstance(value, str):
+        return _jcs_escape_string(value)
+    if isinstance(value, list):
+        return "[" + ",".join(jcs_canonicalize(item) for item in value) + "]"
+    if isinstance(value, dict):
+        items: list[tuple[bytes, str, Any]] = []
+        for k, v in value.items():
+            if not isinstance(k, str):
+                raise ValueError(f"object key must be string, got {type(k).__name__}")
+            items.append((k.encode("utf-16-be"), k, v))
+        items.sort(key=lambda pair: pair[0])
+        return "{" + ",".join(f"{_jcs_escape_string(k)}:{jcs_canonicalize(v)}" for _, k, v in items) + "}"
+    raise ValueError(f"unsupported JCS value type: {type(value).__name__}")
 
 
 def sha256_jcs(value: Any) -> str:

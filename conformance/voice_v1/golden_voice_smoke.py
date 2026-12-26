@@ -71,7 +71,9 @@ def _run_against_fresh_gateway(
 def main() -> int:
     repo_root = THIS_DIR.parent.parent
     rust_dir = repo_root / "rust"
-    phpunit_bin = repo_root / "php" / "vendor" / "bin" / "phpunit"
+    bot_phpunit = repo_root / "packages" / "agentools-bot" / "vendor" / "bin" / "phpunit"
+    phpunit_bin = bot_phpunit if bot_phpunit.is_file() else repo_root / "php" / "vendor" / "bin" / "phpunit"
+    bot_config = repo_root / "packages" / "agentools-bot" / "phpunit.xml"
     php_test = (
         repo_root
         / "packages"
@@ -80,6 +82,10 @@ def main() -> int:
         / "Unit"
         / "VoiceGoldenReplaySmokeTest.php"
     )
+    php_cmd = [str(phpunit_bin)]
+    if bot_phpunit.is_file() and bot_config.is_file():
+        php_cmd.extend(["-c", str(bot_config)])
+    php_cmd.append(str(php_test))
 
     with tempfile.TemporaryDirectory(prefix="agt_voice_parity_") as tmp:
         tmp_path = Path(tmp)
@@ -102,7 +108,7 @@ def main() -> int:
         )
 
         php_report = _run_against_fresh_gateway(
-            [str(phpunit_bin), str(php_test)],
+            php_cmd,
             cwd=repo_root,
             report_path=php_report_path,
         )

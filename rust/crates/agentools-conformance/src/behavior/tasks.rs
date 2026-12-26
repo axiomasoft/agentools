@@ -1,19 +1,19 @@
-use super::{Driver, Reply, text};
+use super::{Driver, Reply, field, text};
 use serde_json::{Value, json};
 
 impl Driver<'_, '_> {
     pub(super) fn task(&mut self, task: &Value) -> Reply {
         let call = self.call()?;
-        let result = self.tool(&call["tool"], "prepare", &call["args"])?;
-        if result["is_error"] == true {
+        let result = self.tool(field(call, "tool"), "prepare", field(call, "args"))?;
+        if field(&result, "is_error") == true {
             return self.finish("failed");
         }
         let id = text(task, "task_id")?;
         let mut status = text(task, "status")?;
         let mut operations = vec![];
         if status == "input_required" {
-            if task["operation"] == "GetTaskPayloadRequest" {
-                operations.push(&task["operation"])
+            if field(task, "operation") == "GetTaskPayloadRequest" {
+                operations.push(field(task, "operation"))
             } else {
                 status = "failed"
             }
@@ -29,10 +29,10 @@ impl Driver<'_, '_> {
 
     pub(super) fn long_operation(&mut self) -> Reply {
         let call = self.call()?;
-        let name = &call["tool"];
-        let args = &call["args"];
+        let name = field(call, "tool");
+        let args = field(call, "args");
         let prepared = self.tool(name, "prepare", args)?;
-        if prepared["is_error"] == true {
+        if field(&prepared, "is_error") == true {
             return self.finish("failed");
         }
         let sync = self.rule == "LOP-1";
@@ -40,8 +40,11 @@ impl Driver<'_, '_> {
             "action_started",
             json!({"transport":if sync{"synchronous"}else{"task"}}),
         )?;
-        let demo = self.descriptor(call)?["_meta"]["dev.agentools/action"]["side_effect"] == "read";
-        let suffix = args["value"]
+        let demo = self
+            .descriptor(call)?
+            .pointer("/_meta/dev.agentools~1action/side_effect")
+            == Some(&json!("read"));
+        let suffix = field(args, "value")
             .as_str()
             .and_then(|v| v.rsplit('-').next())
             .unwrap_or("1");
@@ -49,7 +52,7 @@ impl Driver<'_, '_> {
         let tick = self
             .script
             .iter()
-            .any(|s| s["tick_seconds"].as_u64().is_some_and(|n| n > 0));
+            .any(|s| field(s, "tick_seconds").as_u64().is_some_and(|n| n > 0));
         let input_error = "agentools.precondition.task_input_required_while_applying";
         // With no task_message the LOP driver simulates the transport
         // selected by the rule group. Explicit channel updates use task().
@@ -92,7 +95,11 @@ impl Driver<'_, '_> {
             }
         } else {
             self.event("confirmation_requested", json!({}))?;
-            match self.script.iter().find_map(|s| s["approval"].as_str()) {
+            match self
+                .script
+                .iter()
+                .find_map(|s| field(s, "approval").as_str())
+            {
                 Some("approve") => {}
                 Some("reject" | "revoke") => return self.finish("rejected"),
                 Some("expire") => return self.finish("expired"),
@@ -104,7 +111,7 @@ impl Driver<'_, '_> {
             }
             self.event("effect_requested", effect.clone())?;
             let reply = self.tool(name, "commit", args)?;
-            if reply["is_error"] == true {
+            if field(&reply, "is_error") == true {
                 return self.finish("failed");
             }
             match self.rule {
@@ -113,7 +120,7 @@ impl Driver<'_, '_> {
                     if self
                         .script
                         .iter()
-                        .skip_while(|s| s["approval"] != "approve")
+                        .skip_while(|s| field(s, "approval") != "approve")
                         .any(|s| s.get("user_input").is_some()) =>
                 {
                     self.event("cancellation_requested", json!({}))?;
@@ -130,11 +137,13 @@ impl Driver<'_, '_> {
                 return self.finish("applying");
             }
             // Fixed handles for the v1 Tasks, signal and binding transports.
-            let task = reply["task_id"].as_str().unwrap_or(match self.rule {
-                "LOP-1" => "task-77",
-                "LOP-6" => "task-88",
-                _ => "task-99",
-            });
+            let task = field(&reply, "task_id")
+                .as_str()
+                .unwrap_or(match self.rule {
+                    "LOP-1" => "task-77",
+                    "LOP-6" => "task-88",
+                    _ => "task-99",
+                });
             self.event("task_bound", json!({"task_id":task}))?;
             if !tick {
                 return self.finish("running");
