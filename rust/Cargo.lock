@@ -9,7 +9,6 @@ dependencies = [
  "agentools-core",
  "agentools-runtime",
  "agentools-store-sqlite",
- "agentools-voice-loqum",
  "rusqlite",
  "serde_json",
  "tempfile",
@@ -42,9 +41,9 @@ dependencies = [
  "agentools-core",
  "agentools-store-sqlite",
  "reqwest",
- "rusqlite",
  "serde",
  "serde_json",
+ "thiserror",
  "tokio",
 ]
 

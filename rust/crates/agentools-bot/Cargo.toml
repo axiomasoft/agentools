@@ -15,10 +15,6 @@ serde_json.workspace = true
 agentools-store-sqlite = { path = "../agentools-store-sqlite" }
 tokio.workspace = true
 agentools-runtime = { path = "../agentools-runtime" }
-agentools-voice-loqum = { path = "../agentools-voice-loqum", optional = true }
-
-[features]
-voice = ["dep:agentools-voice-loqum"]
 
 [dev-dependencies]
 rusqlite.workspace = true

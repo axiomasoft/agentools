@@ -1,13 +1,12 @@
 //! Single-model local turns. Trusted read tools enrich the frozen context.
-use crate::{Result, history_port::HistoryPort, model_port::*};
+use crate::{Result, RuntimeError, history_port::HistoryPort, model_port::*};
 use agentools_core::{
     bot_spec::{BotSpec, CompiledBotSpec},
     decider::*,
     hash::hash_v1,
     ids::*,
 };
-use agentools_store_sqlite as store;
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use agentools_store_sqlite::{Attempt, SqliteBotStore, Turn};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -16,6 +15,7 @@ pub type ReadTools = BTreeMap<String, fn(&str) -> Value>;
 
 /// Bind all ports before touching a conversation.
 pub struct BotCompiler;
+
 impl BotCompiler {
     /// This local runtime has no guard, remote history or media executor.
     pub fn compile<M: ModelPort, H: HistoryPort>(
@@ -26,26 +26,28 @@ impl BotCompiler {
     ) -> Result<Bot<M, H>> {
         spec.validate()?;
         if spec.history != "local" || spec.voice_plugin.is_some() || !spec.guards.is_empty() {
-            return Err("missing host port".into());
+            return Err(RuntimeError::InvalidConfig("missing host port"));
         }
         if spec.tools.iter().any(|name| !tools.contains_key(name)) {
-            return Err("missing tool".into());
+            return Err(RuntimeError::InvalidConfig("missing tool"));
         }
         if spec.tools.len() > spec.limits.tool_calls as usize
             || spec.tools.len() >= spec.limits.max_steps as usize
             || spec.limits.reserved_output_tokens >= spec.limits.max_context_tokens
         {
-            return Err("limits".into());
+            return Err(RuntimeError::InvalidConfig("limits"));
         }
-        let model = models.remove(&spec.model).ok_or("missing model")?;
+        let model = models
+            .remove(&spec.model)
+            .ok_or(RuntimeError::InvalidConfig("missing model"))?;
         if model.is_scripted() != (spec.model == "demo.fixed") {
-            return Err("invalid scripted binding".into());
+            return Err(RuntimeError::InvalidConfig("invalid scripted binding"));
         }
         Ok(Bot {
             spec: spec.compile()?,
             tools,
             model,
-            history: history.ok_or("missing history")?,
+            history: history.ok_or(RuntimeError::InvalidConfig("missing history"))?,
         })
     }
 }
@@ -59,31 +61,16 @@ pub struct Bot<M, H> {
 }
 
 /// Return a published reply without acquiring a lease.
-pub fn inspect(db: &Connection, conversation: &str, key: &str) -> Result<Option<Value>> {
-    let body: Option<String> = db
-        .query_row(
-            "SELECT m.body_ref FROM agt_turns t
-         JOIN agt_messages m ON m.id=t.published_ref
-         WHERE t.conversation_key=?1 AND t.trigger_key=?2 AND t.state='completed'",
-            [conversation, key],
-            |r| r.get(0),
-        )
-        .optional()?;
+pub fn inspect(store: &SqliteBotStore, conversation: &str, key: &str) -> Result<Option<Value>> {
+    let body = store.inspect_published(conversation, key)?;
     Ok(body.map(|s| serde_json::from_str(&s)).transpose()?)
 }
 
-fn cached(db: &Connection, id: &str) -> Result<Option<String>> {
-    let prior: Option<(String, Option<String>)> = db
-        .query_row(
-            "SELECT state,response_ref FROM agt_attempts WHERE id=?1",
-            [id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    match prior {
+fn cached(store: &SqliteBotStore, id: &str) -> Result<Option<String>> {
+    match store.cached_attempt(id)? {
         None => Ok(None),
         Some((state, Some(value))) if state == "succeeded" => Ok(Some(value)),
-        _ => Err("attempt already consumed".into()),
+        _ => Err(RuntimeError::InvalidConfig("attempt already consumed")),
     }
 }
 
@@ -91,7 +78,7 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
     /// Admit or replay the trigger, keeping the original body and policy immutable.
     pub async fn run(
         &self,
-        db: &mut Connection,
+        store: &mut SqliteBotStore,
         conversation: &str,
         key: &str,
         body: &str,
@@ -104,30 +91,10 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
             &json!([spec.bot, conversation, key]),
         )?);
         let delivery = derive_delivery_id(&turn_id);
-        let revision = spec.revision as i64;
-        let existing: Option<(String, i64)> = db
-            .query_row(
-                "SELECT bot_id,bot_revision FROM agt_conversations WHERE id=?1",
-                [conversation],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .optional()?;
-        if let Some((bot, rev)) = existing {
-            if bot != spec.bot || rev != revision {
-                return Err(store::Error::Conflict.into());
-            }
-        } else {
-            store::create_conversation(
-                db,
-                conversation,
-                "local",
-                &spec.bot,
-                revision,
-                &policy_hash,
-            )?;
-        }
-        let id = store::admit_turn_local(
-            db,
+        let revision = i64::try_from(spec.revision)?;
+
+        store.ensure_conversation(conversation, "local", &spec.bot, revision, &policy_hash)?;
+        let id = store.admit_turn(
             conversation,
             key,
             body,
@@ -135,54 +102,20 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
             &turn_id.0,
             &delivery.0,
         )?;
-        if let Some(reply) = inspect(db, conversation, key)? {
+        if let Some(reply) = inspect(store, conversation, key)? {
             return Ok(reply);
         }
-        let (now, until, cursor): (String, String, i64) = db.query_row(
-            "SELECT datetime('now'),datetime('now',?2),history_cursor FROM agt_turns WHERE id=?1",
-            params![
-                id,
-                format!("+{} seconds", spec.limits.max_wall_ms / 1000 + 10)
-            ],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )?;
-        let mut turn = store::acquire_lease(db, &id, &now, &until)?;
-        let mut messages = self.history.messages(db, &id)?;
-        for (i, name) in spec.tools.iter().enumerate() {
-            let tool_id = derive_attempt_id(&turn_id, i as u32, 0);
-            let content = if let Some(value) = cached(db, &tool_id.0)? {
-                serde_json::from_str(&value)?
-            } else {
-                let hash = hash_v1("local", "tool.read", &json!([name, body]))?;
-                turn = store::fence_attempt(
-                    db,
-                    turn,
-                    &store::Attempt {
-                        id: &tool_id.0,
-                        step: i as i64 + 1,
-                        attempt_no: 1,
-                        kind: "tool",
-                        idem_class: "read_only",
-                        idem_key: &tool_id.0,
-                        request_hash: &hash,
-                    },
-                )?;
-                let value = self.tools.get(name).ok_or("unknown_tool")?(body);
-                turn = store::settle_attempt(
-                    db,
-                    turn,
-                    &tool_id.0,
-                    "succeeded",
-                    Some(&value.to_string()),
-                    None,
-                )?;
-                value
-            };
-            messages.push(json!({"role":"tool","name":name,"content":content}));
-        }
-        let step = spec.tools.len() as u32;
+
+        let lease_seconds = u64::from(spec.limits.max_wall_ms / 1000 + 10);
+        let (now, until, cursor) = store.lease_window_and_cursor(&id, lease_seconds)?;
+        let mut turn = store.acquire_lease(&id, &now, &until)?;
+        let mut messages = self.history.messages(store, &id)?;
+
+        turn = self.run_read_tools(store, turn, &turn_id, body, &mut messages)?;
+
+        let step = u32::try_from(spec.tools.len())?;
         let attempt_id = derive_attempt_id(&turn_id, step, 0);
-        let epoch = turn.epoch as u64;
+        let epoch = u64::try_from(turn.epoch)?;
         let policy = PolicySnapshot {
             policy_hash: policy_hash.clone(),
             required_guards: vec![],
@@ -190,16 +123,91 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
             requires_budget: false,
         };
         let state = RunState {
-            turn_id,
+            turn_id: turn_id.clone(),
             phase: RunPhase::Running { step },
-            version: turn.version as u64,
+            version: u64::try_from(turn.version)?,
             epoch,
             policy_hash,
-            history_cursor: cursor.try_into()?,
+            history_cursor: u64::try_from(cursor)?,
             budget_reserved: false,
             active_attempt: None,
             guards_passed: vec![],
         };
+
+        let (next_turn, response, dispatch) = self
+            .run_model_step(store, turn, &state, &policy, &attempt_id, messages, step)
+            .await?;
+        turn = next_turn;
+
+        self.publish_reply(
+            store,
+            turn,
+            &dispatch,
+            &policy,
+            &attempt_id,
+            epoch,
+            step,
+            &delivery,
+            &response,
+        )
+    }
+
+    fn run_read_tools<'a>(
+        &self,
+        store: &mut SqliteBotStore,
+        mut turn: Turn<'a>,
+        turn_id: &TurnId,
+        body: &str,
+        messages: &mut Vec<Value>,
+    ) -> Result<Turn<'a>> {
+        for (i, name) in self.spec.spec().tools.iter().enumerate() {
+            let tool_step = u32::try_from(i)?;
+            let tool_id = derive_attempt_id(turn_id, tool_step, 0);
+            let content = if let Some(value) = cached(store, &tool_id.0)? {
+                serde_json::from_str(&value)?
+            } else {
+                let hash = hash_v1("local", "tool.read", &json!([name, body]))?;
+                turn = store.fence_attempt(
+                    turn,
+                    &Attempt {
+                        id: &tool_id.0,
+                        step: i64::from(tool_step) + 1,
+                        attempt_no: 1,
+                        kind: "tool",
+                        idem_class: "read_only",
+                        idem_key: &tool_id.0,
+                        request_hash: &hash,
+                    },
+                )?;
+                let value = self.tools.call(name, body)?;
+                turn = store.settle_attempt_with_usage(
+                    turn,
+                    &tool_id.0,
+                    "succeeded",
+                    Some(&value.to_string()),
+                    None,
+                    None,
+                    false,
+                )?;
+                value
+            };
+            messages.push(json!({"role": "tool", "name": name, "content": content}));
+        }
+        Ok(turn)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn run_model_step<'a>(
+        &self,
+        store: &mut SqliteBotStore,
+        mut turn: Turn<'a>,
+        state: &RunState,
+        policy: &PolicySnapshot,
+        attempt_id: &AttemptId,
+        messages: Vec<Value>,
+        step: u32,
+    ) -> Result<(Turn<'a>, String, Decision)> {
+        let spec = self.spec.spec();
         let total_ms = u64::from(spec.limits.max_wall_ms);
         let mut request = ModelCallRequest {
             attempt_id: attempt_id.0.clone(),
@@ -218,24 +226,27 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
         };
         request.request_hash = hash_v1("local", "model.request", &json!(request))?;
         let dispatch = decide(
-            &state,
+            state,
             &RunEvent::ContextCompiled {
                 context_hash: request.request_hash.clone(),
             },
-            &policy,
+            policy,
             0,
-        )
-        .map_err(|e| format!("{:?}", e.code))?;
-        if !matches!(&dispatch.intents[..],[Intent::Dispatch{attempt_id:id}] if *id==attempt_id) {
-            return Err("dispatch denied".into());
+        )?;
+        let matches_dispatch = matches!(
+            dispatch.intents.as_slice(),
+            [Intent::Dispatch { attempt_id: id }] if id == attempt_id
+        );
+        if !matches_dispatch {
+            return Err(RuntimeError::InvalidConfig("dispatch denied"));
         }
-        let response = if let Some(saved) = cached(db, &attempt_id.0)? {
+
+        let response = if let Some(saved) = cached(store, &attempt_id.0)? {
             saved
         } else {
-            turn = store::fence_attempt(
-                db,
+            turn = store.fence_attempt(
                 turn,
-                &store::Attempt {
+                &Attempt {
                     id: &attempt_id.0,
                     step: i64::from(step) + 1,
                     attempt_no: 1,
@@ -246,72 +257,91 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
                 },
             )?;
             let outcome = self.model.call(request).await;
-            let (status, error) = match &outcome {
-                ModelCallOutcome::Completed { .. } => ("succeeded", None),
-                ModelCallOutcome::UncertainAfterSend { cause } => ("unknown", Some(cause.as_str())),
-                ModelCallOutcome::RefusedBeforeSend { code } => ("failed", Some(code.as_str())),
+            let (status, error, usage_json) = match &outcome {
+                ModelCallOutcome::Completed { usage, .. } => {
+                    let usage_str = match usage {
+                        Usage::Known(stats) => Some(serde_json::to_string(stats)?),
+                        Usage::Unknown => None,
+                    };
+                    ("succeeded", None, usage_str)
+                }
+                ModelCallOutcome::UncertainAfterSend { cause } => {
+                    ("unknown", Some(cause.as_str()), None)
+                }
+                ModelCallOutcome::RefusedBeforeSend { code } => {
+                    ("failed", Some(code.as_str()), None)
+                }
             };
             if let Some(code) = error {
-                let failed =
-                    store::settle_attempt(db, turn, &attempt_id.0, status, None, Some(code))?;
-                if status == "failed" {
-                    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-                    tx.execute(
-                        "UPDATE agt_turns SET state='failed',version=version+1,
-                         updated_at=CURRENT_TIMESTAMP
-                         WHERE id=?1 AND epoch=?2 AND version=?3",
-                        params![id, failed.epoch, failed.version],
-                    )?;
-                    tx.commit()?;
-                }
-                return Err(format!("{status}: {code}").into());
+                let fail_turn = status == "failed";
+                store.settle_attempt_with_usage(
+                    turn,
+                    &attempt_id.0,
+                    status,
+                    None,
+                    Some(code),
+                    None,
+                    fail_turn,
+                )?;
+                return Err(RuntimeError::Execution(format!("{status}: {code}")));
             }
             let saved =
-                json!({"is_scripted":self.model.is_scripted(),"outcome":outcome}).to_string();
-            turn = store::settle_attempt(db, turn, &attempt_id.0, status, Some(&saved), None)?;
+                json!({"is_scripted": self.model.is_scripted(), "outcome": outcome}).to_string();
+            turn = store.settle_attempt_with_usage(
+                turn,
+                &attempt_id.0,
+                status,
+                Some(&saved),
+                None,
+                usage_json.as_deref(),
+                false,
+            )?;
             saved
         };
-        let receipt_hash = hash_v1("local", "model.receipt", &serde_json::from_str(&response)?)?;
+        Ok((turn, response, dispatch))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn publish_reply(
+        &self,
+        store: &mut SqliteBotStore,
+        mut turn: Turn<'_>,
+        dispatch: &Decision,
+        policy: &PolicySnapshot,
+        attempt_id: &AttemptId,
+        epoch: u64,
+        step: u32,
+        delivery: &DeliveryId,
+        response: &str,
+    ) -> Result<Value> {
+        let receipt_hash = hash_v1("local", "model.receipt", &serde_json::from_str(response)?)?;
         let decision = decide(
             &dispatch.next_state,
             &RunEvent::EffectSettled {
-                attempt_id,
+                attempt_id: attempt_id.clone(),
                 epoch,
                 outcome: AttemptOutcome::Succeeded { receipt_hash },
             },
-            &policy,
+            policy,
             0,
-        )
-        .map_err(|e| format!("{:?}", e.code))?;
+        )?;
         let Some(AttemptState::Fenced {
-            attempt_id,
+            attempt_id: publish_id,
             request_hash,
             kind: AttemptKind::Publish,
             idem_key,
             ..
         }) = decision.next_state.active_attempt
         else {
-            return Err("publication denied".into());
+            return Err(RuntimeError::InvalidConfig("publication denied"));
         };
         // Local publication is atomic. An expired publish fence without a message
         // can be reclaimed because no external delivery could have escaped.
-        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let reclaimed = tx.execute(
-            "UPDATE agt_attempts SET state='fenced',epoch=?2
-             WHERE id=?1 AND state='unknown' AND kind='publish'
-               AND request_hash=?3 AND turn_id=?4
-               AND EXISTS(SELECT 1 FROM agt_turns
-                          WHERE id=?4 AND epoch=?2 AND version=?5
-                            AND state='publishing' AND published_ref IS NULL)",
-            params![attempt_id.0, turn.epoch, request_hash, id, turn.version],
-        )?;
-        tx.commit()?;
-        if reclaimed == 0 {
-            turn = store::fence_attempt(
-                db,
+        if !store.reclaim_publish_fence(turn, &publish_id.0, &request_hash)? {
+            turn = store.fence_attempt(
                 turn,
-                &store::Attempt {
-                    id: &attempt_id.0,
+                &Attempt {
+                    id: &publish_id.0,
                     step: i64::from(step) + 2,
                     attempt_no: 1,
                     kind: "publish",
@@ -321,7 +351,7 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
                 },
             )?;
         }
-        store::publish_local_atomic(db, turn, &attempt_id.0, &delivery.0, &response)?;
-        Ok(serde_json::from_str(&response)?)
+        store.publish_local_atomic(turn, &publish_id.0, &delivery.0, response)?;
+        Ok(serde_json::from_str(response)?)
     }
 }

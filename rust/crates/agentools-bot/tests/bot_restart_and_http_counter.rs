@@ -1,6 +1,10 @@
 //! Exercise the real CLI and count requests independently of the model adapter.
 use agentools_bot::preset::FRACTIONS;
-use agentools_runtime::{Result, http_sse_model::HttpSseModel, model_port::*};
+use agentools_runtime::{
+    Result,
+    http_sse_model::{EndpointPolicy, HttpSseModel},
+    model_port::*,
+};
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, Read, Write},
@@ -28,8 +32,8 @@ fn restart_and_conflict() -> Result<()> {
         String::from_utf8_lossy(&first.stderr)
     );
     let reply: Value = serde_json::from_slice(&first.stdout)?;
-    assert_eq!(reply["is_scripted"], true);
-    assert_eq!(reply["outcome"]["parts"][1]["ref"], "A7:2");
+    assert_eq!(reply.get("is_scripted"), Some(&json!(true)));
+    assert_eq!(reply.pointer("/outcome/parts/1/ref"), Some(&json!("A7:2")));
     for op in ["run", "replay", "inspect"] {
         let args: &[&str] = if op == "inspect" { &[] } else { &["compare"] };
         assert_eq!(cli(db, op, args)?.stdout, first.stdout);
@@ -38,15 +42,17 @@ fn restart_and_conflict() -> Result<()> {
     assert!(!conflict.status.success());
     assert!(String::from_utf8_lossy(&conflict.stderr).contains("Conflict"));
     let conn = agentools_store_sqlite::conn::open(db)?;
-    let counts: (i64, i64, i64, i64) = conn.query_row(
-        "SELECT
+    let counts: (i64, i64, i64, i64) = conn
+        .query_row(
+            "SELECT
          (SELECT count(*) FROM agt_turns),
          (SELECT count(*) FROM agt_messages),
          (SELECT count(*) FROM agt_attempts WHERE kind='model'),
          (SELECT count(*) FROM agt_attempts WHERE kind='tool')",
-        [],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-    )?;
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .map_err(agentools_store_sqlite::Error::from)?;
     assert_eq!(counts, (1, 2, 1, 1));
     Ok(())
 }
@@ -64,7 +70,9 @@ fn missing_ports_fail_before_admission() -> Result<()> {
         ("revision", json!(0)),
     ] {
         let mut raw: Value = serde_json::from_str(FRACTIONS)?;
-        raw[name] = value;
+        raw.as_object_mut()
+            .ok_or("spec must be an object")?
+            .insert(name.to_owned(), value);
         std::fs::write(&spec, raw.to_string())?;
         assert!(
             !cli(
@@ -128,7 +136,8 @@ fn observe<T>(
     drop(TcpStream::connect(addr)?);
     let requests = server.join().map_err(|_| "observer failed")??;
     assert_eq!(requests.len(), 1);
-    Ok((result?, requests[0].clone()))
+    let first = requests.first().ok_or("expected one request")?.clone();
+    Ok((result?, first))
 }
 
 #[test]
@@ -152,9 +161,12 @@ fn http_swap_and_restart() -> Result<()> {
             Ok(serde_json::from_slice::<Value>(&result.stdout)?)
         },
     )?;
-    assert_eq!(reply["is_scripted"], false);
-    assert_eq!(request["messages"][1]["content"]["ref"], "A7:2");
-    assert_eq!(request["tools"], json!(["example.lookup"]));
+    assert_eq!(reply.get("is_scripted"), Some(&json!(false)));
+    assert_eq!(
+        request.pointer("/messages/1/content/ref"),
+        Some(&json!("A7:2"))
+    );
+    assert_eq!(request.get("tools"), Some(&json!(["example.lookup"])));
     Ok(())
 }
 
@@ -193,7 +205,13 @@ fn one_physical_request_per_attempt() -> Result<()> {
             request_hash: "test".into(),
         };
         let (result, _) = observe(status, data, delay, |url| {
-            Ok(rt.block_on(HttpSseModel::new(url)?.call(request)))
+            let model = HttpSseModel::with_policy(
+                url,
+                EndpointPolicy {
+                    allow_insecure_loopback: true,
+                },
+            )?;
+            Ok(rt.block_on(model.call(request)))
         })?;
         match result {
             ModelCallOutcome::RefusedBeforeSend { code } => {
@@ -221,18 +239,21 @@ fn failed_and_unknown_attempts_are_never_resent() -> Result<()> {
             let failed = cli(db, "run", &args)?;
             assert!(!failed.status.success());
             let conn = agentools_store_sqlite::conn::open(db)?;
-            let state: String = conn.query_row(
-                "SELECT state FROM agt_attempts WHERE kind='model'",
-                [],
-                |r| r.get(0),
-            )?;
+            let state: String = conn
+                .query_row(
+                    "SELECT state FROM agt_attempts WHERE kind='model'",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(agentools_store_sqlite::Error::from)?;
             assert_eq!(state, expected);
             // Simulate recovery after expiry, including quarantine of an uncertain send.
             conn.execute_batch(
                 "BEGIN IMMEDIATE;
                 UPDATE agt_turns SET lease_until='2000-01-01 00:00:00';
                 COMMIT;",
-            )?;
+            )
+            .map_err(agentools_store_sqlite::Error::from)?;
             drop(conn);
             assert!(!cli(db, "run", &args)?.status.success());
             Ok(())

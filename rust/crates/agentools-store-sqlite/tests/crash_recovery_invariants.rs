@@ -377,3 +377,55 @@ fn uncertain_publish_never_creates_a_message() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn reconciliation_blocks_re_lease_and_failure_records_usage_atomically() -> TestResult {
+    let (_file, mut db) = fixture()?;
+    let turn = lease(&mut db)?;
+    let fenced = fence_attempt(
+        &mut db,
+        turn,
+        &Attempt {
+            id: "m1",
+            step: 1,
+            attempt_no: 1,
+            kind: "model",
+            idem_class: "read_only",
+            idem_key: "m1",
+            request_hash: "h1",
+        },
+    )?;
+    let mut store = agentools_store_sqlite::SqliteBotStore::open(_file.path())?;
+    let failed = store.settle_attempt_with_usage(
+        fenced,
+        "m1",
+        "failed",
+        None,
+        Some("429"),
+        Some(r#"{"tokens_in":12}"#),
+        true,
+    )?;
+    assert_eq!(failed.version, fenced.version + 1);
+    assert_eq!(text(&db, "SELECT state FROM agt_turns")?, "failed");
+    assert_eq!(
+        text(&db, "SELECT usage_json FROM agt_attempts WHERE id = 'm1'")?,
+        r#"{"tokens_in":12}"#
+    );
+
+    // P1.2 R2: suspended_reconciliation turns must never be re-leased.
+    let mut db2 = open(_file.path())?;
+    db2.execute(
+        "UPDATE agt_turns SET state = 'suspended_reconciliation', lease_until = '2000-01-01T00:00:00.000Z'",
+        [],
+    )?;
+    assert!(matches!(
+        acquire_lease(
+            &mut db2,
+            "t",
+            "2026-01-01T00:00:00.000Z",
+            "2026-01-01T00:01:00.000Z"
+        ),
+        Err(Error::LeaseBusy)
+    ));
+    Ok(())
+}
