@@ -107,7 +107,7 @@ fn admission_replay_conflict_and_frozen_history() -> TestResult {
     )?;
     admit_turn_local(&mut db, "c", "second", "later", "policy", "t2", "d2")?;
     assert_eq!(history(&db, "t")?, initial);
-    assert_eq!(history(&db, "t2")?[1].0, 2);
+    assert_eq!(history(&db, "t2")?.get(1).map(|row| row.0), Some(2));
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute(
         "UPDATE agt_messages SET visibility = 'hidden' WHERE seq = 1",

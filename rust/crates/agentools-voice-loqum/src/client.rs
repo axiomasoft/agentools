@@ -135,8 +135,15 @@ impl Client {
     }
     /// Create or recover the host's session.
     pub async fn open_session(&self, body: &Value) -> Result<Value> {
-        if body["host"]["session_ref"].as_str().is_none()
-            || body["host_capabilities_digest"].as_str().is_none()
+        if body
+            .get("host")
+            .and_then(|h| h.get("session_ref"))
+            .and_then(Value::as_str)
+            .is_none()
+            || body
+                .get("host_capabilities_digest")
+                .and_then(Value::as_str)
+                .is_none()
         {
             return Err(Error::Invalid("session"));
         }
@@ -163,8 +170,9 @@ impl Client {
     pub async fn finalize_utterance(&self, id: &str, key: &str, body: &Value) -> Result<Value> {
         validate("UtteranceFinalizeRequest", body)?;
         let mut payload = body.clone();
-        for (i, s) in payload["segments"]
-            .as_array_mut()
+        for (i, s) in payload
+            .get_mut("segments")
+            .and_then(Value::as_array_mut)
             .ok_or(Error::Invalid("segments"))?
             .iter_mut()
             .enumerate()
@@ -495,10 +503,13 @@ mod tests {
                     let mut body = vec![0; len.parse().unwrap_or_default()];
                     reader.read_exact(&mut body)?;
                     if route.ends_with("finalize") {
-                        assert_eq!(
-                            serde_json::from_slice::<Value>(&body)?["segments"][0]["text"],
-                            "é"
-                        );
+                        let parsed = serde_json::from_slice::<Value>(&body)?;
+                        let text = parsed
+                            .get("segments")
+                            .and_then(|s| s.get(0))
+                            .and_then(|s| s.get("text"))
+                            .and_then(Value::as_str);
+                        assert_eq!(text, Some("é"));
                     }
                 }
                 let response = match route {
@@ -536,7 +547,12 @@ mod tests {
                 "generation_epoch":1,"observed_through_seq":42,"ack_key":"k",
                 "participant_identity":"p","status":"applied"})).await?;
             let batch=client.pull_events("s",42).await?;
-            assert_eq!(batch["tombstones"][0]["closure_reason"],"terminal_unknown");
+            let reason = batch
+                .get("tombstones")
+                .and_then(|t| t.get(0))
+                .and_then(|t| t.get("closure_reason"))
+                .and_then(Value::as_str);
+            assert_eq!(reason, Some("terminal_unknown"));
             client.close_session("s",&json!({})).await?;
             client.read_usage_receipt("s","a").await?;
             Ok::<_,Error>(())

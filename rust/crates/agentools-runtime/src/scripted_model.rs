@@ -16,7 +16,12 @@ impl ModelPort for ScriptedModel {
         let mut parts =
             vec![json!({"type":"text","text":"1/2 = 3/6 and 1/3 = 2/6. Which is larger?"})];
         if let Some(message) = source {
-            parts.push(json!({"type":"source_ref","ref":message["content"]["ref"]}));
+            let reference = message
+                .get("content")
+                .and_then(|c| c.get("ref"))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null);
+            parts.push(json!({"type":"source_ref","ref":reference}));
         }
         ModelCallOutcome::Completed {
             parts,

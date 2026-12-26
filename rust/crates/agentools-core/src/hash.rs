@@ -34,9 +34,24 @@ pub enum HashError {
     /// Invalid application domain.
     #[error("invalid_domain")]
     Domain,
+    /// Empty tenant identifier.
+    #[error("invalid_tenant")]
+    Tenant,
     /// Invalid payload.
     #[error(transparent)]
     Json(#[from] jcs::Error),
+}
+
+/// Constant-time byte slice comparison to avoid timing side channels on digests.
+pub fn ct_eq(left: &[u8], right: &[u8]) -> bool {
+    let max_len = left.len().max(right.len());
+    let mut diff = left.len() ^ right.len();
+    for i in 0..max_len {
+        let a = left.get(i).copied().unwrap_or(0);
+        let b = right.get(i).copied().unwrap_or(0);
+        diff |= usize::from(a ^ b);
+    }
+    diff == 0
 }
 
 /// Tagged SHA-256 digest of exact bytes.
@@ -60,6 +75,9 @@ fn envelope(
     payload: &Value,
     legacy: bool,
 ) -> Result<String, HashError> {
+    if tenant.trim().is_empty() {
+        return Err(HashError::Tenant);
+    }
     if domain.len() > 64
         || !domain.starts_with(|c: char| c.is_ascii_lowercase())
         || !domain
@@ -69,11 +87,12 @@ fn envelope(
         return Err(HashError::Domain);
     }
     let mut obj = json!({"tenant_id":tenant,"domain":domain,"payload":payload});
+    let map = obj.as_object_mut().ok_or(HashError::Domain)?;
     if legacy {
-        obj["revision"] = json!("platform/v1");
+        map.insert("revision".into(), json!("platform/v1"));
         Ok(Legacy202609Canonicalizer::canonicalize(&obj)?)
     } else {
-        obj["hash_domain"] = json!(HASH_DOMAIN_V1);
+        map.insert("hash_domain".into(), json!(HASH_DOMAIN_V1));
         Ok(jcs::canonicalize(&obj)?)
     }
 }
@@ -104,7 +123,7 @@ pub fn verify_stored(
     };
     if stored_profile == Legacy202609Untagged {
         if let Some(bytes) = raw {
-            return if digest(bytes) == expected {
+            return if ct_eq(digest(bytes).as_bytes(), expected.as_bytes()) {
                 check(Legacy202609Untagged)
             } else {
                 Err(HashError::Mismatch)
@@ -117,10 +136,26 @@ pub fn verify_stored(
     for p in [Rfc8785V1, Legacy202609Escaped] {
         if (stored_profile == Legacy202609Untagged || stored_profile == p)
             && pin.is_none_or(|old| old == p)
-            && digest(envelope(tenant, domain, payload, p == Legacy202609Escaped)?) == expected
+            && ct_eq(
+                digest(envelope(tenant, domain, payload, p == Legacy202609Escaped)?).as_bytes(),
+                expected.as_bytes(),
+            )
         {
             return Ok(p);
         }
     }
     Err(HashError::Mismatch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_empty_tenant_and_uses_ct_eq() {
+        assert_eq!(hash_v1("", "orders", &json!({})), Err(HashError::Tenant));
+        assert!(ct_eq(b"sha-256:abcd", b"sha-256:abcd"));
+        assert!(!ct_eq(b"sha-256:abcd", b"sha-256:abce"));
+        assert!(!ct_eq(b"sha-256:abcd", b"sha-256:abc"));
+    }
 }

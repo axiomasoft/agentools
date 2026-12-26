@@ -41,9 +41,7 @@ impl Drop for GatewayProcess {
 
 fn repo_root() -> TestResult<PathBuf> {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    Ok(manifest_dir
-        .join("../../..")
-        .canonicalize()?)
+    Ok(manifest_dir.join("../../..").canonicalize()?)
 }
 
 fn start_or_connect_gateway(root: &Path) -> TestResult<GatewayProcess> {
@@ -106,9 +104,7 @@ fn run_rust_bot(
         "agentools-bot",
         "--",
         "run",
-        db_path
-            .to_str()
-            .ok_or("non-utf8 sqlite path")?,
+        db_path.to_str().ok_or("non-utf8 sqlite path")?,
         trigger_key,
         body,
     ]);
@@ -377,8 +373,13 @@ impl VoiceHostRuntime {
             };
 
         let spec_path = self.write_spec_file(&spec_filename, &effective_spec)?;
-        let (ok, stdout, stderr) =
-            run_rust_bot(&self.root, &self.db_path, trigger_key, body, Some(&spec_path))?;
+        let (ok, stdout, stderr) = run_rust_bot(
+            &self.root,
+            &self.db_path,
+            trigger_key,
+            body,
+            Some(&spec_path),
+        )?;
         if !ok {
             return Err(format!("bot turn {trigger_key} failed: {stderr}").into());
         }

@@ -107,7 +107,7 @@ impl Harness {
         } else if let Some(descriptor) = vector.get("descriptor") {
             let tool: ToolDescriptor =
                 serde_json::from_value(descriptor.clone()).map_err(|_| "invalid_descriptor")?;
-            out["descriptor_digest"] = json!(descriptor_digest(&tool)?);
+            out["descriptor_digest"] = json!(descriptor_digest(&tool).map_err(|e| e.to_string())?);
         } else if let Some(input) = vector.get("input") {
             out["canonical"] = json!(jcs::canonicalize(input).map_err(|e| e.to_string())?);
         } else {

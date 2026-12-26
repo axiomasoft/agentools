@@ -5,6 +5,35 @@ use thiserror::Error;
 /// Largest integer interoperable with binary64 readers.
 pub const MAX_INT: u64 = (1 << 53) - 1;
 
+/// Maximum nested container depth accepted by default.
+pub const MAX_DEPTH: usize = 512;
+
+/// Default maximum input JSON byte length (4 MiB).
+pub const MAX_PAYLOAD_BYTES: usize = 4 * 1024 * 1024;
+
+/// Deterministic size and nesting limits for untrusted JSON intake.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PayloadLimit {
+    /// Maximum allowed container nesting depth.
+    pub max_depth: usize,
+    /// Maximum allowed raw UTF-8 byte length.
+    pub max_bytes: usize,
+}
+
+impl PayloadLimit {
+    /// Default strict limit matching v1 protocol rules (512 depth, 4 MiB).
+    pub const DEFAULT: Self = Self {
+        max_depth: MAX_DEPTH,
+        max_bytes: MAX_PAYLOAD_BYTES,
+    };
+
+    /// Transport envelope limit (513 depth for member payload budget, 4 MiB).
+    pub const ENVELOPE: Self = Self {
+        max_depth: MAX_DEPTH + 1,
+        max_bytes: MAX_PAYLOAD_BYTES,
+    };
+}
+
 /// Stable intake and serialization failures.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum Error {
@@ -20,9 +49,12 @@ pub enum Error {
     /// A UTF-16 escape has no matching pair.
     #[error("invalid_unicode_surrogate")]
     Surrogate,
-    /// More than 512 nested containers.
+    /// More than the allowed nested containers.
     #[error("maximum_depth_exceeded")]
     Depth,
+    /// Raw JSON exceeds configured byte limit.
+    #[error("payload_too_large")]
+    PayloadTooLarge,
 }
 
 fn number(n: &Number) -> Result<String, Error> {
@@ -52,52 +84,72 @@ fn string(s: &str) -> Result<String, Error> {
     serde_json::to_string(s).map_err(|_| Error::Invalid)
 }
 
-fn encode(v: &Value, out: &mut String, depth: usize) -> Result<(), Error> {
-    if depth >= 512 && (v.is_array() || v.is_object()) {
-        return Err(Error::Depth);
-    }
-    match v {
-        Value::Array(a) => {
-            out.push('[');
-            for (i, item) in a.iter().enumerate() {
-                if i > 0 {
-                    out.push(',')
-                }
-                encode(item, out, depth + 1)?;
-            }
-            out.push(']');
-        }
-        Value::Object(m) => {
-            let mut keys: Vec<_> = m.keys().collect();
-            keys.sort_unstable_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-            out.push('{');
-            for (i, k) in keys.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(',')
-                }
-                out.push_str(&string(k)?);
+enum EncodeStep<'a> {
+    Value(&'a Value, usize),
+    Raw(&'static str),
+    Key(String),
+}
+
+fn encode_iterative(root: &Value, out: &mut String) -> Result<(), Error> {
+    let mut stack = vec![EncodeStep::Value(root, 0)];
+    while let Some(step) = stack.pop() {
+        match step {
+            EncodeStep::Raw(text) => out.push_str(text),
+            EncodeStep::Key(k) => {
+                out.push_str(&string(&k)?);
                 out.push(':');
-                encode(&m[k], out, depth + 1)?;
             }
-            out.push('}');
+            EncodeStep::Value(v, depth) => {
+                if depth >= MAX_DEPTH && (v.is_array() || v.is_object()) {
+                    return Err(Error::Depth);
+                }
+                match v {
+                    Value::Array(a) => {
+                        out.push('[');
+                        stack.push(EncodeStep::Raw("]"));
+                        for (i, item) in a.iter().enumerate().rev() {
+                            stack.push(EncodeStep::Value(item, depth + 1));
+                            if i > 0 {
+                                stack.push(EncodeStep::Raw(","));
+                            }
+                        }
+                    }
+                    Value::Object(m) => {
+                        let mut keys: Vec<_> = m.keys().collect();
+                        keys.sort_unstable_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+                        out.push('{');
+                        stack.push(EncodeStep::Raw("}"));
+                        for (i, k) in keys.into_iter().enumerate().rev() {
+                            if let Some(child) = m.get(k) {
+                                stack.push(EncodeStep::Value(child, depth + 1));
+                                stack.push(EncodeStep::Key(k.clone()));
+                                if i > 0 {
+                                    stack.push(EncodeStep::Raw(","));
+                                }
+                            }
+                        }
+                    }
+                    Value::Number(n) => out.push_str(&number(n)?),
+                    Value::String(s) => out.push_str(&string(s)?),
+                    Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+                    Value::Null => out.push_str("null"),
+                }
+            }
         }
-        Value::Number(n) => out.push_str(&number(n)?),
-        Value::String(s) => out.push_str(&string(s)?),
-        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Value::Null => out.push_str("null"),
     }
     Ok(())
 }
 
-/// Canonicalize a typed tree. Use parse for untrusted input.
+/// Canonicalize a typed tree. Use [`parse`] for untrusted input.
 pub fn canonicalize(value: &Value) -> Result<String, Error> {
     let mut out = String::new();
-    encode(value, &mut out, 0)?;
+    encode_iterative(value, &mut out)?;
     Ok(out)
 }
 
 /// Frozen profile for verifying historical receipts.
 pub struct Legacy202609Canonicalizer;
+
 impl Legacy202609Canonicalizer {
     /// Escape line separators in both member names and values.
     pub fn canonicalize(value: &Value) -> Result<String, Error> {
@@ -107,20 +159,30 @@ impl Legacy202609Canonicalizer {
     }
 }
 
-/// Locate empty containers and objects which PHP associative decoding turns into lists.
-pub fn detect_php_assoc_collapse_risk(v: &Value) -> bool {
-    match v {
-        Value::Array(a) => a.is_empty() || a.iter().any(detect_php_assoc_collapse_risk),
-        Value::Object(m) => {
-            (0..m.len()).all(|i| m.contains_key(&i.to_string()))
-                || m.values().any(detect_php_assoc_collapse_risk)
+/// Iteratively locate empty containers and objects which PHP associative
+/// decoding turns into lists.
+pub fn detect_php_assoc_collapse_risk(root: &Value) -> bool {
+    let mut stack = vec![root];
+    while let Some(v) = stack.pop() {
+        match v {
+            Value::Array(a) => {
+                if a.is_empty() {
+                    return true;
+                }
+                stack.extend(a.iter());
+            }
+            Value::Object(m) => {
+                if (0..m.len()).all(|i| m.contains_key(&i.to_string())) {
+                    return true;
+                }
+                stack.extend(m.values());
+            }
+            _ => {}
         }
-        _ => false,
     }
+    false
 }
 
-// Parse scalars independently so integer lexemes cannot silently overflow to f64.
-// Container framing is iterative to support the full depth on small worker stacks.
 enum Frame {
     Array(Vec<Value>),
     Object(Map<String, Value>, String),
@@ -135,29 +197,55 @@ fn take(s: &mut &str, ch: char) -> bool {
         false
     }
 }
+
+fn contains_lone_surrogate(token: &str) -> bool {
+    let mut bytes = token.bytes().skip(1);
+    while let Some(b) = bytes.next() {
+        if b == b'"' {
+            break;
+        }
+        if b == b'\\' {
+            match bytes.next() {
+                Some(b'u') => {
+                    let hex: String = bytes.by_ref().take(4).map(char::from).collect();
+                    if let Ok(unit) = u16::from_str_radix(&hex, 16) {
+                        if (0xdc00..=0xdfff).contains(&unit) {
+                            return true;
+                        }
+                        if (0xd800..=0xdbff).contains(&unit) {
+                            // Valid only if immediately followed by \uDC00..\uDFFF.
+                            if bytes.next() != Some(b'\\') || bytes.next() != Some(b'u') {
+                                return true;
+                            }
+                            let low_hex: String = bytes.by_ref().take(4).map(char::from).collect();
+                            if !matches!(u16::from_str_radix(&low_hex, 16), Ok(0xdc00..=0xdfff)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                Some(_) => continue,
+                None => break,
+            }
+        }
+    }
+    false
+}
+
 fn quoted(s: &mut &str) -> Result<String, Error> {
     *s = s.trim_start_matches([' ', '\n', '\t', '\r']);
     let mut stream = serde_json::Deserializer::from_str(s).into_iter::<String>();
     let val = stream.next().ok_or(Error::Invalid)?.map_err(|_| {
-        // serde_json diagnoses a dangling high surrogate as a missing escape.
-        // Inspect only this token, ignoring literal escaped backslashes.
-        let mut bytes = s.bytes().skip(1);
-        while let Some(b) = bytes.next() {
-            if b == b'"' {
-                break;
-            }
-            if b == b'\\' && bytes.next() == Some(b'u') {
-                let hex = bytes.by_ref().take(4).map(char::from).collect::<String>();
-                if matches!(u16::from_str_radix(&hex, 16), Ok(0xd800..=0xdfff)) {
-                    return Error::Surrogate;
-                }
-            }
+        if contains_lone_surrogate(s) {
+            Error::Surrogate
+        } else {
+            Error::Invalid
         }
-        Error::Invalid
     })?;
-    *s = &s[stream.byte_offset()..];
+    *s = s.get(stream.byte_offset()..).ok_or(Error::Invalid)?;
     Ok(val)
 }
+
 fn key(s: &mut &str) -> Result<String, Error> {
     let k = quoted(s)?;
     if !take(s, ':') {
@@ -168,23 +256,27 @@ fn key(s: &mut &str) -> Result<String, Error> {
 
 /// Parse JSON without discarding duplicate members or rounding integer literals.
 pub fn parse(s: &str) -> Result<Value, Error> {
-    parse_with_limit(s, 512)
+    parse_with_limits(s, PayloadLimit::DEFAULT)
 }
 
 /// Parse a transport object whose individual members each have the full JSON depth budget.
 pub fn parse_envelope(s: &str) -> Result<Value, Error> {
-    let value = parse_with_limit(s, 513)?;
+    let value = parse_with_limits(s, PayloadLimit::ENVELOPE)?;
     if !value.is_object() {
         return Err(Error::Invalid);
     }
     Ok(value)
 }
 
-fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
+/// Parse JSON with explicit byte-size and container-depth budgets.
+pub fn parse_with_limits(mut s: &str, limit: PayloadLimit) -> Result<Value, Error> {
+    if s.len() > limit.max_bytes {
+        return Err(Error::PayloadTooLarge);
+    }
     let mut stack = Vec::new();
     'next: loop {
         let mut v = if take(&mut s, '[') {
-            if stack.len() >= max_depth {
+            if stack.len() >= limit.max_depth {
                 return Err(Error::Depth);
             }
             if !take(&mut s, ']') {
@@ -193,7 +285,7 @@ fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
             }
             Value::Array(vec![])
         } else if take(&mut s, '{') {
-            if stack.len() >= max_depth {
+            if stack.len() >= limit.max_depth {
                 return Err(Error::Depth);
             }
             if !take(&mut s, '}') {
@@ -207,12 +299,12 @@ fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
             let end = s
                 .find([',', ']', '}', ' ', '\r', '\n', '\t'])
                 .unwrap_or(s.len());
-            let token = &s[..end];
-            s = &s[end..];
+            let token = s.get(..end).ok_or(Error::Invalid)?;
+            s = s.get(end..).ok_or(Error::Invalid)?;
             let digits = token.strip_prefix('-').unwrap_or(token);
             if digits.len() >= 16
                 && digits.bytes().all(|b| b.is_ascii_digit())
-                && digits.parse::<u64>().map_or(true, |n| n > MAX_INT)
+                && !digits.parse::<u64>().is_ok_and(|n| n <= MAX_INT)
             {
                 return Err(Error::UnsafeInteger);
             }
@@ -229,7 +321,7 @@ fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
                     if !take(&mut s, ']') {
                         return Err(Error::Invalid);
                     }
-                    v = Value::Array(a)
+                    v = Value::Array(a);
                 }
                 Frame::Object(mut m, k) => {
                     m.insert(k, v);
@@ -244,7 +336,7 @@ fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
                     if !take(&mut s, '}') {
                         return Err(Error::Invalid);
                     }
-                    v = Value::Object(m)
+                    v = Value::Object(m);
                 }
             }
         }
@@ -259,4 +351,40 @@ fn parse_with_limit(mut s: &str, max_depth: usize) -> Result<Value, Error> {
 /// Validate raw JSON and return its canonical bytes as UTF-8.
 pub fn canonicalize_json(s: &str) -> Result<String, Error> {
     canonicalize(&parse(s)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn iterative_encode_and_collapse_risk_handle_max_depth() -> Result<(), Error> {
+        let nested = format!("{}{}", "[".repeat(MAX_DEPTH), "]".repeat(MAX_DEPTH));
+        let parsed = parse(&nested)?;
+        assert_eq!(canonicalize(&parsed)?, nested);
+        assert!(detect_php_assoc_collapse_risk(&parsed));
+        let too_deep = format!("{}{}", "[".repeat(MAX_DEPTH + 1), "]".repeat(MAX_DEPTH + 1));
+        assert_eq!(parse(&too_deep), Err(Error::Depth));
+        Ok(())
+    }
+
+    #[test]
+    fn escaped_backslash_before_u_is_not_surrogate_and_payload_limit_enforced() -> Result<(), Error>
+    {
+        let literal = r#""\\uD800""#;
+        assert_eq!(parse(literal)?, Value::String(r"\uD800".into()));
+        assert_eq!(parse(r#""\uD800""#), Err(Error::Surrogate));
+        assert_eq!(parse(r#""\uDC00""#), Err(Error::Surrogate));
+        assert_eq!(
+            parse_with_limits(
+                r#"{"a":1}"#,
+                PayloadLimit {
+                    max_depth: 4,
+                    max_bytes: 3,
+                },
+            ),
+            Err(Error::PayloadTooLarge)
+        );
+        Ok(())
+    }
 }

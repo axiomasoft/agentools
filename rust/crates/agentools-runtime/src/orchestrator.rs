@@ -167,7 +167,7 @@ impl<M: ModelPort, H: HistoryPort> Bot<M, H> {
                         request_hash: &hash,
                     },
                 )?;
-                let value = self.tools[name](body);
+                let value = self.tools.get(name).ok_or("unknown_tool")?(body);
                 turn = store::settle_attempt(
                     db,
                     turn,

@@ -101,7 +101,7 @@ mod tests {
     #[test]
     fn golden_vectors() -> Result<(), Box<dyn std::error::Error>> {
         let vectors: Value = serde_json::from_str(VECTORS)?;
-        let case = &vectors["utterance_finalize_case"];
+        let case = vectors.get("utterance_finalize_case").ok_or("case")?;
         let segments = case["segments"].as_array().ok_or("segments")?;
         let text = segments
             .iter()
@@ -123,7 +123,7 @@ mod tests {
             "playout_interrupted_known_duration",
             "playout_interrupted_streaming_unknown_duration",
         ] {
-            let v = &vectors[name];
+            let v = vectors.get(name).ok_or(name)?;
             let portions: Vec<Portion> = serde_json::from_value(v["raw_portions"].clone())?;
             let end = v["interrupted_at_ms"].as_u64().ok_or("end")?;
             let total = v["total_duration_ms"].as_u64();
@@ -135,7 +135,7 @@ mod tests {
                 "unknown_gap_ms",
                 "unplayed_tail_ms",
             ] {
-                assert_eq!(actual[key], expected[key])
+                assert_eq!(actual.get(key), expected.get(key));
             }
             if let Some(display) = v["display_text"].as_str() {
                 assert_eq!(v["display_utf8_bytes"], display.len());
@@ -145,10 +145,13 @@ mod tests {
                 let words: Vec<Word> = serde_json::from_value(example["words"].clone())?;
                 let mapped = json!(project(&portions, end, total, Some(&words)));
                 for key in ["heard_transcript", "heard_certainty"] {
-                    assert_eq!(actual[key], expected["without_word_map"][key]);
-                    assert_eq!(mapped[key], example[key]);
+                    assert_eq!(
+                        actual.get(key),
+                        expected.get("without_word_map").and_then(|w| w.get(key))
+                    );
+                    assert_eq!(mapped.get(key), example.get(key));
                 }
-                assert_eq!(mapped["possibly_heard"], example["possibly_heard"]);
+                assert_eq!(mapped.get("possibly_heard"), example.get("possibly_heard"));
             }
         }
         Ok(())

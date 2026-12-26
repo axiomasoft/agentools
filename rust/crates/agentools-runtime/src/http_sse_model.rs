@@ -117,19 +117,19 @@ impl Stream {
             if !event.is_object() || event.get("error").is_some() {
                 return Err("invalid_event");
             }
-            if let Some(parts) = event["parts"].as_array() {
+            if let Some(parts) = event.get("parts").and_then(Value::as_array) {
                 self.parts.extend_from_slice(parts)
             }
             if let Some(delta) = event.get("delta") {
                 self.parts.push(delta.clone())
             }
-            if let Some(id) = event["provider_ref"].as_str() {
+            if let Some(id) = event.get("provider_ref").and_then(Value::as_str) {
                 self.provider = id.into()
             }
-            if let Some(stats) = event["usage"].as_object() {
+            if let Some(stats) = event.get("usage").and_then(Value::as_object) {
                 self.usage = Usage::Known(stats.clone())
             }
-            let Some(reason) = event["finish_reason"].as_str() else {
+            let Some(reason) = event.get("finish_reason").and_then(Value::as_str) else {
                 return Ok(None);
             };
             reason.to_owned()

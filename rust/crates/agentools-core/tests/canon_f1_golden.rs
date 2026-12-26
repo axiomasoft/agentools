@@ -3,6 +3,7 @@
 use agentools_core::{
     hash::{self, CanonProfile::*, HashError},
     jcs::{self, Legacy202609Canonicalizer},
+    tool::{ToolDescriptor, ToolError, descriptor_digest},
 };
 use serde_json::{Value, json};
 use std::{env, fs, path::PathBuf};
@@ -17,27 +18,36 @@ fn vectors() -> Result<Value, Box<dyn std::error::Error>> {
     Ok(jcs::parse(&fs::read_to_string(path)?)?)
 }
 
+fn field<'a>(value: &'a Value, key: &str) -> Result<&'a Value, Box<dyn std::error::Error>> {
+    value
+        .get(key)
+        .ok_or_else(|| format!("missing field {key}").into())
+}
+
 #[test]
 fn f1_twenty_vectors() -> Result<(), Box<dyn std::error::Error>> {
     let fixture = vectors()?;
-    assert_eq!(fixture["hash_domain_v1"], hash::HASH_DOMAIN_V1);
+    let domain_tag = field(&fixture, "hash_domain_v1")?.as_str().ok_or("tag")?;
+    assert_eq!(domain_tag, hash::HASH_DOMAIN_V1);
     let mut ids = Vec::new();
-    for row in fixture["value_vectors"]
+    for row in field(&fixture, "value_vectors")?
         .as_array()
         .ok_or("missing values")?
     {
-        ids.push(row["id"].clone());
-        let input = &row["input"];
+        let id = field(row, "id")?;
+        ids.push(id.clone());
+        let input = field(row, "input")?;
         let current = jcs::canonicalize(input)?;
         let legacy = Legacy202609Canonicalizer::canonicalize(input)?;
-        assert_eq!(current, row["expected_jcs_v1"], "{}", row["id"]);
-        assert_eq!(legacy, row["expected_jcs_2026_09"], "{}", row["id"]);
-        assert_eq!(current != legacy, row["differs_between_profiles"]);
+        assert_eq!(current, *field(row, "expected_jcs_v1")?, "{id}");
+        assert_eq!(legacy, *field(row, "expected_jcs_2026_09")?, "{id}");
+        assert_eq!(
+            current != legacy,
+            field(row, "differs_between_profiles")?.as_bool() == Some(true)
+        );
         let receipt = hash::hash_v1("t", "canon", input)?;
         let bytes = format!(
-            r#"{{"domain":"canon","hash_domain":"{}","payload":{},"tenant_id":"t"}}"#,
-            fixture["hash_domain_v1"].as_str().ok_or("tag")?,
-            current
+            r#"{{"domain":"canon","hash_domain":"{domain_tag}","payload":{current},"tenant_id":"t"}}"#
         );
         assert_eq!(receipt, hash::digest(bytes));
         let old = hash::digest(format!(
@@ -57,16 +67,17 @@ fn f1_twenty_vectors() -> Result<(), Box<dyn std::error::Error>> {
             Err(HashError::Mismatch)
         );
     }
-    for row in fixture["number_and_rejection_vectors"]
+    for row in field(&fixture, "number_and_rejection_vectors")?
         .as_array()
         .ok_or("missing errors")?
     {
-        ids.push(row["id"].clone());
-        let result = if let Some(raw) = row["raw_json"].as_str() {
+        let id = field(row, "id")?;
+        ids.push(id.clone());
+        let result = if let Some(raw) = row.get("raw_json").and_then(Value::as_str) {
             jcs::canonicalize_json(raw).map_err(|e| e.to_string())
         } else {
-            let profile = serde_json::from_value(row["stored_profile"].clone())?;
-            let payload = &row["input"];
+            let profile = serde_json::from_value(field(row, "stored_profile")?.clone())?;
+            let payload = field(row, "input")?;
             hash::verify_stored(
                 profile,
                 &hash::hash_v1("t", "canon", payload)?,
@@ -81,10 +92,10 @@ fn f1_twenty_vectors() -> Result<(), Box<dyn std::error::Error>> {
         };
         match result {
             Ok(s) => {
-                assert!(row["expect_error"].is_null());
-                assert_eq!(s, row["expected_jcs_v1"])
+                assert!(row.get("expect_error").is_none_or(Value::is_null));
+                assert_eq!(s, *field(row, "expected_jcs_v1")?);
             }
-            Err(e) => assert_eq!(e, row["expect_error"], "{}", row["id"]),
+            Err(e) => assert_eq!(e, *field(row, "expect_error")?, "{id}"),
         }
     }
     assert_eq!(
@@ -175,7 +186,6 @@ fn read_descriptor() -> Result<Value, Box<dyn std::error::Error>> {
 
 #[test]
 fn tlp_digest_matches_php() -> Result<(), Box<dyn std::error::Error>> {
-    use agentools_core::tool::{ToolDescriptor, descriptor_digest};
     let mut tool: ToolDescriptor = serde_json::from_value(read_descriptor()?)?;
     let expected = "sha-256:b7776c3ef4e1cf6a0c011649c44fdb4456e992979f7f0dfb66c605f18f3d6976";
     assert_eq!(descriptor_digest(&tool)?, expected);
@@ -197,21 +207,22 @@ fn tlp_digest_matches_php() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn tlp_wire_shape_and_effect_matrix() -> Result<(), Box<dyn std::error::Error>> {
-    use agentools_core::tool::ToolDescriptor;
     let original = read_descriptor()?;
     let mut bad = original.clone();
-    bad["annotations"]
-        .as_object_mut()
+    bad.get_mut("annotations")
+        .and_then(Value::as_object_mut)
         .ok_or("annotations")?
         .remove("openWorldHint");
     assert!(serde_json::from_value::<ToolDescriptor>(bad).is_err());
-    for (field, value) in [
+    for (name, value) in [
         ("side_effect", json!("read")),
         ("_meta", json!({})),
         ("outputSchema", Value::Null),
     ] {
         let mut bad = original.clone();
-        bad[field] = value;
+        bad.as_object_mut()
+            .ok_or("root object")?
+            .insert(name.into(), value);
         assert!(serde_json::from_value::<ToolDescriptor>(bad).is_err());
     }
     let mut tool: ToolDescriptor = serde_json::from_value(original.clone())?;
@@ -237,9 +248,17 @@ fn tlp_wire_shape_and_effect_matrix() -> Result<(), Box<dyn std::error::Error>> 
         ("irreversible", false, true, true),
     ] {
         let mut wire = original.clone();
-        wire["_meta"]["dev.agentools/action"]["side_effect"] = json!(effect);
-        wire["annotations"]["readOnlyHint"] = json!(read);
-        wire["annotations"]["destructiveHint"] = json!(destructive);
+        wire.get_mut("_meta")
+            .and_then(|v| v.get_mut("dev.agentools/action"))
+            .and_then(Value::as_object_mut)
+            .ok_or("action")?
+            .insert("side_effect".into(), json!(effect));
+        let ann = wire
+            .get_mut("annotations")
+            .and_then(Value::as_object_mut)
+            .ok_or("annotations")?;
+        ann.insert("readOnlyHint".into(), json!(read));
+        ann.insert("destructiveHint".into(), json!(destructive));
         let mut tool: ToolDescriptor = serde_json::from_value(wire)?;
         tool.validate()?;
         assert_eq!(tool.meta.action.requires_confirmation(), gate);
@@ -247,7 +266,7 @@ fn tlp_wire_shape_and_effect_matrix() -> Result<(), Box<dyn std::error::Error>> 
         assert_eq!(tool.validate().is_err(), gate);
         tool.meta.action.confirmation = None;
         tool.annotations.destructive_hint = !destructive;
-        assert_eq!(tool.validate(), Err("inconsistent_annotations"));
+        assert_eq!(tool.validate(), Err(ToolError::InconsistentAnnotations));
     }
     Ok(())
 }
@@ -256,7 +275,7 @@ fn tlp_wire_shape_and_effect_matrix() -> Result<(), Box<dyn std::error::Error>> 
 fn golden_transport_depth_and_domain_arguments() -> Result<(), Box<dyn std::error::Error>> {
     let deep = format!("{}0{}", "[".repeat(512), "]".repeat(512));
     let msg = jcs::parse_envelope(&format!(r#"{{"input":{deep}}}"#))?;
-    assert_eq!(jcs::canonicalize(&msg["input"])?, deep);
+    assert_eq!(jcs::canonicalize(field(&msg, "input")?)?, deep);
     assert_eq!(
         jcs::parse_envelope(&format!(r#"{{"input":[{deep}]}}"#)),
         Err(jcs::Error::Depth)
