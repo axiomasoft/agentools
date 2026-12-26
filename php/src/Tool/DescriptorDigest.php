@@ -20,7 +20,7 @@ final readonly class DescriptorDigest
 
     public static function fromValue(string $value): self
     {
-        if (preg_match('/^sha-256:[0-9a-f]{64}$/', $value) !== 1) {
+        if (preg_match('/^sha-256:[0-9a-f]{64}$/D', $value) !== 1) {
             throw new \InvalidArgumentException('Descriptor digest must be a sha-256 digest.');
         }
         return new self($value);

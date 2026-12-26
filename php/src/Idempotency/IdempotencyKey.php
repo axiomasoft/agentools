@@ -13,7 +13,7 @@ final readonly class IdempotencyKey
 {
     public function __construct(public string $value)
     {
-        if (preg_match('/^at1:[A-Za-z0-9_-]{8,128}$/', $value) !== 1) {
+        if (preg_match('/^at1:[A-Za-z0-9_-]{8,128}$/D', $value) !== 1) {
             throw new \InvalidArgumentException('Idempotency key must match ^at1:[A-Za-z0-9_-]{8,128}$.');
         }
     }

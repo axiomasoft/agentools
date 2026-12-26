@@ -26,6 +26,12 @@ final class BaggageRefsTest extends TestCase
         (new BaggageRefs())->add('user name with spaces');
     }
 
+    public function testItRejectsTrailingNewline(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        (new BaggageRefs())->add("act-1\n");
+    }
+
     /** AOB-31; exceeding baggage limits yields a typed budget error. */
     public function testItRejectsBaggageOverItemLimit(): void
     {

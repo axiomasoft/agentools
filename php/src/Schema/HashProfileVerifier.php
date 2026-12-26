@@ -66,20 +66,35 @@ final class HashProfileVerifier
 
     public function detectPhpAssocCollapseRisk(mixed $value): bool
     {
-        if ($value instanceof stdClass) {
-            $value = get_object_vars($value);
-            ksort($value);
-            if (array_is_list($value)) {
-                return true;
-            }
-        }
-        if (is_array($value)) {
-            if ($value === []) {
-                return true;
-            }
-            foreach ($value as $item) {
-                if ($this->detectPhpAssocCollapseRisk($item)) {
+        /** @var list<array{value: mixed, depth: int}> $stack */
+        $stack = [['value' => $value, 'depth' => 0]];
+        while ($stack !== []) {
+            $item = array_pop($stack);
+            $node = $item['value'];
+            $depth = $item['depth'];
+            if ($node instanceof stdClass) {
+                $vars = get_object_vars($node);
+                ksort($vars);
+                if (array_is_list($vars)) {
                     return true;
+                }
+                if ($depth >= Canonicalizer::MAX_DEPTH) {
+                    throw new InvalidArgumentException('maximum_depth_exceeded');
+                }
+                foreach ($vars as $child) {
+                    $stack[] = ['value' => $child, 'depth' => $depth + 1];
+                }
+                continue;
+            }
+            if (is_array($node)) {
+                if ($node === []) {
+                    return true;
+                }
+                if ($depth >= Canonicalizer::MAX_DEPTH) {
+                    throw new InvalidArgumentException('maximum_depth_exceeded');
+                }
+                foreach ($node as $child) {
+                    $stack[] = ['value' => $child, 'depth' => $depth + 1];
                 }
             }
         }

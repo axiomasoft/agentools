@@ -77,6 +77,23 @@ final class ToolDescriptorTest extends TestCase
         self::assertSame('crm.partner_feed', ToolDescriptor::fromArray($document)->actionProfile->contentOrigin);
     }
 
+    public function testItAcceptsCanonicalKeyOrderInAnnotationsAndRejectsTrailingNewlineName(): void
+    {
+        $document = $this->document();
+        $document['annotations'] = [
+            'destructiveHint' => true,
+            'idempotentHint' => true,
+            'openWorldHint' => true,
+            'readOnlyHint' => false,
+        ];
+        self::assertSame('fina_payment_send', ToolDescriptor::fromArray($document)->name);
+
+        $bad = $this->document();
+        $bad['name'] = "fina_payment_send\n";
+        $this->expectException(\InvalidArgumentException::class);
+        ToolDescriptor::fromArray($bad);
+    }
+
     private function descriptor(): ToolDescriptor
     {
         return ToolDescriptor::fromArray($this->document());

@@ -7,15 +7,12 @@ namespace AgenTools\Scenario;
 /**
  * SCN-13–SCN-19. This is deliberately a parser plus a tree walker: it never
  * turns an expression into PHP code, a closure, or another executable form.
+ *
+ * The evaluator itself holds no mutable per-call state and is safe to reuse
+ * across concurrent or nested invocations.
  */
 final class ExpressionEvaluator
 {
-    /** @var list<array{type: string, value: string}> */
-    private array $tokens = [];
-    private int $position = 0;
-    private int $visited = 0;
-    private int $parseDepth = 0;
-
     public function __construct(private readonly ExpressionLimits $limits = new ExpressionLimits())
     {
     }
@@ -30,16 +27,16 @@ final class ExpressionEvaluator
             throw ExpressionException::limit('expression.max_length', $this->limits->maxLength);
         }
 
-        $this->tokens = $this->tokenize($expression);
-        $this->position = 0;
-        $this->visited = 0;
-        $this->parseDepth = 0;
-        $tree = $this->orExpression();
-        if ($this->peek()['type'] !== 'eof') {
+        $tokens = $this->tokenize($expression);
+        $position = 0;
+        $parseDepth = 0;
+        $visited = 0;
+        $tree = $this->orExpression($tokens, $position, $parseDepth);
+        if ($this->peek($tokens, $position)['type'] !== 'eof') {
             throw new ExpressionException(null, 'Unexpected token in expression.');
         }
 
-        return $this->walk($tree, $context, $steps);
+        return $this->walk($tree, $context, $steps, $visited);
     }
 
     /** @return list<array{type: string, value: string}> */
@@ -89,81 +86,98 @@ final class ExpressionEvaluator
         return $tokens;
     }
 
-    /** @return array<string, mixed> */
-    private function orExpression(): array
+    /**
+     * @param list<array{type: string, value: string}> $tokens
+     * @return array<string, mixed>
+     */
+    private function orExpression(array $tokens, int &$position, int &$parseDepth): array
     {
-        $node = $this->andExpression();
-        while ($this->take('||')) {
-            $node = ['kind' => 'binary', 'operator' => '||', 'left' => $node, 'right' => $this->andExpression()];
+        $node = $this->andExpression($tokens, $position, $parseDepth);
+        while ($this->take($tokens, $position, '||')) {
+            $node = ['kind' => 'binary', 'operator' => '||', 'left' => $node, 'right' => $this->andExpression($tokens, $position, $parseDepth)];
         }
         return $node;
     }
 
-    /** @return array<string, mixed> */
-    private function andExpression(): array
+    /**
+     * @param list<array{type: string, value: string}> $tokens
+     * @return array<string, mixed>
+     */
+    private function andExpression(array $tokens, int &$position, int &$parseDepth): array
     {
-        $node = $this->notExpression();
-        while ($this->take('&&')) {
-            $node = ['kind' => 'binary', 'operator' => '&&', 'left' => $node, 'right' => $this->notExpression()];
+        $node = $this->notExpression($tokens, $position, $parseDepth);
+        while ($this->take($tokens, $position, '&&')) {
+            $node = ['kind' => 'binary', 'operator' => '&&', 'left' => $node, 'right' => $this->notExpression($tokens, $position, $parseDepth)];
         }
         return $node;
     }
 
-    /** @return array<string, mixed> */
-    private function notExpression(): array
+    /**
+     * @param list<array{type: string, value: string}> $tokens
+     * @return array<string, mixed>
+     */
+    private function notExpression(array $tokens, int &$position, int &$parseDepth): array
     {
-        if ($this->take('!')) {
-            return ['kind' => 'not', 'operand' => $this->notExpression()];
-        }
-        $node = $this->primary();
-        if ($this->take('==')) {
-            return ['kind' => 'binary', 'operator' => '==', 'left' => $node, 'right' => $this->primary()];
-        }
-        if ($this->take('!=')) {
-            return ['kind' => 'binary', 'operator' => '!=', 'left' => $node, 'right' => $this->primary()];
-        }
-        return $node;
-    }
-
-    /** @return array<string, mixed> */
-    private function primary(): array
-    {
-        if ($this->take('(')) {
-            if (++$this->parseDepth > $this->limits->maxDepth) {
+        if ($this->take($tokens, $position, '!')) {
+            if (++$parseDepth > $this->limits->maxDepth) {
                 throw ExpressionException::limit('expression.max_depth', $this->limits->maxDepth);
             }
-            $node = $this->orExpression();
-            $this->expect(')');
-            --$this->parseDepth;
+            $operand = $this->notExpression($tokens, $position, $parseDepth);
+            --$parseDepth;
+            return ['kind' => 'not', 'operand' => $operand];
+        }
+        $node = $this->primary($tokens, $position, $parseDepth);
+        if ($this->take($tokens, $position, '==')) {
+            return ['kind' => 'binary', 'operator' => '==', 'left' => $node, 'right' => $this->primary($tokens, $position, $parseDepth)];
+        }
+        if ($this->take($tokens, $position, '!=')) {
+            return ['kind' => 'binary', 'operator' => '!=', 'left' => $node, 'right' => $this->primary($tokens, $position, $parseDepth)];
+        }
+        return $node;
+    }
+
+    /**
+     * @param list<array{type: string, value: string}> $tokens
+     * @return array<string, mixed>
+     */
+    private function primary(array $tokens, int &$position, int &$parseDepth): array
+    {
+        if ($this->take($tokens, $position, '(')) {
+            if (++$parseDepth > $this->limits->maxDepth) {
+                throw ExpressionException::limit('expression.max_depth', $this->limits->maxDepth);
+            }
+            $node = $this->orExpression($tokens, $position, $parseDepth);
+            $this->expect($tokens, $position, ')');
+            --$parseDepth;
             return $node;
         }
-        $token = $this->peek();
+        $token = $this->peek($tokens, $position);
         if ($token['type'] === 'reference') {
-            ++$this->position;
+            ++$position;
             return ['kind' => 'reference', 'value' => $token['value']];
         }
         if ($token['type'] === 'word' && $token['value'] === 'missing') {
-            ++$this->position;
-            $this->expect('(');
-            $reference = $this->peek();
+            ++$position;
+            $this->expect($tokens, $position, '(');
+            $reference = $this->peek($tokens, $position);
             if ($reference['type'] !== 'reference') {
                 throw new ExpressionException(null, 'missing() accepts exactly one rooted reference.');
             }
-            ++$this->position;
-            $this->expect(')');
+            ++$position;
+            $this->expect($tokens, $position, ')');
             return ['kind' => 'missing', 'value' => $reference['value']];
         }
         if ($token['type'] === 'string') {
-            ++$this->position;
+            ++$position;
             $decoded = json_decode($token['value'], true, 512, JSON_THROW_ON_ERROR);
             return ['kind' => 'literal', 'value' => $decoded];
         }
         if ($token['type'] === 'number') {
-            ++$this->position;
+            ++$position;
             return ['kind' => 'literal', 'value' => str_contains($token['value'], '.') ? (float) $token['value'] : self::integerLiteral($token['value'])];
         }
         if ($token['type'] === 'word' && in_array($token['value'], ['true', 'false', 'null'], true)) {
-            ++$this->position;
+            ++$position;
             return ['kind' => 'literal', 'value' => match ($token['value']) { 'true' => true, 'false' => false, default => null }];
         }
         throw new ExpressionException(null, 'Expected a primary expression.');
@@ -174,9 +188,9 @@ final class ExpressionEvaluator
      * @param array<string, mixed> $context
      * @param array<string, array<string, mixed>> $steps
      */
-    private function walk(array $node, array $context, array $steps): mixed
+    private function walk(array $node, array $context, array $steps, int &$visited): mixed
     {
-        if (++$this->visited > $this->limits->maxVisitedNodes) {
+        if (++$visited > $this->limits->maxVisitedNodes) {
             throw ExpressionException::limit('expression.max_visited_nodes', $this->limits->maxVisitedNodes);
         }
         $kind = $this->nodeString($node, 'kind');
@@ -184,8 +198,8 @@ final class ExpressionEvaluator
             'literal' => $node['value'] ?? null,
             'reference' => $this->resolve($this->nodeString($node, 'value'), $context, $steps, false),
             'missing' => !$this->exists($this->nodeString($node, 'value'), $context, $steps),
-            'not' => !$this->boolean($this->walk($this->nodeArray($node, 'operand'), $context, $steps)),
-            'binary' => $this->binary($node, $context, $steps),
+            'not' => !$this->boolean($this->walk($this->nodeArray($node, 'operand'), $context, $steps, $visited)),
+            'binary' => $this->binary($node, $context, $steps, $visited),
             default => throw new \LogicException('Unknown expression AST node.'),
         };
     }
@@ -195,10 +209,12 @@ final class ExpressionEvaluator
      * @param array<string, mixed> $context
      * @param array<string, array<string, mixed>> $steps
      */
-    private function binary(array $node, array $context, array $steps): mixed
+    private function binary(array $node, array $context, array $steps, int &$visited): mixed
     {
-        $left = $this->walk($this->nodeArray($node, 'left'), $context, $steps);
-        $right = fn (): mixed => $this->walk($this->nodeArray($node, 'right'), $context, $steps);
+        $left = $this->walk($this->nodeArray($node, 'left'), $context, $steps, $visited);
+        $right = function () use ($node, $context, $steps, &$visited): mixed {
+            return $this->walk($this->nodeArray($node, 'right'), $context, $steps, $visited);
+        };
         return match ($this->nodeString($node, 'operator')) {
             '&&' => $this->boolean($left) ? $this->boolean($right()) : false,
             '||' => $this->boolean($left) ? true : $this->boolean($right()),
@@ -317,10 +333,32 @@ final class ExpressionEvaluator
         return $child;
     }
 
-    /** @return array{type: string, value: string} */
-    private function peek(): array { return $this->tokens[$this->position]; }
-    private function take(string $value): bool { if ($this->peek()['value'] !== $value) { return false; } ++$this->position; return true; }
-    private function expect(string $value): void { if (!$this->take($value)) { throw new ExpressionException(null, "Expected {$value}."); } }
+    /**
+     * @param list<array{type: string, value: string}> $tokens
+     * @return array{type: string, value: string}
+     */
+    private function peek(array $tokens, int $position): array
+    {
+        return $tokens[$position];
+    }
+
+    /** @param list<array{type: string, value: string}> $tokens */
+    private function take(array $tokens, int &$position, string $value): bool
+    {
+        if ($tokens[$position]['value'] !== $value) {
+            return false;
+        }
+        ++$position;
+        return true;
+    }
+
+    /** @param list<array{type: string, value: string}> $tokens */
+    private function expect(array $tokens, int &$position, string $value): void
+    {
+        if (!$this->take($tokens, $position, $value)) {
+            throw new ExpressionException(null, "Expected {$value}.");
+        }
+    }
 
     /** An integer literal outside the 64-bit range is a syntax error, not a silently clamped value. */
     private static function integerLiteral(string $literal): int

@@ -12,7 +12,7 @@ use AgenTools\Tool\DescriptorDigest;
 final readonly class ConfirmationToken
 {
     private function __construct(
-        public string $value,
+        #[\SensitiveParameter] public string $value,
         public string $jti,
         public string $proposalId,
         public int $proposalVersion,
@@ -23,6 +23,20 @@ final readonly class ConfirmationToken
         public DescriptorDigest $descriptorDigest,
         public \DateTimeImmutable $expiresAt,
     ) {
+    }
+
+    /** @return array<string, mixed> */
+    public function __debugInfo(): array
+    {
+        return [
+            'value' => '[redacted]',
+            'jti' => $this->jti,
+            'proposalId' => $this->proposalId,
+            'proposalVersion' => $this->proposalVersion,
+            'actionId' => $this->actionId,
+            'principal' => $this->principal,
+            'toolName' => $this->toolName,
+        ];
     }
 
     public static function fromEnvelope(TokenEnvelope $envelope): self
@@ -92,7 +106,7 @@ final readonly class ConfirmationToken
     }
 
     /** @deprecated Legacy two-segment layout for migration tests only. */
-    public static function parse(string $token, TokenSigner $signer): self
+    public static function parse(#[\SensitiveParameter] string $token, TokenSigner $signer): self
     {
         [$encoded, $signature] = explode('.', $token, 2) + [null, null];
         if (!is_string($encoded) || !is_string($signature) || !$signer->verify($encoded, self::decode($signature))) {

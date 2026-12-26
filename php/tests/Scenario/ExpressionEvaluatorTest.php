@@ -150,4 +150,18 @@ final class ExpressionEvaluatorTest extends TestCase
             self::assertSame('expression.max_visited_nodes', $error->limitName);
         }
     }
+
+    public function testUnaryNotRespectsMaxDepthAndEvaluatorIsReusable(): void
+    {
+        $evaluator = new ExpressionEvaluator(new ExpressionLimits(maxDepth: 4));
+        self::assertTrue($evaluator->evaluate('!!!!true', []));
+        try {
+            $evaluator->evaluate('!!!!!true', []);
+            self::fail('Expected unary ! to enforce expression.max_depth.');
+        } catch (ExpressionException $error) {
+            self::assertSame('expression.max_depth', $error->limitName);
+        }
+        // Subsequent call on the same instance succeeds with clean state.
+        self::assertFalse($evaluator->evaluate('!true', []));
+    }
 }

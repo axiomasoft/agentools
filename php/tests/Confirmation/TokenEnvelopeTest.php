@@ -157,6 +157,39 @@ final class TokenEnvelopeTest extends TestCase
         }
     }
 
+    public function testMalleatedBase64UrlAndInvertedNbfAreRejected(): void
+    {
+        $issued = TokenEnvelope::issue($this->claims(), $this->signing())->value;
+        $parts = explode('.', $issued);
+        $macB64 = $parts[2];
+        $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+        $idx = strpos($alphabet, $macB64[strlen($macB64) - 1]);
+        self::assertIsInt($idx);
+        $malleated = $parts[0] . '.' . $parts[1] . '.' . substr($macB64, 0, -1) . $alphabet[$idx ^ 1];
+        self::assertNotSame($issued, $malleated);
+        try {
+            TokenEnvelope::parse($malleated, $this->keys(), new \DateTimeImmutable('2026-09-20T11:00:00+00:00'), self::ISS, self::AUD);
+            self::fail('Malleated base64url trailing bits must be rejected.');
+        } catch (ConfirmationFailure $failure) {
+            self::assertSame('agentools.validation.confirmation_token_invalid', $failure->error->code);
+        }
+
+        try {
+            TokenEnvelope::issue(array_merge($this->claims(), ['nbf' => '2026-09-20T13:00:00+00:00']), $this->signing());
+            self::fail('nbf after expires_at must be rejected.');
+        } catch (ConfirmationFailure $failure) {
+            self::assertSame('agentools.validation.confirmation_token_invalid', $failure->error->code);
+        }
+    }
+
+    public function testDebugInfoRedactsSecrets(): void
+    {
+        $key = new VerificationKey(new KeyId('k1'), 'HS256', str_repeat('s', 32), KeyState::Active);
+        $issued = TokenEnvelope::issue($this->claims(), $this->signing());
+        self::assertStringNotContainsString(str_repeat('s', 32), print_r($key, true));
+        self::assertStringNotContainsString($issued->value, print_r($issued, true));
+    }
+
     private function exercise(string $scenario, TokenKeyProvider $keys, \DateTimeImmutable $now): void
     {
         $token = TokenEnvelope::issue($this->claims(), $this->signing())->value;

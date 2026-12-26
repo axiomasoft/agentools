@@ -20,6 +20,14 @@ final class AuditRedaction
 
     private const DENY = [
         'arguments', 'args', 'prompt', 'prompts', 'token', 'email', 'pii', 'password',
+        'secret', 'authorization', 'api_key', 'cookie', 'credential', 'headers',
+    ];
+
+    private const DOCUMENT_ENVELOPE_ALLOW = [
+        'event_id' => true, 'action_id' => true, 'seq' => true, 'expected_prev_seq' => true,
+        'ts' => true, 'timestamp' => true, 'actor' => true, 'kind' => true,
+        'event_version' => true, 'spec_rev' => true, 'epoch' => true, 'prev_hash' => true,
+        'payload' => true,
     ];
 
     /** @param array<string, mixed> $payload */
@@ -92,6 +100,12 @@ final class AuditRedaction
      */
     public function redactDocument(array $document): array
     {
+        foreach (array_keys($document) as $key) {
+            $name = (string) $key;
+            if (!isset(self::DOCUMENT_ENVELOPE_ALLOW[$name])) {
+                throw EventStoreFailure::auditForbiddenField($name);
+            }
+        }
         $payload = $document['payload'] ?? [];
         if (!is_array($payload)) {
             $payload = [];
@@ -100,7 +114,7 @@ final class AuditRedaction
         $clean = [];
         foreach ($payload as $key => $value) {
             $name = (string) $key;
-            if (in_array($name, self::DENY, true)) {
+            if (in_array(strtolower($name), self::DENY, true)) {
                 continue;
             }
             $clean[$name] = $value;

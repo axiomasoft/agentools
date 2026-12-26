@@ -11,7 +11,7 @@ final readonly class DecisionAudit
 {
     public function __construct(
         public string $proposalId,
-        public string $token,
+        #[\SensitiveParameter] public string $token,
         public string $decision,
         public string $actorId,
         public string $actorRole,
@@ -23,6 +23,19 @@ final readonly class DecisionAudit
         if ($decision !== 'approve' && $argsHashAtCommit !== null) {
             throw new \InvalidArgumentException('Only an applied approval may contain args_hash_at_commit.');
         }
+    }
+
+    /** @return array<string, mixed> */
+    public function __debugInfo(): array
+    {
+        return [
+            'proposalId' => $this->proposalId,
+            'token' => '[redacted]',
+            'decision' => $this->decision,
+            'actorId' => $this->actorId,
+            'actorRole' => $this->actorRole,
+            'reason' => $this->reason,
+        ];
     }
 
     public function assertAllowsCommit(ArgumentsFingerprint $actualArguments): void
