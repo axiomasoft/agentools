@@ -69,12 +69,19 @@ final class Migrator
             $this->pdo->commit();
             return [self::VERSION];
         } catch (Throwable $error) {
-            $this->pdo->rollBack();
+            $this->rollbackIfActive($this->pdo);
             if ($error instanceof MigrationException) {
                 throw $error;
             }
             // Raw SQL and connection diagnostics are not a client-facing error contract.
-            throw new MigrationException('Migration failed and was rolled back', 0, $error);
+            throw new MigrationException('Migration failed and was rolled back');
+        }
+    }
+
+    private function rollbackIfActive(PDO $pdo): void
+    {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
         }
     }
 }

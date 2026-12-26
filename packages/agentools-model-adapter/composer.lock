@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e41fbfb704669a6004f260ae46e83a55",
+    "content-hash": "9fb94eae6145e969f80befdf2b02305d",
     "packages": [
         {
             "name": "agentools/platform-core",
@@ -259,10 +259,10 @@
             "dist": {
                 "type": "path",
                 "url": "../agentools-testing",
-                "reference": "a1f5769431216adcf6f06b16f97b0e90373e8ca6"
+                "reference": "a5759b04468266a9cc22391656b92d6ff5590cf7"
             },
             "require": {
-                "agentools/platform-core": "dev-main",
+                "agentools/platform-core": "^0.1 || ^1.0 || dev-main",
                 "php": ">=8.4"
             },
             "require-dev": {
@@ -395,5 +395,5 @@
     "platform-overrides": {
         "php": "8.4.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }

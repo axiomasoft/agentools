@@ -381,7 +381,6 @@ spl_autoload_register(static function (string $class) use ($repoRoot, $pkgRoot):
     $prefixes = [
         'AgenTools\\Bot\\' => $pkgRoot . '/src/',
         'AgenTools\\' => $repoRoot . '/php/src/',
-        'Mmccook\\JsonCanonicalizator\\' => $repoRoot . '/php/vendor/mmccook/php-json-canonicalization-scheme/src/',
         'Opis\\JsonSchema\\' => $repoRoot . '/php/vendor/opis/json-schema/src/',
         'Opis\\String\\' => $repoRoot . '/php/vendor/opis/string/src/',
         'Opis\\Uri\\' => $repoRoot . '/php/vendor/opis/uri/src/',

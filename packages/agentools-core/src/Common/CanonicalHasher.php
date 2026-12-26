@@ -52,21 +52,31 @@ final class CanonicalHasher
 
     private function assertJsonValue(mixed $value): void
     {
-        if (is_int($value) && ($value > 9007199254740991 || $value < -9007199254740991)) {
-            throw new \InvalidArgumentException('Integer outside the interoperable JSON range');
-        }
-        if (is_float($value) && !is_finite($value)) {
-            throw new \InvalidArgumentException('Non-finite JSON number');
-        }
-        if ($value instanceof \stdClass) {
-            $value = get_object_vars($value);
-        }
-        if (is_array($value)) {
-            foreach ($value as $item) {
-                $this->assertJsonValue($item);
+        /** @var list<array{value: mixed, depth: int}> $stack */
+        $stack = [['value' => $value, 'depth' => 0]];
+        while ($stack !== []) {
+            $item = array_pop($stack);
+            $node = $item['value'];
+            $depth = $item['depth'];
+            if (is_int($node) && ($node > 9007199254740991 || $node < -9007199254740991)) {
+                throw new \InvalidArgumentException('Integer outside the interoperable JSON range');
             }
-        } elseif ($value !== null && !is_string($value) && !is_int($value) && !is_float($value) && !is_bool($value)) {
-            throw new \InvalidArgumentException('Only JSON values can be hashed');
+            if (is_float($node) && !is_finite($node)) {
+                throw new \InvalidArgumentException('Non-finite JSON number');
+            }
+            if ($node instanceof \stdClass) {
+                $node = get_object_vars($node);
+            }
+            if (is_array($node)) {
+                if ($depth >= \AgenTools\Schema\Canonicalizer::MAX_DEPTH) {
+                    throw new \InvalidArgumentException('Maximum JSON container depth exceeded');
+                }
+                foreach ($node as $child) {
+                    $stack[] = ['value' => $child, 'depth' => $depth + 1];
+                }
+            } elseif ($node !== null && !is_string($node) && !is_int($node) && !is_float($node) && !is_bool($node)) {
+                throw new \InvalidArgumentException('Only JSON values can be hashed');
+            }
         }
     }
 }

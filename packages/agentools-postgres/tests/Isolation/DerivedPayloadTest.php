@@ -235,7 +235,7 @@ final class DerivedPayloadTest extends TestCase
         $this->crashWrite($handle, 'put');
         $staged = $this->files($this->directory . '/*.write-*');
         self::assertCount(1, $staged);
-        self::assertStringStartsWith('ATPS1', $this->contents($staged[0]));
+        self::assertStringStartsWith('ATPS2', $this->contents($staged[0]));
         self::assertStringNotContainsString('CRASH-LEFT-CIPHERTEXT', $this->contents($staged[0]));
 
         // A crash while writing the purge marker leaves another associated draft.
@@ -253,6 +253,33 @@ final class DerivedPayloadTest extends TestCase
         $this->payloads()->purge($context, $payload->ref);
         $this->expectException(IntegrityConflict::class);
         $this->store->put($context, $handle, 'CRASH-LEFT-CIPHERTEXT');
+    }
+
+    public function testAtps2AadBlocksCrossHandleSwapAndReadsLegacyAtps1(): void
+    {
+        $context = $this->fixture->context();
+        $first = $this->handle('aad-first');
+        $second = $this->handle('aad-second');
+        $this->store->put($context, $first, 'secret-one');
+        $idFirst = hash('sha256', json_encode([$first->slot->toArray(), $first->encryptedRef->toArray(), $first->encryptionKeyRef->toArray()], JSON_THROW_ON_ERROR));
+        $idSecond = hash('sha256', json_encode([$second->slot->toArray(), $second->encryptedRef->toArray(), $second->encryptionKeyRef->toArray()], JSON_THROW_ON_ERROR));
+        copy($this->directory . '/' . $idFirst, $this->directory . '/' . $idSecond);
+        try {
+            $this->store->read($context, $second);
+            self::fail('Cross-handle ATPS2 ciphertext swap must fail AAD verification');
+        } catch (IntegrityConflict) {
+            $this->addToAssertionCount(1);
+        }
+
+        // Legacy ATPS1 ciphertext remains readable for backward compatibility.
+        $legacy = $this->handle('legacy-atps1');
+        $idLegacy = hash('sha256', json_encode([$legacy->slot->toArray(), $legacy->encryptedRef->toArray(), $legacy->encryptionKeyRef->toArray()], JSON_THROW_ON_ERROR));
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $key = hash('sha256', 'isolated-test-key', true);
+        $blob = 'ATPS1' . $nonce . sodium_crypto_secretbox('legacy-plaintext', $nonce, $key);
+        file_put_contents($this->directory . '/' . $idLegacy, $blob);
+        $legacyStore = new \AgenToolsPlatform\Postgres\Payloads\FileEncryptedPayloadStore($this->directory, static fn (): string => $key);
+        self::assertSame('legacy-plaintext', $legacyStore->read($context, $legacy));
     }
 
 

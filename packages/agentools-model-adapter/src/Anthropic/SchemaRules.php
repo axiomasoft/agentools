@@ -97,13 +97,20 @@ final class SchemaRules
         }
         return $node;
     }
-    private function hasRef(mixed $node): bool
+    private function hasRef(mixed $node, int $depth = 0): bool
     {
+        if ($depth > 64) {
+            throw new ContractViolation(ErrorCode::CapabilityUnavailable);
+        }
         if ($node instanceof \stdClass) {
             if (property_exists($node, '$ref')) { return true; }
             $node = get_object_vars($node);
         }
-        if (is_array($node)) { foreach ($node as $value) { if ($this->hasRef($value)) { return true; } } }
+        if (is_array($node)) {
+            foreach ($node as $value) {
+                if ($this->hasRef($value, $depth + 1)) { return true; }
+            }
+        }
         return false;
     }
 }

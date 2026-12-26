@@ -213,7 +213,7 @@ final readonly class PayloadRepository
             if ($row['purged_at'] !== null) {
                 return;
             }
-            if (Connection::text($row, 'purge_token') !== Connection::text($prepared, 'purge_token')) {
+            if (!hash_equals(Connection::text($row, 'purge_token'), Connection::text($prepared, 'purge_token'))) {
                 throw new ContractViolation(ErrorCode::OptimisticConflict);
             }
             $db->execute('UPDATE ' . $db->table('payload_refs') . ' SET version=version+1,encrypted_ref=NULL,encryption_key_ref=NULL,purged_at=clock_timestamp()

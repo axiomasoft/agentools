@@ -8,7 +8,7 @@ use AgenTools\Action\{ActionReducer, Actor, FoldedAction, JournalHashChain};
 use AgenTools\Persistence\{EventStoreSupport, UncommittedEvent};
 use AgenTools\Schema\Canonicalizer;
 use AgenToolsPlatform\Core\Common\{ActionId, IntegrityConflict};
-use AgenToolsPlatform\Postgres\Actions\Projection;
+use AgenToolsPlatform\Postgres\Actions\{ActionJournalReader, Projection};
 use AgenToolsPlatform\Postgres\Runtime\{Connection, RepositoryContext};
 
 /** Confirmation uses the existing dated journal, reducer, projection and outbox. */
@@ -21,21 +21,7 @@ final readonly class Journal
         $db = $this->environment->db;
         $saved = $db->row('SELECT state,digest,version FROM ' . $db->table('action_current') .
             ' WHERE tenant_id=:tenant AND id=:id' . ($lock ? ' FOR UPDATE' : ''), ['tenant'=>$id->tenant->value,'id'=>$id->value]);
-        $reducer = new ActionReducer(hashChain: new JournalHashChain(new Canonicalizer()));
-        $state = new FoldedAction();
-        do {
-            $page = $db->journal()->load($id->tenant->value, $id->value, $state->seq, 1000);
-            foreach ($page->events as $event) {
-                $row = $db->row('SELECT content_hash FROM ' . $db->table('agentools_events') . ' WHERE tenant_id=:tenant AND event_id=:id',
-                    ['tenant'=>$id->tenant->value,'id'=>$event->eventId]);
-                $hash = (new EventStoreSupport())->contentHash($id->tenant->value, $id->value,
-                    new UncommittedEvent($event->eventId,$event->kind,$event->eventVersion,$event->specRevision,$event->actor,$event->timestamp,$event->payload,$event->epoch));
-                if ($row === null || !hash_equals(Connection::text($row,'content_hash'),$hash)) {
-                    throw new IntegrityConflict('Confirmation journal integrity conflict');
-                }
-                $state = $reducer->apply($state,$event);
-            }
-        } while ($page->hasMore);
+        $state = (new ActionJournalReader($this->environment))->fold($id, 'Confirmation journal integrity conflict');
         $projection = new Projection($state);
         if ($saved === null || Connection::number($saved,'version') !== $state->seq
             || !hash_equals(Connection::text($saved,'digest'),$projection->digest())

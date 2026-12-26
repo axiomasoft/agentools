@@ -14,11 +14,7 @@ final readonly class Repository implements KnowledgeRepository
     private PostgresGraph $dependencies;
     public function __construct(private PDO $pdo, private string $schema, private MaterialAccessPolicy $access)
     {
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql'
-            || preg_match('/\A[a-z][a-z0-9_]{0,62}\z/D', $schema) !== 1) {
-            throw new \InvalidArgumentException('PostgreSQL and safe schema required');
-        }
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        PostgresConnection::validate($pdo, $schema);
         $this->dependencies = new PostgresGraph($pdo, $schema);
     }
 
@@ -26,6 +22,7 @@ final readonly class Repository implements KnowledgeRepository
     public function install(): void
     {
         $this->transaction(function (): void {
+            PostgresConnection::lockSchemaInstall($this->pdo, $this->schema);
             $sql = file_get_contents(__DIR__ . '/schema.sql');
             if ($sql === false) { throw new \RuntimeException('Schema missing'); }
             $this->pdo->exec($sql);
@@ -156,14 +153,7 @@ final readonly class Repository implements KnowledgeRepository
      */
     private function transaction(\Closure $operation): mixed
     {
-        $this->idle(); $this->pdo->beginTransaction();
-        try {
-            $this->pdo->exec('SET LOCAL search_path TO "' . $this->schema . '", pg_catalog');
-            $result = $operation(); $this->pdo->commit(); return $result;
-        } catch (\Throwable $error) {
-            if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
-            throw $error;
-        }
+        return PostgresConnection::transaction($this->pdo, $this->schema, $operation);
     }
 
     private function lock(Material $material): void
