@@ -282,7 +282,7 @@ def dart_tier(entry: dict[str, Any]) -> str:
     name = entry["name"]
     package = entry["package"]
     if package == "agentools_mcp_dart":
-        return "stable" if name == "McpDartTransport" else "internal"
+        return "stable" if name == "McpDartTransport" else "advanced"
     if name in TESTKIT_SIMPLE:
         return "testkit"
     if name in {"SqlConfirmationTokenStore", "SqlEventStore", "SqlIdempotencyStore"}:
@@ -302,7 +302,8 @@ def dart_target_library(entry: dict[str, Any], tier: str) -> str:
 
 def scan_php_mentions(repo: Path, roots: tuple[str, ...]) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
-    use_re = re.compile(r"^use\s+(AgenTools\\[^;]+);", re.MULTILINE)
+    use_re = re.compile(r"^use\s+(?:function\s+|const\s+)?(AgenTools\\[^;]+);", re.MULTILINE)
+    group_re = re.compile(r"^(AgenTools\\[^{]+)\{([^}]+)\}$")
     for rel in roots:
         root = repo / rel
         if not root.exists():
@@ -310,8 +311,19 @@ def scan_php_mentions(repo: Path, roots: tuple[str, ...]) -> dict[str, list[str]
         for path in sorted(root.rglob("*.php")):
             text = path.read_text(encoding="utf-8")
             posix = path.relative_to(repo).as_posix()
-            for fqn in use_re.findall(text):
-                found.setdefault(fqn.strip(), []).append(posix)
+            for raw in use_re.findall(text):
+                clause = raw.strip()
+                group = group_re.match(clause)
+                if group:
+                    prefix = group.group(1).strip()
+                    for member in group.group(2).split(","):
+                        symbol = member.strip().split(" as ", 1)[0].strip()
+                        if symbol:
+                            found.setdefault(f"{prefix}{symbol}", []).append(posix)
+                else:
+                    fqn = clause.split(" as ", 1)[0].strip()
+                    if fqn:
+                        found.setdefault(fqn, []).append(posix)
     return found
 
 
@@ -477,6 +489,10 @@ def dart_observed_ids(observed: dict[tuple[str, str, str], dict[str, Any]]) -> s
 
 
 DART_SRC_IMPORT_RE = re.compile(r"""^import\s+['\"]package:agentools/src/""", re.MULTILINE)
+DART_RELATIVE_IN_MEMORY_IMPORT_RE = re.compile(
+    r"""^import\s+['\"](?:\.{1,2}/)+[^'\"]*in_memory_[^'\"]*\.dart['\"]""",
+    re.MULTILINE,
+)
 TESTKIT_IMPORT_RE = re.compile(
     r"""^import\s+['\"]package:agentools/agentools_testkit\.dart['\"]""",
     re.MULTILINE,
@@ -501,6 +517,12 @@ def dart_forbidden_imports(repo: Path = REPO) -> list[str]:
             text = path.read_text(encoding="utf-8")
             if TESTKIT_IMPORT_RE.search(text):
                 errors.append(f"forbidden testkit import: {path.relative_to(repo).as_posix()}")
+            if (
+                "src" in path.parts
+                and not path.name.startswith("in_memory_")
+                and DART_RELATIVE_IN_MEMORY_IMPORT_RE.search(text)
+            ):
+                errors.append(f"forbidden relative in_memory import: {path.relative_to(repo).as_posix()}")
     return errors
 
 
@@ -790,6 +812,29 @@ class PackageSurfaceTests(unittest.TestCase):
             )
             errors = dart_forbidden_imports(root)
             self.assertTrue(any("forbidden src import" in error for error in errors))
+
+    def test_forbidden_relative_in_memory_import(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write(
+                root,
+                "dart/agentools/lib/src/confirmation/service.dart",
+                "import '../confirmation/in_memory_confirmation_token_store.dart';\n",
+            )
+            errors = dart_forbidden_imports(root)
+            self.assertTrue(any("forbidden relative in_memory import" in error for error in errors))
+
+    def test_php_group_use_expansion(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write(
+                root,
+                "php/conformance/sample.php",
+                "<?php\nuse AgenTools\\Schema\\{Canonicalizer, ToolDescriptor as TD};\n",
+            )
+            mentions = scan_php_mentions(root, ("php/conformance",))
+            self.assertIn("AgenTools\\Schema\\Canonicalizer", mentions)
+            self.assertIn("AgenTools\\Schema\\ToolDescriptor", mentions)
 
 
 def main(argv: list[str] | None = None) -> int:
