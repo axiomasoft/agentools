@@ -73,6 +73,7 @@ disappeared is an error.
 | --- | --- |
 | Reference | `php conformance/adapters/reference/adapter.php` |
 | PHP SDK | `php php/conformance/adapter.php` |
+| Rust SDK | `bash -c 'cd rust && cargo run --quiet -p agentools-conformance'` |
 | Dart SDK | `dart run dart/agentools/conformance/adapter.dart` |
 
 SDK adapters are registered in `conformance/sdks.json`. The reference adapter
@@ -91,6 +92,7 @@ is not a source of semantics; the frozen revision and vector corpus are.
 annotated tag `spec-v1` or, while that tag does not exist, that
 `spec/v1/revision.lock.json` is current; then that every registered SDK declares the same
 revision (`extra.agentools.spec_rev` in `php/composer.json`,
+`package.metadata.agentools.spec_rev` in `rust/crates/agentools-conformance/Cargo.toml`,
 `agentools.spec_rev` in `dart/agentools/pubspec.yaml`).
 
 `conformance/bin/semantic-parity` checks that reference, PHP and Dart

@@ -12,27 +12,30 @@ flowchart TB
         php["php/<br/>agentools/sdk"]
         dartcore["dart/agentools"]
         dartmcp["dart/agentools_mcp_dart"]
+        rustcore["rust/crates/agentools-core"]
     end
-    subgraph Platform["PHP platform"]
+    subgraph Platform["Platform & Bot Runtimes"]
         core["platform-core<br/>actions, context, ports"]
         pg["platform-postgres<br/>schema + repositories"]
         laravel["platform-laravel<br/>composition"]
         model["platform-model-adapter<br/>HTTP model transport"]
+        bot["agentools-bot (PHP & Rust)<br/>SQLite store, Loqum voice/1"]
         testing["platform-testing<br/>fakes (dev only)"]
         ext["extensions/<br/>knowledge, scheduler, filament"]
     end
     subgraph Evidence
         conf["conformance/<br/>runner, reference adapter"]
-        gates["tools/<br/>spec lint, CI and release gates"]
+        gates["tools/<br/>_spec_lint, _platform_gate, CI gates"]
     end
     spec --> fixtures
-    fixtures --> php & dartcore
+    fixtures --> php & dartcore & rustcore
     dartcore --> dartmcp
-    php --> core
+    php --> core & bot
+    rustcore --> bot
     core --> pg & model & laravel & testing & ext
     pg --> laravel
     model --> laravel
-    php & dartcore --> conf
+    php & dartcore & rustcore --> conf
     fixtures --> conf
     gates --> spec & fixtures & conf
 ```
@@ -56,7 +59,8 @@ flowchart LR
     runner -->|harness protocol 1.1<br/>start, config, run x N, stop| ref["reference adapter"]
     runner --> phpad["PHP adapter"]
     runner --> dartad["Dart adapter"]
-    ref & phpad & dartad --> reports["reports per level"]
+    runner --> rustad["Rust adapter"]
+    ref & phpad & dartad & rustad --> reports["reports per level"]
     reports --> parity["conformance/bin/semantic-parity<br/>same case set, zero failures"]
 ```
 
@@ -74,8 +78,10 @@ is not a source of semantics: the frozen revision and vector corpus are.
 | `agentools/platform-laravel` | `packages/agentools-laravel` | `AgenToolsPlatform\Laravel\` |
 | `agentools/platform-model-adapter` | `packages/agentools-model-adapter` | `AgenToolsPlatform\ModelAdapter\` |
 | `agentools/platform-testing` | `packages/agentools-testing` | `AgenToolsPlatform\Testing\` (dev only) |
+| `agentools/bot` | `packages/agentools-bot` | `AgenTools\Bot\` (SQLite store, Loqum voice/1) |
 | `agentools` | `dart/agentools` | `package:agentools/agentools.dart` |
 | `agentools_mcp_dart` | `dart/agentools_mcp_dart` | path dependency on `agentools` |
+| `agentools-*` (Rust) | `rust/crates/*` | `agentools_core`, `agentools_store_sqlite`, `agentools_runtime`, `agentools_voice_loqum`, `agentools_bot`, `agentools_conformance` |
 
 `php/reference` and `php/testkit` are development autoload only and are
 excluded from the Composer archive. The public PHP surface is listed in

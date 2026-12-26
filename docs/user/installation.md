@@ -15,9 +15,10 @@ A successful install does not configure host authority, persistence, credentials
 | --- | --- |
 | PHP | 8.4 or 8.5. Composer constraints allow `>=8.4`. |
 | Dart | 3.13.7. The pubspec constraint is `sdk: ^3.11.0`, with `publish_to: none`. |
+| Rust | 1.99.1 (pinned in `rust/rust-toolchain.toml`) for the Rust workspace under `rust/`. |
 | PostgreSQL | 18 when you use `agentools/platform-postgres` or the `PdoPostgres*` / `Sql*` stores |
 | Laravel | 12 (`laravel/framework: ^12.0`) for `agentools/platform-laravel` only |
-| Extensions | `ext-mbstring` for the SDK. `ext-pdo` and `ext-pdo_pgsql` for PostgreSQL. `ext-curl` and `ext-json` for the model adapter. `ext-sodium` only if you use `FileEncryptedPayloadStore`. |
+| Extensions | `ext-mbstring` for the SDK. `ext-pdo` and `ext-pdo_pgsql` for PostgreSQL. `ext-pdo_sqlite` for `agentools/bot`. `ext-curl` and `ext-json` for the model adapter and HTTP/SSE transports. `ext-sodium` only if you use `FileEncryptedPayloadStore`. |
 | Node.js | 26, and only for the MCP conformance runner under `conformance/mcp`. The PHP and Dart SDKs do not need Node. |
 
 ## PHP packages

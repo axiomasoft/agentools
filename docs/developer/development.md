@@ -29,6 +29,7 @@ contract. Its gate is `tools/platform_gate.py`.
 | PHP SDK (`php/`) | tests, PHPStan, affected conformance | `scripts/check.sh php` |
 | Dart SDK (`dart/agentools`) | tests, analysis, affected conformance | `scripts/check.sh dart` |
 | Dart MCP companion | MCP applicability receipt | `scripts/check.sh dart`, `python3 tools/mcp_applicability.py --check` |
+| Rust workspace (`rust/`) | cargo fmt, clippy, workspace tests, conformance adapter | `scripts/check.sh rust` |
 | A platform package or extension | its tests and PHPStan, platform contract data | `scripts/check.sh platform <dir>` |
 | CI, dependencies or security policy | `.ci/supply-chain-lock.json`, workflow policy | `scripts/check.sh fast` (policy), then CI |
 | Gate tooling (`tools/`) | gate self-tests | `scripts/check.sh tools` |

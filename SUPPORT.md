@@ -8,8 +8,9 @@ are agreed outside this repository.
 | | |
 | --- | --- |
 | License | Proprietary ([LICENSE](LICENSE)); packages are distributed privately from this repository, not through Packagist or pub.dev |
-| PHP | `agentools/sdk` and the platform packages on PHP 8.4 and 8.5 |
+| PHP | `agentools/sdk`, `agentools/bot`, and the platform packages on PHP 8.4 and 8.5 |
 | Dart | `agentools` and `agentools_mcp_dart` on Dart 3.13.7 |
+| Rust | workspace crates in `rust/` on Rust 1.99.1 (`rust/rust-toolchain.toml`) |
 | Protocol | revision `v1` only |
 | Database | PostgreSQL 18 for the durable stores and `agentools/platform-postgres`; the v1 schema is installed once, see [schema install](docs/user/schema.md) |
 | API | symbols in the `stable` tier of `api/package-surface-v1.json` |
