@@ -29,6 +29,9 @@ inputs:
   python-deps:
     description: Install the Python packages the repository gates import.
     default: "false"
+  rust:
+    description: Enable Rust toolchain from rust/rust-toolchain.toml with rustfmt and clippy.
+    default: "false"
 
 runs:
   using: composite
@@ -101,3 +104,22 @@ runs:
       if: inputs.python-deps == 'true'
       shell: bash
       run: python3 -m pip install --user --quiet --break-system-packages 'jsonschema>=4.18' pyyaml pytest pytest-xdist
+
+    - name: Rust cache
+      if: inputs.rust == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          rust/target
+        key: rust-${{ runner.os }}-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
+        restore-keys: rust-${{ runner.os }}-
+
+    - name: Setup Rust toolchain
+      if: inputs.rust == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        (cd rust && rustup show active-toolchain && rustup component add rustfmt clippy)

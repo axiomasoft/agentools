@@ -33,6 +33,7 @@ jobs:
     outputs:
       php: ${{ steps.scopes.outputs.php }}
       dart: ${{ steps.scopes.outputs.dart }}
+      rust: ${{ steps.scopes.outputs.rust }}
       conformance: ${{ steps.scopes.outputs.conformance }}
       platform: ${{ steps.scopes.outputs.platform }}
       tools: ${{ steps.scopes.outputs.tools }}
@@ -126,6 +127,24 @@ jobs:
         run: |
           (cd dart/agentools && dart analyze --fatal-infos)
           (cd dart/agentools_mcp_dart && dart analyze --fatal-infos)
+
+  lint-rust:
+    name: lint (rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust: "true"
+      - name: Check formatting and Clippy
+        run: |
+          (cd rust && cargo fmt --all -- --check)
+          (cd rust && cargo clippy --workspace --all-targets --all-features -- -D warnings)
 
   security:
     name: security (osv, gitleaks)
@@ -234,6 +253,32 @@ jobs:
         working-directory: dart/${{ matrix.package }}
         run: dart test
 
+  rust:
+    name: rust workspace & parity
+    needs: [changes, lint-spec, lint-rust]
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          rust: "true"
+          php: ${{ env.PHP_VERSION }}
+          php-extensions: mbstring, curl, pdo_sqlite
+          composer: php packages/agentools-bot
+          python-deps: "true"
+      - name: Workspace tests
+        run: (cd rust && cargo test --workspace --all-features)
+      - name: PHP/Rust JCS differential fuzz
+        run: python3 tools/diff_fuzz_php_rust_jcs.py --cases 1000
+      - name: Voice v1 golden replay parity (Rust vs PHP)
+        run: python3 conformance/voice_v1/golden_voice_smoke.py
+
   conformance:
     name: conformance
     needs: [changes, lint-spec, lint-php, lint-dart]
@@ -254,7 +299,10 @@ jobs:
           dart: ${{ env.DART_SDK }}
           dart-packages: dart/agentools dart/agentools_mcp_dart
           node: ${{ env.NODE_VERSION }}
+          rust: "true"
           python-deps: "true"
+      - name: Build Rust conformance adapter
+        run: (cd rust && cargo build -p agentools-conformance)
       - name: Runner tests and reference conformance
         run: |
           python3 tools/ci_gate.py --layer 3
@@ -279,6 +327,7 @@ jobs:
           - packages/agentools-model-adapter
           - packages/agentools-postgres
           - packages/agentools-laravel
+          - packages/agentools-bot
           - extensions/knowledge
           - extensions/scheduler
           - extensions/filament
@@ -314,8 +363,8 @@ jobs:
           composer: >-
             php conformance packages/agentools-core packages/agentools-testing
             packages/agentools-postgres packages/agentools-model-adapter
-            packages/agentools-laravel extensions/knowledge extensions/scheduler
-            extensions/filament
+            packages/agentools-laravel packages/agentools-bot
+            extensions/knowledge extensions/scheduler extensions/filament
           python-deps: "true"
       - name: Isolated test database
         run: bash scripts/ci-test-database.sh
@@ -345,8 +394,8 @@ jobs:
           composer: >-
             php conformance packages/agentools-core packages/agentools-testing
             packages/agentools-postgres packages/agentools-model-adapter
-            packages/agentools-laravel extensions/knowledge extensions/scheduler
-            extensions/filament
+            packages/agentools-laravel packages/agentools-bot
+            extensions/knowledge extensions/scheduler extensions/filament
           dart: ${{ env.DART_SDK }}
           dart-packages: dart/agentools dart/agentools_mcp_dart
           python-deps: "true"
@@ -387,9 +436,11 @@ jobs:
       - lint-spec
       - lint-php
       - lint-dart
+      - lint-rust
       - security
       - php-sdk
       - dart-sdk
+      - rust
       - conformance
       - platform
       - tools

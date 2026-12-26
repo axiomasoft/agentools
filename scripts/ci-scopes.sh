@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-scopes=(php dart conformance platform tools)
+scopes=(php dart rust conformance platform tools)
 declare -A hit=()
 all() { for s in "${scopes[@]}"; do hit[$s]=true; done; }
 
@@ -21,6 +21,8 @@ classify() {
       docs/platform/*) hit[platform]=true; hit[tools]=true ;;
       docs/user/*.md|docs/developer/*.md|README.md|SECURITY.md|SUPPORT.md) ;;
       dart/*) hit[dart]=true; hit[conformance]=true; hit[tools]=true ;;
+      rust/*) hit[rust]=true; hit[conformance]=true; hit[tools]=true ;;
+      packages/agentools-bot/*) hit[platform]=true; hit[rust]=true; hit[tools]=true ;;
       extensions/*|examples/platform/*) hit[platform]=true; hit[tools]=true ;;
       *) all ;;
     esac

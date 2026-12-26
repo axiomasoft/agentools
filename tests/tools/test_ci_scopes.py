@@ -42,3 +42,29 @@ class ScopeTests(unittest.TestCase):
         self.commit()
         output = subprocess.check_output([self.scopes, "HEAD^"], cwd=self.root, text=True)
         self.assertIn("dart=true", output.splitlines())
+
+    def test_rust_change_activates_rust_conformance_and_tools_only(self) -> None:
+        (self.root / "rust").mkdir()
+        (self.root / "rust" / "lib.rs").write_text("pub fn f() {}\n", encoding="utf-8")
+        self.git("add", "rust")
+        self.commit()
+        lines = dict(
+            line.split("=", 1)
+            for line in subprocess.check_output([self.scopes, "HEAD^"], cwd=self.root, text=True).splitlines()
+        )
+        self.assertEqual(lines["rust"], "true")
+        self.assertEqual(lines["conformance"], "true")
+        self.assertEqual(lines["tools"], "true")
+        self.assertEqual(lines["php"], "false")
+        self.assertEqual(lines["dart"], "false")
+
+    def test_docs_only_change_skips_code_scopes(self) -> None:
+        readme = self.root / "README.md"
+        readme.write_text("# Docs\n", encoding="utf-8")
+        self.git("add", "README.md")
+        self.commit()
+        lines = dict(
+            line.split("=", 1)
+            for line in subprocess.check_output([self.scopes, "HEAD^"], cwd=self.root, text=True).splitlines()
+        )
+        self.assertTrue(all(value == "false" for value in lines.values()))

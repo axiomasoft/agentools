@@ -3,9 +3,10 @@
 # the full matrix (PHP 8.4/8.5, PostgreSQL suites, compat resolutions,
 # security scans) runs in CI. See docs/developer/testing.md.
 #
-#   scripts/check.sh fast            policy, spec lint, PHPStan, dart analyze (~1 min)
+#   scripts/check.sh fast            policy, spec lint, PHPStan, dart analyze, rust clippy (~1 min)
 #   scripts/check.sh php             PHP SDK tests + PHPStan
 #   scripts/check.sh dart            both Dart packages: analyze + test
+#   scripts/check.sh rust            Rust workspace: fmt, clippy, tests
 #   scripts/check.sh conformance     runner tests, reference conformance, semantic parity
 #   scripts/check.sh platform <dir>  one platform package, e.g. packages/agentools-core
 #   scripts/check.sh tools           Python gate self-tests
@@ -37,6 +38,9 @@ fast() {
   dart format --output=none --set-exit-if-changed dart/agentools dart/agentools_mcp_dart
   (cd dart/agentools && dart analyze --fatal-infos)
   (cd dart/agentools_mcp_dart && dart analyze --fatal-infos)
+  step "rust format and clippy"
+  (cd rust && cargo fmt --all -- --check)
+  (cd rust && cargo clippy --workspace --all-targets --all-features -- -D warnings)
 }
 
 php_tier() {
@@ -50,6 +54,11 @@ dart_tier() {
     step "$package"
     (cd "$package" && dart analyze --fatal-infos && dart test)
   done
+}
+
+rust_tier() {
+  step "Rust workspace"
+  (cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace --all-features)
 }
 
 conformance_tier() {
@@ -69,7 +78,7 @@ platform_tier() {
 
 tools_tier() {
   step "gate self-tests"
-  python3 -m ruff check tools tests/tools conformance/platform
+  python3 -m ruff check tools tests/tools conformance/platform conformance/voice_v1
   python3 -m mypy tools
   python3 tools/validate_hardening_manifests.py
   python3 tools/ci_policy.py test
@@ -81,9 +90,10 @@ case "${1:-fast}" in
   fast) fast ;;
   php) php_tier ;;
   dart) dart_tier ;;
+  rust) rust_tier ;;
   conformance) conformance_tier ;;
   platform) shift; platform_tier "$@" ;;
   tools) tools_tier ;;
-  all) fast; php_tier; dart_tier; conformance_tier; tools_tier ;;
+  all) fast; php_tier; dart_tier; rust_tier; conformance_tier; tools_tier ;;
   *) sed -n '2,17p' "$0"; exit 2 ;;
 esac
