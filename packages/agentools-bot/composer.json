@@ -4,9 +4,14 @@
     "type": "library",
     "license": "proprietary",
     "require": {
-        "agentools/sdk": "*",
+        "agentools/sdk": "^1.0",
         "ext-pdo_sqlite": "*",
+        "opis/json-schema": "^2.6",
         "php": ">=8.4"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.2",
+        "phpunit/phpunit": "^12"
     },
     "suggest": {
         "ext-curl": "Required for ThinHttpSseModelPort and LoqumVoiceClient HTTP transports",
@@ -26,6 +31,19 @@
     "bin": [
         "bin/agentools-bot"
     ],
+    "archive": {
+        "exclude": [
+            "/composer.lock",
+            "/phpstan.neon",
+            "/phpunit.xml",
+            "/tests",
+            "/vendor"
+        ]
+    },
+    "scripts": {
+        "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=1G",
+        "test": "phpunit"
+    },
     "repositories": [
         {
             "type": "path",

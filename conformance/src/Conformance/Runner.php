@@ -72,7 +72,7 @@ final class Runner
             $report['adapter'] = $ready;
             $adapter->send(['type' => 'config', 'fixed_clock' => '2000-01-01T00:00:00Z', 'fixed_seed' => 'agentools-conformance']);
 
-            $report['golden'] = $this->runGolden($adapter, $options['vectors'], $options['timeout']);
+            $report['golden'] = $this->runGolden($adapter, $options['vectors'], $options['spec_rev'], $options['timeout'], $options['adapter']);
 
             foreach ($vectors as $vector) {
                 $report['vectors'][] = $this->runVector($adapter, $vector, $options['timeout'], $catalog);
@@ -110,28 +110,73 @@ final class Runner
         return $report;
     }
 
-    /** @return list<array<string,mixed>> */
-    private function runGolden(AdapterProcess $adapter, string $vectorsRoot, float $timeout): array
+    /**
+     * @param list<string> $adapterCommand
+     * @return list<array<string,mixed>>
+     */
+    private function runGolden(AdapterProcess $adapter, string $vectorsRoot, string $specRev, float $timeout, array $adapterCommand): array
     {
         $pairs = [];
         foreach (glob(rtrim($vectorsRoot, '/') . '/golden/*/*.input.json') ?: [] as $inputPath) {
             $base = substr($inputPath, 0, -strlen('.input.json'));
             $goldenPath = $base . '.golden.txt';
+            $errorPath = $base . '.error.json';
+            $id = basename(dirname($base)) . '/' . basename($base);
+            if (is_file($errorPath)) {
+                $pairs[] = $this->runNegativeGolden($adapterCommand, $id, $inputPath, $specRev, $timeout);
+                continue;
+            }
             if (!is_file($goldenPath)) {
                 continue;
             }
-            $id = basename(dirname($base)) . '/' . basename($base);
             // Associative decoding turns {} and objects with list-shaped keys into arrays.
-            $input = json_decode((string) file_get_contents($inputPath), false, 512, JSON_THROW_ON_ERROR);
+            $input = json_decode((string) file_get_contents($inputPath), false, 514, JSON_THROW_ON_ERROR);
             $golden = (string) file_get_contents($goldenPath);
             $adapter->send(['type' => 'golden_pair', 'vector_id' => $id, 'fixture_version' => '1.0.0', 'input' => $input, 'golden' => $golden]);
-            $adapter->send(['type' => 'run', 'vector_id' => $id, 'vector' => ['spec_rev' => 'v1', 'spec_rule_ids' => ['CFH-38']]]);
+            $adapter->send(['type' => 'run', 'vector_id' => $id, 'vector' => ['spec_rev' => $specRev, 'spec_rule_ids' => ['CFH-38']]]);
             $result = $adapter->receive($timeout);
             $this->requireType($result, 'result');
+            if (($result['vector_id'] ?? null) !== $id) {
+                throw new ProtocolViolation("golden result refers to another vector_id: expected {$id}");
+            }
             $signals = GoldenComparator::compare((string) ($result['canonical'] ?? ''), $golden, (string) ($result['canonical_golden'] ?? ''));
             $pairs[] = ['id' => $id, 'status' => $signals === [] ? 'pass' : 'fail', 'signals' => $signals];
         }
         return $pairs;
+    }
+
+    /**
+     * Run a negative golden fixture (e.g., duplicate object keys) in an isolated
+     * adapter process so raw malformed intake cannot disrupt the main session.
+     *
+     * @param list<string> $adapterCommand
+     * @return array<string,mixed>
+     */
+    private function runNegativeGolden(array $adapterCommand, string $id, string $inputPath, string $specRev, float $timeout): array
+    {
+        $rawInput = trim((string) file_get_contents($inputPath));
+        $rawLine = '{"type":"golden_pair","vector_id":'
+            . json_encode($id, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            . ',"fixture_version":"1.0.0","input":' . $rawInput . ',"golden":""}';
+        $isolated = new AdapterProcess($adapterCommand, $timeout);
+        try {
+            $isolated->send(['type' => 'start', 'harness_protocol_version' => self::PROTOCOL_VERSION, 'spec_rev' => $specRev]);
+            $ready = $isolated->receive($timeout);
+            $this->requireType($ready, 'ready');
+            $isolated->send(['type' => 'config', 'fixed_clock' => '2000-01-01T00:00:00Z', 'fixed_seed' => 'agentools-conformance']);
+            $isolated->sendRaw($rawLine);
+            $isolated->send(['type' => 'run', 'vector_id' => $id, 'vector' => ['spec_rev' => $specRev, 'spec_rule_ids' => ['CFH-38']]]);
+            $result = $isolated->receive($timeout);
+            $this->requireType($result, 'result');
+            if (($result['outcome'] ?? null) === 'completed') {
+                return ['id' => $id, 'status' => 'fail', 'signals' => ['negative golden was unexpectedly accepted']];
+            }
+            return ['id' => $id, 'status' => 'pass', 'signals' => []];
+        } catch (SutFailure) {
+            return ['id' => $id, 'status' => 'pass', 'signals' => []];
+        } finally {
+            $isolated->stop();
+        }
     }
 
     /** @return array<string,mixed> */
@@ -145,8 +190,17 @@ final class Runner
         $events = [];
         $observations = [];
         $seenProbeIds = [];
+        $vectorDeadline = microtime(true) + max(30.0, $timeout * 20.0);
+        $messageCount = 0;
         while (true) {
-            $message = $adapter->receive($timeout);
+            if (++$messageCount > 10_000) {
+                throw new ProtocolViolation('adapter exceeded maximum messages per vector (10000)');
+            }
+            $remaining = $vectorDeadline - microtime(true);
+            if ($remaining <= 0) {
+                throw new SutFailure('vector exceeded total wall-clock deadline');
+            }
+            $message = $adapter->receive(min($timeout, $remaining));
             if (($message['type'] ?? null) === 'event') {
                 if (($message['vector_id'] ?? null) !== $vector['id']) {
                     throw new ProtocolViolation('event относится к другому vector_id');
@@ -291,7 +345,7 @@ final class Runner
         $vectors = [];
         foreach ($files as $file) {
             try {
-                $vector = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+                $vector = json_decode((string) file_get_contents($file), true, 514, JSON_THROW_ON_ERROR);
             } catch (\JsonException $e) {
                 throw new RuntimeException("невалидный JSON вектора {$file}: {$e->getMessage()}");
             }

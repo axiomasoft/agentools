@@ -35,8 +35,7 @@ void main() {
       try {
         validator.assertValid({
           'name': 'BadName',
-          'description':
-              'Purpose: demo\nCall when: demo\nRequired arguments: none\nExample: demo()',
+          'description': 'Purpose: demo\nCall when: demo\nRequired arguments: none\nExample: demo()',
           'inputSchema': {'type': 'object'},
           '_meta': {
             'dev.agentools/action': {'side_effect': 'write'},

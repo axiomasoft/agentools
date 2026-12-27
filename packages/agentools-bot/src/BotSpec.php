@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenTools\Bot;
 
+use AgenTools\Bot\Support\JsonObjectNormalizer;
 use AgenTools\Schema\CanonicalizationException;
 use AgenTools\Schema\HashProfileVerifier;
 use AgenTools\Schema\JsonObjectNameValidator;
@@ -18,6 +19,7 @@ final readonly class BotSpec
 {
     public const string SCHEMA_VERSION = 'agentools.bot_spec.v1';
     private const int MAX_INT = 9007199254740991;
+    private const int MAX_FILE_BYTES = 1024 * 1024;
 
     private const array REQUIRED_KEYS = [
         'schema_version',
@@ -101,8 +103,12 @@ final readonly class BotSpec
         if (!is_file($path) || !is_readable($path)) {
             throw new InvalidArgumentException("Cannot read BotSpec file: {$path}");
         }
-        $contents = file_get_contents($path);
-        if (!is_string($contents)) {
+        $size = filesize($path);
+        if ($size === false || $size > self::MAX_FILE_BYTES) {
+            throw new InvalidArgumentException('BotSpec file exceeds maximum allowed size');
+        }
+        $contents = file_get_contents($path, false, null, 0, self::MAX_FILE_BYTES + 1);
+        if (!is_string($contents) || strlen($contents) > self::MAX_FILE_BYTES) {
             throw new InvalidArgumentException("Cannot read BotSpec file: {$path}");
         }
 
@@ -123,7 +129,7 @@ final readonly class BotSpec
         }
 
         /** @var array<string, mixed> $data */
-        $data = self::objectToArray($decoded);
+        $data = JsonObjectNormalizer::toArray($decoded);
 
         return self::fromArray($data);
     }
@@ -366,21 +372,5 @@ final readonly class BotSpec
         }
 
         return $items;
-    }
-
-    private static function objectToArray(mixed $value): mixed
-    {
-        if ($value instanceof stdClass) {
-            $result = [];
-            foreach (get_object_vars($value) as $k => $v) {
-                $result[(string) $k] = self::objectToArray($v);
-            }
-            return $result;
-        }
-        if (is_array($value)) {
-            return array_map(self::objectToArray(...), $value);
-        }
-
-        return $value;
     }
 }

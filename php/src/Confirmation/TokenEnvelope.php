@@ -24,12 +24,23 @@ final readonly class TokenEnvelope
 
     /** @param array<string, mixed> $claims */
     public function __construct(
-        public string $value,
+        #[\SensitiveParameter] public string $value,
         public array $claims,
         public string $jti,
         public string $tenantId,
         public string $kid,
     ) {
+    }
+
+    /** @return array<string, mixed> */
+    public function __debugInfo(): array
+    {
+        return [
+            'value' => '[redacted]',
+            'jti' => $this->jti,
+            'tenantId' => $this->tenantId,
+            'kid' => $this->kid,
+        ];
     }
 
     /** @param array<string, mixed> $claims */
@@ -50,7 +61,7 @@ final readonly class TokenEnvelope
     }
 
     public static function parse(
-        string $token,
+        #[\SensitiveParameter] string $token,
         TokenKeyProvider $keys,
         \DateTimeImmutable $now,
         string $expectedIss,
@@ -84,7 +95,11 @@ final readonly class TokenEnvelope
         if ($purpose === null) {
             throw ConfirmationFailure::tokenBindingMismatch();
         }
-        $kid = new KeyId(self::stringClaim($claims, 'kid'));
+        try {
+            $kid = new KeyId(self::stringClaim($claims, 'kid'));
+        } catch (\InvalidArgumentException) {
+            throw ConfirmationFailure::tokenInvalid();
+        }
         $tenantId = self::stringClaim($claims, 'tenant_id');
         $key = $keys->verificationKey($tenantId, $purpose, $kid);
         if ($key === null || !$key->canVerify() || $key->algorithm !== self::stringClaim($claims, 'alg')) {
@@ -208,8 +223,11 @@ final readonly class TokenEnvelope
     private static function assertTimeClaims(array $claims): void
     {
         $iat = self::timeClaim($claims, 'iat');
-        self::timeClaim($claims, 'nbf');
+        $nbf = self::timeClaim($claims, 'nbf');
         $expiresAt = self::timeClaim($claims, 'expires_at');
+        if ($nbf->getTimestamp() > $expiresAt->getTimestamp()) {
+            throw ConfirmationFailure::tokenInvalid();
+        }
         $lifetime = $expiresAt->getTimestamp() - $iat->getTimestamp();
         if ($lifetime < 1 || $lifetime > self::HARD_MAX_LIFETIME_SECONDS) {
             throw ConfirmationFailure::tokenInvalid();
@@ -252,8 +270,11 @@ final readonly class TokenEnvelope
 
     private static function unb64(string $value): string
     {
+        if (preg_match('/\A[A-Za-z0-9_-]+\z/D', $value) !== 1) {
+            throw ConfirmationFailure::tokenInvalid();
+        }
         $decoded = base64_decode(strtr($value, '-_', '+/') . str_repeat('=', (4 - strlen($value) % 4) % 4), true);
-        if (!is_string($decoded)) {
+        if (!is_string($decoded) || self::b64($decoded) !== $value) {
             throw ConfirmationFailure::tokenInvalid();
         }
         return $decoded;

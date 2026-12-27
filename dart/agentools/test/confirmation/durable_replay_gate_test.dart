@@ -99,9 +99,8 @@ void main() {
   );
 
   test('protocol does not declare process local spent set', () {
-    final source = File(
-      'lib/src/confirmation/confirmation_protocol.dart',
-    ).readAsStringSync();
+    final source = File('lib/src/confirmation/confirmation_protocol.dart')
+        .readAsStringSync();
     expect(source.contains('_spentTokens'), isFalse);
   });
 }

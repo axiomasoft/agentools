@@ -84,8 +84,7 @@ Map<String, dynamic> _descriptorDocument() {
   return <String, dynamic>{
     'name': 'crm_deal_stage_update',
     'title': 'Изменить стадию сделки',
-    'description':
-        'Purpose: Переводит сделку на другую стадию воронки.\nCall when: Стадия сделки должна измениться.\nRequired arguments: deal_id, stage\nExample: crm_deal_stage_update({"deal_id":"D-9","stage":"переговоры"})',
+    'description': 'Purpose: Переводит сделку на другую стадию воронки.\nCall when: Стадия сделки должна измениться.\nRequired arguments: deal_id, stage\nExample: crm_deal_stage_update({"deal_id":"D-9","stage":"переговоры"})',
     'inputSchema': {
       'type': 'object',
       'properties': {

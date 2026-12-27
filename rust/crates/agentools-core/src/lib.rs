@@ -11,6 +11,7 @@ pub mod jcs;
 pub mod lifecycle;
 pub mod plugin;
 pub mod tool;
+pub(crate) mod validate;
 
 pub use hash::HASH_DOMAIN_V1;
 pub use ids::*;

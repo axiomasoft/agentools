@@ -66,9 +66,8 @@ void main() {
       await database.execute('CREATE TEMP TABLE bootstrap (id int)');
       await database.execute('SET search_path TO pg_temp');
       await database.execute(
-        File(
-          '../../fixtures/hardening/sql/idempotency-lease.v1.sql',
-        ).readAsStringSync(),
+        File('../../fixtures/hardening/sql/idempotency-lease.v1.sql')
+            .readAsStringSync(),
       );
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
@@ -77,9 +76,9 @@ void main() {
       final keys = <String?>[];
       server.listen((request) async {
         keys.add(request.headers.value('Idempotency-Key'));
-        final payload =
-            jsonDecode(await utf8.decoder.bind(request).join())
-                as Map<String, dynamic>;
+        final payload = jsonDecode(
+          await utf8.decoder.bind(request).join(),
+        ) as Map<String, dynamic>;
         request.response.write(payload['reference']);
         await request.response.close();
       });
@@ -108,9 +107,8 @@ void main() {
 
       final executor = _TransactionalExecutor(database);
       for (final name in ['event-store', 'confirmation-consumed-tokens']) {
-        final ddl = File(
-          '../../fixtures/hardening/sql/$name.v1.sql',
-        ).readAsStringSync();
+        final ddl = File('../../fixtures/hardening/sql/$name.v1.sql')
+            .readAsStringSync();
         await database.execute(ddl, queryMode: QueryMode.simple);
       }
       final store = SqlEventStore(executor);

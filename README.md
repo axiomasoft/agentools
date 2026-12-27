@@ -1,10 +1,10 @@
 # AgenTools
 
 AgenTools is a protocol for letting an AI agent call business tools safely,
-plus native PHP and Dart SDKs that implement it. The protocol defines tools,
+with native PHP, Dart, and Rust implementations. The protocol defines tools,
 linear scenarios, confirmed actions, idempotent retries and an append-only
-action journal; shared fixtures and a conformance runner keep both SDKs
-behaving identically.
+action journal; shared fixtures and a conformance runner keep all
+implementations behaving identically.
 
 The protocol follows Model Context Protocol (MCP) ideas, but this repository
 does not claim upstream MCP certification. Exactly-once external side effects
@@ -21,8 +21,10 @@ flowchart LR
     spec["spec/v1<br/>protocol text, JSON Schema"] --> fixtures["fixtures/v1<br/>language-neutral vectors"]
     fixtures --> php["php/<br/>PHP SDK"]
     fixtures --> dart["dart/agentools<br/>Dart SDK"]
+    fixtures --> rust["rust/<br/>Rust workspace"]
     php --> conformance["conformance/<br/>runner + adapters"]
     dart --> conformance
+    rust --> conformance
     php --> platform["packages/ + extensions/<br/>PHP platform: PostgreSQL, Laravel, model adapter"]
     dart --> mcp["dart/agentools_mcp_dart<br/>MCP transport"]
 ```
@@ -33,8 +35,9 @@ flowchart LR
 | `fixtures/` | Shared vectors and golden files every implementation must pass |
 | `php/` | PHP SDK `agentools/sdk` (`AgenTools\`) |
 | `dart/agentools/` | Dart SDK `package:agentools/agentools.dart` |
-| `dart/agentools_mcp_dart/` | MCP transport for the Dart SDK |
-| `packages/`, `extensions/` | PHP platform packages: actions, PostgreSQL, Laravel, model adapter, testing, knowledge, scheduler, Filament |
+| `dart/agentools_mcp_dart/` | MCP transport, stateless HTTP guard, and MRTR state sealer for Dart |
+| `rust/` | Rust workspace (`agentools-core`, `agentools-store-sqlite`, `agentools-runtime`, `agentools-voice-loqum`, `agentools-bot`, `agentools-conformance`), pinned via `rust/rust-toolchain.toml` |
+| `packages/`, `extensions/` | PHP platform packages: actions, PostgreSQL, Laravel, model adapter, testing, `agentools-bot`, knowledge, scheduler, Filament |
 | `conformance/` | Conformance runner, reference adapter and MCP scenario runner |
 | `examples/` | Runnable hosts (`examples/toolkit` is the smallest) |
 | `tools/`, `verification/` | Spec linters, CI gates and release-evidence tooling |
@@ -70,6 +73,7 @@ API surfaces: [PHP](php/API.md), [Dart](dart/agentools/API.md),
 | --- | --- |
 | PHP | 8.4, 8.5 |
 | Dart | 3.13.7 |
+| Rust | 1.99.1 (pinned in `rust/rust-toolchain.toml`) |
 | PostgreSQL | 18, for durable stores and the platform packages |
 | Laravel | 12, only for `agentools/platform-laravel` |
 | Node.js | 26, only for the MCP conformance runner |

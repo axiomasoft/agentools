@@ -1,6 +1,16 @@
-# OSV-Scanner config. Lockfiles are passed explicitly on the CLI by tools/ci_matrix.py:
+# OSV-Scanner config. All 15 lockfiles are passed explicitly on the CLI by tools/ci_matrix.py:
 #   php/composer.lock
 #   conformance/composer.lock
+#   packages/agentools-core/composer.lock
+#   packages/agentools-testing/composer.lock
+#   packages/agentools-model-adapter/composer.lock
+#   packages/agentools-postgres/composer.lock
+#   packages/agentools-laravel/composer.lock
+#   packages/agentools-bot/composer.lock
+#   extensions/knowledge/composer.lock
+#   extensions/scheduler/composer.lock
+#   extensions/filament/composer.lock
 #   dart/agentools/pubspec.lock
 #   dart/agentools_mcp_dart/pubspec.lock
 #   conformance/mcp/package-lock.json
+#   rust/Cargo.lock

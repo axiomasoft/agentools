@@ -203,7 +203,9 @@ final readonly class DeliveryRepository
                 return;
             }
             if ($row['live']!==true || Connection::number($row,'control_version')!==$claim->version
-                || Connection::number($row,'fencing_epoch')!==$claim->epoch || $row['claim_owner']!==$claim->owner) {
+                || Connection::number($row,'fencing_epoch')!==$claim->epoch
+                || !is_string($row['claim_owner'] ?? null)
+                || !hash_equals($row['claim_owner'],$claim->owner)) {
                 throw new ContractViolation(ErrorCode::StaleClaim);
             }
             $head=$db->row('SELECT coalesce(max(receipt_version),0)+1 AS next FROM '.$db->table('delivery_receipts').'

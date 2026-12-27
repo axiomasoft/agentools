@@ -20,7 +20,6 @@ use AgenTools\Schema\PayloadLimit;
 final class ScenarioRunner
 {
     private const KEY_DOMAIN = 'agentools.scenario-step-key.v1';
-    private int $executedSteps = 0;
 
     public function __construct(private readonly ExpressionEvaluator $expressions = new ExpressionEvaluator())
     {
@@ -32,7 +31,7 @@ final class ScenarioRunner
      */
     public function run(array $scenario, array $context, ToolPort $tools, IdempotencyKey|string|null $runKey = null, ?string $runId = null): ScenarioResult
     {
-        $this->executedSteps = 0;
+        $executedSteps = 0;
         if ($runKey !== null && $runId !== null) {
             throw new \InvalidArgumentException('Provide only one scenario run identity.');
         }
@@ -75,22 +74,24 @@ final class ScenarioRunner
                     }
                 }
                 $arguments = $this->arguments($step['input_map'] ?? [], $context, $results);
-                $result = $this->invoke($tools, $this->stringField($step, 'tool'), $arguments, $this->key($runId, $scenarioId, $stepId, 'execute'), $step['on_semantic_fail'] ?? null);
+                $result = $this->invoke($tools, $this->stringField($step, 'tool'), $arguments, $this->key($runId, $scenarioId, $stepId, 'execute'), $step['on_semantic_fail'] ?? null, $executedSteps);
                 if ($result->isError()) {
                     if ($this->failureAction($step, false) === 'continue') {
                         continue;
                     }
-                    return $this->handleFailure($runId, $scenarioId, $stepId, $step, $compensations, $tools, $context, $results, false);
+                    return $this->handleFailure($runId, $scenarioId, $stepId, $step, $compensations, $tools, $context, $results, false, $executedSteps);
                 }
                 $results[$stepId] = $result->value ?? [];
                 if (isset($step['compensate']) && is_array($step['compensate'])) {
                     $compensations[] = ['id' => $stepId, 'compensate' => $step['compensate']];
                 }
+            } catch (ExpressionException|\InvalidArgumentException $error) {
+                throw $error;
             } catch (\Throwable $error) {
                 if ($this->failureAction($step, true) === 'continue') {
                     continue;
                 }
-                return $this->handleFailure($runId, $scenarioId, $stepId, $step, $compensations, $tools, $context, $results, true);
+                return $this->handleFailure($runId, $scenarioId, $stepId, $step, $compensations, $tools, $context, $results, true, $executedSteps);
             }
         }
         return new ScenarioResult(ScenarioOutcome::Completed, $results);
@@ -102,7 +103,7 @@ final class ScenarioRunner
      * @param array<string, array<string, mixed>> $results
      * @param array<string, mixed> $context
      */
-    private function handleFailure(IdempotencyKey|string $runId, string $scenarioId, string $stepId, array $step, array $compensations, ToolPort $tools, array $context, array $results, bool $technical): ScenarioResult
+    private function handleFailure(IdempotencyKey|string $runId, string $scenarioId, string $stepId, array $step, array $compensations, ToolPort $tools, array $context, array $results, bool $technical, int &$executedSteps): ScenarioResult
     {
         $action = $this->failureAction($step, $technical);
         // Retrying is handled at the invocation boundary in a future journal-aware runner;
@@ -114,7 +115,7 @@ final class ScenarioRunner
             try {
                 $arguments = $this->arguments($entry['compensate']['input_map'] ?? [], $context, $results);
                 $tool = $this->stringField($entry['compensate'], 'tool');
-                $result = $this->call($tools, $tool, $arguments, $this->key($runId, $scenarioId, $entry['id'], 'compensate'));
+                $result = $this->call($tools, $tool, $arguments, $this->key($runId, $scenarioId, $entry['id'], 'compensate'), $executedSteps);
                 if ($result->isError()) {
                     return new ScenarioResult(ScenarioOutcome::CompensationFailed, [], $entry['id']);
                 }
@@ -155,18 +156,18 @@ final class ScenarioRunner
     }
 
     /** @param array<string, mixed> $arguments */
-    private function invoke(ToolPort $tools, string $tool, array $arguments, string $key, mixed $route): ToolExecutionResult
+    private function invoke(ToolPort $tools, string $tool, array $arguments, string $key, mixed $route, int &$executedSteps): ToolExecutionResult
     {
         $attempts = is_array($route) && ($route['action'] ?? null) === 'retry' ? $route['attempts'] ?? null : 1;
         if (!is_int($attempts) || $attempts < 1) {
             throw new \InvalidArgumentException('A retry route requires a positive finite attempts count.');
         }
-        $result = $this->call($tools, $tool, $arguments, $key);
+        $result = $this->call($tools, $tool, $arguments, $key, $executedSteps);
         for ($attempt = 1; $result->isError() && $attempt < $attempts; ++$attempt) {
             if ($result->error?->code === ToolErrorCode::LimitExceeded->value) {
                 break;
             }
-            $result = $this->call($tools, $tool, $arguments, $key);
+            $result = $this->call($tools, $tool, $arguments, $key, $executedSteps);
         }
         return $result;
     }
@@ -207,9 +208,9 @@ final class ScenarioRunner
     }
 
     /** @param array<string, mixed> $arguments */
-    private function call(ToolPort $tools, string $tool, array $arguments, string $idempotencyKey): ToolExecutionResult
+    private function call(ToolPort $tools, string $tool, array $arguments, string $idempotencyKey, int &$executedSteps): ToolExecutionResult
     {
-        if (++$this->executedSteps > 64) {
+        if (++$executedSteps > 64) {
             throw new ExpressionException('scenario.max_steps', 'Scenario step limit scenario.max_steps (64) was exceeded.');
         }
         try {

@@ -9,7 +9,7 @@ use AgenTools\Contracts\TokenSigner;
 /** Tenant-scoped HMAC signer; each instance owns one tenant secret, not a global key. */
 final readonly class TenantHmacTokenSigner implements TokenSigner
 {
-    public function __construct(private string $tenantId, private string $secret)
+    public function __construct(private string $tenantId, #[\SensitiveParameter] private string $secret)
     {
         if ($tenantId === '') {
             throw new \InvalidArgumentException('The tenant id must not be empty.');
@@ -17,6 +17,15 @@ final readonly class TenantHmacTokenSigner implements TokenSigner
         if ($secret === '') {
             throw new \InvalidArgumentException('The token-signing secret must not be empty.');
         }
+    }
+
+    /** @return array<string, mixed> */
+    public function __debugInfo(): array
+    {
+        return [
+            'tenantId' => $this->tenantId,
+            'secret' => '[redacted]',
+        ];
     }
 
     public function tenantId(): string

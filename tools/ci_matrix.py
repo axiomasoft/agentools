@@ -42,9 +42,19 @@ DART_MCP = REPO / "dart/agentools_mcp_dart/pubspec.yaml"
 LOCKFILES = {
     "php": REPO / "php/composer.lock",
     "conformance": REPO / "conformance/composer.lock",
+    "agentools_core": REPO / "packages/agentools-core/composer.lock",
+    "agentools_testing": REPO / "packages/agentools-testing/composer.lock",
+    "agentools_model_adapter": REPO / "packages/agentools-model-adapter/composer.lock",
+    "agentools_postgres": REPO / "packages/agentools-postgres/composer.lock",
+    "agentools_laravel": REPO / "packages/agentools-laravel/composer.lock",
+    "agentools_bot": REPO / "packages/agentools-bot/composer.lock",
+    "ext_knowledge": REPO / "extensions/knowledge/composer.lock",
+    "ext_scheduler": REPO / "extensions/scheduler/composer.lock",
+    "ext_filament": REPO / "extensions/filament/composer.lock",
     "dart_core": REPO / "dart/agentools/pubspec.lock",
     "dart_mcp": REPO / "dart/agentools_mcp_dart/pubspec.lock",
     "mcp_npm": REPO / "conformance/mcp/package-lock.json",
+    "rust": REPO / "rust/Cargo.lock",
 }
 
 DART_PACKAGES = {
@@ -680,9 +690,19 @@ class CiMatrixTests(unittest.TestCase):
             {
                 "php/composer.lock",
                 "conformance/composer.lock",
+                "packages/agentools-core/composer.lock",
+                "packages/agentools-testing/composer.lock",
+                "packages/agentools-model-adapter/composer.lock",
+                "packages/agentools-postgres/composer.lock",
+                "packages/agentools-laravel/composer.lock",
+                "packages/agentools-bot/composer.lock",
+                "extensions/knowledge/composer.lock",
+                "extensions/scheduler/composer.lock",
+                "extensions/filament/composer.lock",
                 "dart/agentools/pubspec.lock",
                 "dart/agentools_mcp_dart/pubspec.lock",
                 "conformance/mcp/package-lock.json",
+                "rust/Cargo.lock",
             },
         )
 

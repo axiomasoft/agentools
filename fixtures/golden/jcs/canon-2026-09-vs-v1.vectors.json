@@ -1,0 +1,233 @@
+{
+  "schema_version": "agentools.golden_vectors.canon.v1",
+  "purpose": "Mandatory F1 (<2s) cross-language JCS & D04 dual-profile test suite for Rust, PHP, Python, and Dart.",
+  "hash_domain_v1": "agentools/hash;alg=sha256;canon=rfc8785-v1",
+  "value_vectors": [
+    {
+      "id": "JCS-01",
+      "name": "simple_ascii",
+      "input": {
+        "x": "abc"
+      },
+      "expected_jcs_v1": "{\"x\":\"abc\"}",
+      "expected_jcs_2026_09": "{\"x\":\"abc\"}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:fbb81187548befa2e0fba0970ce0ed9981ea5a2c8181e41f326793cf501c4262",
+      "expected_hash_legacy_2026_09": "sha-256:3d20ff42ab21a0921ba4eee9c257cf8332490444e7a764b18e56036102d8797e"
+    },
+    {
+      "id": "JCS-02",
+      "name": "u2028_in_value",
+      "input": {
+        "x": "a b"
+      },
+      "expected_jcs_v1": "{\"x\":\"a b\"}",
+      "expected_jcs_2026_09": "{\"x\":\"a\\u2028b\"}",
+      "differs_between_profiles": true,
+      "expected_hash_v1": "sha-256:08310265ee06d96b5915b779d20dcbc223ae5c0fed8ce710bdd820e09290c083",
+      "expected_hash_legacy_2026_09": "sha-256:724bd057808df36e8b7338e821ceb997c8a4ec7ce0f1ca0276f16799a8d8f655"
+    },
+    {
+      "id": "JCS-03",
+      "name": "u2029_in_value",
+      "input": {
+        "x": "a b"
+      },
+      "expected_jcs_v1": "{\"x\":\"a b\"}",
+      "expected_jcs_2026_09": "{\"x\":\"a\\u2029b\"}",
+      "differs_between_profiles": true,
+      "expected_hash_v1": "sha-256:6f2e4a263ac870023339ee420c5985dd8389fdccb23337a46c12f73d2a2b899d",
+      "expected_hash_legacy_2026_09": "sha-256:dee8bbe558872be29dcc6d814b12035bd2a9a83c4be0eee49eed56c372535d62"
+    },
+    {
+      "id": "JCS-04",
+      "name": "u2028_in_key",
+      "input": {
+        "a b": 1,
+        "a b": 2
+      },
+      "expected_jcs_v1": "{\"a b\":1,\"a b\":2}",
+      "expected_jcs_2026_09": "{\"a\\u2028b\":1,\"a\\u2029b\":2}",
+      "differs_between_profiles": true,
+      "expected_hash_v1": "sha-256:fa5d3fb714ddae524db4fb760207249fbf2120c069eceb5a95f6cd739f44faea",
+      "expected_hash_legacy_2026_09": "sha-256:f59a93191c341f1d7caa5ba4ac08cb7b7abb90f9477c8bf6e65b88013b9bd7fc"
+    },
+    {
+      "id": "JCS-05",
+      "name": "utf16_astral_vs_bmp_key_order",
+      "input": {
+        "": "bmp_private",
+        "😀": "astral_emoji"
+      },
+      "expected_jcs_v1": "{\"😀\":\"astral_emoji\",\"\":\"bmp_private\"}",
+      "expected_jcs_2026_09": "{\"😀\":\"astral_emoji\",\"\":\"bmp_private\"}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:9ae9ef56bafb89a04fabe5c77696313178e5307d673e6a1f6fae5db83eba37c0",
+      "expected_hash_legacy_2026_09": "sha-256:7fe45862bb1944647ce94e364dece44f3e2c796767e311d32c8e8fe9ae7b3cea"
+    },
+    {
+      "id": "JCS-06",
+      "name": "empty_object_vs_empty_array",
+      "input": {
+        "arr": [],
+        "obj": {}
+      },
+      "expected_jcs_v1": "{\"arr\":[],\"obj\":{}}",
+      "expected_jcs_2026_09": "{\"arr\":[],\"obj\":{}}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:1fe28a95cad43f17c46297f536c1fa4dfda16b61fd69b95923fd5a316ba0781c",
+      "expected_hash_legacy_2026_09": "sha-256:88f48caae3672b99fe4290b85315e609c40755304f30e2aace571ccaa7b0e842"
+    },
+    {
+      "id": "JCS-07",
+      "name": "numeric_string_keys_object",
+      "input": {
+        "0": "zero",
+        "1": "one",
+        "10": "ten",
+        "2": "two"
+      },
+      "expected_jcs_v1": "{\"0\":\"zero\",\"1\":\"one\",\"10\":\"ten\",\"2\":\"two\"}",
+      "expected_jcs_2026_09": "{\"0\":\"zero\",\"1\":\"one\",\"10\":\"ten\",\"2\":\"two\"}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:7a02b5aabb6cc89d3c5fa117a2fa85043dcb5e302c8fd3116a43007fed0d174a",
+      "expected_hash_legacy_2026_09": "sha-256:eaeaae213380dae39665f89a52a609334f959ad196304a54c9c061b0bdd74f6a"
+    },
+    {
+      "id": "JCS-08",
+      "name": "nested_mixed_containers",
+      "input": {
+        "b": [
+          1,
+          {},
+          []
+        ],
+        "a": {
+          "z": true,
+          "a": null
+        }
+      },
+      "expected_jcs_v1": "{\"a\":{\"a\":null,\"z\":true},\"b\":[1,{},[]]}",
+      "expected_jcs_2026_09": "{\"a\":{\"a\":null,\"z\":true},\"b\":[1,{},[]]}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:11a96e3d9137a79e3c1fcd24c43102171d2917dc1bc567333133ef63a045eba9",
+      "expected_hash_legacy_2026_09": "sha-256:e2b59cc621de7f249a62ae9498e76390aa6fad58b0ccb09ccf1b94e9eec36dfb"
+    },
+    {
+      "id": "JCS-09",
+      "name": "cyrillic_and_math_unicode_nfc",
+      "input": {
+        "text": "При x ≠ 0 дробь x/x = 1 и ½ + ⅓"
+      },
+      "expected_jcs_v1": "{\"text\":\"При x ≠ 0 дробь x/x = 1 и ½ + ⅓\"}",
+      "expected_jcs_2026_09": "{\"text\":\"При x ≠ 0 дробь x/x = 1 и ½ + ⅓\"}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:63d9f338ee9c9a42fc03c358ece7ccb7d563d9e0215e77b489e24113b21da278",
+      "expected_hash_legacy_2026_09": "sha-256:fd169a98e7bccb08e47b77c9b24d91ef611852a411a831f3625aaaab66669bba"
+    },
+    {
+      "id": "JCS-10",
+      "name": "slashes_unescaped",
+      "input": {
+        "url": "https://edufy.local/a/b/c"
+      },
+      "expected_jcs_v1": "{\"url\":\"https://edufy.local/a/b/c\"}",
+      "expected_jcs_2026_09": "{\"url\":\"https://edufy.local/a/b/c\"}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:4e3f40757d36b5ca76d0bae4d9eb29ecefc9ca9eaf8e85450f22da08f7448ce2",
+      "expected_hash_legacy_2026_09": "sha-256:b688398d3bf3fcc1eecc1d6c8168587e90479e3127b05aff343c234552b9c7ff"
+    },
+    {
+      "id": "JCS-11",
+      "name": "safe_int_bounds",
+      "input": {
+        "max": 9007199254740991,
+        "min": -9007199254740991,
+        "zero": 0
+      },
+      "expected_jcs_v1": "{\"max\":9007199254740991,\"min\":-9007199254740991,\"zero\":0}",
+      "expected_jcs_2026_09": "{\"max\":9007199254740991,\"min\":-9007199254740991,\"zero\":0}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:0601d46a30d92cba7c1cb9e2897549da1b1ab8075bdbbf460babb657f25d2b27",
+      "expected_hash_legacy_2026_09": "sha-256:260a7de8015e7eb22d6ae9ac03e701e41b8fd2f5df9ae4dd31db2107edf80619"
+    },
+    {
+      "id": "JCS-12",
+      "name": "money_decimal_strings",
+      "input": {
+        "amount_minor": "9007199254740993",
+        "currency": "RUB"
+      },
+      "expected_jcs_v1": "{\"amount_minor\":\"9007199254740993\",\"currency\":\"RUB\"}",
+      "expected_jcs_2026_09": "{\"amount_minor\":\"9007199254740993\",\"currency\":\"RUB\"}",
+      "differs_between_profiles": false,
+      "expected_hash_v1": "sha-256:18f585c4861a08dc5809628ab0df11cc077626f44ffbfe2f4917d79f98ecfe02",
+      "expected_hash_legacy_2026_09": "sha-256:3bc77847a823c2609b98b07364a2db967ff6ec2b3247a70cc382befb1dc6ed1d"
+    }
+  ],
+  "number_and_rejection_vectors": [
+    {
+      "id": "JCS-13",
+      "name": "number_whole_float_1_0",
+      "raw_json": "{\"n\":1.0}",
+      "expected_jcs_v1": "{\"n\":1}",
+      "expect_error": null
+    },
+    {
+      "id": "JCS-14",
+      "name": "number_negative_zero",
+      "raw_json": "{\"n\":-0.0}",
+      "expected_jcs_v1": "{\"n\":0}",
+      "expect_error": null
+    },
+    {
+      "id": "JCS-15",
+      "name": "number_exponent_1e21",
+      "raw_json": "{\"n\":1.0e+21}",
+      "expected_jcs_v1": "{\"n\":1e+21}",
+      "expect_error": null
+    },
+    {
+      "id": "JCS-16",
+      "name": "reject_duplicate_keys",
+      "raw_json": "{\"a\":1,\"a\":2}",
+      "expected_jcs_v1": null,
+      "expect_error": "duplicate_object_key"
+    },
+    {
+      "id": "JCS-17",
+      "name": "reject_int_above_2_53",
+      "raw_json": "{\"n\":9007199254740992}",
+      "expected_jcs_v1": null,
+      "expect_error": "unsafe_integer_range"
+    },
+    {
+      "id": "JCS-18",
+      "name": "reject_lone_high_surrogate",
+      "raw_json": "{\"s\":\"\\uD800\"}",
+      "expected_jcs_v1": null,
+      "expect_error": "invalid_unicode_surrogate"
+    },
+    {
+      "id": "JCS-19",
+      "name": "legacy_probe_rejects_empty_container_collapse",
+      "stored_profile": "legacy-2026-09-untagged",
+      "input": {
+        "k": {}
+      },
+      "expect_error": "RECONCILIATION_REQUIRED"
+    },
+    {
+      "id": "JCS-20",
+      "name": "legacy_probe_rejects_list_shaped_object_collapse",
+      "stored_profile": "legacy-2026-09-untagged",
+      "input": {
+        "k": {
+          "0": "a",
+          "1": "b"
+        }
+      },
+      "expect_error": "RECONCILIATION_REQUIRED"
+    }
+  ]
+}

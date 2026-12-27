@@ -206,6 +206,7 @@ final class _Worker {
     ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final taken = await _query(SqlIdempotencyStore.takeoverSql, {
       ..._scope(request),
+      'fingerprint': request.argumentsFingerprint.value,
       'lease_token': takeoverHex,
       'lease_until': leaseUntil.toUtc().toIso8601String(),
       'now': now.toUtc().toIso8601String(),
@@ -237,6 +238,7 @@ final class _Worker {
           .toUtc()
           .toIso8601String(),
       'lease_token': token,
+      'now': now.toUtc().toIso8601String(),
     });
     if (rows.isEmpty) {
       throw IdempotencyFailure.lostLease();

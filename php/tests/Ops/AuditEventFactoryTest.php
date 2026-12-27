@@ -93,6 +93,17 @@ final class AuditEventFactoryTest extends TestCase
         $factory->costRecorded('act-1', 3, 2, new Actor('agent', 'a1'), ['token' => 'secret']);
     }
 
+    public function testRedactDocumentRejectsSensitiveTopLevelFields(): void
+    {
+        $redaction = new \AgenTools\Ops\AuditRedaction();
+        $this->expectException(EventStoreFailure::class);
+        $redaction->redactDocument([
+            'kind' => 'audit.policy_evaluated',
+            'token' => 'secret-top-level',
+            'payload' => ['tool_name' => 'demo', 'side_effect' => 'read', 'verdict' => 'allow'],
+        ]);
+    }
+
     public function testItNormalizesTimestampToUtc(): void
     {
         $factory = new AuditEventFactory(new FixedClock(new \DateTimeImmutable('2026-08-05T15:00:00+03:00')));

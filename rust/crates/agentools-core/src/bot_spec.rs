@@ -1,19 +1,43 @@
 //! Strict bot specification and immutable compiled settings.
+use crate::validate::{name, tool_name, unique};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use thiserror::Error;
 
-pub(crate) fn unique(items: &[String]) -> bool {
-    items.iter().collect::<BTreeSet<_>>().len() == items.len()
+/// Typed validation error for [`BotSpec`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum BotSpecError {
+    /// Invalid schema version, bot name, or revision.
+    #[error("bot")]
+    Bot,
+    /// Invalid BCP-47 locale tag (`xx` or `xx-YY`).
+    #[error("locale")]
+    Locale,
+    /// Invalid instructions reference.
+    #[error("instructions_ref")]
+    InstructionsRef,
+    /// Invalid or duplicate tool name list.
+    #[error("tools")]
+    Tools,
+    /// Invalid model identifier.
+    #[error("model")]
+    Model,
+    /// Unsupported history backend.
+    #[error("history")]
+    History,
+    /// Invalid voice plugin identifier.
+    #[error("voice_plugin")]
+    VoicePlugin,
+    /// Limit value outside schema bounds.
+    #[error("limits")]
+    Limits,
+    /// Invalid or duplicate guard list.
+    #[error("guards")]
+    Guards,
+    /// Invalid, empty, or duplicate output list.
+    #[error("output")]
+    Output,
 }
-pub(crate) fn name(s: &str, min: usize, max: usize, extra: &[u8]) -> bool {
-    (min..=max).contains(&s.len())
-        && s.starts_with(|c: char| c.is_ascii_lowercase())
-        && s.bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || extra.contains(&b))
-}
-pub(crate) fn tool_name(s: &str) -> bool {
-    name(s, 3, 64, b"._") && s.contains(['.', '_']) && s.split(['.', '_']).all(|p| !p.is_empty())
-}
+
 fn steps() -> u32 {
     4
 }
@@ -28,67 +52,92 @@ fn reserved() -> u32 {
 }
 
 /// Limits with the schema's defaults for omitted optional fields.
-#[allow(missing_docs)]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Limits {
+    /// Maximum model invocations per turn.
     pub model_calls: u32,
+    /// Maximum tool invocations per turn.
     pub tool_calls: u32,
+    /// Maximum reasoning steps per turn.
     #[serde(default = "steps")]
     pub max_steps: u32,
+    /// Maximum wall-clock duration in milliseconds.
     #[serde(default = "wall")]
     pub max_wall_ms: u32,
+    /// Maximum input context token budget.
     #[serde(default = "context")]
     pub max_context_tokens: u32,
+    /// Tokens reserved for model output generation.
     #[serde(default = "reserved")]
     pub reserved_output_tokens: u32,
 }
-/// Declarative host bindings, validated by compile.
-#[allow(missing_docs)]
+
+/// Declarative host bindings, validated by [`BotSpec::compile`].
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BotSpec {
+    /// Schema identifier (`agentools.bot_spec.v1`).
     pub schema_version: String,
+    /// Bot identifier.
     pub bot: String,
+    /// Monotonic bot configuration revision.
     pub revision: u64,
+    /// Default locale (`xx` or `xx-YY`).
     pub locale: String,
+    /// Host-owned instructions reference.
     pub instructions_ref: String,
+    /// Allowed namespaced tool names.
     pub tools: Vec<String>,
+    /// Target model identifier.
     pub model: String,
+    /// History backend (`local`, `chatom`, or `host_custom`).
     pub history: String,
+    /// Optional voice plugin identifier (`voice.<name>`).
     pub voice_plugin: Option<String>,
+    /// Execution resource limits.
     pub limits: Limits,
+    /// Required policy/billing/visibility guards.
     #[serde(default)]
     pub guards: Vec<String>,
+    /// Permitted output modalities.
     pub output: Vec<String>,
 }
+
 /// Only a validated specification can be compiled.
 #[derive(Clone, Debug)]
 pub struct CompiledBotSpec(BotSpec);
+
 impl CompiledBotSpec {
     /// Immutable validated settings.
     pub fn spec(&self) -> &BotSpec {
         &self.0
     }
 }
+
 impl BotSpec {
-    /// Validate all field constraints of agentools.bot_spec.v1.
-    pub fn validate(&self) -> Result<(), &'static str> {
+    /// Validate all field constraints of `agentools.bot_spec.v1`.
+    pub fn validate(&self) -> Result<(), BotSpecError> {
         let l = &self.limits;
         let locale = self.locale.as_bytes();
-        let lower = |b: &u8| b.is_ascii_lowercase();
+        let valid_locale = match locale {
+            [a, b] => a.is_ascii_lowercase() && b.is_ascii_lowercase(),
+            [a, b, b'-', c, d] => {
+                a.is_ascii_lowercase()
+                    && b.is_ascii_lowercase()
+                    && c.is_ascii_uppercase()
+                    && d.is_ascii_uppercase()
+            }
+            _ => false,
+        };
         if self.schema_version != "agentools.bot_spec.v1"
             || !name(&self.bot, 1, 64, b"_-")
             || !(1..=crate::jcs::MAX_INT).contains(&self.revision)
         {
-            return Err("bot");
+            return Err(BotSpecError::Bot);
         }
-        if !(matches!(locale.len(), 2 | 5)
-            && locale[..2].iter().all(lower)
-            && (locale.len() == 2
-                || locale[2] == b'-' && locale[3..].iter().all(u8::is_ascii_uppercase)))
-        {
-            return Err("locale");
+        if !valid_locale {
+            return Err(BotSpecError::Locale);
         }
         if !(1..=128).contains(&self.instructions_ref.len())
             || !self
@@ -96,13 +145,13 @@ impl BotSpec {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
         {
-            return Err("instructions_ref");
+            return Err(BotSpecError::InstructionsRef);
         }
         if self.tools.len() > 128
             || !unique(&self.tools)
             || !self.tools.iter().all(|s| tool_name(s))
         {
-            return Err("tools");
+            return Err(BotSpecError::Tools);
         }
         if self.model.len() > 128
             || !self
@@ -113,16 +162,16 @@ impl BotSpec {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._:/-".contains(&b))
         {
-            return Err("model");
+            return Err(BotSpecError::Model);
         }
         if !matches!(self.history.as_str(), "local" | "chatom" | "host_custom") {
-            return Err("history");
+            return Err(BotSpecError::History);
         }
         if self.voice_plugin.as_ref().is_some_and(|s| {
             !s.strip_prefix("voice.")
                 .is_some_and(|v| name(v, 1, 48, b"_-"))
         }) {
-            return Err("voice_plugin");
+            return Err(BotSpecError::VoicePlugin);
         }
         if !(1..=32).contains(&l.model_calls)
             || l.tool_calls > 64
@@ -131,7 +180,7 @@ impl BotSpec {
             || !(256..=200000).contains(&l.max_context_tokens)
             || !(64..=32768).contains(&l.reserved_output_tokens)
         {
-            return Err("limits");
+            return Err(BotSpecError::Limits);
         }
         if !unique(&self.guards)
             || !self.guards.iter().all(|s| {
@@ -141,7 +190,7 @@ impl BotSpec {
                 )
             })
         {
-            return Err("guards");
+            return Err(BotSpecError::Guards);
         }
         if self.output.is_empty()
             || !unique(&self.output)
@@ -152,12 +201,13 @@ impl BotSpec {
                 )
             })
         {
-            return Err("output");
+            return Err(BotSpecError::Output);
         }
         Ok(())
     }
+
     /// Check the specification before exposing it to a host.
-    pub fn compile(self) -> Result<CompiledBotSpec, &'static str> {
+    pub fn compile(self) -> Result<CompiledBotSpec, BotSpecError> {
         self.validate()?;
         Ok(CompiledBotSpec(self))
     }
@@ -177,8 +227,13 @@ mod tests {
         assert!(spec.validate().is_ok());
         assert_eq!(spec.limits.max_steps, 4);
         spec.tools.push("demo.read".into());
-        assert_eq!(spec.validate(), Err("tools"));
-        raw["limits"]["extra"] = json!(true);
+        assert_eq!(spec.validate(), Err(BotSpecError::Tools));
+        if let Some(limits) = raw
+            .get_mut("limits")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            limits.insert("extra".into(), json!(true));
+        }
         assert!(serde_json::from_value::<BotSpec>(raw).is_err());
         Ok(())
     }

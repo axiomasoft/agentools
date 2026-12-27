@@ -45,8 +45,7 @@ Map<String, dynamic> descriptorDocument() {
   return {
     'name': 'fina_payment_send',
     'title': 'Отправить платёж',
-    'description':
-        'Purpose: Отправляет платёж во внешнюю систему.\nCall when: Подтверждённый платёж готов к отправке.\nRequired arguments: amount_minor\nExample: fina_payment_send({"amount_minor":12500})',
+    'description': 'Purpose: Отправляет платёж во внешнюю систему.\nCall when: Подтверждённый платёж готов к отправке.\nRequired arguments: amount_minor\nExample: fina_payment_send({"amount_minor":12500})',
     'inputSchema': {
       'type': 'object',
       'properties': {

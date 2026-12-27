@@ -234,22 +234,7 @@ final readonly class ActionRepository implements TransactionBoundary
     private function fold(ActionId $action): Projection
     {
         $db = $this->environment->db;
-        $reducer = new ActionReducer('v1', new JournalHashChain(new Canonicalizer()));
-        $state = new FoldedAction();
-        $rules = new EventStoreSupport();
-        do {
-            $page = $this->journal->load($action->tenant->value, $action->value, $state->seq, 1000);
-            foreach ($page->events as $event) {
-                $row = $db->row('SELECT content_hash FROM ' . $db->table('agentools_events') . ' WHERE tenant_id=:tenant AND event_id=:id',
-                    ['tenant' => $action->tenant->value, 'id' => $event->eventId]);
-                $hash = $rules->contentHash($action->tenant->value, $action->value, new UncommittedEvent($event->eventId,
-                    $event->kind, $event->eventVersion, $event->specRevision, $event->actor, $event->timestamp, $event->payload, $event->epoch));
-                if ($row === null || !hash_equals(Connection::text($row, 'content_hash'), $hash)) {
-                    throw new IntegrityConflict('Journal content hash conflict');
-                }
-                $state = $reducer->apply($state, $event);
-            }
-        } while ($page->hasMore);
+        $state = (new ActionJournalReader($this->environment))->fold($action, 'Journal content hash conflict');
         $head = $db->row('SELECT current_seq FROM ' . $db->table('agentools_event_streams') . ' WHERE tenant_id=:tenant AND action_id=:action',
             ['tenant' => $action->tenant->value, 'action' => $action->value]);
         if ($head === null || Connection::number($head, 'current_seq') !== $state->seq) {

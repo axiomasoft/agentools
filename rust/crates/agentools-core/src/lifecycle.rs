@@ -1,67 +1,99 @@
 //! Action journal, revision v1. ALC-16 fixes the order of refusals.
-use crate::{hash::digest, jcs};
+use crate::{
+    hash::{ct_eq, digest},
+    jcs,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
 /// The closed ALC-11 state set.
-#[allow(missing_docs)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActionStatus {
+    /// Action created, not yet started.
     Created,
+    /// Action actively executing.
     Running,
+    /// Waiting for human confirmation decision.
     AwaitingConfirmation,
+    /// Executing an external effect.
     Applying,
+    /// Task binding lost with an effect in flight; reconciliation required.
     ReconciliationRequired,
+    /// Terminal successful outcome.
     Completed,
+    /// Terminal human rejection/revocation.
     Rejected,
+    /// Terminal confirmation expiration.
     Expired,
+    /// Terminal failure outcome.
     Failed,
+    /// Terminal cancelled outcome.
     Cancelled,
 }
 use ActionStatus::*;
+
 /// ALC-5 envelope. Retaining the raw kind makes unknown events hashable.
-#[allow(missing_docs)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EventEnvelope {
+    /// Unique event identifier within the action stream.
     pub event_id: String,
+    /// Action stream identifier.
     pub action_id: String,
+    /// Strictly sequential 1-based sequence number.
     pub seq: u64,
+    /// Optimistic concurrency sequence precondition.
     pub expected_prev_seq: u64,
+    /// Non-empty RFC 3339 event timestamp.
     pub ts: String,
+    /// Actor descriptor (`type` and `id`).
     pub actor: Value,
+    /// Event kind wire name.
     pub kind: String,
+    /// Event schema version (>= 1).
     pub event_version: u32,
+    /// Specification revision (`v1`).
     pub spec_rev: String,
+    /// Event payload object.
     pub payload: Value,
+    /// Optional monotonic fencing epoch.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub epoch: Option<u64>,
+    /// Optional chain hash pointer to the previous event.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prev_hash: Option<String>,
 }
+
 /// Typed journal failures in guard order.
-#[allow(missing_docs)]
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FoldError {
+    /// Event appended after a terminal status.
     #[error("terminal_action")]
     Terminal,
+    /// Non-contiguous sequence number.
     #[error("sequence_gap")]
     Sequence,
+    /// `expected_prev_seq` does not match stream head.
     #[error("version_conflict")]
     Conflict,
+    /// Missing, zero, or stale fencing epoch.
     #[error("stale_epoch")]
     Epoch,
+    /// Hash-chain pointer mismatch.
     #[error("chain_broken")]
     Chain,
+    /// Malformed envelope or duplicate `event_id`.
     #[error("invalid_envelope")]
     Envelope,
+    /// Event violates the lifecycle transition table.
     #[error("transition_not_in_table")]
     Transition,
 }
 use FoldError::*;
+
 impl EventEnvelope {
     /// ALC-36 excludes the chain pointer from the digest.
     pub fn record_hash(&self) -> Result<String, FoldError> {
@@ -70,18 +102,27 @@ impl EventEnvelope {
         Ok(digest(jcs::canonicalize(&v).map_err(|_| Envelope)?))
     }
 }
+
 /// Projection reconstructed exclusively from journal entries.
-#[allow(missing_docs)]
 #[derive(Default, Debug, PartialEq, Eq)]
 pub struct State {
+    /// Current lifecycle status (`None` before `action_created`).
     pub status: Option<ActionStatus>,
+    /// Latest committed sequence number.
     pub seq: u64,
+    /// Latest fencing epoch.
     pub epoch: u64,
+    /// Hash of the latest committed event.
     pub prev_hash: Option<String>,
+    /// Recorded input values keyed by name.
     pub inputs: BTreeMap<String, Value>,
+    /// Tracked effect states keyed by `effect_id`.
     pub effects: BTreeMap<String, String>,
+    /// True once cancellation has been requested.
     pub cancellation_requested: bool,
+    /// Active confirmation proposal identifier.
     pub proposal_id: Option<String>,
+    /// True when the active confirmation proposal was approved.
     pub approved: bool,
 }
 
@@ -89,8 +130,9 @@ impl State {
     fn apply(&mut self, e: &EventEnvelope) -> Result<(), FoldError> {
         let payload = &e.payload;
         let field = |key: &str| {
-            payload[key]
-                .as_str()
+            payload
+                .get(key)
+                .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
                 .ok_or(Transition)
         };
@@ -107,19 +149,25 @@ impl State {
             }
             (Some(st), "epoch_started") => {
                 // T3,6,16,21,29
-                self.epoch = payload["epoch"].as_u64().or(e.epoch).ok_or(Epoch)?;
+                self.epoch = payload
+                    .get("epoch")
+                    .and_then(Value::as_u64)
+                    .or(e.epoch)
+                    .ok_or(Epoch)?;
                 st
             }
             (Some(Created), "action_started") => Running, // T4
             (Some(st @ (Running | AwaitingConfirmation)), "confirmation_requested") => {
                 // T7,15
                 let id = field("proposal_id")?;
-                if field("deadline").is_err() && !payload["deadline_ms"].is_u64() {
+                let has_deadline_ms = payload.get("deadline_ms").is_some_and(Value::is_u64);
+                if field("deadline").is_err() && !has_deadline_ms {
                     return Err(Transition);
                 }
                 if st == AwaitingConfirmation
                     && (self.proposal_id.as_deref() == Some(id)
-                        || payload["supersedes"].as_str() != self.proposal_id.as_deref())
+                        || payload.get("supersedes").and_then(Value::as_str)
+                            != self.proposal_id.as_deref())
                 {
                     return Err(Transition);
                 }
@@ -130,8 +178,10 @@ impl State {
             (Some(Running | Applying), "effect_requested") => {
                 // T8,20
                 let id = field("effect_id")?;
+                let gate_required =
+                    payload.get("gate_required").and_then(Value::as_bool) == Some(true);
                 if self.effects.get(id).is_some_and(|k| k != "effect_failed")
-                    || (payload["gate_required"] == true && !self.approved)
+                    || (gate_required && !self.approved)
                 {
                     return Err(Transition);
                 }
@@ -139,17 +189,15 @@ impl State {
                 self.approved = false;
                 Applying
             }
-            (Some(Running), "action_completed") => Completed, // T9
+            (Some(Running), "action_completed") if !pending => Completed, // T9
             (
                 Some(Running | AwaitingConfirmation | Applying | ReconciliationRequired),
                 "action_failed",
             ) => Failed, // T10,17,22,30
             (Some(AwaitingConfirmation), "confirmation_resolved") => {
                 // T11..14
-                if payload["proposal_id"]
-                    .as_str()
-                    .is_some_and(|id| Some(id) != self.proposal_id.as_deref())
-                {
+                let pid = field("proposal_id")?;
+                if Some(pid) != self.proposal_id.as_deref() {
                     return Err(Transition);
                 }
                 match field("decision")? {
@@ -201,7 +249,7 @@ impl State {
                 | "cancellation_requested"
                 | "action_cancelled",
             ) => return Err(Transition),
-            _ => return Ok(()), // ALC-15
+            _ => return Ok(()), // ALC-15: ignore unknown future kinds even before action_created.
         };
         self.status = Some(target);
         Ok(())
@@ -211,6 +259,7 @@ impl State {
 /// Fold one action in sequence order. Require the complete ALC-35 chain when enabled.
 pub fn fold(events: &[EventEnvelope], chain_enabled: bool) -> Result<State, FoldError> {
     let mut s = State::default();
+    let mut seen_ids = BTreeSet::new();
     for e in events {
         if matches!(
             s.status,
@@ -226,31 +275,51 @@ pub fn fold(events: &[EventEnvelope], chain_enabled: bool) -> Result<State, Fold
         }
         match e.kind.as_str() {
             "effect_requested" | "effect_confirmed" | "effect_failed"
-                if e.epoch != Some(s.epoch) =>
+                if s.epoch == 0 || e.epoch != Some(s.epoch) =>
             {
                 return Err(Epoch);
             }
             "epoch_started" => {
-                let next = e.payload["epoch"].as_u64().or(e.epoch).ok_or(Epoch)?;
+                let next = e
+                    .payload
+                    .get("epoch")
+                    .and_then(Value::as_u64)
+                    .or(e.epoch)
+                    .ok_or(Epoch)?;
                 if next <= s.epoch || e.epoch.is_some_and(|x| x != next) {
                     return Err(Epoch);
                 }
             }
             _ => {}
         }
-        if chain_enabled && e.prev_hash != s.prev_hash {
-            return Err(Chain);
+        if chain_enabled {
+            let matches = match (&e.prev_hash, &s.prev_hash) {
+                (None, None) => true,
+                (Some(a), Some(b)) => ct_eq(a.as_bytes(), b.as_bytes()),
+                _ => false,
+            };
+            if !matches {
+                return Err(Chain);
+            }
         }
         if e.spec_rev != "v1"
             || e.event_version == 0
             || e.event_id.is_empty()
             || e.action_id.is_empty()
+            || e.ts.trim().is_empty()
+            || !seen_ids.insert(e.event_id.as_str())
             || events
                 .first()
                 .is_none_or(|first| first.action_id != e.action_id)
             || !e.payload.is_object()
-            || !matches!(e.actor["type"].as_str(), Some("user" | "agent" | "system"))
-            || e.actor["id"].as_str().is_none_or(str::is_empty)
+            || !matches!(
+                e.actor.get("type").and_then(Value::as_str),
+                Some("user" | "agent" | "system")
+            )
+            || e.actor
+                .get("id")
+                .and_then(Value::as_str)
+                .is_none_or(str::is_empty)
         {
             return Err(Envelope);
         }
@@ -303,25 +372,35 @@ mod tests {
             ("action_completed", json!({})),
         ])?;
         assert_eq!(
-            fold(&events[..6], true)?.status,
+            fold(events.get(..6).ok_or(Envelope)?, true)?.status,
             Some(ReconciliationRequired)
         );
         assert_eq!(fold(&events, true)?.status, Some(Completed));
-        events.push(events[0].clone());
+        if let Some(first) = events.first().cloned() {
+            events.push(first);
+        }
         assert_eq!(fold(&events, true), Err(Terminal));
-        events[3].payload = json!({"v":2});
+        if let Some(ev) = events.get_mut(3) {
+            ev.payload = json!({"v":2});
+        }
         assert_eq!(fold(&events, true), Err(Chain));
-        events[4].epoch = Some(0);
+        if let Some(ev) = events.get_mut(4) {
+            ev.epoch = Some(0);
+        }
         assert_eq!(fold(&events, true), Err(Epoch));
-        events[4].expected_prev_seq = 0;
+        if let Some(ev) = events.get_mut(4) {
+            ev.expected_prev_seq = 0;
+        }
         assert_eq!(fold(&events, true), Err(Conflict));
-        events[4].seq = 99;
+        if let Some(ev) = events.get_mut(4) {
+            ev.seq = 99;
+        }
         assert_eq!(fold(&events, true), Err(Sequence));
         Ok(())
     }
 
     #[test]
-    fn confirmation_and_cancellation_guards() -> Result<(), FoldError> {
+    fn confirmation_cancellation_and_hardening_guards() -> Result<(), FoldError> {
         for (decision, status) in [
             ("approve", Running),
             ("reject", Rejected),
@@ -346,13 +425,63 @@ mod tests {
             ])?;
             assert_eq!(fold(&events, true)?.status, Some(status));
         }
+
+        // Missing proposal_id on confirmation_resolved must fail.
+        let missing_pid = journal(&[
+            ("action_created", json!({})),
+            ("action_started", json!({})),
+            (
+                "confirmation_requested",
+                json!({"proposal_id":"p","deadline_ms":1}),
+            ),
+            ("confirmation_resolved", json!({"decision":"approve"})),
+        ])?;
+        assert_eq!(fold(&missing_pid, true), Err(Transition));
+
+        // Known core lifecycle event before action_created must fail.
+        let started_first = journal(&[("action_started", json!({}))])?;
+        assert_eq!(fold(&started_first, true), Err(Transition));
+
+        // ALC-15: unknown extension event before action_created is retained without transition.
+        let unknown_first = journal(&[("vendor.unknown", json!({"opaque": "preserve"}))])?;
+        let unknown_state = fold(&unknown_first, false)?;
+        assert_eq!(unknown_state.status, None);
+        assert_eq!(unknown_state.seq, 1);
+
+        // Empty ts must fail.
+        let mut empty_ts = journal(&[("action_created", json!({}))])?;
+        if let Some(ev) = empty_ts.get_mut(0) {
+            ev.ts = " ".into();
+        }
+        assert_eq!(fold(&empty_ts, false), Err(Envelope));
+
+        // Duplicate event_id must fail.
+        let mut dup = journal(&[("action_created", json!({})), ("action_started", json!({}))])?;
+        if let Some(ev) = dup.get_mut(1) {
+            ev.event_id = "0".into();
+        }
+        assert_eq!(fold(&dup, false), Err(Envelope));
+
+        // Effect before epoch_started (epoch == 0) must fail.
+        let mut no_epoch = journal(&[
+            ("action_created", json!({})),
+            ("action_started", json!({})),
+            ("effect_requested", json!({"effect_id":"e1"})),
+        ])?;
+        if let Some(ev) = no_epoch.get_mut(2) {
+            ev.epoch = Some(0);
+        }
+        assert_eq!(fold(&no_epoch, false), Err(Epoch));
+
         let mut events = journal(&[
             ("action_created", json!({})),
             ("cancellation_requested", json!({})),
             ("action_cancelled", json!({})),
         ])?;
         assert_eq!(fold(&events, true)?.status, Some(Cancelled));
-        events[1].kind = "action_cancelled".into();
+        if let Some(ev) = events.get_mut(1) {
+            ev.kind = "action_cancelled".into();
+        }
         assert_eq!(fold(&events, true), Err(Transition));
         Ok(())
     }

@@ -1,14 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:agentools/platform_usage.dart';
 
-Map<String, Object?> fixture(String name) =>
-    (jsonDecode(
-          File(
-            '../../fixtures/platform/v1/usage/$name.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, Object?>);
+Map<String, Object?> fixture(String name) => (jsonDecode(
+  File('../../fixtures/platform/v1/usage/$name.json').readAsStringSync(),
+) as Map<String, Object?>);
 Map<String, Object?> object(Object? value) => value as Map<String, Object?>;
 void check(bool condition) {
   if (!condition) throw StateError('Usage contract assertion failed');

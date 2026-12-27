@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AgenTools\Bot;
 
+use AgenTools\Bot\Storage\BotStoreInterface;
+use AgenTools\Contracts\Clock;
 use AgenTools\Decider\Decider;
 use AgenTools\Decider\PolicySnapshot;
 use AgenTools\Decider\RunEvent;
@@ -12,16 +14,22 @@ use AgenTools\Decider\RunState;
 use AgenTools\Schema\HashProfileVerifier;
 use DomainException;
 use RuntimeException;
+use Throwable;
 
 /**
- * Local durable bot turn runner orchestrating R1-R5 over SqliteBotStore and AgenTools\Decider.
+ * Local durable bot turn runner orchestrating R1-R5 over BotStoreInterface and AgenTools\Decider.
  */
 final class BotRunner
 {
     public function __construct(
         private readonly CompiledBotSpec $bot,
-        private readonly SqliteBotStore $store,
+        private readonly BotStoreInterface $store,
+        private readonly ?Clock $clock = null,
+        private readonly string $tenantId = 'local',
     ) {
+        if ($this->tenantId === '') {
+            throw new DomainException('invalid_tenant_id');
+        }
     }
 
     /**
@@ -40,17 +48,20 @@ final class BotRunner
         $spec = $this->bot->spec;
         $policyHash = $this->bot->policyHash;
         $hasher = new HashProfileVerifier();
+        $nowMs = $this->nowMs();
 
-        $turnId = $hasher->hashV1('local', 'bot.turn', [$spec->bot, $conversation, $triggerKey]);
+        $turnId = $hasher->hashV1($this->tenantId, 'bot.turn', [$spec->bot, $conversation, $triggerKey]);
         $deliveryId = Decider::deriveDeliveryId($turnId);
 
-        $existing = $this->store->findConversation($conversation);
-        if ($existing !== null) {
-            if ($existing['bot_id'] !== $spec->bot || $existing['bot_revision'] !== $spec->revision) {
-                throw new DomainException('Conflict');
-            }
-        } else {
-            $this->store->createConversation($conversation, 'local', $spec->bot, $spec->revision, $policyHash);
+        $existing = $this->store->findOrCreateConversation(
+            $conversation,
+            $this->tenantId,
+            $spec->bot,
+            $spec->revision,
+            $policyHash,
+        );
+        if ($existing['bot_id'] !== $spec->bot || $existing['bot_revision'] !== $spec->revision) {
+            throw new DomainException('Conflict');
         }
 
         $id = $this->store->admitTurnLocal($conversation, $triggerKey, $body, $policyHash, $turnId, $deliveryId);
@@ -71,7 +82,7 @@ final class BotRunner
             if ($savedTool !== null) {
                 $content = json_decode($savedTool, true, 512, JSON_THROW_ON_ERROR);
             } else {
-                $toolHash = $hasher->hashV1('local', 'tool.read', [$toolName, $body]);
+                $toolHash = $hasher->hashV1($this->tenantId, 'tool.read', [$toolName, $body]);
                 $turn = $this->store->fenceAttempt($turn, [
                     'id' => $toolAttemptId,
                     'step' => $index + 1,
@@ -81,7 +92,12 @@ final class BotRunner
                     'idem_key' => $toolAttemptId,
                     'request_hash' => $toolHash,
                 ]);
-                $content = ($this->bot->tools[$toolName])($body);
+                try {
+                    $content = ($this->bot->tools[$toolName])($body);
+                } catch (Throwable $e) {
+                    $this->store->settleAttempt($turn, $toolAttemptId, 'failed', null, 'tool_exception', null, 'failed');
+                    throw $e;
+                }
                 $encodedTool = json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 $turn = $this->store->settleAttempt($turn, $toolAttemptId, 'succeeded', $encodedTool);
             }
@@ -125,13 +141,13 @@ final class BotRunner
                 'max_cost_minor' => 0,
             ],
         ];
-        $request['request_hash'] = $hasher->hashV1('local', 'model.request', $request);
+        $request['request_hash'] = $hasher->hashV1($this->tenantId, 'model.request', $request);
 
         $dispatch = Decider::decide(
             $runState,
             new RunEvent('context_compiled', ['context_hash' => $request['request_hash']]),
             $policy,
-            0,
+            $nowMs,
         );
         $dispatchIntent = $dispatch->intents[0] ?? null;
         if ($dispatchIntent === null || $dispatchIntent->intent !== 'dispatch' || ($dispatchIntent->data['attempt_id'] ?? null) !== $modelAttemptId) {
@@ -175,7 +191,7 @@ final class BotRunner
         if (!is_array($decodedReply)) {
             throw new RuntimeException('Corrupt model receipt JSON');
         }
-        $receiptHash = $hasher->hashV1('local', 'model.receipt', $decodedReply);
+        $receiptHash = $hasher->hashV1($this->tenantId, 'model.receipt', $decodedReply);
 
         $decision = Decider::decide(
             $dispatch->next_state,
@@ -185,7 +201,7 @@ final class BotRunner
                 'outcome' => ['status' => 'succeeded', 'receipt_hash' => $receiptHash],
             ]),
             $policy,
-            0,
+            $nowMs,
         );
         $publishAttempt = $decision->next_state->active_attempt;
         if (
@@ -219,6 +235,15 @@ final class BotRunner
 
         /** @var array<string, mixed> $decodedReply */
         return $decodedReply;
+    }
+
+    private function nowMs(): int
+    {
+        if ($this->clock === null) {
+            return 0;
+        }
+        $now = $this->clock->now();
+        return $now->getTimestamp() * 1000 + intdiv((int) $now->format('u'), 1000);
     }
 
     /**

@@ -1,4 +1,4 @@
-use super::{Driver, Reply, text};
+use super::{Driver, Reply, field, set_field, text};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -21,12 +21,13 @@ fn resolve<'a>(
 
 fn mapped(step: &Value, ctx: &Value, outputs: &BTreeMap<String, Value>) -> Option<Value> {
     let mut args = json!({});
-    if let Some(fields) = step["input_map"].as_object() {
+    if let Some(fields) = field(step, "input_map").as_object() {
         for (key, v) in fields {
-            args[key] = match v.as_str() {
+            let val = match v.as_str() {
                 Some(path) if path.starts_with('$') => resolve(path, ctx, outputs)?.clone(),
                 _ => v.clone(),
-            }
+            };
+            set_field(&mut args, key, val);
         }
     }
     Some(args)
@@ -34,12 +35,15 @@ fn mapped(step: &Value, ctx: &Value, outputs: &BTreeMap<String, Value>) -> Optio
 
 impl Driver<'_, '_> {
     fn limit(&mut self, step: &Value, name: &str, limit: usize, observed: usize) -> Reply {
-        let id = &self.given["scenario"]["scenario_id"];
+        let id = self
+            .given
+            .pointer("/scenario/scenario_id")
+            .unwrap_or(&Value::Null);
         self.event(
             "audit.limit_exceeded",
             json!({"limit_name":name,"limit_value":limit,"observed":observed}),
         )?;
-        self.event("step_failed",json!({"scenario_id":id,"step_id":step["id"],"failure_class":"technical","reason":"limit_exceeded","limit":limit,"observed":observed}))?;
+        self.event("step_failed",json!({"scenario_id":id,"step_id":field(step, "id"),"failure_class":"technical","reason":"limit_exceeded","limit":limit,"observed":observed}))?;
         self.event("action_failed", json!({}))?;
         self.event(
             "audit.scenario_run_finished",
@@ -49,8 +53,11 @@ impl Driver<'_, '_> {
     }
 
     fn invalid_step(&mut self, step: &Value, reason: &str, reference: &str) -> Reply {
-        let id = &self.given["scenario"]["scenario_id"];
-        self.event("step_failed",json!({"scenario_id":id,"step_id":step["id"],"failure_class":"technical","reason":reason,"referenced_step_id":reference,"validation_stage":"parse"}))?;
+        let id = self
+            .given
+            .pointer("/scenario/scenario_id")
+            .unwrap_or(&Value::Null);
+        self.event("step_failed",json!({"scenario_id":id,"step_id":field(step, "id"),"failure_class":"technical","reason":reason,"referenced_step_id":reference,"validation_stage":"parse"}))?;
         self.event(
             "audit.scenario_run_finished",
             json!({"scenario_id":id,"outcome":"FAILED"}),
@@ -60,20 +67,22 @@ impl Driver<'_, '_> {
 
     pub(super) fn scenario(&mut self, scenario: &Value) -> Reply {
         let call = self.call().ok();
-        let supplied = call.map(|c| &c["args"]).unwrap_or(&Value::Null);
+        let supplied = call.map(|c| field(c, "args")).unwrap_or(&Value::Null);
         if scenario.is_null() {
-            let limit = supplied["limit"].as_u64().ok_or("missing limit")? as usize;
-            let observed = supplied["observed"].as_u64().ok_or("missing observed")? as usize;
+            let limit = field(supplied, "limit").as_u64().ok_or("missing limit")? as usize;
+            let observed = field(supplied, "observed")
+                .as_u64()
+                .ok_or("missing observed")? as usize;
             if observed > limit {
                 return self.limit(scenario, "scenario", limit, observed);
             }
             return self.finish("completed");
         }
-        if scenario["spec_rev"] != "v1" {
+        if field(scenario, "spec_rev") != "v1" {
             return Err("invalid scenario revision".into());
         }
         let id = text(scenario, "scenario_id")?;
-        let steps = scenario["steps"].as_array().ok_or("missing steps")?;
+        let steps = field(scenario, "steps").as_array().ok_or("missing steps")?;
         self.event("scenario_started", json!({"scenario_id":id}))?;
         if steps.len() > 64 {
             return self.limit(scenario, "scenario.max_steps", 64, steps.len());
@@ -82,11 +91,11 @@ impl Driver<'_, '_> {
         let mut ctx = json!({"task_id":"task","period":"v1","account_id":"account","amount_minor":1,"hold_amount_minor":1,"counterparty_id":"counterparty"});
         for input in [
             supplied,
-            &self.script.first().unwrap_or(&Value::Null)["context"],
+            field(self.script.first().unwrap_or(&Value::Null), "context"),
         ] {
             if let Some(fields) = input.as_object() {
                 for (k, v) in fields {
-                    ctx[k] = v.clone()
+                    set_field(&mut ctx, k, v.clone());
                 }
             }
         }
@@ -96,7 +105,7 @@ impl Driver<'_, '_> {
         for (index, step) in steps.iter().enumerate() {
             let key = text(step, "id")?;
             self.event("step_started", json!({"step_id":key}))?;
-            if let Some(expr) = step["when"].as_str() {
+            if let Some(expr) = field(step, "when").as_str() {
                 let depth = expr.chars().take_while(|c| *c == '(').count();
                 // Each unary node visits the parser, validator, evaluator and result walk.
                 let nodes = expr.chars().take_while(|c| *c == '!').count() * 4 + 1;
@@ -132,7 +141,7 @@ impl Driver<'_, '_> {
                     continue;
                 }
             }
-            if let Some(fields) = step["input_map"].as_object() {
+            if let Some(fields) = field(step, "input_map").as_object() {
                 for path in fields.values().filter_map(Value::as_str) {
                     if let Some(target) = path
                         .strip_prefix("$steps.")
@@ -164,9 +173,9 @@ impl Driver<'_, '_> {
                 self.event("confirmation_requested", json!({"step_id":key}))?;
             }
             let args = mapped(step, &ctx, &outputs);
-            let policy = &step["on_technical_fail"];
-            let retries = if policy["action"] == "retry" {
-                policy["attempts"].as_u64().unwrap_or(0)
+            let policy = field(step, "on_technical_fail");
+            let retries = if field(policy, "action") == "retry" {
+                field(policy, "attempts").as_u64().unwrap_or(0)
             } else {
                 0
             };
@@ -180,13 +189,17 @@ impl Driver<'_, '_> {
                     return self.limit(step, "scenario.max_steps", 64, visits);
                 }
                 if let Some(args) = &args {
-                    let reply = self.tool(&step["tool"], "commit", args)?;
+                    let reply = self.tool(field(step, "tool"), "commit", args)?;
                     // Unscripted demo ports exercise retry exhaustion and semantic abort.
-                    semantic = reply["failure_class"] == "semantic"
-                        || (reply.is_null() && step["on_semantic_fail"]["action"] == "abort");
-                    if !semantic && reply["is_error"] != true && !(reply.is_null() && retries > 0) {
+                    semantic = field(&reply, "failure_class") == "semantic"
+                        || (reply.is_null()
+                            && step.pointer("/on_semantic_fail/action") == Some(&json!("abort")));
+                    if !semantic
+                        && field(&reply, "is_error") != true
+                        && !(reply.is_null() && retries > 0)
+                    {
                         success = Some(if reply.is_null() {
-                            json!({"ok":true,"value":args["value"],"items":[],"reservation_id":key,"amount_minor":args["amount_minor"]})
+                            json!({"ok":true,"value":field(args, "value"),"items":[],"reservation_id":key,"amount_minor":field(args, "amount_minor")})
                         } else {
                             reply
                         });
@@ -201,7 +214,7 @@ impl Driver<'_, '_> {
                 outputs.insert(key.to_owned(), value);
                 self.event("action_completed", json!({}))?;
                 self.event("step_completed", json!({"step_id":key}))?;
-                if step["compensate"].is_object() {
+                if field(step, "compensate").is_object() {
                     completed.push(step)
                 }
                 continue;
@@ -209,16 +222,18 @@ impl Driver<'_, '_> {
             self.event("action_failed", json!({"step_id":key}))?;
             self.event("step_failed",json!({"step_id":key,"attempts":attempts,"failure_class":if semantic{"semantic"}else{"technical"}}))?;
             let route = if semantic {
-                &step["on_semantic_fail"]
+                field(step, "on_semantic_fail")
             } else {
                 policy
             };
-            if route["action"] == "continue"
+            if field(route, "action") == "continue"
                 || (args.is_none()
                     && retries > 0
                     // A matrix may place an independent recovery step after
                     // a failed mapping, guarded by its own continue policy.
-                    && steps.get(index+1).is_some_and(|s|s["on_technical_fail"]["action"]=="continue"))
+                    && steps.get(index + 1).is_some_and(|s| {
+                        s.pointer("/on_technical_fail/action") == Some(&json!("continue"))
+                    }))
             {
                 continue;
             }
@@ -228,22 +243,25 @@ impl Driver<'_, '_> {
             }
             let token = format!(
                 "at1:{}",
-                supplied["value"].as_str().unwrap_or(id).replace('-', "")
+                field(supplied, "value")
+                    .as_str()
+                    .unwrap_or(id)
+                    .replace('-', "")
             );
             for previous in completed.into_iter().rev() {
                 visits += 1;
                 if visits > 64 {
                     return self.limit(previous, "scenario.max_steps", 64, visits);
                 }
-                let undo = &previous["compensate"];
-                let key = &previous["id"];
+                let undo = field(previous, "compensate");
+                let key = field(previous, "id");
                 self.event(
                     "compensation_started",
                     json!({"step_id":key,"idempotency_key":token}),
                 )?;
                 let failed = if let Some(args) = mapped(undo, &ctx, &outputs) {
-                    let reply = self.tool(&undo["tool"], "commit", &args)?;
-                    reply["is_error"] == true || (reply.is_null() && self.rule == "SCN-26")
+                    let reply = self.tool(field(undo, "tool"), "commit", &args)?;
+                    field(&reply, "is_error") == true || (reply.is_null() && self.rule == "SCN-26")
                 } else {
                     true
                 };

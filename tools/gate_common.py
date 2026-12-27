@@ -58,3 +58,24 @@ def git_head_sha(repo: Path, error: type[Exception] = RuntimeError) -> str:
     if proc.returncode != 0:
         raise error(proc.stderr.strip() or "git rev-parse failed")
     return proc.stdout.strip()
+
+
+def load_json(path: Path) -> Any:
+    """Parse UTF-8 JSON file."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_canonical_json(path: Path, value: Any, *, ascii_only: bool = False) -> None:
+    """Write canonical sorted JSON with trailing newline, creating parent directories."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = canonical_json_ascii_lf(value) if ascii_only else canonical_json_lf(value)
+    path.write_text(text, encoding="utf-8")
+
+
+def load_yaml(text: str) -> Any:
+    """Parse YAML via PyYAML safe_load."""
+    try:
+        import yaml
+    except ImportError as error:
+        raise RuntimeError("PyYAML is required: python3 -m pip install pyyaml") from error
+    return yaml.safe_load(text)

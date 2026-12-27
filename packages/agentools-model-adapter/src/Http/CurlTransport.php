@@ -15,6 +15,9 @@ final readonly class CurlTransport implements HttpTransport
     public function __construct(?string $caFile = null, private int $maxBytes = 8388608)
     {
         if ($caFile === '') { throw new \InvalidArgumentException('CA file must not be empty'); }
+        if ($caFile !== null && (!is_file($caFile) || !is_readable($caFile))) {
+            throw new \InvalidArgumentException('CA file must be readable');
+        }
         $this->caFile = $caFile;
         if ($maxBytes < 1) { throw new \InvalidArgumentException('A response byte limit is required'); }
     }
@@ -61,15 +64,22 @@ final readonly class CurlTransport implements HttpTransport
             $added = true;
             do {
                 $control->check();
-                $sent = true;
-                $code = curl_multi_exec($multi, $running);
-                if ($code !== CURLM_OK) { throw new TransportFailure(ErrorCode::InvocationUnknown, true); }
+                do {
+                    $code = curl_multi_exec($multi, $running);
+                } while ($code === CURLM_CALL_MULTI_PERFORM);
+                if ($code !== CURLM_OK) { throw new TransportFailure(ErrorCode::InvocationUnknown, $sent); }
+                if ((int) curl_getinfo($handle, CURLINFO_REQUEST_SIZE) > 0) {
+                    $sent = true;
+                }
                 $pending = $queue;
                 $queue = [];
                 foreach ($pending as $event) { $control->check(); yield $event; }
                 if ($overflow) { throw new TransportFailure(ErrorCode::InvocationUnknown, true); }
                 if ($running > 0) { curl_multi_select($multi, 0.05); }
             } while ($running > 0);
+            if ((int) curl_getinfo($handle, CURLINFO_REQUEST_SIZE) > 0) {
+                $sent = true;
+            }
             while (($info = curl_multi_info_read($multi)) !== false) {
                 if ($info['result'] !== CURLE_OK) {
                     throw new TransportFailure($info['result'] === CURLE_OPERATION_TIMEDOUT ? ErrorCode::ProviderTimeout : ErrorCode::InvocationUnknown, $sent);
@@ -79,8 +89,8 @@ final readonly class CurlTransport implements HttpTransport
             throw new TransportFailure($error->errorCode, $sent);
         } finally {
             if ($added) { curl_multi_remove_handle($multi, $handle); }
-            curl_close($handle);
             curl_multi_close($multi);
+            unset($handle);
         }
     }
 }

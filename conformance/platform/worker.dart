@@ -2,15 +2,21 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:agentools/agentools.dart';
-import 'package:agentools/src/schema/canonicalizer.dart';
 import 'package:json_schema/json_schema.dart';
 
+String _repoRoot() {
+  final rootDir = Directory.fromUri(Platform.script.resolve('../..'));
+  return rootDir.path;
+}
+
 void main(List<String> args) {
+  final root = _repoRoot();
   final vectors = jsonDecode(
-    File('fixtures/platform/v1/compatibility/vectors.json').readAsStringSync(),
+    File('$root/fixtures/platform/v1/compatibility/vectors.json')
+        .readAsStringSync(),
   ) as Map<String, dynamic>;
   final published = jsonDecode(
-    File('spec/platform/v1/schema/contracts.json').readAsStringSync(),
+    File('$root/spec/platform/v1/schema/contracts.json').readAsStringSync(),
   ) as Map<String, dynamic>;
   final rows = <Map<String, dynamic>>[];
   for (final rawCase in vectors['cases'] as List<dynamic>) {
@@ -22,7 +28,7 @@ void main(List<String> args) {
     late String tier;
     if (item['kind'] == 'schema') {
       final fixture = jsonDecode(
-        File(item['source'] as String).readAsStringSync(),
+        File('$root/${item['source'] as String}').readAsStringSync(),
       ) as Map<String, dynamic>;
       final schema = JsonSchema.create({
         ...published,

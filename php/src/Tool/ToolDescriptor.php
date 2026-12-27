@@ -29,10 +29,10 @@ final readonly class ToolDescriptor
         public array $extraMembers = [],
         private ?RawDocument $rawDocument = null,
     ) {
-        if (preg_match('/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/', $name) !== 1 || strlen($name) > 64) {
+        if (preg_match('/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/D', $name) !== 1 || strlen($name) > 64) {
             throw new \InvalidArgumentException('Tool name must use the published AgenTools grammar.');
         }
-        if (preg_match('/^Purpose: [^\r\n]+\nCall when: [^\r\n]+\nRequired arguments: [^\r\n]+\nExample: [^\r\n]+$/', $description) !== 1) {
+        if (preg_match('/^Purpose: [^\r\n]+\nCall when: [^\r\n]+\nRequired arguments: [^\r\n]+\nExample: [^\r\n]+$/D', $description) !== 1) {
             throw new \InvalidArgumentException('Tool description must have the four actionable lines.');
         }
         $this->assertAnnotationsMatchEffect();
@@ -40,9 +40,9 @@ final readonly class ToolDescriptor
 
     public static function fromJson(string $json): self
     {
-        $document = RawDocument::fromJson($json)->toArray();
+        $raw = RawDocument::fromJson($json);
 
-        return self::fromArray($document, RawDocument::fromJson($json));
+        return self::fromArray($raw->toArray(), $raw);
     }
 
     /** @param array<string, mixed> $document */
@@ -61,7 +61,8 @@ final readonly class ToolDescriptor
         }
         /** @var array<string, mixed> $profile */
         $annotations = $document['annotations'] ?? null;
-        if (!is_array($annotations) || array_keys($annotations) !== ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']) {
+        $expectedAnnotationKeys = ['readOnlyHint' => true, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => true];
+        if (!is_array($annotations) || count($annotations) !== 4 || array_diff_key($expectedAnnotationKeys, $annotations) !== []) {
             throw new \InvalidArgumentException('All four MCP annotation hints must be explicit.');
         }
         foreach (['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as $key) {

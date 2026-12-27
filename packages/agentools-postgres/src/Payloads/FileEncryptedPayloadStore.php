@@ -11,6 +11,7 @@ use AgenToolsPlatform\Postgres\Runtime\StorageFailure;
 /** Explicit private disk backend. Keys are resolved per operation; policy remains in PayloadRepository. */
 final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
 {
+    private const int MAX_ENCRYPTED_BYTES = 64 * 1024 * 1024;
     private string $root;
 
     /** @param \Closure(Ref):string $keyProvider Returns an exact sodium key; never a model-supplied key. */
@@ -20,7 +21,8 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
         $permissions=$resolved===false?false:fileperms($resolved);
         if ($resolved===false || !is_dir($resolved) || is_link($root) || $resolved===DIRECTORY_SEPARATOR
             || $permissions===false || ($permissions & 0077)!==0
-            || !function_exists('sodium_crypto_secretbox')) {
+            || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')
+            || !function_exists('sodium_crypto_secretbox_open')) {
             throw new \InvalidArgumentException('Existing private payload directory and sodium required');
         }
         $this->root=$resolved;
@@ -28,20 +30,22 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
 
     public function put(ExecutionContext $context, PayloadHandle $handle, string $bytes): void
     {
-        $this->locked($context,$handle,function (string $path) use ($handle,$bytes): void {
+        $this->locked($context,$handle,function (string $path, string $id) use ($handle,$bytes): void {
             if (is_file($path.'.purged')) {
                 throw new IntegrityConflict('Payload tombstone cannot be reopened');
             }
             if (is_file($path)) {
-                if (!hash_equals(hash('sha256',$this->decode($handle,$path)),hash('sha256',$bytes))) {
+                if (!hash_equals(hash('sha256',$this->decode($handle,$path,$id)),hash('sha256',$bytes))) {
                     throw new IntegrityConflict('Encrypted payload identity conflict');
                 }
                 return;
             }
             $key=$this->key($handle);
             try {
-                $nonce=random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-                $this->write($path,'ATPS1'.$nonce.sodium_crypto_secretbox($bytes,$nonce,$key));
+                $nonce=random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+                $aad='ATPS2|'.$id;
+                $cipher=sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($bytes,$aad,$nonce,$key);
+                $this->write($path,'ATPS2'.$nonce.$cipher);
             } finally {
                 sodium_memzero($key);
             }
@@ -50,11 +54,11 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
 
     public function read(ExecutionContext $context, PayloadHandle $handle): string
     {
-        return $this->locked($context,$handle,function (string $path) use ($handle): string {
+        return $this->locked($context,$handle,function (string $path, string $id) use ($handle): string {
             if (is_file($path.'.purged')) {
                 throw new ContractViolation(ErrorCode::AccessDenied);
             }
-            return $this->decode($handle,$path);
+            return $this->decode($handle,$path,$id);
         });
     }
 
@@ -68,7 +72,7 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
         if ($operationKey==='') {
             throw new ContractViolation(ErrorCode::InvalidInput);
         }
-        $this->locked($context,$handle,function (string $path) use ($operationKey): void {
+        $this->locked($context,$handle,function (string $path, string $_id) use ($operationKey): void {
             // Tombstone first: crash/restart must never permit a put to recreate erased work.
             if (!is_file($path.'.purged')) {
                 $this->write($path.'.purged',hash('sha256',$operationKey));
@@ -97,15 +101,43 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
             throw new StorageFailure();
         }
         if (strlen($key)!==SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
+            sodium_memzero($key);
             throw new StorageFailure();
         }
         return $key;
     }
 
-    private function decode(PayloadHandle $handle, string $path): string
+    private function decode(PayloadHandle $handle, string $path, string $id): string
     {
-        $blob=is_file($path)?file_get_contents($path):false;
-        if (!is_string($blob) || !str_starts_with($blob,'ATPS1') || strlen($blob)<5+SODIUM_CRYPTO_SECRETBOX_NONCEBYTES+SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
+        if (!is_file($path)) {
+            throw new StorageFailure();
+        }
+        $size=filesize($path);
+        if ($size===false || $size>self::MAX_ENCRYPTED_BYTES) {
+            throw new StorageFailure();
+        }
+        $blob=file_get_contents($path,false,null,0,self::MAX_ENCRYPTED_BYTES+1);
+        if (!is_string($blob) || strlen($blob)>self::MAX_ENCRYPTED_BYTES) {
+            throw new StorageFailure();
+        }
+        if (str_starts_with($blob,'ATPS2')) {
+            if (strlen($blob)<5+SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES+SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES) {
+                throw new StorageFailure();
+            }
+            $key=$this->key($handle);
+            try {
+                $nonce=substr($blob,5,SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+                $ciphertext=substr($blob,5+SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+                $bytes=sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($ciphertext,'ATPS2|'.$id,$nonce,$key);
+                if ($bytes===false) {
+                    throw new IntegrityConflict('Encrypted payload authentication failed');
+                }
+                return $bytes;
+            } finally {
+                sodium_memzero($key);
+            }
+        }
+        if (!str_starts_with($blob,'ATPS1') || strlen($blob)<5+SODIUM_CRYPTO_SECRETBOX_NONCEBYTES+SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
             throw new StorageFailure();
         }
         $key=$this->key($handle);
@@ -123,7 +155,7 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
 
     /**
      * @template T
-     * @param \Closure(string):T $operation
+     * @param \Closure(string,string):T $operation
      * @return T
      */
     private function locked(ExecutionContext $context, PayloadHandle $handle, \Closure $operation): mixed
@@ -138,11 +170,12 @@ final readonly class FileEncryptedPayloadStore implements EncryptedPayloadStore
         if ($lock===false) {
             throw new StorageFailure();
         }
+        @chmod($path.'.lock',0600);
         try {
             if (!flock($lock,LOCK_EX)) {
                 throw new StorageFailure();
             }
-            return $operation($path);
+            return $operation($path,$id);
         } finally {
             flock($lock,LOCK_UN);
             fclose($lock);

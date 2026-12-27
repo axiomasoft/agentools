@@ -380,12 +380,24 @@ final readonly class Reservations implements BudgetPort
     /** @param array<mixed> $content */
     private function assertTechnical(array $content): void
     {
-        foreach ($content as $key=>$value) {
-            if (in_array($key,['prompt','messages','text','body','raw','secret','api_key','credentials','authorization','child_text'],true)) {
-                throw new \InvalidArgumentException('Raw accounting metadata is forbidden');
+        $forbidden = ['prompt', 'messages', 'text', 'body', 'raw', 'secret', 'api_key', 'credentials', 'authorization', 'child_text', 'token', 'password', 'jwt', 'cookie'];
+        /** @var list<array{node: array<mixed>, depth: int}> $stack */
+        $stack = [['node' => $content, 'depth' => 0]];
+        while ($stack !== []) {
+            $item = array_pop($stack);
+            if ($item['depth'] > 64) {
+                throw new \InvalidArgumentException('Accounting metadata depth limit exceeded');
             }
-            if (is_array($value)) { $this->assertTechnical($value); }
-            elseif ($value instanceof \stdClass) { $this->assertTechnical((array)$value); }
+            foreach ($item['node'] as $key => $value) {
+                if (is_string($key) && in_array(strtolower($key), $forbidden, true)) {
+                    throw new \InvalidArgumentException('Raw accounting metadata is forbidden');
+                }
+                if (is_array($value)) {
+                    $stack[] = ['node' => $value, 'depth' => $item['depth'] + 1];
+                } elseif ($value instanceof \stdClass) {
+                    $stack[] = ['node' => get_object_vars($value), 'depth' => $item['depth'] + 1];
+                }
+            }
         }
     }
 }

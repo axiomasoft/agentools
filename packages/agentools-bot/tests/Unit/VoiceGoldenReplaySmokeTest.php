@@ -52,7 +52,7 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
         [$origin, $gatewayProc, $gatewayPipes] = $this->startOrConnectGateway($repoRoot);
 
         try {
-            $client = new LoqumVoiceClient($origin, 'proj:local:test-token');
+            $client = new LoqumVoiceClient($origin, 'proj:local:test-token', allowInsecureLoopback: true);
             $tmpDir = $this->tempDir();
             $dbPath = $tmpDir . '/bot.sqlite';
 
@@ -264,10 +264,14 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
             self::assertSame(48, $snapshotSeq);
             self::assertSame([49], $snapshotTailSeqs, 'Snapshot tail events must contain strictly monotonic event [49]');
 
-            $tombstone42Present = isset($replay['tombstones']['cmd_42'])
-                && ($replay['tombstones']['cmd_42']['revoked_at_seq'] ?? null) === 42;
+            $tombstones = $replay['tombstones'];
+            $cmd42 = $tombstones['cmd_42'] ?? null;
+            $tombstone42Present = is_array($cmd42) && ($cmd42['revoked_at_seq'] ?? null) === 42;
             self::assertTrue($tombstone42Present, 'Tombstone for seq 42 must be present');
-            $unknownClosureNormalized = (string) ($replay['tombstones']['cmd_future_46']['closure_reason'] ?? '');
+            $cmdFuture46 = $tombstones['cmd_future_46'] ?? null;
+            $unknownClosureNormalized = is_array($cmdFuture46) && is_string($cmdFuture46['closure_reason'] ?? null)
+                ? $cmdFuture46['closure_reason']
+                : '';
             self::assertSame('terminal_unknown', $unknownClosureNormalized);
             $activeCommandIds = array_keys($replay['active_commands']);
             sort($activeCommandIds);
@@ -285,10 +289,13 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
 
             $nextBatch = $client->pullEvents($sessionId, $snapshotSeq);
             self::assertIsArray($nextBatch['events'] ?? null);
-            $nextBatchSeqs = array_map(
-                static fn (array $ev): int => (int) ($ev['seq'] ?? 0),
-                $nextBatch['events'],
-            );
+            $nextBatchSeqs = [];
+            foreach ($nextBatch['events'] as $ev) {
+                self::assertIsArray($ev);
+                $seqVal = $ev['seq'] ?? 0;
+                self::assertIsInt($seqVal);
+                $nextBatchSeqs[] = $seqVal;
+            }
             self::assertSame([49], $nextBatchSeqs);
             $this->consumeReplayedEvents($replay, $nextBatch['events']);
 
@@ -371,7 +378,8 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
             self::assertSame('voice_unavailable', $fallbackTurn['missing_policy']);
             self::assertTrue($fallbackTurn['degraded_to_text']);
             self::assertTrue($fallbackTurn['succeeded']);
-            self::assertSame('completed', $fallbackTurn['reply']['outcome']['status'] ?? null);
+            $fallbackOutcome = $fallbackTurn['reply']['outcome'] ?? null;
+            self::assertSame('completed', is_array($fallbackOutcome) ? ($fallbackOutcome['status'] ?? null) : null);
             $turnsAfterSV6 = $this->countTurnsForConversation($store, 'local');
             self::assertSame(2, $turnsAfterSV6);
 
@@ -497,7 +505,15 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $replay
+     * @param array{
+     *   cursor_seq: int,
+     *   dropped_buffered_seqs: list<int>,
+     *   applied_seqs: list<int>,
+     *   deduplicated_seqs: list<int>,
+     *   tombstones: array<mixed, mixed>,
+     *   active_commands: array<mixed, mixed>,
+     *   snapshot_seq: int|null
+     * } $replay
      * @param array<string, mixed> $snap
      * @return list<int>
      */
@@ -511,22 +527,24 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
         $replay['snapshot_seq'] = $snapshotSeq;
         $replay['cursor_seq'] = $snapshotSeq;
 
-        $replay['active_commands'] = [];
+        $activeCommands = [];
         if (is_array($snap['active_commands'] ?? null)) {
             foreach ($snap['active_commands'] as $cmd) {
                 if (is_array($cmd) && is_string($cmd['command_id'] ?? null)) {
-                    $replay['active_commands'][$cmd['command_id']] = $cmd;
+                    $activeCommands[$cmd['command_id']] = $cmd;
                 }
             }
         }
+        $replay['active_commands'] = $activeCommands;
 
-        $replay['tombstones'] = [];
+        $tombstones = [];
         self::assertIsArray($snap['tombstones'] ?? null);
         foreach ($snap['tombstones'] as $tombstone) {
             if (is_array($tombstone) && is_string($tombstone['command_id'] ?? null)) {
-                $replay['tombstones'][$tombstone['command_id']] = $tombstone;
+                $tombstones[$tombstone['command_id']] = $tombstone;
             }
         }
+        $replay['tombstones'] = $tombstones;
 
         self::assertIsArray($snap['events'] ?? null);
         $tailSeqs = [];
@@ -540,7 +558,15 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $replay
+     * @param array{
+     *   cursor_seq: int,
+     *   dropped_buffered_seqs: list<int>,
+     *   applied_seqs: list<int>,
+     *   deduplicated_seqs: list<int>,
+     *   tombstones: array<mixed, mixed>,
+     *   active_commands: array<mixed, mixed>,
+     *   snapshot_seq: int|null
+     * } $replay
      * @param list<array<string, mixed>> $bufferedEvents
      */
     private function consumeBufferedEvents(array &$replay, array $bufferedEvents): void
@@ -558,7 +584,15 @@ final class VoiceGoldenReplaySmokeTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $replay
+     * @param array{
+     *   cursor_seq: int,
+     *   dropped_buffered_seqs: list<int>,
+     *   applied_seqs: list<int>,
+     *   deduplicated_seqs: list<int>,
+     *   tombstones: array<mixed, mixed>,
+     *   active_commands: array<mixed, mixed>,
+     *   snapshot_seq: int|null
+     * } $replay
      * @param array<mixed> $events
      */
     private function consumeReplayedEvents(array &$replay, array $events): void

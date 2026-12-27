@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8b36d1ed1d07c093c0583855ebd6a6c1",
+    "content-hash": "414ed423bd8974ac7cbaf63729c22b09",
     "packages": [
         {
             "name": "agentools/platform-core",
@@ -67,17 +67,17 @@
             "dist": {
                 "type": "path",
                 "url": "../agentools-model-adapter",
-                "reference": "3f0c9495dd7c824776c707399f5820492bd81a11"
+                "reference": "988aa305745d72093a488f3970dd9a7c8fb04857"
             },
             "require": {
-                "agentools/platform-core": "dev-main",
+                "agentools/platform-core": "^0.1 || ^1.0 || dev-main",
                 "ext-curl": "*",
                 "ext-json": "*",
                 "opis/json-schema": "^2.6",
                 "php": ">=8.4"
             },
             "require-dev": {
-                "agentools/platform-testing": "dev-main",
+                "agentools/platform-testing": "^0.1 || ^1.0 || dev-main",
                 "ext-pdo_sqlite": "*",
                 "phpstan/phpstan": "^2.2"
             },
@@ -127,11 +127,11 @@
             "dist": {
                 "type": "path",
                 "url": "../agentools-postgres",
-                "reference": "4f25fcf1c93645755d1d9d71333e3cc6a085b284"
+                "reference": "89539f3b50a651c34a886e11288eb2f068b1d221"
             },
             "require": {
-                "agentools/platform-core": "dev-main",
-                "agentools/sdk": "dev-main",
+                "agentools/platform-core": "^0.1 || ^1.0 || dev-main",
+                "agentools/sdk": "^0.1 || ^1.0 || dev-main",
                 "ext-pdo": "*",
                 "ext-pdo_pgsql": "*",
                 "php": ">=8.4"
@@ -185,7 +185,7 @@
             "license": [
                 "proprietary"
             ],
-            "description": "Private additive PostgreSQL persistence and versioned platform migrations.",
+            "description": "Private PostgreSQL persistence. v1 is one schema install.",
             "transport-options": {
                 "symlink": false,
                 "relative": true
@@ -197,14 +197,16 @@
             "dist": {
                 "type": "path",
                 "url": "../../php",
-                "reference": "5d1ceca7f8d7f057b3f6cadb9b039770124c9377"
+                "reference": "02989070b97ef60138e25ac09e87f517d697ea54"
             },
             "require": {
                 "ext-mbstring": "*",
-                "mmccook/php-json-canonicalization-scheme": "^1.0",
                 "opis/json-schema": "^2.6",
                 "php": ">=8.4",
                 "symfony/uid": "^7.4"
+            },
+            "conflict": {
+                "paragonie/random_compat": "<9.99.99"
             },
             "require-dev": {
                 "infection/infection": "^0.35.4",
@@ -235,13 +237,18 @@
             },
             "archive": {
                 "exclude": [
+                    "/composer.lock",
                     "/conformance",
+                    "/infection.json",
+                    "/infection.json5",
+                    "/infection.log",
+                    "/phpstan.neon",
+                    "/phpunit.xml",
                     "/reference",
                     "/testkit",
                     "/tests",
-                    "/vendor",
                     "/tmp",
-                    "/.cursor",
+                    "/vendor",
                     "/.phpunit.result.cache"
                 ]
             },
@@ -2220,64 +2227,6 @@
                 }
             ],
             "time": "2026-10-27T07:14:23+00:00"
-        },
-        {
-            "name": "mmccook/php-json-canonicalization-scheme",
-            "version": "1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/mmccook/php-json-canonicalization-scheme.git",
-                "reference": "cd6d3e7645a2c1e62574a9a2437d68e9e74e799f"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/mmccook/php-json-canonicalization-scheme/zipball/cd6d3e7645a2c1e62574a9a2437d68e9e74e799f",
-                "reference": "cd6d3e7645a2c1e62574a9a2437d68e9e74e799f",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.1"
-            },
-            "require-dev": {
-                "friendsofphp/php-cs-fixer": "^3.13",
-                "pestphp/pest": "^1.20",
-                "phpstan/phpstan": "^1.10",
-                "spatie/ray": "^1.28"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Mmccook\\JsonCanonicalizator\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Mark M. McCook",
-                    "email": "mark.mccook@gmail.com",
-                    "role": "Developer"
-                }
-            ],
-            "description": "This is my package php-json-canonicalization-scheme",
-            "homepage": "https://github.com/mmccook/php-json-canonicalization-scheme",
-            "keywords": [
-                "mmccook",
-                "php-json-canonicalization-scheme"
-            ],
-            "support": {
-                "issues": "https://github.com/mmccook/php-json-canonicalization-scheme/issues",
-                "source": "https://github.com/mmccook/php-json-canonicalization-scheme/tree/1.0.0"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/mmccook",
-                    "type": "github"
-                }
-            ],
-            "time": "2023-08-07T18:12:27+00:00"
         },
         {
             "name": "monolog/monolog",
@@ -8523,11 +8472,12 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.4"
+        "php": ">=8.4",
+        "ext-sodium": "*"
     },
     "platform-dev": {},
     "platform-overrides": {
         "php": "8.4.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }

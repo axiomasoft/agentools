@@ -95,11 +95,11 @@ final class DiagnosticVault implements ProductionBinding
                 if ($plain===false) { throw new Failure('diagnostic_integrity'); }
             } finally { sodium_memzero($key); }
             $document=json_decode($plain,true,16,JSON_THROW_ON_ERROR);
-            if (!is_array($document) || ($document['binding']??null)!==Connection::text($row,'binding_hash') || !is_string($document['payload']??null)) {
+            if (!is_array($document) || !is_string($document['binding']??null) || !hash_equals($document['binding'],Connection::text($row,'binding_hash')) || !is_string($document['payload']??null)) {
                 throw new Failure('diagnostic_integrity');
             }
             $payload=base64_decode($document['payload'],true);unset($document);
-            if ($payload===false || strlen($payload)>$this->maxBytes || 'sha-256:'.hash('sha256',$payload)!==$hash->value) { throw new Failure('diagnostic_integrity'); }
+            if ($payload===false || strlen($payload)>$this->maxBytes || !hash_equals('sha-256:'.hash('sha256',$payload),$hash->value)) { throw new Failure('diagnostic_integrity'); }
             $this->authorize($context,$target,DiagnosticPermission::Read);$this->readable($this->load($context,$id,$target));
             $this->audit($context,$id,$target,$hash,$decision,Outcome::Succeeded);
             $this->authorize($context,$target,DiagnosticPermission::Read);$this->readable($this->load($context,$id,$target));

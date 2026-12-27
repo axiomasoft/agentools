@@ -26,6 +26,14 @@ try {
             $check = true;
         } elseif ($argument === '--out') {
             $outputPath = $argv[++$index] ?? usage('--out требует путь');
+            if ($outputPath === '') {
+                usage('--out требует непустой путь');
+            }
+        } elseif (str_starts_with($argument, '--out=')) {
+            $outputPath = substr($argument, strlen('--out='));
+            if ($outputPath === '') {
+                usage('--out требует непустой путь');
+            }
         } elseif (str_starts_with($argument, '--')) {
             usage("неизвестный флаг {$argument}");
         } elseif ($reportPath === null) {

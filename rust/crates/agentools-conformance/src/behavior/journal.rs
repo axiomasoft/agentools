@@ -1,4 +1,4 @@
-use super::{Driver, Reply, list};
+use super::{Driver, Reply, field, list, set_field};
 use agentools_core::lifecycle::{EventEnvelope, fold};
 use serde_json::{Value, json};
 
@@ -15,13 +15,13 @@ fn decode(raw: &Value) -> Result<EventEnvelope, String> {
 
 impl Driver<'_, '_> {
     fn project(&mut self, state: &str, kinds: &[&str], reads: u8, attempts: u8) -> Reply {
-        let ids: Vec<_> = list(&self.state["journal"])
+        let ids: Vec<_> = list(field(self.state, "journal"))
             .iter()
-            .map(|e| &e["event_id"])
+            .map(|e| field(e, "event_id"))
             .collect();
         let reply=self.probe("journal_projection","journal_spy",json!({"state":state,"source_event_ids":ids,
             "emitted_event_kinds":kinds,"source_unchanged":true,"journal_reads":reads,"append_attempts":attempts}))?;
-        if list(&reply["journal"]) != list(&self.state["journal"]) {
+        if list(field(&reply, "journal")) != list(field(self.state, "journal")) {
             return Err("journal changed during projection".into());
         }
         self.finish(state)
@@ -30,13 +30,17 @@ impl Driver<'_, '_> {
     pub(super) fn journal(&mut self) -> Reply {
         let d = self.state;
         let call = self.call()?;
-        if let Some(registry) = d["effects"][0]["effects"].as_object() {
+        if let Some(registry) = list(field(d, "effects"))
+            .first()
+            .and_then(|e| e.get("effects"))
+            .and_then(Value::as_object)
+        {
             let effect = registry
                 .values()
-                .find(|e| e["tool_name"] == call["tool"])
+                .find(|e| field(e, "tool_name") == field(call, "tool"))
                 .ok_or("missing effect")?;
-            let id = &effect["effect_id"];
-            if effect["status"] == "confirmed" {
+            let id = field(effect, "effect_id");
+            if field(effect, "status") == "confirmed" {
                 self.event(
                     "effect_confirmed",
                     json!({"effect_id":id,"recovery_decision":"already_confirmed"}),
@@ -47,22 +51,24 @@ impl Driver<'_, '_> {
                 "effect_requested",
                 json!({"effect_id":id,"registry_reread":true}),
             )?;
-            if effect["status"] == "failed" {
-                self.tool(&call["tool"], "commit", &call["args"])?;
+            if field(effect, "status") == "failed" {
+                self.tool(field(call, "tool"), "commit", field(call, "args"))?;
             }
             return self.project("completed", &["effect_requested"], 1, 1);
         }
-        let source = list(&d["journal"]);
+        let source = list(field(d, "journal"));
         let mut events = source.iter().map(decode).collect::<Result<Vec<_>, _>>()?;
         let first = events.first().ok_or("empty journal")?;
         // ALC guard probes can supply a fragment beginning at the terminal
         // or epoch fence. Check ordering before requiring a full lifecycle.
         for (i, e) in events.iter().enumerate() {
             if i > 0
-                && matches!(
-                    events[i - 1].kind.as_str(),
-                    "action_completed" | "action_cancelled" | "action_failed"
-                )
+                && events.get(i - 1).is_some_and(|prev| {
+                    matches!(
+                        prev.kind.as_str(),
+                        "action_completed" | "action_cancelled" | "action_failed"
+                    )
+                })
             {
                 return self.fail(json!({"reason":"terminal_action"}));
             }
@@ -75,7 +81,8 @@ impl Driver<'_, '_> {
                 return self.error("failed", "agentools.conflict.version_conflict");
             }
         }
-        let chain = events.iter().any(|e| e.prev_hash.is_some()) || d["chain_enabled"] == true;
+        let chain =
+            events.iter().any(|e| e.prev_hash.is_some()) || field(d, "chain_enabled") == true;
         if chain {
             let mut previous = None;
             for e in &events {
@@ -87,30 +94,36 @@ impl Driver<'_, '_> {
         }
         if first.kind == "input_recorded" {
             let mut replay = call.clone();
-            replay["args"]["value"] = first.payload["value"].clone();
+            if let Some(args) = replay.get_mut("args") {
+                set_field(args, "value", field(&first.payload, "value").clone());
+            }
             self.spy(&replay, "prepare", "default", vec![])?;
             return self.project("completed", &[], 1, 0);
         }
         if first.kind == "epoch_started" {
-            let epoch = first.payload["epoch"].as_u64().ok_or("missing epoch")?;
+            let epoch = field(&first.payload, "epoch")
+                .as_u64()
+                .ok_or("missing epoch")?;
             if let Some(effect) = events.get(1) {
                 if effect.epoch != Some(epoch) {
                     return self.fail(json!({"reason":"stale_epoch","event_epoch":effect.epoch,"current_epoch":epoch}));
                 }
-                self.emit(source[1].clone())?;
-                self.tool(&call["tool"], "prepare", &call["args"])?;
+                if let Some(second) = source.get(1) {
+                    self.emit(second.clone())?;
+                }
+                self.tool(field(call, "tool"), "prepare", field(call, "args"))?;
             } else if self.rule == "ALC-26" {
                 self.event("epoch_started", json!({"epoch":epoch+1}))?;
                 return self.project("completed", &["epoch_started"], 1, 1);
             }
             return self.project("completed", &[], 1, 0);
         }
-        let append = &d["append_probe"];
+        let append = field(d, "append_probe");
         let mut reads = 1;
         let attempts = u8::from(append.is_object());
         if append.is_object() {
-            let mut proposed = decode(&append["attempted_event"])?;
-            let stored = append["storage_last_seq"]
+            let mut proposed = decode(field(append, "attempted_event"))?;
+            let stored = field(append, "storage_last_seq")
                 .as_u64()
                 .ok_or("missing storage version")?;
             if stored != proposed.expected_prev_seq {
@@ -130,19 +143,23 @@ impl Driver<'_, '_> {
             .last_mut()
             .filter(|e| e.kind == "input_recorded" && e.payload.get("input").is_some())
         {
-            e.payload = json!({"name":"input","value":e.payload["input"]});
+            e.payload = json!({"name":"input","value":field(&e.payload, "input")});
         }
         let Ok(state) = fold(&events, chain) else {
             return self.project("failed", &[], reads, attempts);
         };
         if matches!(self.rule, "ALC-6" | "ALC-7" | "ALC-21") {
-            if self.rule == "ALC-7" && events.windows(2).any(|p| p[0].ts > p[1].ts) {
+            if self.rule == "ALC-7"
+                && events
+                    .windows(2)
+                    .any(|p| matches!((p.first(), p.get(1)), (Some(a), Some(b)) if a.ts > b.ts))
+            {
                 return self.fail(json!({"reason":"timestamp_used_as_order"}));
             }
             for event in source {
                 self.emit(event.clone())?;
             }
-            self.tool(&call["tool"], "prepare", &call["args"])?;
+            self.tool(field(call, "tool"), "prepare", field(call, "args"))?;
             return self.finish("completed");
         }
         let status = json!(state.status);

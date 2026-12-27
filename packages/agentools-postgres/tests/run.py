@@ -60,7 +60,7 @@ def main(configuration=PACKAGE / "phpunit.xml", case_prefix="pg-schema", case_na
             owner = "p3_" + token
             password = secrets.token_hex(24)
             container = command(["docker", "run", "--detach", "--rm", "--label", "agentools.p3.isolated=" + token,
-                                 "-e", "POSTGRES_PASSWORD=" + password, "-p", "127.0.0.1::5432", "postgres:17"]).stdout.strip()
+                                 "-e", "POSTGRES_PASSWORD=" + password, "-p", "127.0.0.1::5432", "postgres:18"]).stdout.strip()
             ready = False
             for _ in range(100):
                 result = subprocess.run(["docker", "exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],

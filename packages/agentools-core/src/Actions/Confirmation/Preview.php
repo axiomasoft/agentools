@@ -10,7 +10,7 @@ use AgenToolsPlatform\Core\Common\Ref;
 final readonly class Preview
 {
     public function __construct(public Ref $proposal, public Binding $binding,
-        public string $token, public string $presentationJson)
+        #[\SensitiveParameter] public string $token, #[\SensitiveParameter] public string $presentationJson)
     {
         $proposal->tenant->assertSame($binding->action->tenant);
     }

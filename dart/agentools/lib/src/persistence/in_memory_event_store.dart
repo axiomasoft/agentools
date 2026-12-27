@@ -32,9 +32,8 @@ final class InMemoryEventStore implements EventStore {
     String actionId,
     List<UncommittedEvent> events,
   ) {
-    EventStoreSupport(
-      canonicalizer: _canonicalizer,
-    ).assertAppendable(tenantId, actionId, events);
+    EventStoreSupport(canonicalizer: _canonicalizer)
+        .assertAppendable(tenantId, actionId, events);
   }
 
   @override
@@ -128,9 +127,8 @@ final class InMemoryEventStore implements EventStore {
   }
 
   String contentHash(String tenantId, String actionId, UncommittedEvent event) {
-    return EventStoreSupport(
-      canonicalizer: _canonicalizer,
-    ).contentHash(tenantId, actionId, event);
+    return EventStoreSupport(canonicalizer: _canonicalizer)
+        .contentHash(tenantId, actionId, event);
   }
 
   AppendResult _insertAll(

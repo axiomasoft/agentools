@@ -38,9 +38,8 @@ void main() {
 
     expect(ToolDescriptor.fromJson(json).toJsonText(), json);
     expect(
-      ToolDescriptor.fromJson(json).actionProfile.extensionMembers.containsKey(
-        'future_extension_field_unknown_to_this_revision',
-      ),
+      ToolDescriptor.fromJson(json).actionProfile.extensionMembers
+          .containsKey('future_extension_field_unknown_to_this_revision'),
       isTrue,
     );
   });
@@ -72,8 +71,7 @@ Map<String, dynamic> _descriptorDocument() {
   return <String, dynamic>{
     'name': 'crm_note_append',
     'title': 'Добавить заметку к клиенту',
-    'description':
-        'Purpose: Дописывает заметку в карточку клиента.\nCall when: Нужно зафиксировать комментарий.\nRequired arguments: client_id, text\nExample: crm_note_append({"client_id":"C-42","text":"перезвонить"})',
+    'description': 'Purpose: Дописывает заметку в карточку клиента.\nCall when: Нужно зафиксировать комментарий.\nRequired arguments: client_id, text\nExample: crm_note_append({"client_id":"C-42","text":"перезвонить"})',
     'inputSchema': {
       'type': 'object',
       'properties': {

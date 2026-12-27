@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import '../contracts/confirmation_token_store.dart';
+import '../internal/constant_time.dart';
 import '../persistence/sql_executor.dart';
 import 'confirmation_failure.dart';
 import 'token_consume_admission.dart';
@@ -7,8 +10,35 @@ import 'token_envelope.dart';
 import 'token_purpose.dart';
 
 /// Testkit/reference only. Not a production constructor.
-final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
+final class InMemoryConfirmationTokenStore
+    implements ReversibleSupersedeTokenStore {
   final Map<String, _Row> _rows = {};
+  final Map<String, Completer<void>> _locks = {};
+
+  @override
+  Future<T> withTokenLock<T>({
+    required String tenantId,
+    required String tokenId,
+    required Future<T> Function() action,
+  }) async {
+    final key = '$tenantId\x00$tokenId';
+    final previous = _locks[key];
+    final current = Completer<void>();
+    _locks[key] = current;
+
+    if (previous != null) {
+      await previous.future;
+    }
+
+    try {
+      return await action();
+    } finally {
+      if (identical(_locks[key], current)) {
+        _locks.remove(key);
+      }
+      current.complete();
+    }
+  }
 
   @override
   Future<TokenConsumeAdmission> consume({
@@ -33,7 +63,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
       );
       return TokenConsumeAdmission.accepted;
     }
-    if (existing.digest != tokenDigestHex) {
+    if (!constantTimeStringEquals(existing.digest, tokenDigestHex)) {
       throw ConfirmationFailure.collision();
     }
     throw ConfirmationFailure.spent();
@@ -87,7 +117,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
       );
       return;
     }
-    if (existing.digest != tokenDigestHex) {
+    if (!constantTimeStringEquals(existing.digest, tokenDigestHex)) {
       throw ConfirmationFailure.collision();
     }
     throw ConfirmationFailure.spent();
@@ -95,6 +125,7 @@ final class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
 
   /// Reverts an in-memory [supersede] recorded for [supersededByTokenId] when
   /// a non-transactional caller fails to persist the updated proposal record.
+  @override
   void revertSupersede({
     required String tenantId,
     required String tokenId,

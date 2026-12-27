@@ -17,9 +17,49 @@ function usage(string $error): never {
     exit(EXIT_USAGE);
 }
 
+/** @return list<string> */
 function commandParts(string $command): array {
-    $parts = str_getcsv($command, ' ', '"', '\\');
-    $parts = array_values(array_filter($parts, static fn(string $part): bool => $part !== ''));
+    $parts = [];
+    $current = '';
+    $inToken = false;
+    $quote = null;
+    $length = strlen($command);
+    for ($i = 0; $i < $length; $i++) {
+        $ch = $command[$i];
+        if ($quote !== null) {
+            if ($ch === $quote) {
+                $quote = null;
+            } elseif ($quote === '"' && $ch === '\\' && $i + 1 < $length) {
+                $next = $command[++$i];
+                $current .= str_contains('"$\\`', $next) ? $next : '\\' . $next;
+            } else {
+                $current .= $ch;
+            }
+            continue;
+        }
+        if ($ch === '\\' && $i + 1 < $length) {
+            $current .= $command[++$i];
+            $inToken = true;
+        } elseif ($ch === "'" || $ch === '"') {
+            $quote = $ch;
+            $inToken = true;
+        } elseif (ctype_space($ch)) {
+            if ($inToken) {
+                $parts[] = $current;
+                $current = '';
+                $inToken = false;
+            }
+        } else {
+            $current .= $ch;
+            $inToken = true;
+        }
+    }
+    if ($quote !== null) {
+        usage('незакрытая кавычка в команде адаптера');
+    }
+    if ($inToken) {
+        $parts[] = $current;
+    }
     if ($parts === []) {
         usage('пустая команда адаптера');
     }

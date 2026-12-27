@@ -35,10 +35,16 @@ DELETE FROM confirmation_consumed_tokens
 WHERE expires_at + make_interval(secs => :retention_seconds) < :now
 SQL;
 
-    public function __construct(private readonly \PDO $pdo)
-    {
+    public function __construct(
+        private readonly \PDO $pdo,
+        private readonly ?string $schema = null,
+    ) {
         if ($this->pdo->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw new \InvalidArgumentException('PdoPostgresConfirmationTokenStore requires a PDO connection in ERRMODE_EXCEPTION.');
+        }
+        if ($schema !== null && (preg_match('/\A[a-z][a-z0-9_]{0,62}\z/D', $schema) !== 1
+            || in_array($schema, ['public', 'information_schema'], true) || str_starts_with($schema, 'pg_'))) {
+            throw new \InvalidArgumentException('An explicit application schema is required.');
         }
     }
 
@@ -50,7 +56,7 @@ SQL;
         \DateTimeImmutable $expiresAt,
         \DateTimeImmutable $now,
     ): void {
-        $statement = $this->pdo->prepare(self::CONSUME_SQL);
+        $statement = $this->pdo->prepare($this->sql(self::CONSUME_SQL));
         $statement->execute([
             'tenant_id' => $tenantId,
             'token_id' => $tokenId,
@@ -63,7 +69,7 @@ SQL;
         if (is_string($returned) && $returned === $tokenId) {
             return;
         }
-        $existing = $this->pdo->prepare(self::SELECT_DIGEST_SQL);
+        $existing = $this->pdo->prepare($this->sql(self::SELECT_DIGEST_SQL));
         $existing->execute(['tenant_id' => $tenantId, 'token_id' => $tokenId]);
         $digest = $existing->fetchColumn();
         if (is_string($digest) && !hash_equals(strtolower($digest), strtolower($tokenDigestHex))) {
@@ -75,7 +81,7 @@ SQL;
     public function refineOutcome(string $tenantId, string $tokenId, TokenConsumeOutcome $outcome): void
     {
         $refined = TokenConsumeOutcome::refinement($outcome->value);
-        $statement = $this->pdo->prepare(self::REFINE_SQL);
+        $statement = $this->pdo->prepare($this->sql(self::REFINE_SQL));
         $statement->execute([
             'tenant_id' => $tenantId,
             'token_id' => $tokenId,
@@ -90,11 +96,19 @@ SQL;
         if ($seconds < TokenEnvelope::MIN_RETENTION_SECONDS) {
             throw new \InvalidArgumentException('Confirmation token retention must cover the maximum clock skew.');
         }
-        $statement = $this->pdo->prepare(self::CLEANUP_SQL);
+        $statement = $this->pdo->prepare($this->sql(self::CLEANUP_SQL));
         $statement->execute([
             'retention_seconds' => $seconds,
             'now' => $now->format(\DateTimeInterface::ATOM),
         ]);
         return $statement->rowCount();
+    }
+
+    private function sql(string $sql): string
+    {
+        if ($this->schema === null) {
+            return $sql;
+        }
+        return str_replace('confirmation_consumed_tokens', '"' . $this->schema . '"."confirmation_consumed_tokens"', $sql);
     }
 }

@@ -22,12 +22,26 @@ if (!is_dir(dirname($reportPath)) && !mkdir(dirname($reportPath), 0777, true) &&
 $manifest = json_decode((string) file_get_contents($manifestPath), true, flags: JSON_THROW_ON_ERROR);
 $phpProfile = agentools_semantic_profile();
 
-$dartCmd = 'dart run ' . escapeshellarg(
-    dirname(__DIR__, 2) . '/dart/agentools/conformance/semantic_profile.dart'
+$dartScript = dirname(__DIR__, 2) . '/dart/agentools/conformance/semantic_profile.dart';
+$pipes = [];
+$proc = proc_open(
+    ['dart', 'run', $dartScript],
+    [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+    $pipes,
+    dirname(__DIR__, 2),
 );
-$dartJson = shell_exec($dartCmd);
-if (!is_string($dartJson) || trim($dartJson) === '') {
-    fwrite(STDERR, "semantic-parity: failed to run dart profile exporter\n");
+if (!is_resource($proc)) {
+    fwrite(STDERR, "semantic-parity: failed to start dart profile exporter\n");
+    exit(EXIT_USAGE);
+}
+fclose($pipes[0]);
+$dartJson = (string) stream_get_contents($pipes[1]);
+$dartErr = (string) stream_get_contents($pipes[2]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+$dartExit = proc_close($proc);
+if ($dartExit !== 0 || trim($dartJson) === '') {
+    fwrite(STDERR, "semantic-parity: failed to run dart profile exporter (exit {$dartExit}): {$dartErr}\n");
     exit(EXIT_USAGE);
 }
 $dartProfile = json_decode($dartJson, true, flags: JSON_THROW_ON_ERROR);

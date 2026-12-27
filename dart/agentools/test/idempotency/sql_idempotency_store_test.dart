@@ -42,39 +42,33 @@ DeduplicationPolicy _policy() {
 }
 
 void main() {
-  test(
-    'SQL constants encode unique arbiter takeover CAS and completed-only cleanup',
-    () {
-      expect(
-        SqlIdempotencyStore.insertSql,
-        contains(
-          'ON CONFLICT (tenant_id, tool_name, idempotency_key) DO NOTHING',
-        ),
-      );
-      expect(SqlIdempotencyStore.insertSql, contains('RETURNING'));
-      expect(
-        SqlIdempotencyStore.takeoverSql,
-        contains("state = 'in_progress' AND lease_until <= @now"),
-      );
-      expect(
-        SqlIdempotencyStore.takeoverSql,
-        contains('attempt = attempt + 1'),
-      );
-      expect(
-        SqlIdempotencyStore.finishSql,
-        contains('lease_token = @lease_token'),
-      );
-      expect(
-        SqlIdempotencyStore.heartbeatSql,
-        contains('lease_token = @lease_token'),
-      );
-      expect(
-        SqlIdempotencyStore.cleanupSql,
-        contains("state = 'completed' AND expires_at < @now"),
-      );
-      expect(SqlIdempotencyStore.cleanupSql, isNot(contains('in_progress')));
-    },
-  );
+  test('SQL constants encode unique arbiter takeover CAS and completed-only cleanup', () {
+    expect(
+      SqlIdempotencyStore.insertSql,
+      contains(
+        'ON CONFLICT (tenant_id, tool_name, idempotency_key) DO NOTHING',
+      ),
+    );
+    expect(SqlIdempotencyStore.insertSql, contains('RETURNING'));
+    expect(
+      SqlIdempotencyStore.takeoverSql,
+      contains("state = 'in_progress' AND lease_until <= @now"),
+    );
+    expect(SqlIdempotencyStore.takeoverSql, contains('attempt = attempt + 1'));
+    expect(
+      SqlIdempotencyStore.finishSql,
+      contains('lease_token = @lease_token'),
+    );
+    expect(
+      SqlIdempotencyStore.heartbeatSql,
+      contains('lease_token = @lease_token'),
+    );
+    expect(
+      SqlIdempotencyStore.cleanupSql,
+      contains("state = 'completed' AND expires_at < @now"),
+    );
+    expect(SqlIdempotencyStore.cleanupSql, isNot(contains('in_progress')));
+  });
 
   test('insert returning yields a new lease', () async {
     final executor = _ScriptedExecutor([

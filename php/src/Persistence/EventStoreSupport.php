@@ -89,7 +89,7 @@ final class EventStoreSupport
 
     private function isSeqDerived(string $eventId, string $actionId): bool
     {
-        return (bool) preg_match('/^ev-.+-\d+$/', $eventId)
+        return (bool) preg_match('/^ev-.+-\d+$/D', $eventId)
             || str_starts_with($eventId, 'ev-' . $actionId . '-');
     }
 

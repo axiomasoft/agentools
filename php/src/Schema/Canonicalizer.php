@@ -17,7 +17,7 @@ final class Canonicalizer
     public function canonicalize(mixed $value): string
     {
         try {
-            return $this->serialize($value, 0);
+            return $this->serialize($value);
         } catch (CanonicalizationException $exception) {
             throw $exception;
         } catch (\Throwable $exception) {
@@ -55,52 +55,171 @@ final class Canonicalizer
         return $this->preserveJsonValue($value);
     }
 
-    private function preserveJsonValue(mixed $value): mixed
+    private function preserveJsonValue(mixed $root): mixed
     {
-        if ($value instanceof \stdClass) {
-            // Numeric strings become int keys in PHP, so {"0":...} is a list at runtime.
-            /** @var array<int|string, mixed> $converted */
-            $converted = [];
-            foreach (get_object_vars($value) as $key => $item) {
-                $converted[$key] = $this->preserveJsonValue($item);
-            }
-            if ($converted !== [] && !array_is_list($converted)) {
-                return $converted;
-            }
-            $object = new \stdClass();
-            foreach ($converted as $key => $item) {
-                $object->{(string) $key} = $item;
+        /** @var list<array{kind: 'array'|'object', items: list<array{key: int|string, value: mixed}>, index: int, out: array<int|string, mixed>}> $stack */
+        $stack = [];
+        $current = $root;
+        $descending = true;
+
+        while (true) {
+            if ($descending) {
+                if ($current instanceof \stdClass) {
+                    if (count($stack) >= self::MAX_DEPTH) {
+                        throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+                    }
+                    $items = [];
+                    foreach (get_object_vars($current) as $key => $item) {
+                        $items[] = ['key' => $key, 'value' => $item];
+                    }
+                    if ($items === []) {
+                        $current = new \stdClass();
+                        $descending = false;
+                        continue;
+                    }
+                    $stack[] = ['kind' => 'object', 'items' => $items, 'index' => 0, 'out' => []];
+                    $current = $items[0]['value'];
+                    continue;
+                }
+                if (is_array($current)) {
+                    if (count($stack) >= self::MAX_DEPTH) {
+                        throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+                    }
+                    if ($current === []) {
+                        $descending = false;
+                        continue;
+                    }
+                    $items = [];
+                    foreach ($current as $item) {
+                        $items[] = ['key' => 0, 'value' => $item];
+                    }
+                    $stack[] = ['kind' => 'array', 'items' => $items, 'index' => 0, 'out' => []];
+                    $current = $items[0]['value'];
+                    continue;
+                }
+                $descending = false;
+                continue;
             }
 
-            return $object;
+            if ($stack === []) {
+                return $current;
+            }
+
+            $topIndex = array_key_last($stack);
+            $idx = $stack[$topIndex]['index'];
+            if ($stack[$topIndex]['kind'] === 'object') {
+                $stack[$topIndex]['out'][$stack[$topIndex]['items'][$idx]['key']] = $current;
+            } else {
+                $stack[$topIndex]['out'][] = $current;
+            }
+            $nextIdx = $idx + 1;
+            if ($nextIdx < count($stack[$topIndex]['items'])) {
+                $stack[$topIndex]['index'] = $nextIdx;
+                $current = $stack[$topIndex]['items'][$nextIdx]['value'];
+                $descending = true;
+                continue;
+            }
+
+            $frame = array_pop($stack);
+            if ($frame['kind'] === 'object') {
+                $converted = $frame['out'];
+                if (!array_is_list($converted)) {
+                    $current = $converted;
+                } else {
+                    $object = new \stdClass();
+                    foreach ($converted as $key => $item) {
+                        $object->{(string) $key} = $item;
+                    }
+                    $current = $object;
+                }
+            } else {
+                $current = $frame['out'];
+            }
         }
-        if (is_array($value)) {
-            $items = [];
-            foreach ($value as $item) {
-                $items[] = $this->preserveJsonValue($item);
-            }
-
-            return $items;
-        }
-
-        return $value;
     }
 
-    private function serialize(mixed $value, int $depth): string
+    private function serialize(mixed $root): string
     {
-        if ($depth >= self::MAX_DEPTH && (is_array($value) || $value instanceof \stdClass)) {
-            throw new CanonicalizationException('Maximum JSON container depth exceeded.');
-        }
+        /** @var list<array{kind: 'array'|'object', entries: list<array{key: string, value: mixed}>, index: int, parts: list<string>}> $stack */
+        $stack = [];
+        $current = $root;
+        $descending = true;
+        $encoded = '';
 
-        return match (true) {
-            $value === null, is_bool($value), is_string($value) => $this->encodeScalar($value),
-            is_int($value), is_float($value) => $this->formatNumber((float) $value),
-            is_array($value) => array_is_list($value)
-                ? '[' . implode(',', array_map(fn (mixed $item): string => $this->serialize($item, $depth + 1), $value)) . ']'
-                : $this->serializeObject($value, $depth + 1),
-            $value instanceof \stdClass => $this->serializeObject(get_object_vars($value), $depth + 1),
-            default => throw new CanonicalizationException('Only JSON values can be canonicalized.'),
-        };
+        while (true) {
+            if ($descending) {
+                if (is_array($current) || $current instanceof \stdClass) {
+                    if (count($stack) >= self::MAX_DEPTH) {
+                        throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+                    }
+                    if (is_array($current) && array_is_list($current)) {
+                        if ($current === []) {
+                            $encoded = '[]';
+                            $descending = false;
+                            continue;
+                        }
+                        $entries = [];
+                        foreach ($current as $item) {
+                            $entries[] = ['key' => '', 'value' => $item];
+                        }
+                        $stack[] = ['kind' => 'array', 'entries' => $entries, 'index' => 0, 'parts' => []];
+                        $current = $entries[0]['value'];
+                        continue;
+                    }
+
+                    $object = $current instanceof \stdClass ? get_object_vars($current) : $current;
+                    $members = $this->sortObjectMembers($object);
+                    if ($members === []) {
+                        $encoded = '{}';
+                        $descending = false;
+                        continue;
+                    }
+                    $entries = [];
+                    foreach ($members as $key => $item) {
+                        $entries[] = ['key' => (string) $key, 'value' => $item];
+                    }
+                    $stack[] = ['kind' => 'object', 'entries' => $entries, 'index' => 0, 'parts' => []];
+                    $current = $entries[0]['value'];
+                    continue;
+                }
+
+                if ($current === null || is_bool($current) || is_string($current)) {
+                    $encoded = $this->encodeScalar($current);
+                } elseif (is_int($current) || is_float($current)) {
+                    $encoded = $this->formatNumber((float) $current);
+                } else {
+                    throw new CanonicalizationException('Only JSON values can be canonicalized.');
+                }
+                $descending = false;
+                continue;
+            }
+
+            if ($stack === []) {
+                return $encoded;
+            }
+
+            $topIndex = array_key_last($stack);
+            $idx = $stack[$topIndex]['index'];
+            if ($stack[$topIndex]['kind'] === 'object') {
+                $key = $stack[$topIndex]['entries'][$idx]['key'];
+                $stack[$topIndex]['parts'][] = $this->encodeScalar($key) . ':' . $encoded;
+            } else {
+                $stack[$topIndex]['parts'][] = $encoded;
+            }
+
+            $nextIdx = $idx + 1;
+            if ($nextIdx < count($stack[$topIndex]['entries'])) {
+                $stack[$topIndex]['index'] = $nextIdx;
+                $current = $stack[$topIndex]['entries'][$nextIdx]['value'];
+                $descending = true;
+                continue;
+            }
+
+            $frame = array_pop($stack);
+            $encoded = $frame['kind'] === 'object'
+                ? '{' . implode(',', $frame['parts']) . '}'
+                : '[' . implode(',', $frame['parts']) . ']';
+        }
     }
 
     private function encodeScalar(null|bool|string|int $value): string
@@ -111,8 +230,11 @@ final class Canonicalizer
         );
     }
 
-    /** @param array<array-key, mixed> $object */
-    private function serializeObject(array $object, int $depth): string
+    /**
+     * @param array<array-key, mixed> $object
+     * @return array<string, mixed>
+     */
+    private function sortObjectMembers(array $object): array
     {
         $members = [];
         foreach ($object as $key => $value) {
@@ -126,12 +248,7 @@ final class Canonicalizer
             );
         });
 
-        $serialized = [];
-        foreach ($members as $key => $value) {
-            $serialized[] = $this->encodeScalar((string) $key) . ':' . $this->serialize($value, $depth);
-        }
-
-        return '{' . implode(',', $serialized) . '}';
+        return $members;
     }
 
     private function formatNumber(float $number): string

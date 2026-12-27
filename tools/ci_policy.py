@@ -166,6 +166,17 @@ def check_action_steps(steps: Iterable[dict[str, Any]], location: str) -> list[V
                         "checkout must set persist-credentials: false",
                     )
                 )
+        if uses.startswith("actions/upload-artifact@"):
+            with_block = step.get("with") or {}
+            retention = with_block.get("retention-days") if isinstance(with_block, dict) else None
+            if not isinstance(retention, int) or isinstance(retention, bool) or not (1 <= retention <= 90):
+                violations.append(
+                    Violation(
+                        "SC-RET-001",
+                        location,
+                        "actions/upload-artifact must declare integer retention-days between 1 and 90",
+                    )
+                )
     return violations
 
 
@@ -212,12 +223,16 @@ def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violat
             )
         )
 
+    is_pr = "pull_request" in events
+    secrets_expr_re = re.compile(r"\$\{\{\s*secrets\.")
+
     for job_name, job in iter_job_nodes(document):
+        job_location = f"{rel}#jobs.{job_name}"
         if job.get("timeout-minutes") is None:
             violations.append(
                 Violation(
                     "SC-TIME-001",
-                    f"{rel}#jobs.{job_name}",
+                    job_location,
                     "job missing `timeout-minutes`",
                 )
             )
@@ -225,10 +240,57 @@ def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violat
             violations.append(
                 Violation(
                     "SC-PLN-001",
-                    f"{rel}#jobs.{job_name}",
+                    job_location,
                     "untrusted plane must not bind secrets or environments on PR CI",
                 )
             )
+        job_perms = job.get("permissions")
+        if job_perms == "write-all":
+            violations.append(
+                Violation(
+                    "SC-PERM-002",
+                    job_location,
+                    "job must not request `permissions: write-all`",
+                )
+            )
+        elif isinstance(job_perms, dict) and is_pr:
+            writes = sorted(k for k, v in job_perms.items() if v == "write")
+            if writes:
+                violations.append(
+                    Violation(
+                        "SC-PERM-002",
+                        job_location,
+                        f"pull_request job must not grant write permissions: {', '.join(writes)}",
+                    )
+                )
+        reusable = job.get("uses")
+        if isinstance(reusable, str):
+            if "${{" in reusable:
+                violations.append(
+                    Violation(
+                        "SC-REUSE-001",
+                        job_location,
+                        f"dynamic reusable workflow ref forbidden: {reusable}",
+                    )
+                )
+            elif not (reusable.startswith("./") or is_pinned_action(reusable)):
+                violations.append(
+                    Violation(
+                        "SC-REUSE-001",
+                        job_location,
+                        f"reusable workflow must be local or SHA-pinned: {reusable}",
+                    )
+                )
+        if is_pr:
+            job_serialized = json.dumps(job, sort_keys=True)
+            if secrets_expr_re.search(job_serialized):
+                violations.append(
+                    Violation(
+                        "SC-SEC-001",
+                        job_location,
+                        "pull_request job must not reference ${{ secrets.* }}",
+                    )
+                )
         container = job.get("container")
         if isinstance(container, dict):
             image = container.get("image", "")
@@ -236,7 +298,7 @@ def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violat
                 violations.append(
                     Violation(
                         "SC-CONTAINER-001",
-                        f"{rel}#jobs.{job_name}",
+                        job_location,
                         "container image must be digest-pinned",
                     )
                 )
@@ -248,11 +310,11 @@ def check_workflow_document(path: Path, document: dict[str, Any]) -> list[Violat
                     violations.append(
                         Violation(
                             "SC-CONTAINER-002",
-                            f"{rel}#jobs.{job_name}.services.{service_name}",
+                            f"{job_location}.services.{service_name}",
                             "service container image must be digest-pinned",
                         )
                     )
-        violations.extend(check_action_steps(iter_steps(job), f"{rel}#jobs.{job_name}"))
+        violations.extend(check_action_steps(iter_steps(job), job_location))
     return violations
 
 
@@ -552,6 +614,62 @@ class CiPolicyTests(unittest.TestCase):
         lock["github_actions"][0]["source"] = "https://github.com/example/wrong"
         errors = validate_lock_document(lock)
         self.assertTrue(any("invalid source" in error for error in errors))
+
+    def test_write_permissions_and_secrets_in_pr_are_red(self) -> None:
+        doc = {
+            "on": "pull_request",
+            "permissions": {},
+            "concurrency": {"group": "g"},
+            "jobs": {
+                "x": {
+                    "runs-on": "ubuntu-latest",
+                    "timeout-minutes": 5,
+                    "permissions": {"contents": "write"},
+                    "steps": [{"run": "echo ${{ secrets.TOKEN }}"}],
+                },
+                "y": {
+                    "runs-on": "ubuntu-latest",
+                    "timeout-minutes": 5,
+                    "permissions": "write-all",
+                    "steps": [],
+                },
+            },
+        }
+        rules = {v.rule_id for v in check_workflow_document(Path("pr.yml"), doc)}
+        self.assertIn("SC-PERM-002", rules)
+        self.assertIn("SC-SEC-001", rules)
+
+    def test_upload_artifact_requires_retention_days(self) -> None:
+        sha = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+        doc = {
+            "on": "workflow_dispatch",
+            "permissions": {},
+            "concurrency": {"group": "g"},
+            "jobs": {
+                "x": {
+                    "runs-on": "ubuntu-latest",
+                    "timeout-minutes": 5,
+                    "steps": [{"uses": f"actions/upload-artifact@{sha}", "with": {"name": "a", "path": "p"}}],
+                }
+            },
+        }
+        rules = {v.rule_id for v in check_workflow_document(Path("art.yml"), doc)}
+        self.assertIn("SC-RET-001", rules)
+
+    def test_unpinned_reusable_workflow_is_red(self) -> None:
+        doc = {
+            "on": "push",
+            "permissions": {},
+            "concurrency": {"group": "g"},
+            "jobs": {
+                "x": {
+                    "timeout-minutes": 5,
+                    "uses": "org/repo/.github/workflows/other.yml@main",
+                }
+            },
+        }
+        rules = {v.rule_id for v in check_workflow_document(Path("reuse.yml"), doc)}
+        self.assertIn("SC-REUSE-001", rules)
 
 
 def build_parser() -> argparse.ArgumentParser:

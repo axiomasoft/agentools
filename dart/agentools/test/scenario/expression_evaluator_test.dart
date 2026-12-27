@@ -68,13 +68,10 @@ void main() {
   });
 
   test('shared collection comparisons are type errors', () {
-    final cases =
-        jsonDecode(
-              File(
-                '../../conformance/tests/fixtures/expression-collections.json',
-              ).readAsStringSync(),
-            )
-            as List;
+    final cases = jsonDecode(
+      File('../../conformance/tests/fixtures/expression-collections.json')
+          .readAsStringSync(),
+    ) as List;
     for (final item in cases.cast<Map<String, dynamic>>()) {
       expect(
         () => ExpressionEvaluator().evaluate(

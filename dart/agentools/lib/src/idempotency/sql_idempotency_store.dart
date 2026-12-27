@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../contracts/idempotency_store.dart';
+import '../persistence/sql_dialect.dart';
 import '../persistence/sql_executor.dart';
 import '../tool/tool_execution_error.dart';
 import 'deduplication_policy.dart';
@@ -13,17 +14,7 @@ import 'lease_duration.dart';
 import 'stored_result_digest.dart';
 import 'stored_tool_result.dart';
 
-/// SQL dialect selector for SQL-backed AgenTools L3 stores.
-enum SqlDialect {
-  /// SQLite 3 STRICT mode (`INSERT OR IGNORE` + `SELECT` pinned to a single
-  /// `ambientTx` or `ImmediateTransactionalSqlExecutor` `BEGIN IMMEDIATE`
-  /// transaction).
-  sqliteStrict,
-
-  /// PostgreSQL 19+ under `FORCE RLS` (`INSERT ... ON CONFLICT DO SELECT FOR
-  /// UPDATE RETURNING`, avoiding `0 rows` and dead tuples on conflicts).
-  postgres19Rls,
-}
+export '../persistence/sql_dialect.dart';
 
 final class SqlIdempotencyStore implements IdempotencyStore {
   SqlIdempotencyStore(
@@ -32,8 +23,7 @@ final class SqlIdempotencyStore implements IdempotencyStore {
     this.dialect,
     bool? usePg19OnConflictDoSelect,
   }) : usePg19OnConflictDoSelect =
-           usePg19OnConflictDoSelect ??
-           (dialect == SqlDialect.postgres19Rls);
+           usePg19OnConflictDoSelect ?? (dialect == SqlDialect.postgres19Rls);
 
   final SqlExecutor _executor;
   final DeduplicationPolicy _policy;
@@ -91,7 +81,7 @@ WHERE tenant_id = @tenant_id AND tool_name = @tool_name AND idempotency_key = @i
 UPDATE agentools_idempotency_leases
 SET lease_token = @lease_token, attempt = attempt + 1, lease_until = @lease_until
 WHERE tenant_id = @tenant_id AND tool_name = @tool_name AND idempotency_key = @idempotency_key
-  AND state = 'in_progress' AND lease_until <= @now
+  AND fingerprint = @fingerprint AND state = 'in_progress' AND lease_until <= @now
 RETURNING attempt, lease_token, lease_until
 ''';
 
@@ -123,7 +113,7 @@ RETURNING tenant_id
 UPDATE agentools_idempotency_leases
 SET lease_until = @lease_until
 WHERE tenant_id = @tenant_id AND tool_name = @tool_name AND idempotency_key = @idempotency_key
-  AND state = 'in_progress' AND lease_token = @lease_token
+  AND state = 'in_progress' AND lease_token = @lease_token AND lease_until > @now
 RETURNING lease_until
 ''';
 
@@ -187,8 +177,9 @@ WHERE state = 'completed' AND expires_at < @now
     final executor = ambientTx ?? _executor;
     final result = await executor.execute(heartbeatSql, {
       ..._scope(lease.request),
-      'lease_until': until.toUtc().toIso8601String(),
+      'lease_until': _formatTimestamp(until),
       'lease_token': lease.token,
+      'now': _formatTimestamp(now),
     });
     if (result.rows.isEmpty) {
       throw IdempotencyFailure.lostLease();
@@ -226,7 +217,7 @@ WHERE state = 'completed' AND expires_at < @now
   @override
   Future<int> cleanup(DateTime now) async {
     return (await _executor.execute(cleanupSql, {
-      'now': now.toUtc().toIso8601String(),
+      'now': _formatTimestamp(now),
     })).affectedRows;
   }
 
@@ -242,8 +233,8 @@ WHERE state = 'completed' AND expires_at < @now
       ..._scope(request),
       'fingerprint': request.argumentsFingerprint.value,
       'lease_token': token,
-      'lease_until': leaseUntil.toUtc().toIso8601String(),
-      'expires_at': now.add(_policy.retention).toUtc().toIso8601String(),
+      'lease_until': _formatTimestamp(leaseUntil),
+      'expires_at': _formatTimestamp(now.add(_policy.retention)),
     };
 
     if (dialect == SqlDialect.postgres19Rls && usePg19OnConflictDoSelect) {
@@ -331,7 +322,7 @@ WHERE state = 'completed' AND expires_at < @now
       if (!expires.isAfter(now)) {
         await executor.execute(deleteCompletedSql, {
           ..._scope(request),
-          'now': now.toUtc().toIso8601String(),
+          'now': _formatTimestamp(now),
         });
         return null;
       }
@@ -339,7 +330,7 @@ WHERE state = 'completed' AND expires_at < @now
           request.argumentsFingerprint.value) {
         throw IdempotencyFailure.keyReuse(request.scope.key.value);
       }
-      final decoded = _decodeResult(row);
+      final decoded = _StoredToolResultCodec.decode(row);
       return IdempotencyAcquisition(
         DeduplicationState.duplicateCompleted,
         storedResult: decoded.result,
@@ -364,9 +355,10 @@ WHERE state = 'completed' AND expires_at < @now
     }
     final taken = await executor.execute(takeoverSql, {
       ..._scope(request),
+      'fingerprint': request.argumentsFingerprint.value,
       'lease_token': takeoverToken,
-      'lease_until': leaseUntil.toUtc().toIso8601String(),
-      'now': now.toUtc().toIso8601String(),
+      'lease_until': _formatTimestamp(leaseUntil),
+      'now': _formatTimestamp(now),
     });
     if (taken.rows.isEmpty) {
       return null;
@@ -390,23 +382,57 @@ WHERE state = 'completed' AND expires_at < @now
     DateTime now, {
     SqlExecutor? ambientTx,
   }) async {
-    final payload = result.error != null
-        ? {'error': result.error!.toMap()}
-        : {'value': result.value};
     final executor = ambientTx ?? _executor;
     final updated = await executor.execute(finishFencedSql, {
       ..._scope(lease.request),
-      'result_json': jsonEncode(payload),
+      'result_json': _StoredToolResultCodec.encode(result),
       'result_digest': digest.value,
       'lease_token': lease.token,
-      'now': now.toUtc().toIso8601String(),
+      'now': _formatTimestamp(now),
     });
     if (updated.rows.isEmpty) {
       throw IdempotencyFailure.lostLease();
     }
   }
 
-  ({StoredToolResult result, StoredResultDigest digest}) _decodeResult(
+  /// Formats timestamps with fixed 6-digit UTC microseconds for SQLite STRICT
+  /// so lexicographic comparisons (`<=`, `>`) never invert 3- vs 6-digit
+  /// fractional seconds (e.g. `.000Z` vs `.000123Z`).
+  String _formatTimestamp(DateTime instant) {
+    final utc = instant.toUtc();
+    if (dialect != SqlDialect.sqliteStrict) {
+      return utc.toIso8601String();
+    }
+    final year = utc.year.toString().padLeft(4, '0');
+    final month = utc.month.toString().padLeft(2, '0');
+    final day = utc.day.toString().padLeft(2, '0');
+    final hour = utc.hour.toString().padLeft(2, '0');
+    final minute = utc.minute.toString().padLeft(2, '0');
+    final second = utc.second.toString().padLeft(2, '0');
+    final micros = (utc.millisecond * 1000 + utc.microsecond)
+        .toString()
+        .padLeft(6, '0');
+    return '$year-$month-${day}T$hour:$minute:$second.${micros}Z';
+  }
+
+  Map<String, Object?> _scope(IdempotencyRequest request) {
+    return {
+      'tenant_id': request.scope.tenantId,
+      'tool_name': request.scope.toolName,
+      'idempotency_key': request.scope.key.value,
+    };
+  }
+}
+
+final class _StoredToolResultCodec {
+  static String encode(StoredToolResult result) {
+    final payload = result.error != null
+        ? {'error': result.error!.toMap()}
+        : {'value': result.value};
+    return jsonEncode(payload);
+  }
+
+  static ({StoredToolResult result, StoredResultDigest digest}) decode(
     Map<String, Object?> row,
   ) {
     final raw = row['result_json'];
@@ -437,13 +463,5 @@ WHERE state = 'completed' AND expires_at < @now
       ),
       digest: digest,
     );
-  }
-
-  Map<String, Object?> _scope(IdempotencyRequest request) {
-    return {
-      'tenant_id': request.scope.tenantId,
-      'tool_name': request.scope.toolName,
-      'idempotency_key': request.scope.key.value,
-    };
   }
 }

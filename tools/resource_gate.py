@@ -56,8 +56,8 @@ TIMEOUT = 60
 
 DEPTH_MUTANT = (
     "php/src/Scenario/ExpressionEvaluator.php",
-    "            if (++$this->parseDepth > $this->limits->maxDepth) {",
-    "            if (false && ++$this->parseDepth > $this->limits->maxDepth) {",
+    "        if ($this->take($tokens, $position, '(')) {\n            if (++$parseDepth > $this->limits->maxDepth) {",
+    "        if ($this->take($tokens, $position, '(')) {\n            if (false && ++$parseDepth > $this->limits->maxDepth) {",
 )
 BAGGAGE_MUTANT = (
     "php/src/Ops/BaggageRefs.php",
@@ -66,8 +66,8 @@ BAGGAGE_MUTANT = (
 )
 DART_DEPTH_MUTANT = (
     "lib/src/scenario/expression_parser.dart",
-    "      if (_parseDepth > _limits.maxDepth) {",
-    "      if (false && _parseDepth > _limits.maxDepth) {",
+    "    if (_take('(')) {\n      _parseDepth++;\n      if (_parseDepth > _limits.maxDepth) {",
+    "    if (_take('(')) {\n      _parseDepth++;\n      if (false && _parseDepth > _limits.maxDepth) {",
 )
 
 
@@ -696,7 +696,7 @@ def child_state(path: Path) -> dict[str, Any]:
     else:
         verdict = named or status
     state = {
-        "path": str(path.relative_to(REPO)),
+        "path": str(path.relative_to(REPO)) if path.is_relative_to(REPO) else str(path),
         "present": True,
         "digest": sha256_file(path),
         "schema": payload.get("schema") or payload.get("schema_version"),
@@ -1077,7 +1077,25 @@ class ResourceGateTests(unittest.TestCase):
             "growth": {"php": {"verdict": "green"}, "dart": {"verdict": "green"}},
             "timing": {"workloads": {}},
         }
-        gate = aggregate_receipt(resource)
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg_receipt = Path(tmp) / "package-gate.json"
+            pkg_receipt.write_text(
+                canonical_json(
+                    {
+                        "schema": "package-gate/v1",
+                        "verdict": "private-local-package-receipt",
+                        "status": "green",
+                        "errors": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            orig = CHILD_RECEIPTS["package"]
+            CHILD_RECEIPTS["package"] = pkg_receipt
+            try:
+                gate = aggregate_receipt(resource)
+            finally:
+                CHILD_RECEIPTS["package"] = orig
         self.assertNotIn("AV-010", gate["coverage"]["missing"])
         self.assertFalse(any(item.get("id") == "AV-010" for item in gate["coverage"]["stale"]))
         av010 = next(row for row in gate["rows"] if row["id"] == "AV-010")

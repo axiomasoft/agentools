@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AgenToolsPlatform\Knowledge\Dependencies;
 
+use AgenToolsPlatform\Knowledge\Adapters\Postgres\PostgresConnection;
 use AgenToolsPlatform\Knowledge\{Decision, Integrity, Scope, Wire};
 use PDO;
 
@@ -12,18 +13,16 @@ final readonly class PostgresGraph implements DeletionStore
 {
     public function __construct(private PDO $pdo, private string $schema, private ?DependencyPolicy $policy = null)
     {
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql'
-            || preg_match('/\A[a-z][a-z0-9_]{0,62}\z/D',$schema) !== 1) {
-            throw new \InvalidArgumentException('PostgreSQL and safe schema required');
-        }
-        $pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+        PostgresConnection::validate($pdo, $schema);
     }
 
     public function install(): void { $this->transaction(fn() => $this->installInside()); }
     /** Repository composition only: same connection, transaction and search_path as its owning adapter. */
     public function installInside(): void
     {
-        $this->inside(); $sql = file_get_contents(__DIR__.'/schema.sql');
+        $this->inside();
+        PostgresConnection::lockSchemaInstall($this->pdo, $this->schema);
+        $sql = file_get_contents(__DIR__.'/schema.sql');
         if ($sql === false) { throw new \RuntimeException('Dependency schema missing'); }
         $this->pdo->exec($sql);
     }
@@ -281,14 +280,7 @@ final readonly class PostgresGraph implements DeletionStore
      */
     private function transaction(\Closure $operation): mixed
     {
-        $this->idle(); $this->pdo->beginTransaction();
-        try {
-            $this->pdo->exec('SET LOCAL search_path TO "'.$this->schema.'", pg_catalog');
-            $result=$operation(); $this->pdo->commit(); return $result;
-        } catch (\Throwable $error) {
-            if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
-            throw $error;
-        }
+        return PostgresConnection::transaction($this->pdo, $this->schema, $operation);
     }
     /** @param list<string|null> $parameters */
     private function execute(string $sql, array $parameters): \PDOStatement

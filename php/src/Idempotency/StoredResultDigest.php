@@ -8,7 +8,7 @@ final readonly class StoredResultDigest
 {
     public function __construct(public string $value)
     {
-        if (preg_match('/^sha-256:[0-9a-f]{64}$/', $value) !== 1) {
+        if (preg_match('/^sha-256:[0-9a-f]{64}$/D', $value) !== 1) {
             throw new \InvalidArgumentException('Stored result digest must be a sha-256 digest.');
         }
     }

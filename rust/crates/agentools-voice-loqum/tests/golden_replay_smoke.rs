@@ -1,3 +1,4 @@
+#![allow(clippy::indexing_slicing)]
 //! Golden-replay contract smoke tests S-V1..S-V6 for `agentools-voice-loqum` (P1.3).
 //!
 //! Runs against `conformance/voice_v1/fake_loqum_gateway.py` (loopback HTTP only;
@@ -10,8 +11,9 @@ use agentools_core::{
     plugin::{PluginManifest, PluginRegistry},
 };
 use agentools_voice_loqum::{
-    client::{Client, Error},
+    client::{Client, EndpointPolicy, Error},
     playout::{Portion, Word, project},
+    replay::EventReplayState,
 };
 use serde_json::{Value, json};
 use std::{
@@ -41,9 +43,7 @@ impl Drop for GatewayProcess {
 
 fn repo_root() -> TestResult<PathBuf> {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    Ok(manifest_dir
-        .join("../../..")
-        .canonicalize()?)
+    Ok(manifest_dir.join("../../..").canonicalize()?)
 }
 
 fn start_or_connect_gateway(root: &Path) -> TestResult<GatewayProcess> {
@@ -106,9 +106,7 @@ fn run_rust_bot(
         "agentools-bot",
         "--",
         "run",
-        db_path
-            .to_str()
-            .ok_or("non-utf8 sqlite path")?,
+        db_path.to_str().ok_or("non-utf8 sqlite path")?,
         trigger_key,
         body,
     ]);
@@ -142,119 +140,6 @@ fn count_sqlite_turns_for_conversation(db_path: &Path, conversation_key: &str) -
     }
     let count: i64 = String::from_utf8_lossy(&out.stdout).trim().parse()?;
     Ok(count)
-}
-
-struct EventReplayState {
-    cursor_seq: u64,
-    snapshot_seq: Option<u64>,
-    active_commands: BTreeMap<String, Value>,
-    tombstones: BTreeMap<String, Value>,
-    dropped_buffered_seqs: Vec<u64>,
-    applied_seqs: Vec<u64>,
-    deduplicated_seqs: Vec<u64>,
-}
-
-impl EventReplayState {
-    fn new(initial_cursor_seq: u64) -> Self {
-        Self {
-            cursor_seq: initial_cursor_seq,
-            snapshot_seq: None,
-            active_commands: BTreeMap::new(),
-            tombstones: BTreeMap::new(),
-            dropped_buffered_seqs: Vec::new(),
-            applied_seqs: Vec::new(),
-            deduplicated_seqs: Vec::new(),
-        }
-    }
-
-    fn install_snapshot(&mut self, snap: &Value) -> TestResult<Vec<u64>> {
-        if snap["kind"].as_str() != Some("snapshot") {
-            return Err(format!("expected snapshot response, got {}", snap["kind"]).into());
-        }
-        let snapshot_seq = snap["snapshot_seq"]
-            .as_u64()
-            .ok_or("missing snapshot_seq")?;
-        if snapshot_seq <= self.cursor_seq {
-            return Err(format!(
-                "snapshot_seq ({snapshot_seq}) must advance cursor ({})",
-                self.cursor_seq
-            )
-            .into());
-        }
-        self.snapshot_seq = Some(snapshot_seq);
-        self.cursor_seq = snapshot_seq;
-
-        self.active_commands.clear();
-        if let Some(active) = snap["active_commands"].as_array() {
-            for cmd in active {
-                if let Some(id) = cmd["command_id"].as_str() {
-                    self.active_commands.insert(id.to_owned(), cmd.clone());
-                }
-            }
-        }
-
-        self.tombstones.clear();
-        let tombstones = snap["tombstones"]
-            .as_array()
-            .ok_or("missing tombstones array in snapshot")?;
-        for t in tombstones {
-            if let Some(id) = t["command_id"].as_str() {
-                self.tombstones.insert(id.to_owned(), t.clone());
-            }
-        }
-
-        let mut tail_seqs = Vec::new();
-        let events = snap["events"]
-            .as_array()
-            .ok_or("missing events array in snapshot")?;
-        for ev in events {
-            let seq = ev["seq"].as_u64().ok_or("missing seq in snapshot event")?;
-            tail_seqs.push(seq);
-        }
-        Ok(tail_seqs)
-    }
-
-    fn consume_buffered(&mut self, buffered_events: &[Value]) -> TestResult {
-        for ev in buffered_events {
-            let seq = ev["seq"].as_u64().ok_or("missing seq in buffered event")?;
-            if seq <= self.cursor_seq {
-                self.dropped_buffered_seqs.push(seq);
-            } else {
-                self.cursor_seq = seq;
-                self.applied_seqs.push(seq);
-            }
-        }
-        Ok(())
-    }
-
-    fn consume_replayed(&mut self, events: &[Value]) -> TestResult {
-        for ev in events {
-            let seq = ev["seq"].as_u64().ok_or("missing seq in replayed event")?;
-            if seq <= self.cursor_seq {
-                self.deduplicated_seqs.push(seq);
-            } else {
-                self.cursor_seq = seq;
-                self.applied_seqs.push(seq);
-            }
-        }
-        Ok(())
-    }
-
-    fn has_tombstone(&self, command_id: &str, revoked_at_seq: u64) -> bool {
-        self.tombstones
-            .get(command_id)
-            .is_some_and(|t| t["revoked_at_seq"].as_u64() == Some(revoked_at_seq))
-    }
-
-    fn tombstone_closure_reason(&self, command_id: &str) -> Option<&str> {
-        self.tombstones
-            .get(command_id)
-            .and_then(|t| t["closure_reason"].as_str())
-    }
-
-    fn active_command_ids(&self) -> Vec<String> {
-        self.active_commands.keys().cloned().collect()
-    }
 }
 
 struct HostTurnOutcome {
@@ -377,8 +262,13 @@ impl VoiceHostRuntime {
             };
 
         let spec_path = self.write_spec_file(&spec_filename, &effective_spec)?;
-        let (ok, stdout, stderr) =
-            run_rust_bot(&self.root, &self.db_path, trigger_key, body, Some(&spec_path))?;
+        let (ok, stdout, stderr) = run_rust_bot(
+            &self.root,
+            &self.db_path,
+            trigger_key,
+            body,
+            Some(&spec_path),
+        )?;
         if !ok {
             return Err(format!("bot turn {trigger_key} failed: {stderr}").into());
         }
@@ -398,7 +288,13 @@ impl VoiceHostRuntime {
 fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
     let root = repo_root()?;
     let gw = start_or_connect_gateway(&root)?;
-    let client = Client::new(&gw.origin, "proj:local:test-token".to_owned())?;
+    let client = Client::with_policy(
+        &gw.origin,
+        "proj:local:test-token".to_owned(),
+        EndpointPolicy {
+            allow_insecure_loopback: true,
+        },
+    )?;
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
@@ -431,7 +327,10 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
         );
 
         // Recover via GET /v1/sessions/by-ref/visit_7 (zero 2nd room created).
-        let recovered = client.find_session_by_ref("visit_7").await?;
+        let recovered = client
+            .find_session_by_ref("visit_7")
+            .await?
+            .ok_or("session visit_7 not found")?;
         let session_id = recovered["session_id"]
             .as_str()
             .ok_or("missing session_id")?
@@ -555,7 +454,10 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
         assert_eq!(gen_epoch, 1);
 
         // Recover speak via GET /voice/speak/{speak_key}
-        let found_speak = client.find_speak(&session_id, "spk_7").await?;
+        let found_speak = client
+            .find_speak(&session_id, "spk_7")
+            .await?
+            .ok_or("speak spk_7 not found")?;
         assert_eq!(found_speak["host_generation_ref"], "host_gen_7");
         assert_eq!(found_speak["generation_epoch"], gen_epoch);
         let cmd_id = found_speak["interactive_commands"][0]["command_id"]
@@ -682,7 +584,10 @@ fn voice_v1_golden_replay_scenarios_s_v1_through_s_v6() -> TestResult {
             .close_session(&session_id, &json!({ "reason": "session_closed" }))
             .await?;
         assert_eq!(closed["status"], "closed");
-        let recovered_closed = client.find_session_by_ref("visit_7").await?;
+        let recovered_closed = client
+            .find_session_by_ref("visit_7")
+            .await?
+            .ok_or("closed session visit_7 not found")?;
         assert_eq!(recovered_closed["session_id"], session_id);
         assert_eq!(recovered_closed["status"], "closed");
         assert_eq!(recovered_closed["request_digest"], recovered["request_digest"]);

@@ -14,13 +14,13 @@ import tarfile
 import tempfile
 import unittest
 import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any
 
 if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.gate_common import canonical_json, sha256_bytes, sha256_file
+from tools import locked_cli
+from tools.gate_common import canonical_json, load_yaml, sha256_bytes, sha256_file
 
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "verification"
@@ -65,34 +65,14 @@ def syft_spec(lock: dict[str, Any]) -> dict[str, Any]:
 def resolve_syft(lock: dict[str, Any]) -> tuple[Path | None, str]:
     try:
         return ensure_syft(lock), "executed"
-    except (SbomError, urllib.error.URLError, OSError) as exc:
+    except (SbomError, locked_cli.LockedToolError, urllib.error.URLError, OSError) as exc:
         return None, f"unavailable-offline: {exc}"
 
 
 def ensure_syft(lock: dict[str, Any], cache: Path | None = None) -> Path:
     spec = syft_spec(lock)
-    cache = cache or (REPO / ".ci/cache/syft")
-    cache.mkdir(parents=True, exist_ok=True)
-    binary = cache / "syft"
-    if binary.is_file():
-        return binary
-    archive = cache / spec["artifact"]
-    urllib.request.urlretrieve(spec["download_url"], archive)
-    if sha256_file(archive) != spec["sha256"]:
-        raise SbomError("syft download sha256 mismatch")
-    subprocess.run(
-        ["tar", "-xzf", str(archive), "-C", str(cache)],
-        check=True,
-        capture_output=True,
-    )
-    candidates = [p for p in cache.rglob("syft") if p.is_file()]
-    if not candidates:
-        raise SbomError("syft binary not found in archive")
-    chosen = candidates[0]
-    if chosen.resolve() != binary.resolve():
-        shutil.copy2(chosen, binary)
-    binary.chmod(0o755)
-    return binary
+    cache_root = cache or locked_cli.CACHE_ROOT
+    return locked_cli.install(spec, "syft", cache_root=cache_root)
 
 
 def extract_subject_archive(archive_bytes: bytes, dest: Path) -> None:
@@ -121,9 +101,11 @@ def build_lock_spdx_from_dir(package_dir: Path, namespace: str) -> dict[str, Any
             )
     pubspec_lock = package_dir / "pubspec.lock"
     if pubspec_lock.is_file():
-        lock = json.loads(pubspec_lock.read_text(encoding="utf-8"))
+        lock = load_yaml(pubspec_lock.read_text(encoding="utf-8"))
+        if not isinstance(lock, dict):
+            raise SbomError(f"invalid YAML pubspec.lock in {package_dir}")
         for index, (name, meta) in enumerate(sorted((lock.get("packages") or {}).items())):
-            version = (meta or {}).get("version", "UNKNOWN")
+            version = (meta or {}).get("version", "UNKNOWN") if isinstance(meta, dict) else "UNKNOWN"
             packages.append(
                 {
                     "SPDXID": f"SPDXRef-PubPkg-{index}",
@@ -621,6 +603,23 @@ class SbomGateTests(unittest.TestCase):
         att = hosted_attestation_status()
         self.assertFalse(att["attested"])
         self.assertEqual(att["status"], "unavailable-plan")
+
+    def test_build_lock_spdx_parses_yaml_pubspec_lock(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg_dir = Path(tmp)
+            (pkg_dir / "pubspec.lock").write_text(
+                "packages:\n"
+                "  meta:\n"
+                "    dependency: transitive\n"
+                "    version: \"1.16.0\"\n"
+                "sdks:\n"
+                "  dart: \">=3.13.7 <4.0.0\"\n",
+                encoding="utf-8",
+            )
+            doc = build_lock_spdx_from_dir(pkg_dir, "https://agentools.local/spdx/test")
+            self.assertEqual(len(doc["packages"]), 1)
+            self.assertEqual(doc["packages"][0]["name"], "meta")
+            self.assertEqual(doc["packages"][0]["versionInfo"], "1.16.0")
 
 
 def main(argv: list[str] | None = None) -> int:

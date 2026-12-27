@@ -15,9 +15,10 @@ python3 -m pip install 'jsonschema>=4.18' pyyaml pytest pytest-xdist ruff==0.17.
 
 | Command | Use it when | Typical time |
 | --- | --- | --- |
-| `scripts/check.sh fast` | before every push: policy, spec lint, derived artifacts, PHPStan, Dart formatting and analysis | under a minute |
+| `scripts/check.sh fast` | before every push: policy, spec lint, derived artifacts, PHPStan, Dart formatting and analysis, Rust fmt/clippy | under a minute |
 | `scripts/check.sh php` | you touched `php/` | seconds |
 | `scripts/check.sh dart` | you touched `dart/` | under a minute |
+| `scripts/check.sh rust` | you touched `rust/` | seconds |
 | `scripts/check.sh conformance` | you touched spec, fixtures, an SDK's behaviour or `conformance/` | a few minutes |
 | `scripts/check.sh platform packages/agentools-core` | you touched one platform package or extension | depends on the package |
 | `scripts/check.sh tools` | you touched `tools/` or `tests/` | a few minutes |
@@ -35,18 +36,20 @@ manual dispatch.
 
 ```mermaid
 flowchart LR
-    changes["changes<br/>diff to scopes"] --> php & dart & conf & platform & tools & compat
-    lintspec["lint: spec and pipeline"] --> php & dart & conf & platform & tools
+    changes["changes<br/>diff to scopes"] --> php & dart & rust & conf & platform & tools & compat
+    lintspec["lint: spec and pipeline"] --> php & dart & rust & conf & platform & tools
     lintphp["lint: php"] --> php & conf & platform & compat
     lintdart["lint: dart"] --> dart & conf & compat
-    security["security: OSV, Gitleaks"]
+    lintrust["lint: rust"] --> rust
+    security["security: OSV (15 lockfiles), Gitleaks"]
     php["php sdk<br/>8.4, 8.5 + PostgreSQL"]
     dart["dart sdk<br/>core, mcp"]
+    rust["rust workspace<br/>tests, JCS fuzz, voice parity"]
     conf["conformance<br/>layers 3-4, semantic parity"]
-    platform["platform<br/>8 packages + PostgreSQL"]
+    platform["platform<br/>9 packages + PostgreSQL"]
     tools["tools<br/>gate self-tests"]
     compat["compat<br/>lowest / latest"]
-    php & dart & conf & platform & tools & compat & security & lintspec & lintphp & lintdart --> gate{{"CI gate"}}
+    php & dart & rust & conf & platform & tools & compat & security & lintspec & lintphp & lintdart & lintrust --> gate{{"CI gate"}}
 ```
 
 - **changes** maps the pull-request diff to scopes with `scripts/ci-scopes.sh`.
@@ -58,10 +61,12 @@ flowchart LR
   minute instead of after the full matrix.
 - **CI gate** is the single check to mark as required in branch protection.
   It fails if any job failed or was cancelled and accepts jobs skipped by scope.
-- All jobs use `.github/actions/setup` for toolchains and dependencies.
+- All jobs use `.github/actions/setup` for toolchains and dependencies
+  (including Rust via `rustup` and `rust/rust-toolchain.toml`).
   Every third-party action is pinned by commit SHA and must match
   `.ci/supply-chain-lock.json`; `python3 tools/ci_policy.py check-workflows`
-  enforces it.
+  enforces it. The OSV scanner checks all 15 lockfiles across PHP, Dart,
+  Node.js, and Rust listed in `tools/ci_matrix.py`.
 
 When a job fails, rerun only the failed jobs from the run page (or
 `gh run rerun <run-id> --failed`), not the whole workflow.

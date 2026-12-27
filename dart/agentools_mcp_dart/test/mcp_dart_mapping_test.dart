@@ -6,16 +6,14 @@ import 'package:test/test.dart';
 void main() {
   test('complete result counts both content and structuredContent', () {
     final text = 'é' * 262144;
-    final mapped =
-        mapToolCallResult(
-              CallToolResult.fromJson({
-                'content': [
-                  {'type': 'text', 'text': text},
-                ],
-                'structuredContent': {'copy': text},
-              }),
-            )
-            as McpToolCompleted;
+    final mapped = mapToolCallResult(
+      CallToolResult.fromJson({
+        'content': [
+          {'type': 'text', 'text': text},
+        ],
+        'structuredContent': {'copy': text},
+      }),
+    ) as McpToolCompleted;
     expect(mapped.isError, isTrue);
     expect(
       mapped.structuredContent?['code'],

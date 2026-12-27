@@ -11,8 +11,8 @@
       "id": "rust",
       "language": "rust",
       "manifest_path": "../rust/crates/agentools-conformance/Cargo.toml",
-      "adapter_command": "cargo run --quiet --manifest-path rust/Cargo.toml -p agentools-conformance",
-      "test_command": "cargo test --manifest-path rust/Cargo.toml -p agentools-core"
+      "adapter_command": "bash -c 'cd rust && cargo run --quiet -p agentools-conformance'",
+      "test_command": "bash -c 'cd rust && cargo test -p agentools-core'"
     },
     {
       "id": "dart",

@@ -16,7 +16,7 @@ final readonly class TenantTokenKeyProvider implements TokenKeyProvider
 {
     private KeyId $kid;
 
-    public function __construct(private string $tenantId, private string $secret)
+    public function __construct(private string $tenantId, #[\SensitiveParameter] private string $secret)
     {
         if ($tenantId === '') {
             throw new \InvalidArgumentException('The tenant id must not be empty.');
@@ -25,6 +25,16 @@ final readonly class TenantTokenKeyProvider implements TokenKeyProvider
             throw new \InvalidArgumentException('The token-signing secret must not be empty.');
         }
         $this->kid = new KeyId('tenant-' . $tenantId);
+    }
+
+    /** @return array<string, mixed> */
+    public function __debugInfo(): array
+    {
+        return [
+            'tenantId' => $this->tenantId,
+            'kid' => $this->kid->value,
+            'secret' => '[redacted]',
+        ];
     }
 
     public function signingKey(string $tenantId, TokenPurpose $purpose): SigningKey

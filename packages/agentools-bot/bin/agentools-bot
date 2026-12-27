@@ -101,7 +101,7 @@ try {
         if ($spec->model === 'demo.fixed') {
             $spec = $spec->withModel('local.http');
         }
-        $models = [$spec->model => new ThinHttpSseModelPort($httpUrl)];
+        $models = [$spec->model => new ThinHttpSseModelPort($httpUrl, allowInsecureLoopback: true)];
     } else {
         $models = ['demo.fixed' => new ScriptedModel()];
     }

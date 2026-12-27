@@ -1,17 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:agentools/agentools.dart';
 import 'package:test/test.dart';
 
 // The dated SDK consumes the same cases as the additive PHP facade.
 void main() {
-  final fixture =
-      jsonDecode(
-            File(
-              '../../fixtures/platform/v1/actions/outcomes.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final fixture = jsonDecode(
+    File('../../fixtures/platform/v1/actions/outcomes.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final cases = fixture['cases'] as List<dynamic>;
   if (cases
           .map((item) => (item as Map<String, dynamic>)['id'])

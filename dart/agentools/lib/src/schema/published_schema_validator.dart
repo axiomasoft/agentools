@@ -10,7 +10,7 @@ final class PublishedSchemaValidator {
   factory PublishedSchemaValidator(String schemaDirectory) {
     final schemasById = _loadSchemas(schemaDirectory);
     final refProvider = RefProvider.sync(
-      (String ref) => _resolveRef(ref, schemaDirectory, schemasById),
+      (String ref) => _resolveRef(ref, schemasById),
     );
     final compiledSchemas = <String, JsonSchema>{};
     for (final entry in schemasById.entries) {
@@ -96,7 +96,6 @@ final class PublishedSchemaValidator {
 
   static Map<String, dynamic>? _resolveRef(
     String ref,
-    String directory,
     Map<String, Map<String, dynamic>> schemasById,
   ) {
     if (schemasById.containsKey(ref)) {
@@ -111,19 +110,6 @@ final class PublishedSchemaValidator {
       }
     }
 
-    final fileName = ref.split('/').last;
-    final localPath = '$directory/$fileName';
-    final file = File(localPath);
-    if (file.existsSync()) {
-      final decoded = jsonDecode(file.readAsStringSync(encoding: utf8));
-      if (decoded is Map<String, dynamic>) {
-        final id = decoded['\$id'];
-        if (id is String && schemasById.containsKey(id)) {
-          return schemasById[id];
-        }
-        return decoded;
-      }
-    }
     return null;
   }
 

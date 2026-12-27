@@ -1,4 +1,5 @@
 import '../journal/action_event_kind.dart';
+
 import 'dart:convert';
 
 import '../contracts/event_store.dart';
@@ -15,7 +16,7 @@ import 'event_stream_page.dart';
 import 'sql_executor.dart';
 import 'uncommitted_event.dart';
 
-/// Injected-SQL EventStore. Production PDO assigns IDENTITY global_position.
+/// Injected-SQL EventStore. Production SQL adapters assign IDENTITY global_position.
 final class SqlEventStore implements EventStore {
   SqlEventStore(this._executor, {Canonicalizer? canonicalizer})
     : _canonicalizer = canonicalizer ?? Canonicalizer();
@@ -180,6 +181,9 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
     if (tenantId.isEmpty || actionId.isEmpty) {
       throw EventStoreFailure.streamIdentity();
     }
+    if (afterSeq < 0) {
+      throw ArgumentError.value(afterSeq, 'afterSeq', 'must be >= 0');
+    }
     if (limit < 1 || limit > EventStoreSupport.maxPage) {
       throw EventStoreFailure.pageLimit(limit);
     }
@@ -328,7 +332,13 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
   }
 
   ActionEvent _hydrate(Map<String, Object?> row) {
-    final payload = jsonDecode(row['payload_json'] as String);
+    final rawPayload = row['payload_json'];
+    final Object? payload = rawPayload is String
+        ? jsonDecode(rawPayload)
+        : rawPayload;
+    if (payload is! Map) {
+      throw const FormatException('Event payload_json must decode to a map.');
+    }
     return ActionEvent(
       eventId: row['event_id'] as String,
       actionId: row['action_id'] as String,
@@ -342,7 +352,7 @@ WHERE tenant_id = @tenant_id AND event_id = @event_id
       kind: JournalEventKind.fromWire(row['kind'] as String),
       eventVersion: (row['event_version'] as num).toInt(),
       specRevision: row['spec_rev'] as String,
-      payload: Map<String, dynamic>.from(payload as Map),
+      payload: Map<String, dynamic>.from(payload),
       epoch: (row['epoch'] as num?)?.toInt(),
       previousHash: row['prev_hash'] as String?,
     );

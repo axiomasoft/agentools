@@ -72,11 +72,11 @@ final readonly class ActionProfile
     private static function isOpenValue(string $value): bool
     {
         return in_array($value, ['read', 'draft', 'write', 'irreversible', 'none', 'confirm', 'double_confirm'], true)
-            || preg_match('/^[a-z][a-z0-9]*\.[a-z0-9_]+$/', $value) === 1;
+            || preg_match('/^[a-z][a-z0-9]*\.[a-z0-9_]+$/D', $value) === 1;
     }
 
     private static function isContentOrigin(string $value): bool
     {
-        return $value === 'untrusted_external' || preg_match('/^[a-z][a-z0-9]*\.[a-z0-9_]+$/', $value) === 1;
+        return $value === 'untrusted_external' || preg_match('/^[a-z][a-z0-9]*\.[a-z0-9_]+$/D', $value) === 1;
     }
 }

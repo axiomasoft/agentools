@@ -9,10 +9,17 @@ final class ExpressionParser {
   ExpressionParser({ExpressionLimits? limits})
     : _limits = limits ?? ExpressionLimits();
 
+  static final _whitespacePattern = RegExp(r'^\s+');
+  static final _operatorPattern = RegExp(r'^(?:&&|\|\||==|!=)');
+  static final _punctPattern = RegExp(r'^[!()]');
+  static final _referencePattern = RegExp(
+    r'^\$(?:ctx\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*|steps\.[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)',
+  );
+  static final _stringPattern = RegExp(r'^"(?:[^"\\]|\\["\\/ntr])*"');
+  static final _numberPattern = RegExp(r'^-?\d+(?:\.\d+)?');
+  static final _wordPattern = RegExp(r'^(?:true|false|null|missing)\b');
+
   final ExpressionLimits _limits;
-  late List<_Token> _tokens;
-  var _position = 0;
-  var _parseDepth = 0;
 
   ExpressionNode parse(String expression) {
     if (expression.runes.length > _limits.maxLength) {
@@ -22,25 +29,87 @@ final class ExpressionParser {
       );
     }
 
-    _tokens = _tokenize(expression);
-    _position = 0;
-    _parseDepth = 0;
-    final tree = _orExpression();
-    if (_peek().type != _TokenType.eof) {
+    final session = _ParseSession(_tokenize(expression), _limits);
+    final tree = session.orExpression();
+    if (session.peek().type != _TokenType.eof) {
       throw ExpressionException(null, 'Unexpected token in expression.');
     }
     return tree;
   }
 
-  ExpressionNode _orExpression() {
-    var node = _andExpression();
+  List<_Token> _tokenize(String input) {
+    final tokens = <_Token>[];
+    var offset = 0;
+    while (offset < input.length) {
+      final slice = input.substring(offset);
+      final whitespace = _whitespacePattern.matchAsPrefix(slice);
+      if (whitespace != null) {
+        offset += whitespace.end;
+        continue;
+      }
+      final operator = _operatorPattern.matchAsPrefix(slice);
+      if (operator != null) {
+        tokens.add(_Token(_TokenType.operator, operator.group(0)!));
+        offset += operator.end;
+        continue;
+      }
+      final punct = _punctPattern.matchAsPrefix(slice);
+      if (punct != null) {
+        tokens.add(_Token(_TokenType.operator, punct.group(0)!));
+        offset += punct.end;
+        continue;
+      }
+      final reference = _referencePattern.matchAsPrefix(slice);
+      if (reference != null) {
+        tokens.add(_Token(_TokenType.reference, reference.group(0)!));
+        offset += reference.end;
+        continue;
+      }
+      final string = _stringPattern.matchAsPrefix(slice);
+      if (string != null) {
+        tokens.add(_Token(_TokenType.string, string.group(0)!));
+        offset += string.end;
+        continue;
+      }
+      final number = _numberPattern.matchAsPrefix(slice);
+      if (number != null) {
+        tokens.add(_Token(_TokenType.number, number.group(0)!));
+        offset += number.end;
+        continue;
+      }
+      final word = _wordPattern.matchAsPrefix(slice);
+      if (word != null) {
+        tokens.add(_Token(_TokenType.word, word.group(0)!));
+        offset += word.end;
+        continue;
+      }
+      throw ExpressionException(
+        null,
+        'Expression contains a token outside the published grammar.',
+      );
+    }
+    tokens.add(const _Token(_TokenType.eof, ''));
+    return tokens;
+  }
+}
+
+final class _ParseSession {
+  _ParseSession(this._tokens, this._limits);
+
+  final List<_Token> _tokens;
+  final ExpressionLimits _limits;
+  var _position = 0;
+  var _parseDepth = 0;
+
+  ExpressionNode orExpression() {
+    var node = andExpression();
     while (_take('||')) {
-      node = BinaryNode(operator: '||', left: node, right: _andExpression());
+      node = BinaryNode(operator: '||', left: node, right: andExpression());
     }
     return node;
   }
 
-  ExpressionNode _andExpression() {
+  ExpressionNode andExpression() {
     var node = _notExpression();
     while (_take('&&')) {
       node = BinaryNode(operator: '&&', left: node, right: _notExpression());
@@ -50,7 +119,16 @@ final class ExpressionParser {
 
   ExpressionNode _notExpression() {
     if (_take('!')) {
-      return NotNode(_notExpression());
+      _parseDepth++;
+      if (_parseDepth > _limits.maxDepth) {
+        throw ExpressionException.limit(
+          'expression.max_depth',
+          _limits.maxDepth,
+        );
+      }
+      final operand = _notExpression();
+      _parseDepth--;
+      return NotNode(operand);
     }
     final node = _primary();
     if (_take('==')) {
@@ -71,13 +149,13 @@ final class ExpressionParser {
           _limits.maxDepth,
         );
       }
-      final node = _orExpression();
+      final node = orExpression();
       _expect(')');
       _parseDepth--;
       return node;
     }
 
-    final token = _peek();
+    final token = peek();
     switch (token.type) {
       case _TokenType.reference:
         _position++;
@@ -86,7 +164,7 @@ final class ExpressionParser {
         if (token.value == 'missing') {
           _position++;
           _expect('(');
-          final reference = _peek();
+          final reference = peek();
           if (reference.type != _TokenType.reference) {
             throw ExpressionException(
               null,
@@ -129,69 +207,10 @@ final class ExpressionParser {
     }
   }
 
-  List<_Token> _tokenize(String input) {
-    final tokens = <_Token>[];
-    var offset = 0;
-    while (offset < input.length) {
-      final slice = input.substring(offset);
-      final whitespace = RegExp(r'^\s+').matchAsPrefix(slice);
-      if (whitespace != null) {
-        offset += whitespace.end;
-        continue;
-      }
-      final operator = RegExp(r'^(?:&&|\|\||==|!=)').matchAsPrefix(slice);
-      if (operator != null) {
-        tokens.add(_Token(_TokenType.operator, operator.group(0)!));
-        offset += operator.end;
-        continue;
-      }
-      final punct = RegExp(r'^[!()]').matchAsPrefix(slice);
-      if (punct != null) {
-        tokens.add(_Token(_TokenType.operator, punct.group(0)!));
-        offset += punct.end;
-        continue;
-      }
-      final reference = RegExp(
-        r'^\$(?:ctx\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*|steps\.[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)',
-      ).matchAsPrefix(slice);
-      if (reference != null) {
-        tokens.add(_Token(_TokenType.reference, reference.group(0)!));
-        offset += reference.end;
-        continue;
-      }
-      final string = RegExp(r'^"(?:[^"\\]|\\["\\/ntr])*"').matchAsPrefix(slice);
-      if (string != null) {
-        tokens.add(_Token(_TokenType.string, string.group(0)!));
-        offset += string.end;
-        continue;
-      }
-      final number = RegExp(r'^-?\d+(?:\.\d+)?').matchAsPrefix(slice);
-      if (number != null) {
-        tokens.add(_Token(_TokenType.number, number.group(0)!));
-        offset += number.end;
-        continue;
-      }
-      final word = RegExp(
-        r'^(?:true|false|null|missing)\b',
-      ).matchAsPrefix(slice);
-      if (word != null) {
-        tokens.add(_Token(_TokenType.word, word.group(0)!));
-        offset += word.end;
-        continue;
-      }
-      throw ExpressionException(
-        null,
-        'Expression contains a token outside the published grammar.',
-      );
-    }
-    tokens.add(const _Token(_TokenType.eof, ''));
-    return tokens;
-  }
-
-  _Token _peek() => _tokens[_position];
+  _Token peek() => _tokens[_position];
 
   bool _take(String value) {
-    if (_peek().value != value) {
+    if (peek().value != value) {
       return false;
     }
     _position++;

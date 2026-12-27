@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace AgenTools\Schema;
 
-/** Lightweight JSON parser used solely to reject duplicate object member names. */
+/**
+ * Iterative JSON validator used solely to reject duplicate object member names
+ * and enforce container depth without consuming PHP call-stack frames.
+ */
 final class JsonObjectNameValidator
 {
+    private const int FRAME_OBJECT = 1;
+    private const int FRAME_ARRAY = 2;
+
     private int $offset = 0;
 
     private int $length;
@@ -18,96 +24,119 @@ final class JsonObjectNameValidator
 
     public function assertValid(): void
     {
-        $this->skipWhitespace();
-        $this->parseValue(0);
-        $this->skipWhitespace();
-        if ($this->offset !== $this->length) {
-            throw new CanonicalizationException('The JSON text is invalid.');
-        }
-    }
+        /** @var list<array{kind: int, names: array<string, true>}> $stack */
+        $stack = [];
+        $expectingValue = true;
 
-    private function parseValue(int $depth): void
-    {
-        $this->skipWhitespace();
-        $token = $this->json[$this->offset] ?? '';
-        if ($depth >= Canonicalizer::MAX_DEPTH && ($token === '{' || $token === '[')) {
-            throw new CanonicalizationException('Maximum JSON container depth exceeded.');
-        }
-        match ($token) {
-            '{' => $this->parseObject($depth + 1),
-            '[' => $this->parseArray($depth + 1),
-            '"' => $this->parseString(),
-            't' => $this->consumeLiteral('true'),
-            'f' => $this->consumeLiteral('false'),
-            'n' => $this->consumeLiteral('null'),
-            '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' => $this->parseNumber(),
-            default => throw new CanonicalizationException('The JSON text is invalid.'),
-        };
-    }
-
-    private function parseObject(int $depth): void
-    {
-        ++$this->offset;
-        $this->skipWhitespace();
-        if (($this->json[$this->offset] ?? '') === '}') {
-            ++$this->offset;
-            return;
-        }
-
-        $names = [];
         while (true) {
-            $rawName = $this->parseString();
-            try {
-                $name = json_decode($rawName, true, 512, JSON_THROW_ON_ERROR);
-            } catch (\JsonException $exception) {
-                throw new CanonicalizationException('The JSON text is invalid.', previous: $exception);
-            }
-            if (!is_string($name) || array_key_exists($name, $names)) {
-                throw new CanonicalizationException('JSON objects with duplicate member names are not canonicalizable.');
-            }
-            $names[$name] = true;
-            $this->skipWhitespace();
-            if (($this->json[$this->offset] ?? '') !== ':') {
-                throw new CanonicalizationException('The JSON text is invalid.');
-            }
-            ++$this->offset;
-            $this->parseValue($depth);
             $this->skipWhitespace();
             $token = $this->json[$this->offset] ?? '';
-            if ($token === '}') {
-                ++$this->offset;
+
+            if ($expectingValue) {
+                if ($token === '{') {
+                    if (count($stack) >= Canonicalizer::MAX_DEPTH) {
+                        throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+                    }
+                    ++$this->offset;
+                    $this->skipWhitespace();
+                    if (($this->json[$this->offset] ?? '') === '}') {
+                        ++$this->offset;
+                        $expectingValue = false;
+                        continue;
+                    }
+                    $frame = ['kind' => self::FRAME_OBJECT, 'names' => []];
+                    $this->consumeObjectMember($frame['names']);
+                    $stack[] = $frame;
+                    $expectingValue = true;
+                    continue;
+                }
+
+                if ($token === '[') {
+                    if (count($stack) >= Canonicalizer::MAX_DEPTH) {
+                        throw new CanonicalizationException('Maximum JSON container depth exceeded.');
+                    }
+                    ++$this->offset;
+                    $this->skipWhitespace();
+                    if (($this->json[$this->offset] ?? '') === ']') {
+                        ++$this->offset;
+                        $expectingValue = false;
+                        continue;
+                    }
+                    $stack[] = ['kind' => self::FRAME_ARRAY, 'names' => []];
+                    $expectingValue = true;
+                    continue;
+                }
+
+                match ($token) {
+                    '"' => $this->parseString(),
+                    't' => $this->consumeLiteral('true'),
+                    'f' => $this->consumeLiteral('false'),
+                    'n' => $this->consumeLiteral('null'),
+                    '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' => $this->parseNumber(),
+                    default => throw new CanonicalizationException('The JSON text is invalid.'),
+                };
+                $expectingValue = false;
+                continue;
+            }
+
+            if ($stack === []) {
+                if ($this->offset !== $this->length) {
+                    throw new CanonicalizationException('The JSON text is invalid.');
+                }
                 return;
             }
-            if ($token !== ',') {
-                throw new CanonicalizationException('The JSON text is invalid.');
+
+            $topIndex = array_key_last($stack);
+            $top = $stack[$topIndex];
+            if ($top['kind'] === self::FRAME_OBJECT) {
+                if ($token === '}') {
+                    ++$this->offset;
+                    array_pop($stack);
+                    continue;
+                }
+                if ($token !== ',') {
+                    throw new CanonicalizationException('The JSON text is invalid.');
+                }
+                ++$this->offset;
+                $this->skipWhitespace();
+                $names = $top['names'];
+                $this->consumeObjectMember($names);
+                $stack[$topIndex] = ['kind' => self::FRAME_OBJECT, 'names' => $names];
+                $expectingValue = true;
+                continue;
             }
-            ++$this->offset;
-            $this->skipWhitespace();
-        }
-    }
 
-    private function parseArray(int $depth): void
-    {
-        ++$this->offset;
-        $this->skipWhitespace();
-        if (($this->json[$this->offset] ?? '') === ']') {
-            ++$this->offset;
-            return;
-        }
-
-        while (true) {
-            $this->parseValue($depth);
-            $this->skipWhitespace();
-            $token = $this->json[$this->offset] ?? '';
             if ($token === ']') {
                 ++$this->offset;
-                return;
+                array_pop($stack);
+                continue;
             }
             if ($token !== ',') {
                 throw new CanonicalizationException('The JSON text is invalid.');
             }
             ++$this->offset;
+            $expectingValue = true;
         }
+    }
+
+    /** @param array<string, true> $names */
+    private function consumeObjectMember(array &$names): void
+    {
+        $rawName = $this->parseString();
+        try {
+            $name = json_decode($rawName, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw new CanonicalizationException('The JSON text is invalid.', previous: $exception);
+        }
+        if (!is_string($name) || array_key_exists($name, $names)) {
+            throw new CanonicalizationException('JSON objects with duplicate member names are not canonicalizable.');
+        }
+        $names[$name] = true;
+        $this->skipWhitespace();
+        if (($this->json[$this->offset] ?? '') !== ':') {
+            throw new CanonicalizationException('The JSON text is invalid.');
+        }
+        ++$this->offset;
     }
 
     private function parseString(): string
@@ -125,10 +154,20 @@ final class JsonObjectNameValidator
             }
             if ($byte === 0x5c) {
                 ++$this->offset;
-                $escape = $this->json[$this->offset] ?? '';
+                if ($this->offset >= $this->length) {
+                    throw new CanonicalizationException('The JSON text is invalid.');
+                }
+                $escape = $this->json[$this->offset];
                 if ($escape === 'u') {
-                    $this->offset += 5;
+                    ++$this->offset;
+                    if ($this->offset + 4 > $this->length || !ctype_xdigit(substr($this->json, $this->offset, 4))) {
+                        throw new CanonicalizationException('The JSON text is invalid.');
+                    }
+                    $this->offset += 4;
                     continue;
+                }
+                if (!str_contains('"\\/bfnrt', $escape)) {
+                    throw new CanonicalizationException('The JSON text is invalid.');
                 }
                 ++$this->offset;
                 continue;

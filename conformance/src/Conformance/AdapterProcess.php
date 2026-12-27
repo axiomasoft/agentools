@@ -21,9 +21,10 @@ final class AdapterProcess
     public function __construct(array $command, private readonly float $timeout = 5.0)
     {
         // A separate session lets the runner stop helpers spawned by the adapter.
-        $isolate = function_exists('posix_kill') && is_executable('/usr/bin/setsid');
+        $setsid = self::findExecutable('setsid');
+        $isolate = function_exists('posix_kill') && $setsid !== null;
         if ($isolate) {
-            array_unshift($command, '/usr/bin/setsid', '--');
+            array_unshift($command, $setsid, '--');
         }
         $this->process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $this->pipes);
         if (!is_resource($this->process)) {
@@ -40,7 +41,14 @@ final class AdapterProcess
     /** @param array<string,mixed> $message */
     public function send(array $message): void
     {
-        $encoded = json_encode($message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        $encoded = json_encode($message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $this->sendRaw($encoded);
+    }
+
+    /** Send a raw JSON line verbatim (e.g., to preserve duplicate keys for negative tests). */
+    public function sendRaw(string $rawJsonLine): void
+    {
+        $encoded = str_ends_with($rawJsonLine, "\n") ? $rawJsonLine : $rawJsonLine . "\n";
         $offset = 0;
         $deadline = microtime(true) + $this->timeout;
         while ($offset < strlen($encoded)) {
@@ -107,7 +115,7 @@ final class AdapterProcess
         $line = substr($this->stdout, 0, $newline);
         $this->stdout = substr($this->stdout, $newline + 1);
         try {
-            $decoded = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+            $decoded = json_decode($line, true, 514, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new ProtocolViolation('stdout адаптера содержит невалидный JSON: ' . $e->getMessage());
         }
@@ -168,5 +176,28 @@ final class AdapterProcess
     private function stderrSuffix(): string
     {
         return $this->stderr === '' ? '' : '; stderr: ' . trim($this->stderr);
+    }
+
+    private static function findExecutable(string $name): ?string
+    {
+        foreach (['/usr/bin/' . $name, '/bin/' . $name] as $candidate) {
+            if (is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+        $pathEnv = getenv('PATH');
+        if (!is_string($pathEnv) || $pathEnv === '') {
+            return null;
+        }
+        foreach (explode(PATH_SEPARATOR, $pathEnv) as $dir) {
+            if ($dir === '') {
+                continue;
+            }
+            $candidate = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $name;
+            if (is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+        return null;
     }
 }

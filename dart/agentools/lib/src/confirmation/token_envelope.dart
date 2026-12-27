@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import '../internal/constant_time.dart';
 import 'confirmation_failure.dart';
 import 'key_id.dart';
 import 'signing_key.dart';
@@ -122,7 +123,12 @@ final class TokenEnvelope {
     } catch (_) {
       throw ConfirmationFailure.tokenBindingMismatch();
     }
-    final kid = KeyId(_stringClaim(claims, 'kid'));
+    late final KeyId kid;
+    try {
+      kid = KeyId(_stringClaim(claims, 'kid'));
+    } catch (_) {
+      throw ConfirmationFailure.tokenInvalid();
+    }
     final tenantId = _stringClaim(claims, 'tenant_id');
     final key = keys.verificationKey(tenantId, purpose, kid);
     if (key == null ||
@@ -241,9 +247,8 @@ final class TokenEnvelope {
 
   static DateTime _timeClaim(Map<String, Object> claims, String name) {
     final value = _stringClaim(claims, name);
-    if (!RegExp(
-      r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$',
-    ).hasMatch(value)) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$')
+        .hasMatch(value)) {
       throw ConfirmationFailure.tokenInvalid();
     }
     try {
@@ -275,10 +280,12 @@ final class TokenEnvelope {
 
   static void _assertTimeClaims(Map<String, Object> claims) {
     final iat = _timeClaim(claims, 'iat');
-    _timeClaim(claims, 'nbf');
+    final nbf = _timeClaim(claims, 'nbf');
     final expiresAt = _timeClaim(claims, 'expires_at');
     final lifetime = expiresAt.difference(iat).inSeconds;
-    if (lifetime < 1 || lifetime > hardMaxLifetimeSeconds) {
+    if (lifetime < 1 ||
+        lifetime > hardMaxLifetimeSeconds ||
+        nbf.isAfter(expiresAt)) {
       throw ConfirmationFailure.tokenInvalid();
     }
   }
@@ -311,10 +318,23 @@ final class TokenEnvelope {
   static String _b64(List<int> raw) =>
       base64Url.encode(raw).replaceAll('=', '');
 
+  static final _base64UrlPattern = RegExp(r'^[A-Za-z0-9_-]+$');
+
   static List<int> _unb64(String value) {
+    if (value.isEmpty ||
+        value.length % 4 == 1 ||
+        !_base64UrlPattern.hasMatch(value)) {
+      throw ConfirmationFailure.tokenInvalid();
+    }
     final padding = '=' * ((4 - value.length % 4) % 4);
     try {
-      return base64Url.decode('$value$padding');
+      final decoded = base64Url.decode('$value$padding');
+      if (_b64(decoded) != value) {
+        throw ConfirmationFailure.tokenInvalid();
+      }
+      return decoded;
+    } on ConfirmationFailure {
+      rethrow;
     } catch (_) {
       throw ConfirmationFailure.tokenInvalid();
     }
@@ -330,16 +350,8 @@ final class TokenEnvelope {
     }
   }
 
-  static bool _constantTimeEquals(List<int> a, List<int> b) {
-    if (a.length != b.length) {
-      return false;
-    }
-    var result = 0;
-    for (var i = 0; i < a.length; i++) {
-      result |= a[i] ^ b[i];
-    }
-    return result == 0;
-  }
+  static bool _constantTimeEquals(List<int> a, List<int> b) =>
+      constantTimeEquals(a, b);
 
   static void _rejectDuplicateNames(String json) {
     var i = 0;

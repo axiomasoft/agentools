@@ -98,7 +98,7 @@ final readonly class ConfirmationService
         return $token;
     }
 
-    public function commit(string $token, mixed $arguments): ConfirmationToken
+    public function commit(#[\SensitiveParameter] string $token, mixed $arguments): ConfirmationToken
     {
         $actor = $this->actors->currentActor();
         $now = $this->clock->now();
@@ -114,7 +114,7 @@ final readonly class ConfirmationService
         if ($record->tenantId !== $actor->tenantId
             || $record->context->tenantId !== $actor->tenantId
             || $envelope->tenantId !== $actor->tenantId
-            || $record->tokenDigest !== ConfirmationRecord::digestToken($token)
+            || !hash_equals($record->tokenDigest, ConfirmationRecord::digestToken($token))
             || $parsed->proposalId !== $proposal->proposalId
             || $parsed->proposalVersion !== $proposal->proposalVersion
             || $parsed->actionId !== $proposal->actionId

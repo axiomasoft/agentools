@@ -17,8 +17,10 @@ See also [Installation](../installation.md) and [Glossary](../concepts/glossary.
 | `agentools/platform-laravel` | `packages/agentools-laravel` | `AgenToolsPlatform\Laravel\` | Yes, inside a Laravel 12 app. No routes |
 | `agentools/platform-model-adapter` | `packages/agentools-model-adapter` | `AgenToolsPlatform\ModelAdapter\` | Yes, when you call a model. Proposal-only |
 | `agentools/platform-testing` | `packages/agentools-testing` | `AgenToolsPlatform\Testing\` | No. `extra.agentools.dev_only` |
+| `agentools/bot` | `packages/agentools-bot` | `AgenTools\Bot\` | Optional starter bot runtime, SQLite store, Loqum voice/1 client |
 | `agentools` | `dart/agentools` | `package:agentools/agentools.dart` | Yes. `publish_to: none` |
 | `agentools_mcp_dart` | `dart/agentools_mcp_dart` | path dependency on `agentools` | Private pair. Same revision as core |
+| `agentools-*` (Rust) | `rust/crates/*` | `agentools_core`, `agentools_store_sqlite`, `agentools_runtime`, `agentools_voice_loqum`, `agentools_bot`, `agentools_conformance` | Yes, internal workspace (`rust/rust-toolchain.toml`) |
 
 ## SDK versus platform
 

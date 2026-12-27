@@ -16,7 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "spec/v1"
 FIXTURES = "fixtures/v1"
-REFERENCE_ADAPTER = "php conformance/adapters/reference/adapter.php"
 
 
 def command(*parts: str) -> list[str]:
@@ -24,7 +23,7 @@ def command(*parts: str) -> list[str]:
 
 
 def run_checks(layer: int, title: str, checks: list[tuple[str, list[str]]]) -> int:
-    """Печатает состав слоя и останавливает гейт на первом наблюдаемом отказе."""
+    """Print each check in the layer and stop at the first failure."""
     completed = 0
     for label, args in checks:
         print(f"  → {label}: {' '.join(args)}", flush=True)
@@ -39,19 +38,18 @@ def run_checks(layer: int, title: str, checks: list[tuple[str, list[str]]]) -> i
                 f'layer {layer}: {title} · checks: {completed} · FAIL: {label}',
                 file=sys.stderr,
             )
-            # Интерфейс gate намеренно двоичный: детали (включая 2 — ошибка
-            # раннера) уже напечатаны дочерней командой, а CI нужен один
-            # предсказуемый красный код для любого слоя.
+            # Keep the gate interface binary: child output already carries details,
+            # and CI expects one predictable non-zero exit code for any failing layer.
             return 1
     print(f'layer {layer}: {title} · checks: {completed}')
     return 0
 
 
 def registered_sdks() -> list[dict[str, str]]:
-    """Читает будущий реестр P6.8, не подменяя его вторым носителем ревизии.
+    """Read conformance/sdks.json without duplicating the spec revision field.
 
-    Пока реестр не создан, SDK отсутствуют по факту. Это не делает слои 3/4
-    пустыми: у них есть обязательные проверки раннера и эталона соответственно.
+    If the registry is absent, zero SDKs are registered. Layers 3 and 4 remain
+    non-empty because they still run the harness tests and the reference adapter.
     """
     path = ROOT / "conformance/sdks.json"
     if not path.exists():
@@ -84,8 +82,7 @@ def layer_one() -> int:
 
 
 def layer_two() -> int:
-    # Ветка C DR-02 §6: ручных DTO пока нет, поэтому свежесть SDK-части не
-    # подменяется вымышленной проверкой. Этот факт печатается до результата слоя.
+    # Handwritten SDK types mean there is no generated SDK freshness check here.
     print("Layer 2 SDK generation check is inapplicable: the SDKs use handwritten types (DR-02 §6).")
     return run_checks(2, 'Freshness of derived artifacts from the revision', [
         ('rule index', command("python3", "tools/rules_index.py", "--check", REVISION)),
@@ -95,7 +92,6 @@ def layer_two() -> int:
 
 
 def layer_three() -> int:
-    # Тесты раннера — непустой предмет слоя, пока P7/P8 ещё не зарегистрировали SDK.
     checks = [
         ("PHPUnit conformance", command("conformance/vendor/bin/phpunit", "--configuration", "conformance/phpunit.xml")),
     ]
@@ -109,8 +105,7 @@ def layer_three() -> int:
 
 
 def layer_four() -> int:
-    # Lockstep идёт первым: без общего якоря ревизии последующие прогоны SDK
-    # не доказывают, что исполняют тот же замороженный корпус.
+    # Lockstep runs first to anchor all candidate SDKs to the same frozen corpus revision.
     checks = [
         ('lockstep revisions and manifests for the SDK', command(
             "php", "conformance/bin/lockstep", "--revision-dir", REVISION,

@@ -173,7 +173,7 @@ final readonly class Service implements ConfirmationGateway
         });
     }
 
-    private function lookup(string $token,ActionSubmission $submission): Preview
+    private function lookup(#[\SensitiveParameter] string $token,ActionSubmission $submission): Preview
     {
         $this->environment->authorize($submission->request->context);
         $db=$this->environment->db;
@@ -201,7 +201,7 @@ final readonly class Service implements ConfirmationGateway
                 !==(new Canonicalizer())->canonicalize($binding->toArray())) { throw new IntegrityConflict('Immutable confirmation binding conflict'); }
         /** @var array{token:string,presentation:string} $secret */
         $secret=json_decode($this->sealer->open(Connection::text($row,'sealed')),true,512,JSON_THROW_ON_ERROR);
-        if (ConfirmationRecord::digestToken($secret['token'])!==Connection::text($row,'token_digest')) { throw new IntegrityConflict('Stored token conflict'); }
+        if (!hash_equals(ConfirmationRecord::digestToken($secret['token']),Connection::text($row,'token_digest'))) { throw new IntegrityConflict('Stored token conflict'); }
         $binding->previewHash->assertSame($this->environment->hasher->hash($id->tenant,'confirmation-presentation',json_decode($secret['presentation'],false,512,JSON_THROW_ON_ERROR)));
         return new Preview(new Ref($id->tenant,Connection::text($row,'id')),$binding,$secret['token'],$secret['presentation']);
     }

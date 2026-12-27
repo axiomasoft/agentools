@@ -31,7 +31,7 @@ SQL;
 UPDATE agentools_idempotency_leases
 SET lease_token = :lease_token, attempt = attempt + 1, lease_until = :lease_until
 WHERE tenant_id = :tenant_id AND tool_name = :tool_name AND idempotency_key = :idempotency_key
-  AND state = 'in_progress' AND lease_until <= :now
+  AND fingerprint = :fingerprint AND state = 'in_progress' AND lease_until <= :now
 RETURNING attempt, lease_token, lease_until
 SQL;
 
@@ -66,9 +66,14 @@ SQL;
     public function __construct(
         private readonly PDO $pdo,
         private readonly DeduplicationPolicy $policy,
+        private readonly ?string $schema = null,
     ) {
         if ($this->pdo->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
             throw new \InvalidArgumentException('PdoPostgresIdempotencyStore requires a PDO connection in ERRMODE_EXCEPTION.');
+        }
+        if ($schema !== null && (preg_match('/\A[a-z][a-z0-9_]{0,62}\z/D', $schema) !== 1
+            || in_array($schema, ['public', 'information_schema'], true) || str_starts_with($schema, 'pg_'))) {
+            throw new \InvalidArgumentException('An explicit application schema is required.');
         }
     }
 
@@ -95,7 +100,7 @@ SQL;
     ): IdempotencyLease {
         $seconds = LeaseDuration::assertValid($leaseDuration);
         $until = $now->add(new \DateInterval('PT' . $seconds . 'S'));
-        $statement = $this->pdo->prepare(self::HEARTBEAT_SQL);
+        $statement = $this->pdo->prepare($this->sql(self::HEARTBEAT_SQL));
         $statement->execute($this->scopeParams($lease->request) + [
             'lease_until' => $this->time($until),
             'lease_token' => $lease->token,
@@ -127,7 +132,7 @@ SQL;
 
     public function cleanup(\DateTimeImmutable $now): int
     {
-        $statement = $this->pdo->prepare(self::CLEANUP_SQL);
+        $statement = $this->pdo->prepare($this->sql(self::CLEANUP_SQL));
         $statement->execute(['now' => $this->time($now)]);
 
         return $statement->rowCount();
@@ -141,7 +146,7 @@ SQL;
         $leaseUntil = $now->add(new \DateInterval('PT' . $seconds . 'S'));
         $expiresAt = $now->add($this->policy->retention);
         $token = bin2hex(random_bytes(16));
-        $insert = $this->pdo->prepare(self::INSERT_SQL);
+        $insert = $this->pdo->prepare($this->sql(self::INSERT_SQL));
         $insert->execute($this->scopeParams($request) + [
             'fingerprint' => $request->argumentsFingerprint->value,
             'lease_token' => $token,
@@ -156,21 +161,22 @@ SQL;
             );
         }
 
-        $select = $this->pdo->prepare(self::SELECT_SQL);
+        $select = $this->pdo->prepare($this->sql(self::SELECT_SQL));
         $select->execute($this->scopeParams($request));
         $row = $select->fetch(PDO::FETCH_ASSOC);
         if (!is_array($row)) {
             return null;
         }
+        $storedFingerprint = $this->stringField($row, 'fingerprint');
         if (($row['state'] ?? '') === 'completed') {
             $expires = new \DateTimeImmutable($this->stringField($row, 'expires_at'));
             if ($expires <= $now) {
-                $delete = $this->pdo->prepare(self::DELETE_COMPLETED_SQL);
+                $delete = $this->pdo->prepare($this->sql(self::DELETE_COMPLETED_SQL));
                 $delete->execute($this->scopeParams($request) + ['now' => $this->time($now)]);
 
                 return null;
             }
-            if (($row['fingerprint'] ?? '') !== $request->argumentsFingerprint->value) {
+            if (!hash_equals($storedFingerprint, $request->argumentsFingerprint->value)) {
                 throw IdempotencyFailure::keyReuse($request->scope->key->value);
             }
             $decoded = StoredToolResultCodec::decode($this->stringField($row, 'result_json'), $this->stringField($row, 'result_digest'));
@@ -181,7 +187,7 @@ SQL;
                 storedResultDigest: $decoded['digest'],
             );
         }
-        if (($row['fingerprint'] ?? '') !== $request->argumentsFingerprint->value) {
+        if (!hash_equals($storedFingerprint, $request->argumentsFingerprint->value)) {
             throw IdempotencyFailure::keyReuse($request->scope->key->value);
         }
         $leaseUntilExisting = new \DateTimeImmutable($this->stringField($row, 'lease_until'));
@@ -192,8 +198,9 @@ SQL;
         }
         $takeoverToken = bin2hex(random_bytes(16));
         $takeoverUntil = $now->add(new \DateInterval('PT' . $seconds . 'S'));
-        $takeover = $this->pdo->prepare(self::TAKEOVER_SQL);
+        $takeover = $this->pdo->prepare($this->sql(self::TAKEOVER_SQL));
         $takeover->execute($this->scopeParams($request) + [
+            'fingerprint' => $request->argumentsFingerprint->value,
             'lease_token' => $takeoverToken,
             'lease_until' => $this->time($takeoverUntil),
             'now' => $this->time($now),
@@ -213,7 +220,7 @@ SQL;
     private function finish(IdempotencyLease $lease, StoredToolResult $result, StoredResultDigest $digest): void
     {
         $encoded = StoredToolResultCodec::encode($result, $digest);
-        $statement = $this->pdo->prepare(self::FINISH_SQL);
+        $statement = $this->pdo->prepare($this->sql(self::FINISH_SQL));
         $statement->execute($this->scopeParams($lease->request) + [
             'result_json' => $encoded['result_json'],
             'result_digest' => $encoded['digest'],
@@ -262,6 +269,14 @@ SQL;
         }
 
         throw new \RuntimeException(sprintf('Idempotency row field %s must be an integer.', $key));
+    }
+
+    private function sql(string $sql): string
+    {
+        if ($this->schema === null) {
+            return $sql;
+        }
+        return str_replace('agentools_idempotency_leases', '"' . $this->schema . '"."agentools_idempotency_leases"', $sql);
     }
 
 }

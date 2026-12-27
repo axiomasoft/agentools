@@ -16,7 +16,7 @@ final readonly class ConfirmationRecord
         if ($tenantId === '' || $proposal->proposerId === '' || $tenantId !== $context->tenantId) {
             throw new \InvalidArgumentException('Confirmation record requires a matching tenant and proposer.');
         }
-        if (preg_match('/^sha-256:[0-9a-f]{64}$/', $tokenDigest) !== 1) {
+        if (preg_match('/^sha-256:[0-9a-f]{64}$/D', $tokenDigest) !== 1) {
             throw new \InvalidArgumentException('Confirmation token digest must be sha-256.');
         }
         if ($proposal->principal !== $policy->commitPrincipal) {

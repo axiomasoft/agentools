@@ -16,8 +16,14 @@ if (!is_dir(dirname($reportPath)) && !mkdir(dirname($reportPath), 0777, true) &&
 require $root . '/php/vendor/autoload.php';
 
 $canonicalizer = new \AgenTools\Schema\Canonicalizer();
+$inputs = glob($oracle . '/input/*.json') ?: [];
+sort($inputs, SORT_STRING);
+if ($inputs === []) {
+    fwrite(STDERR, "jcs-differential: no oracle inputs found under {$oracle}/input\n");
+    exit(EXIT_DRIFT);
+}
 $rows = [];
-foreach (glob($oracle . '/input/*.json') as $inputPath) {
+foreach ($inputs as $inputPath) {
     $name = basename($inputPath, '.json');
     $expectedPath = $oracle . '/output/' . $name . '.json';
     $input = (string) file_get_contents($inputPath);
@@ -31,10 +37,26 @@ foreach (glob($oracle . '/input/*.json') as $inputPath) {
     ];
 }
 
-$cwd = getcwd();
-chdir($root . '/dart/agentools');
-exec('dart test test/schema/canonicalizer_oracle_test.dart', $dartOut, $dartCode);
-chdir($cwd);
+$pipes = [];
+$proc = proc_open(
+    ['dart', 'test', 'test/schema/canonicalizer_oracle_test.dart'],
+    [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+    $pipes,
+    $root . '/dart/agentools',
+);
+if (!is_resource($proc)) {
+    fwrite(STDERR, "jcs-differential: failed to start dart test\n");
+    exit(EXIT_DRIFT);
+}
+fclose($pipes[0]);
+stream_get_contents($pipes[1]);
+$dartErr = (string) stream_get_contents($pipes[2]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+$dartCode = proc_close($proc);
+if ($dartCode !== 0 && $dartErr !== '') {
+    fwrite(STDERR, $dartErr);
+}
 
 $report = [
     'generated_by' => 'conformance/bin/jcs-differential',

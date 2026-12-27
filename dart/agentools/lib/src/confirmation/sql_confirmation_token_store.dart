@@ -1,5 +1,6 @@
 import '../contracts/confirmation_token_store.dart';
-import '../idempotency/sql_idempotency_store.dart';
+import '../internal/constant_time.dart';
+import '../persistence/sql_dialect.dart';
 import '../persistence/sql_executor.dart';
 import 'confirmation_failure.dart';
 import 'token_consume_admission.dart';
@@ -7,14 +8,20 @@ import 'token_consume_outcome.dart';
 import 'token_envelope.dart';
 import 'token_purpose.dart';
 
+/// SQL-backed [ConfirmationTokenStore] supporting portable PostgreSQL,
+/// PostgreSQL 19 `ON CONFLICT ... DO SELECT FOR UPDATE`, and SQLite STRICT.
+///
+/// Note on [supersede]: the 7-column `confirmation_consumed_tokens` schema
+/// records token revocation (`outcome = 'policy_denied'`) without storing
+/// `superseded_by_token_id`; the authoritative successor linkage is persisted
+/// on the `ConfirmationRecord` / journal event (`superseded_by`).
 final class SqlConfirmationTokenStore implements ConfirmationTokenStore {
   SqlConfirmationTokenStore(
     this._executor, {
     this.dialect,
     bool? usePg19OnConflictDoSelect,
   }) : usePg19OnConflictDoSelect =
-           usePg19OnConflictDoSelect ??
-           (dialect == SqlDialect.postgres19Rls);
+           usePg19OnConflictDoSelect ?? (dialect == SqlDialect.postgres19Rls);
 
   final SqlExecutor _executor;
 
@@ -124,73 +131,18 @@ WHERE julianday(expires_at) + (CAST(@retention_seconds AS REAL) / 86400.0) < jul
     required DateTime expiresAt,
     required DateTime now,
     SqlExecutor? ambientTx,
-  }) async {
-    final executor = ambientTx ?? _executor;
-    final params = {
-      'tenant_id': tenantId,
-      'token_id': tokenId,
-      'token_digest': tokenDigestHex,
-      'purpose': purpose.wire,
-      'expires_at': expiresAt.toUtc().toIso8601String(),
-      'now': now.toUtc().toIso8601String(),
-    };
-
-    if (dialect == SqlDialect.postgres19Rls && usePg19OnConflictDoSelect) {
-      final result = await executor.execute(pg19ConsumeSql, params);
-      if (result.rows.isNotEmpty) {
-        final row = result.rows.first;
-        if (row['inserted'] == true) {
-          return TokenConsumeAdmission.accepted;
-        }
-        final digest = row['token_digest']?.toString().toLowerCase();
-        if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-          throw ConfirmationFailure.collision();
-        }
-      }
-      throw ConfirmationFailure.spent();
-    }
-
-    if (dialect == SqlDialect.sqliteStrict) {
-      return _runSqliteAtomic(ambientTx, (tx) async {
-        final inserted = await tx.execute(sqliteConsumeSql, params);
-        if (inserted.affectedRows > 0) {
-          return TokenConsumeAdmission.accepted;
-        }
-        final existing = await tx.execute(sqliteSelectDigestSql, {
-          'tenant_id': tenantId,
-          'token_id': tokenId,
-        });
-        if (existing.rows.isNotEmpty) {
-          final digest = existing.rows.first['token_digest']
-              ?.toString()
-              .toLowerCase();
-          if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-            throw ConfirmationFailure.collision();
-          }
-        }
-        throw ConfirmationFailure.spent();
-      });
-    }
-
-    final inserted = await executor.execute(consumeSql, params);
-    if (inserted.rows.isNotEmpty &&
-        inserted.rows.first['token_id'] == tokenId) {
-      return TokenConsumeAdmission.accepted;
-    }
-    final existing = await executor.execute(selectDigestSql, {
-      'tenant_id': tenantId,
-      'token_id': tokenId,
-    });
-    if (existing.rows.isNotEmpty) {
-      final digest = existing.rows.first['token_digest']
-          ?.toString()
-          .toLowerCase();
-      if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-        throw ConfirmationFailure.collision();
-      }
-    }
-    throw ConfirmationFailure.spent();
-  }
+  }) => _insertOrReject(
+    tenantId: tenantId,
+    tokenId: tokenId,
+    tokenDigestHex: tokenDigestHex,
+    purpose: purpose,
+    expiresAt: expiresAt,
+    now: now,
+    ambientTx: ambientTx,
+    portableSql: consumeSql,
+    pg19Sql: pg19ConsumeSql,
+    sqliteSql: sqliteConsumeSql,
+  );
 
   @override
   Future<void> refineOutcome({
@@ -225,73 +177,101 @@ WHERE julianday(expires_at) + (CAST(@retention_seconds AS REAL) / 86400.0) < jul
         'must be a distinct non-empty successor token id',
       );
     }
+    await _insertOrReject(
+      tenantId: tenantId,
+      tokenId: tokenId,
+      tokenDigestHex: tokenDigestHex,
+      purpose: purpose,
+      expiresAt: expiresAt,
+      now: now,
+      ambientTx: ambientTx,
+      portableSql: supersedeSql,
+      pg19Sql: pg19SupersedeSql,
+      sqliteSql: sqliteSupersedeSql,
+    );
+  }
+
+  Future<TokenConsumeAdmission> _insertOrReject({
+    required String tenantId,
+    required String tokenId,
+    required String tokenDigestHex,
+    required TokenPurpose purpose,
+    required DateTime expiresAt,
+    required DateTime now,
+    required SqlExecutor? ambientTx,
+    required String portableSql,
+    required String pg19Sql,
+    required String sqliteSql,
+  }) async {
     final executor = ambientTx ?? _executor;
-    final params = {
+    final params = <String, Object?>{
       'tenant_id': tenantId,
       'token_id': tokenId,
       'token_digest': tokenDigestHex,
       'purpose': purpose.wire,
-      'superseded_by_token_id': supersededByTokenId,
       'expires_at': expiresAt.toUtc().toIso8601String(),
       'now': now.toUtc().toIso8601String(),
     };
 
     if (dialect == SqlDialect.postgres19Rls && usePg19OnConflictDoSelect) {
-      final result = await executor.execute(pg19SupersedeSql, params);
+      final result = await executor.execute(pg19Sql, params);
       if (result.rows.isNotEmpty) {
         final row = result.rows.first;
         if (row['inserted'] == true) {
-          return;
+          return TokenConsumeAdmission.accepted;
         }
-        final digest = row['token_digest']?.toString().toLowerCase();
-        if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-          throw ConfirmationFailure.collision();
-        }
+        _assertNoDigestCollision(row['token_digest'], tokenDigestHex);
       }
       throw ConfirmationFailure.spent();
     }
 
     if (dialect == SqlDialect.sqliteStrict) {
-      await _runSqliteAtomic(ambientTx, (tx) async {
-        final inserted = await tx.execute(sqliteSupersedeSql, params);
+      return _runSqliteAtomic(ambientTx, (tx) async {
+        final inserted = await tx.execute(sqliteSql, params);
         if (inserted.affectedRows > 0) {
-          return;
+          return TokenConsumeAdmission.accepted;
         }
         final existing = await tx.execute(sqliteSelectDigestSql, {
           'tenant_id': tenantId,
           'token_id': tokenId,
         });
         if (existing.rows.isNotEmpty) {
-          final digest = existing.rows.first['token_digest']
-              ?.toString()
-              .toLowerCase();
-          if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-            throw ConfirmationFailure.collision();
-          }
+          _assertNoDigestCollision(
+            existing.rows.first['token_digest'],
+            tokenDigestHex,
+          );
         }
         throw ConfirmationFailure.spent();
       });
-      return;
     }
 
-    final inserted = await executor.execute(supersedeSql, params);
+    final inserted = await executor.execute(portableSql, params);
     if (inserted.rows.isNotEmpty &&
         inserted.rows.first['token_id'] == tokenId) {
-      return;
+      return TokenConsumeAdmission.accepted;
     }
     final existing = await executor.execute(selectDigestSql, {
       'tenant_id': tenantId,
       'token_id': tokenId,
     });
     if (existing.rows.isNotEmpty) {
-      final digest = existing.rows.first['token_digest']
-          ?.toString()
-          .toLowerCase();
-      if (digest != null && digest != tokenDigestHex.toLowerCase()) {
-        throw ConfirmationFailure.collision();
-      }
+      _assertNoDigestCollision(
+        existing.rows.first['token_digest'],
+        tokenDigestHex,
+      );
     }
     throw ConfirmationFailure.spent();
+  }
+
+  static void _assertNoDigestCollision(
+    Object? rawDigest,
+    String expectedDigestHex,
+  ) {
+    final digest = rawDigest?.toString().toLowerCase();
+    if (digest != null &&
+        !constantTimeStringEquals(digest, expectedDigestHex.toLowerCase())) {
+      throw ConfirmationFailure.collision();
+    }
   }
 
   @override

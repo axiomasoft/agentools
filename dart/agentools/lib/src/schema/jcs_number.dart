@@ -1,5 +1,11 @@
 import 'canonicalization_exception.dart';
 
+final _scientificPattern = RegExp(
+  r'^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$',
+  caseSensitive: false,
+);
+final _trailingZerosPattern = RegExp(r'0+$');
+
 /// ECMAScript-compatible number serialization for RFC 8785 JCS.
 String formatJcsNumber(num number) {
   if (number is int) {
@@ -21,10 +27,7 @@ String formatJcsNumber(num number) {
     return encoded;
   }
 
-  final match = RegExp(
-    r'^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$',
-    caseSensitive: false,
-  ).firstMatch(encoded.toLowerCase());
+  final match = _scientificPattern.firstMatch(encoded.toLowerCase());
   if (match == null) {
     throw CanonicalizationException(
       'The number cannot be represented in JCS form.',
@@ -33,7 +36,7 @@ String formatJcsNumber(num number) {
 
   final sign = match.group(1)!;
   final digits = '${match.group(2)!}${match.group(3) ?? ''}';
-  final trimmedDigits = digits.replaceAll(RegExp(r'0+$'), '');
+  final trimmedDigits = digits.replaceAll(_trailingZerosPattern, '');
   final mantissaDigits = trimmedDigits.isEmpty ? '0' : trimmedDigits;
   final exponent = int.parse(match.group(4)!);
 
@@ -51,7 +54,7 @@ String formatJcsNumber(num number) {
   }
 
   var mantissa = match.group(2)!;
-  final fraction = (match.group(3) ?? '').replaceAll(RegExp(r'0+$'), '');
+  final fraction = (match.group(3) ?? '').replaceAll(_trailingZerosPattern, '');
   if (fraction.isNotEmpty) {
     mantissa = '$mantissa.$fraction';
   }

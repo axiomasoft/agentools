@@ -6,9 +6,8 @@ import 'package:test/test.dart';
 void main() {
   // CNF-6 boundary: policy and protocol layers stay in separate modules.
   test('keeps policy and protocol mechanics in separate layers', () {
-    final policySource = File(
-      'lib/src/confirmation/gate_policy.dart',
-    ).readAsStringSync();
+    final policySource = File('lib/src/confirmation/gate_policy.dart')
+        .readAsStringSync();
     final protocolSource = File(
       'lib/src/confirmation/confirmation_protocol.dart',
     ).readAsStringSync();
@@ -22,9 +21,8 @@ void main() {
 
   // Cross-language anchor: token payload keys match the PHP golden reference.
   test('matches PHP token coverage fields', () {
-    final phpSource = File(
-      '../../php/src/Confirmation/ConfirmationToken.php',
-    ).readAsStringSync();
+    final phpSource = File('../../php/src/Confirmation/ConfirmationToken.php')
+        .readAsStringSync();
     final phpKeys = RegExp(r"'([a-z_]+)'\s*=>")
         .allMatches(phpSource)
         .map((match) => match.group(1)!)

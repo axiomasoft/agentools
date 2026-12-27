@@ -30,10 +30,10 @@ WHERE tenant_id = :tenant_id AND action_id = :action_id
 FOR UPDATE
 SQL;
 
-    private const LOOKUP_SQL = <<<'SQL'
+    private const LOOKUP_BY_IDS_SQL = <<<'SQL'
 SELECT event_id, action_id, seq, content_hash
 FROM agentools_events
-WHERE tenant_id = :tenant_id AND event_id = :event_id
+WHERE tenant_id = :tenant_id AND event_id IN (%s)
 SQL;
 
     private const INSERT_EVENT_SQL = <<<'SQL'
@@ -127,14 +127,30 @@ SQL;
 
         /** @var array<int, array<string, mixed>> $existing */
         $existing = [];
-        $lookup = $this->pdo->prepare($this->sql(self::LOOKUP_SQL));
+        $placeholders = [];
+        $lookupParams = ['tenant_id' => $tenantId];
+        $indexByEventId = [];
         foreach ($events as $index => $event) {
-            $lookup->execute(['tenant_id' => $tenantId, 'event_id' => $event->eventId]);
-            $row = $lookup->fetch(PDO::FETCH_ASSOC);
-            if (is_array($row)) {
-                $existing[$index] = $this->assoc($row);
+            $param = 'eid_' . $index;
+            $placeholders[] = ':' . $param;
+            $lookupParams[$param] = $event->eventId;
+            $indexByEventId[$event->eventId] = $index;
+        }
+        $lookupSql = sprintf($this->sql(self::LOOKUP_BY_IDS_SQL), implode(', ', $placeholders));
+        $lookup = $this->pdo->prepare($lookupSql);
+        $lookup->execute($lookupParams);
+        $rows = $lookup->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $assoc = $this->assoc($row);
+            $eventId = $this->stringField($assoc, 'event_id');
+            if (isset($indexByEventId[$eventId])) {
+                $existing[$indexByEventId[$eventId]] = $assoc;
             }
         }
+        ksort($existing);
 
         if ($existing === []) {
             $result = $this->insertAll($tenantId, $actionId, $actual, $expectedPrevSeq, $events, $hashes);
